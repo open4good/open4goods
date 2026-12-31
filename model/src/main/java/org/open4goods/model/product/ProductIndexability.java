@@ -53,7 +53,7 @@ public final class ProductIndexability {
 		return switch (rule) {
 			case OFFER_OR_SCORE -> offered || scored;
 			case OFFER_AND_SCORE -> offered && scored && vertical != null && vertical.getImpactScoreConfig() != null
-					&& vertical.getImpactScoreConfig().isV2Active();
+					&& vertical.getImpactScoreConfig().isAtLeastV2();
 		};
 	}
 

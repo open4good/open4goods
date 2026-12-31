@@ -6,8 +6,10 @@ import static org.assertj.core.api.Assertions.within;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.price.MarketPrices;
 import org.open4goods.model.localization.Market;
@@ -40,7 +42,7 @@ class ImpactScoreConfigTest {
 
         assertThat(new ImpactScoreConfig().effectiveMethodologyVersion()).isEqualTo(1);
         assertThat(config.effectiveMethodologyVersion()).isEqualTo(1);
-        assertThat(config.isV2Active()).isFalse();
+        assertThat(config.isAtLeastV2()).isFalse();
         assertThat(config.activeCriteriasPonderation()).containsOnlyKeys("A", "B", "DATA_QUALITY");
         assertThat(config.isEprelRequired()).as("always true in V1").isTrue();
         assertThat(config.minRealWeightCoverage()).isNull();
@@ -271,5 +273,198 @@ class ImpactScoreConfigTest {
         assertThat(config.isInCohort(austrian)).isTrue();
         assertThat(ImpactScoreConfig.isCurrentMethodology(config, austrian)).isTrue();
         assertThat(config.getMethodologyRevision()).as("the cohort is not part of the matrix").isEqualTo(revision);
+    }
+
+    /** V3 block next to {@link #config()}: criterion B replaced by C, a table of its own on A, one kept from v2 on C. */
+    private static ImpactScoreConfig configWithV3() {
+        ImpactScoreConfig config = config();
+        config.getV2().setMinRealCriteriaCount(2);
+        config.getV2().setReservedPlaces(new ImpactScoreReservedPlaces());
+        config.getV2().setBrandCriteriasPonderation(new HashMap<>(Map.of("BRAND_OLD", 0.05)));
+        config.getV2().setCriteriaValueTables(new HashMap<>(Map.of("A", table("S", 1.0), "B", table("S", 2.0),
+                "C", table("S", 3.0))));
+        config.getV2().setCriteriaChecks(new HashMap<>(Map.of("A", new ImpactScoreCriterionCheck(),
+                "B", new ImpactScoreCriterionCheck())));
+        config.setReservedPlacesEnabled(true);
+        ImpactScoreV3Config v3 = new ImpactScoreV3Config();
+        v3.setCriteriasPonderation(new HashMap<>(Map.of("A", 0.7, "C", 0.3)));
+        v3.setBrandCriteriasPonderation(new HashMap<>(Map.of("BRAND_RELIABILITY", 0.1)));
+        v3.setCriteriaValueTables(new HashMap<>(Map.of("A", table("S", 10.0))));
+        v3.setNotApplicable(List.of(notApplicable("C", "TYPE", "OTHER")));
+        config.setV3(v3);
+        return config;
+    }
+
+    private static ImpactScoreCriterionValueTable table(String source, double value) {
+        ImpactScoreCriterionValueTable table = new ImpactScoreCriterionValueTable();
+        table.setSource(source);
+        table.setValues(new HashMap<>(Map.of("X", value)));
+        return table;
+    }
+
+    private static ImpactScoreNotApplicableRule notApplicable(String criterion, String attribute, String value) {
+        ImpactScoreNotApplicableRule rule = new ImpactScoreNotApplicableRule();
+        rule.setCriterion(criterion);
+        rule.setAttribute(attribute);
+        rule.setValues(List.of(value));
+        return rule;
+    }
+
+    @Test
+    void versionThreeReadsItsBlockAndKeepsTheThresholdsOfV2() {
+        ImpactScoreConfig config = configWithV3();
+        config.setBrandCriteriaEnabled(true);
+        config.setMethodologyVersion(3);
+
+        assertThat(config.isAtLeastV2()).as("a rule kept from V2 applies").isTrue();
+        assertThat(config.isV3Active()).isTrue();
+        assertThat(config.activeCriteriasPonderation()).containsOnlyKeys("A", "C", "BRAND_RELIABILITY");
+        assertThat(config.activeCriteriasPonderation().get("A")).isCloseTo(0.63, within(1e-12));
+        assertThat(config.isOutOfCoverage("BRAND_RELIABILITY")).isTrue();
+        assertThat(config.isOutOfCoverage("BRAND_OLD")).as("brand criterion of the v2 block only").isFalse();
+        assertThat(config.minRealWeightCoverage()).isEqualTo(0.6);
+        assertThat(config.minRealCriteriaCount()).isEqualTo(2);
+        assertThat(config.isEprelRequired()).isFalse();
+        assertThat(config.positionLabels()).hasSize(2);
+        assertThat(config.minRatedForPositionLabel()).isEqualTo(100);
+        assertThat(config.criteriaChecks()).as("the checks of its own criteria").containsOnlyKeys("A");
+        assertThat(config.criteriaScoring("A")).as("the bounds come from the frozen scale").isNull();
+        assertThat(config.reservedPlaces()).as("no reserved place").isNull();
+
+        config.setV3(null);
+        assertThat(config.activeCriteriasPonderation()).as("no fallback to the v2 matrix").isEmpty();
+    }
+
+    @Test
+    void versionThreeTakesItsOwnValueTableElseTheOneOfV2() {
+        ImpactScoreConfig config = configWithV3();
+        config.setMethodologyVersion(3);
+
+        assertThat(config.criterionValueTable("A").getValues()).as("own table").containsEntry("X", 10.0);
+        assertThat(config.criterionValueTable("C").getValues()).as("table of the v2 block").containsEntry("X", 3.0);
+        assertThat(config.criterionValueTable("B")).as("not in the V3 matrix").isNull();
+    }
+
+    @Test
+    void revisionOfVersionThreeFollowsTheTablesItApplies() {
+        ImpactScoreConfig config = configWithV3();
+        config.setMethodologyVersion(3);
+        String revision = config.getMethodologyRevision();
+
+        config.getV2().getCriteriaValueTables().put("A", table("S", 1.5));
+        config.getV2().getCriteriaValueTables().put("B", table("S", 2.5));
+        config.refreshMethodologyRevision();
+        assertThat(config.getMethodologyRevision()).as("a replaced table and one of a dropped criterion").isEqualTo(revision);
+
+        config.getV2().getCriteriaValueTables().put("C", table("S", 3.5));
+        config.refreshMethodologyRevision();
+        String inherited = config.getMethodologyRevision();
+        assertThat(inherited).as("a table V3 keeps from v2").isNotEqualTo(revision);
+
+        config.getV3().getCriteriaValueTables().put("A", table("S", 11.0));
+        config.refreshMethodologyRevision();
+        assertThat(config.getMethodologyRevision()).as("its own table").isNotEqualTo(inherited);
+    }
+
+    @Test
+    void dormantV3BlockChangesNothingInV1AndV2() {
+        Product other = new Product(1L);
+        rawAttribute(other, "TYPE", "OTHER");
+        for (int version : List.of(1, 2)) {
+            ImpactScoreConfig with = configWithV3();
+            with.setMethodologyVersion(version);
+            with.applyScale(scale(), null);
+            ImpactScoreConfig without = configWithV3();
+            without.setMethodologyVersion(version);
+            without.setV3(null);
+
+            assertThat(with.getMethodologyRevision()).as("version %s", version).isEqualTo(without.getMethodologyRevision());
+            assertThat(with.activeCriteriasPonderation()).isEqualTo(without.activeCriteriasPonderation());
+            assertThat(with.criterionValueTable("A")).usingRecursiveComparison().isEqualTo(without.criterionValueTable("A"));
+            assertThat(with.criteriaChecks().keySet()).isEqualTo(without.criteriaChecks().keySet());
+            assertThat(with.isNotApplicable("C", other)).as("counts as unknown before V3").isFalse();
+            assertThat(with.getScaleRevision()).isNull();
+        }
+    }
+
+    @Test
+    void criterionIsNotApplicableOnlyWhenTheProductSaysSo() {
+        ImpactScoreConfig config = configWithV3();
+        config.setMethodologyVersion(3);
+        Product product = new Product(1L);
+        assertThat(config.isNotApplicable("C", product)).as("attribute missing: unknown").isFalse();
+
+        rawAttribute(product, "TYPE", "SINGLE_DUCT");
+        assertThat(config.isNotApplicable("C", product)).isFalse();
+        rawAttribute(product, "TYPE", " other ");
+        assertThat(config.isNotApplicable("C", product)).isTrue();
+        assertThat(config.isNotApplicable("A", product)).as("no rule for this criterion").isFalse();
+    }
+
+    private static void rawAttribute(Product product, String name, String value) {
+        ProductAttribute attribute = new ProductAttribute();
+        attribute.setName(name);
+        attribute.setValue(value);
+        product.getAttributes().getAll().put(name, attribute);
+    }
+
+    private static ImpactScoreScale scale() {
+        ImpactScoreScale scale = new ImpactScoreScale();
+        scale.setExportDate("2026-12-27");
+        scale.setLowValueRule(ImpactScoreLowValueRule.P25);
+        scale.setRatedCount(10);
+        scale.getCriteria().put("A", bounds(0.0, 10.0, 1.0));
+        scale.getCriteria().put("C", bounds(5.0, 50.0, 2.0));
+        scale.getCriteria().put("BRAND_RELIABILITY", bounds(0.0, 200.0, 2.0));
+        return scale;
+    }
+
+    private static ImpactScoreScale.Criterion bounds(double min, double max, double lowValue) {
+        ImpactScoreScale.Criterion bounds = new ImpactScoreScale.Criterion();
+        bounds.setMin(min);
+        bounds.setMax(max);
+        bounds.setLowValue(lowValue);
+        return bounds;
+    }
+
+    private static String scaleRevision(Consumer<ImpactScoreConfig> config, Consumer<ImpactScoreScale> scale,
+            Consumer<AttributeConfig> attribute) {
+        ImpactScoreConfig changed = configWithV3();
+        changed.setBrandCriteriaEnabled(true);
+        changed.setMethodologyVersion(3);
+        config.accept(changed);
+        ImpactScoreScale changedScale = scale();
+        scale.accept(changedScale);
+        AttributeConfig a = new AttributeConfig();
+        a.setKey("A");
+        a.setNumericMapping(new HashMap<>(Map.of("G", 0.0)));
+        attribute.accept(a);
+        changed.applyScale(changedScale, new AttributesConfig(List.of(a)));
+        return changed.getScaleRevision();
+    }
+
+    @Test
+    void scaleRevisionFollowsWhatChangesANoteAndNothingElse() {
+        String reference = scaleRevision(config -> { }, scale -> { }, attribute -> { });
+        assertThat(reference).matches("[0-9a-f]{8}");
+
+        assertThat(List.of(
+                scaleRevision(config -> { }, scale -> scale.getCriteria().get("A").setMin(0.5), attribute -> { }),
+                scaleRevision(config -> { }, scale -> scale.getCriteria().get("C").setMax(51.0), attribute -> { }),
+                scaleRevision(config -> { }, scale -> scale.getCriteria().get("A").setLowValue(1.1), attribute -> { }),
+                scaleRevision(config -> config.getV2().setMinRealWeightCoverage(0.5), scale -> { }, attribute -> { }),
+                scaleRevision(config -> config.getV2().setMinRealCriteriaCount(1), scale -> { }, attribute -> { }),
+                scaleRevision(config -> config.getV3().setNotApplicable(List.of()), scale -> { }, attribute -> { }),
+                scaleRevision(config -> { }, scale -> { }, attribute -> attribute.getNumericMapping().put("F", 1.0)),
+                scaleRevision(config -> { }, scale -> { },
+                        attribute -> attribute.setImpactBetterIs(AttributeComparisonRule.LOWER))))
+                .doesNotContain(reference).doesNotHaveDuplicates();
+
+        assertThat(scaleRevision(config -> { }, scale -> {
+            scale.setExportDate("2027-01-01");
+            scale.setRatedCount(20);
+            scale.setLowValueRule(ImpactScoreLowValueRule.P25_ELSE_MEAN);
+            scale.getCriteria().put("BRAND_RELIABILITY", bounds(0.0, 100.0, 1.0));
+        }, attribute -> { })).as("date, counts, rule name and brand criterion").isEqualTo(reference);
     }
 }

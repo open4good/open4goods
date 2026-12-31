@@ -187,7 +187,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 			return;
 		}
 
-		boolean v2 = isMethodologyV2(vConf);
+		boolean v2 = isMethodologyAtLeastV2(vConf);
 		if (!v2) {
 			Set<String> missingScoresInBatch = resolveMissingScoresInBatch(datas, vConf);
 			missingScoresInBatch.forEach(scoreName ->
@@ -413,7 +413,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 * @return the ImpactScore, or {@code null} in V2, when the vertical has no weights or a sub-score cannot be read
 	 */
 	public Score recomputeFromStoredSubScores(Product product, VerticalConfig vConf) {
-		if (vConf == null || vConf.getImpactScoreConfig() == null || isMethodologyV2(vConf)) {
+		if (vConf == null || vConf.getImpactScoreConfig() == null || isMethodologyAtLeastV2(vConf)) {
 			return null;
 		}
 		Map<String, Double> normalizedWeights = normalizeWeights(vConf);
@@ -483,7 +483,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 		} else {
 			meta.setStatus(ImpactScoreMeta.Status.NOT_RATED.name());
 			ImpactScoreMeta.NotRatedReason reason;
-			if (isMethodologyV2(vConf)) {
+			if (isMethodologyAtLeastV2(vConf)) {
 				reason = v2NotRatedReason(coverage, impactScoreConfig);
 			} else {
 				reason = coverage.realCount() == 0 ? ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA : null;

@@ -718,8 +718,9 @@ every client:
   "Not rated" the same way;
 - revision (GOU-4734): a product **without offers** (`offersCount` 0 or
   missing) is shown only when `impactScoreMeta.methodologyRevision` equals the
-  vertical's `ImpactScoreConfig.getMethodologyRevision()` (matrix, bounds,
-  `numericMapping`); a score of another revision, or without revision, is
+  vertical's `ImpactScoreConfig.getMethodologyRevision()` (version, active
+  weights, value tables; neither the scoring bounds nor the `numericMapping` of
+  an attribute); a score of another revision, or without revision, is
   `OUTDATED_METHOD`. The batch only rescores the products with offers, so one
   without offers keeps the score of the matrix it was assessed with (on the
   beta, 20/12: 664 ovens rated with an older revision, none with an offer). A

@@ -1336,7 +1336,7 @@ public class BatchService {
 	static void clearObsoleteScores(Collection<Product> products, VerticalConfig vertical) {
 		EcoScoreAggregationService impactScore = new EcoScoreAggregationService(logger);
 		boolean v2 = vertical != null && vertical.getImpactScoreConfig() != null
-				&& vertical.getImpactScoreConfig().isV2Active();
+				&& vertical.getImpactScoreConfig().isAtLeastV2();
 		for (Product product : products) {
 			if (movedToAnotherVertical(product, vertical)) {
 				continue;

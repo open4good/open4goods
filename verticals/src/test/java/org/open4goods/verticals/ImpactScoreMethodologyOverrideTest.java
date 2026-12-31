@@ -5,12 +5,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.mock;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.vertical.ImpactScoreLowValueRule;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.services.serialisation.service.SerialisationService;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
@@ -91,7 +98,7 @@ class ImpactScoreMethodologyOverrideTest {
         // GOU-4406: impactscore.brand-reliability-verticals; empty, every vertical keeps the matrix of its file
         VerticalsConfigService off = load(null);
         off.getConfigsWithoutDefault().stream().map(vertical -> vertical.getImpactScoreConfig())
-                .filter(impactScore -> impactScore.isV2Active())
+                .filter(impactScore -> impactScore.isAtLeastV2())
                 .forEach(impactScore -> assertThat(impactScore.activeCriteriasPonderation())
                         .isSameAs(impactScore.getV2().getCriteriasPonderation()).doesNotContainKey("BRAND_RELIABILITY"));
 
@@ -169,5 +176,107 @@ class ImpactScoreMethodologyOverrideTest {
         assertThat(service.getConfigById("tv").getImpactScoreConfig().effectiveMethodologyVersion()).isEqualTo(2);
         assertThat(load("dishwasher:1").getConfigById("dishwasher").getImpactScoreConfig()
                 .effectiveMethodologyVersion()).isEqualTo(1);
+    }
+
+    private static final String SCALES = "classpath:/verticals/impactscores/scales/";
+
+    /** The shipped resources, the given ones replacing or completing them, and every scale file asked for. */
+    private static final class Resources extends PathMatchingResourcePatternResolver {
+        private final Map<String, String> replaced;
+        private final List<String> scalesRead = new ArrayList<>();
+
+        private Resources(Map<String, String> replaced) {
+            this.replaced = replaced;
+        }
+
+        @Override
+        public Resource getResource(String location) {
+            if (location.startsWith(SCALES)) {
+                scalesRead.add(location.substring(SCALES.length()));
+            }
+            String content = replaced.get(location);
+            return content == null ? super.getResource(location) : named(location, content);
+        }
+
+        @Override
+        public Resource[] getResources(String locationPattern) throws IOException {
+            Resource[] resources = super.getResources(locationPattern);
+            if (locationPattern.endsWith("/verticals/impactscores/*.yml")) {
+                for (int i = 0; i < resources.length; i++) {
+                    String added = replaced.get(resources[i].getFilename());
+                    if (added != null) {
+                        resources[i] = named(resources[i].getFilename(),
+                                resources[i].getContentAsString(StandardCharsets.UTF_8) + added);
+                    }
+                }
+            }
+            return resources;
+        }
+
+        private static Resource named(String name, String content) {
+            return new ByteArrayResource(content.getBytes(StandardCharsets.UTF_8)) {
+                @Override
+                public String getFilename() {
+                    return name;
+                }
+            };
+        }
+    }
+
+    private static VerticalsConfigService loadFrom(Resources resources) {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class), resources);
+    }
+
+    @Test
+    void dormantV3BlockReadsNoScaleAndLeavesVersionTwoUnchanged() {
+        // GOU-5820: merged dark, even invalid (weights not summing to 1), the block does not stop the startup
+        Resources resources = new Resources(Map.of("tv.yml", """
+
+                v3:
+                  criteriasPonderation: {WARRANTY: 0.4, DIAGONALE_POUCES: 0.2}
+                  criteriaValueTables:
+                    DIAGONALE_POUCES: {source: DISPLAY_TECHNOLOGY, values: {LCD: 1, OLED: 0}}
+                  notApplicable:
+                    - {criterion: WARRANTY, attribute: TYPE, values: [OTHER]}
+                """));
+        var tv = loadFrom(resources).getConfigById("tv").getImpactScoreConfig();
+        var shipped = load(null).getConfigById("tv").getImpactScoreConfig();
+
+        assertThat(tv.getV3().getCriteriasPonderation()).as("the block is read").containsEntry("WARRANTY", 0.4);
+        assertThat(tv.getV3().getNotApplicable()).singleElement()
+                .satisfies(rule -> assertThat(rule.getValues()).containsExactly("OTHER"));
+        assertThat(resources.scalesRead).as("with version 3 off, no scale file is needed").isEmpty();
+        assertThat(tv.effectiveMethodologyVersion()).isEqualTo(2);
+        assertThat(tv.getMethodologyRevision()).isEqualTo(shipped.getMethodologyRevision());
+        assertThat(tv.activeCriteriasPonderation()).isEqualTo(shipped.activeCriteriasPonderation());
+        assertThat(tv.getScale()).isNull();
+        assertThat(tv.getScaleRevision()).isNull();
+    }
+
+    @Test
+    void scaleFileIsReadOrFailsTheStartup() {
+        VerticalsConfigService service = loadFrom(new Resources(Map.of(
+                SCALES + "tv.v3.yml", """
+                        vertical: tv
+                        provisional: true
+                        source: open data 2026-12-27
+                        exportDate: 2026-12-27
+                        lowValueRule: P25
+                        ratedCount: 1986
+                        criteria:
+                          WARRANTY: {min: 0.0, max: 5.0, lowValue: 2.0, knownCount: 17}
+                        """,
+                SCALES + "oven.v3.yml", "vertical: oven\nlowValueRule: MEDIAN\n")));
+
+        ImpactScoreScale scale = service.readScale("tv");
+        assertThat(scale.getVertical()).isEqualTo("tv");
+        assertThat(scale.getProvisional()).isTrue();
+        assertThat(scale.getExportDate()).isEqualTo("2026-12-27");
+        assertThat(scale.getLowValueRule()).isEqualTo(ImpactScoreLowValueRule.P25);
+        assertThat(scale.getCriteria().get("WARRANTY").getMax()).isEqualTo(5.0);
+        assertThat(scale.getCriteria().get("WARRANTY").getLowValue()).isEqualTo(2.0);
+        assertThat(service.readScale("refrigerator")).as("no file").isNull();
+        assertThatThrownBy(() -> service.readScale("oven")).as("unknown rule").isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("oven");
     }
 }

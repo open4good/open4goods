@@ -27,6 +27,8 @@ A vertical without this file rates nothing, and the tests list it in `VerticalYa
 
 - **Criteria Ponderation**: Weights for each attribute contributing to the score (must sum to 1.0).
 - **Texts**: Localized explanations for _why_ specific criteria are used, the method purpose, available data analysis, and critical reviews.
+- **Methodology blocks**: `v2` ([design](impactscore/v2-design.md)) and `v3` ([design](impactscore/v3-design.md)), next to
+  the frozen V1 weights. A vertical in version 3 also reads its frozen scale, `impactscores/scales/{id}.v3.yml`.
 - **AI Metadata**: Prompts and raw responses used to generate the configuration (useful for debugging and re-generation).
 - **Audit texts by edition** (`auditTextsByEdition`): the texts of `aiResult` that name a market, rewritten for another
   French edition (`fr-BE`): geographic scope, meaning for users, usefulness, rationales by criterion. Same method, same

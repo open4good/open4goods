@@ -54,7 +54,7 @@ public class ParticipatingScoresAggregationService extends AbstractScoreAggregat
 	}
 
 	private void handleAggregate(Product product, String aggregateName, Map<String, Double> participants, VerticalConfig vConf) {
-		Double aggregatedValue = isMethodologyV2(vConf)
+		Double aggregatedValue = isMethodologyAtLeastV2(vConf)
 				? computeV2AggregatedValue(product, participants)
 				: computeAggregatedValue(product, participants);
 		if (aggregatedValue == null) {
