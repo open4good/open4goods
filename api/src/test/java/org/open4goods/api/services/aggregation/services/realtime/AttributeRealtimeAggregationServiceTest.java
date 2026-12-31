@@ -2101,10 +2101,10 @@ class AttributeRealtimeAggregationServiceTest {
 	 */
 	@ParameterizedTest(name = "{0} {1}: {3} -> {4}")
 	@CsvSource(delimiter = '|', value = {
-			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|20|", // LG 50UK762H
-			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|3|3",
-			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|3.1|",
-			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|0|0",
+			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION ELECTRIQUE (ARRET)|20|",
+			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION ELECTRIQUE (ARRET)|3|3",
+			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION ELECTRIQUE (ARRET)|3.1|",
+			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION ELECTRIQUE (ARRET)|0|0",
 			// GOU-5744: 15 years stretched the scale of all the televisions, the next declared value is 11
 			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|15|", // Continental Edison 3701542105884
 			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|13|",
@@ -2146,6 +2146,60 @@ class AttributeRealtimeAggregationServiceTest {
 
 		IndexedAttribute indexed = product.getAttributes().getIndexed().get(key);
 		assertThat(indexed == null ? null : indexed.getNumericValue()).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-5758: the standby of Icecat (feature 2036) is not an off-mode power, in any vertical nor without vertical,
+	 * whatever the order of the raw attributes. It is found by its feature id before its label, and a merchant gives the
+	 * label alone. It does not feed POWER_CONSUMPTION_STANDBY either. The off mode of Icecat (feature 2034) and of EPREL
+	 * stay, and so does the raw standby.
+	 */
+	@ParameterizedTest(name = "EPREL off {0}, Icecat off {1}, Icecat standby {2}, merchant standby {3} -> {4}")
+	@CsvSource({
+			", , 0.5, ,", // Haier H65M92FUX without EPREL
+			"0, , 0.5, , 0", // Haier H65M92FUX
+			", 0.3, 0.5, , 0.3",
+			", 0.3, , , 0.3",
+			", , , 0.5 W," }) // 123comparer.fr
+	void onProductDoesNotReadTheIcecatStandbyAsAnOffModePower(String eprelOff, String icecatOff, String icecatStandby,
+			String merchantStandby, Double expected) throws Exception {
+		List<VerticalConfig> verticals = new ArrayList<>(realVerticals.getConfigsWithoutDefault());
+		verticals.add(realVerticals.getDefaultConfig());
+		List<String[]> attributes = new ArrayList<>();
+		attributes.add(new String[] { "POWEROFFMODE", eprelOff, "eprel", null });
+		attributes.add(new String[] { "CONSOMMATION ELECTRIQUE (ARRET)", icecatOff, "icecat.biz", "2034" });
+		attributes.add(new String[] { "CONSOMMATION D'ENERGIE (MODE VEILLE)", icecatStandby, "icecat.biz", "2036" });
+		attributes.add(new String[] { "CONSOMMATION D'ENERGIE (MODE VEILLE)", merchantStandby, "123comparer.fr", null });
+		attributes.removeIf(attribute -> attribute[1] == null);
+		int read = 0;
+		for (VerticalConfig vertical : verticals) {
+			if (vertical.getAttributesConfig().getAttributeConfigByKey("POWER_CONSUMPTION_OFF") == null) {
+				continue;
+			}
+			read++;
+			for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+				Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+				for (String[] attribute : attributes) {
+					if (attribute[3] != null) {
+						product.getAttributes().getAll().get(attribute[0]).getSource()
+								.forEach(source -> source.setIcecatTaxonomyId(Integer.valueOf(attribute[3])));
+					}
+				}
+				// What the previous batch had stored goes away with this aggregation
+				product.getAttributes().getIndexed().put("POWER_CONSUMPTION_OFF",
+						new IndexedAttribute("POWER_CONSUMPTION_OFF", "0.5"));
+
+				service.onProduct(product, vertical);
+
+				Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+				IndexedAttribute off = indexed.get("POWER_CONSUMPTION_OFF");
+				assertThat(off == null ? null : off.getNumericValue()).as(vertical.getId()).isEqualTo(expected);
+				assertThat(indexed).as(vertical.getId()).doesNotContainKeys("POWER_CONSUMPTION_STANDBY",
+						"USAGE_COST_YEAR");
+				assertThat(product.getAttributes().getAll()).as(vertical.getId()).hasSize(attributes.size());
+			}
+		}
+		assertThat(read).as("verticals read").isGreaterThanOrEqualTo(10);
 	}
 
 	/**
@@ -2253,8 +2307,8 @@ class AttributeRealtimeAggregationServiceTest {
 	 */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = {
-			"tv|POWER_CONSUMPTION_OFF|POWEROFFMODE|110|CONSOMMATION D'ENERGIE (MODE VEILLE)|0.5",
-			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|72|CONSOMMATION D'ENERGIE (MODE VEILLE)|0.5",
+			"tv|POWER_CONSUMPTION_OFF|POWEROFFMODE|110|CONSOMMATION ELECTRIQUE (ARRET)|0.5",
+			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|72|CONSOMMATION ELECTRIQUE (ARRET)|0.5",
 			"washing-machine|WATER_CONSUMPTION|WATERCONS|1|CONSOMMATION D'EAU PAR CYCLE|49",
 			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|9|INDICE D'EFFICACITE ENERGETIQUE|51",
 			"dishwasher|WATER_CONSUMPTION|WATERCONS|1.9|CONSOMMATION D'EAU PAR CYCLE|9.5" })

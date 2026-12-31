@@ -46,8 +46,8 @@ parsers:
     WEIGHT:
       min: 1.0
       max: 120.0
-    # GOU-5385: off-mode power (W). Icecat gives a standby of 20 W (LG UK762H) or 110 W (Samsung TU43M72HAU)
-    # where EPREL declares 0.5 W of standby and no off mode. The same range as v2.criteriaChecks.
+    # GOU-5385: off-mode power (W), the same range as v2.criteriaChecks. The 20 and 110 W it was set for were the
+    # standby of Icecat, no longer read here (GOU-5758).
     POWER_CONSUMPTION_OFF:
       min: 0.0
       max: 3.0
