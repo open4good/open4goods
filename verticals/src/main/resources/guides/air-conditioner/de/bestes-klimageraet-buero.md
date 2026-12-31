@@ -96,6 +96,6 @@ Ein gutes Split-Wandgerät liegt innen unter 30 dB und ist kaum hörbar. Mobile 
 
 ## Methodik
 
-Der ImpactScore von Nudger für Klimageräte verbindet Energieeffizienzklasse, Leistungsaufnahme im Betrieb und im Stand-by, das Treibhauspotenzial des Kältemittels, die Garantie und das Gewicht. Er misst weder die Reparierbarkeit noch die Herstellungsauswirkungen noch die tatsächliche Lebensdauer noch die Ersatzteilverfügbarkeit. Er wird täglich aus Herstellerdaten berechnet, insbesondere aus der europäischen Datenbank EPREL.
+Der ImpactScore von Nudger für Klimageräte verbindet Energieeffizienzklasse, Leistungsaufnahme im Betrieb und im Aus-Zustand, das Treibhauspotenzial des Kältemittels, die Garantie und das Gewicht. Er misst weder die Reparierbarkeit noch die Herstellungsauswirkungen noch die tatsächliche Lebensdauer noch die Ersatzteilverfügbarkeit. Er wird täglich aus Herstellerdaten berechnet, insbesondere aus der europäischen Datenbank EPREL.
 
 Verfasst vom Nudger-Team mit Unterstützung einer KI.
