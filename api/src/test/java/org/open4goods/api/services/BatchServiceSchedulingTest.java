@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.api.config.yml.ApiProperties;
@@ -134,6 +136,7 @@ class BatchServiceSchedulingTest {
         assertThat(waiting.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
 
         verify(service, never()).runAllVerticals();
+        assertThat(service.runningBatch()).isEqualTo("batch of vertical tv");
         assertThatThrownBy(service::batch).isInstanceOf(BatchAlreadyRunningException.class)
                 .hasMessage("A batch is already running: batch of vertical tv");
 
@@ -146,6 +149,7 @@ class BatchServiceSchedulingTest {
         assertThat(events).startsWith("marker+", "tv start", "marker+", "tv end", "marker-").contains("full")
                 .endsWith("marker-", "marker-");
         assertThat(events).filteredOn("full"::equals).hasSize(1);
+        assertThat(service.runningBatch()).isNull();
         assertThat(events).filteredOn("marker+"::equals).hasSameSizeAs(
                 events.stream().filter("marker-"::equals).toList());
         service.batch();
@@ -195,6 +199,7 @@ class BatchServiceSchedulingTest {
 
         assertThat(events).containsExactly("marker+", "tv end");
         assertThatThrownBy(service::batch).isInstanceOf(BatchAlreadyRunningException.class);
+        assertThat(service.runningBatch()).isEqualTo("batch of vertical tv");
 
         repository.index(new Product(5L));
         queue.done(beforeTheBatch, 0);
@@ -204,6 +209,7 @@ class BatchServiceSchedulingTest {
             batch.get(TIMEOUT_S, TimeUnit.SECONDS);
         }
         assertThat(events).containsExactly("marker+", "tv end", "marker-");
+        assertThat(service.runningBatch()).isNull();
         assertThat(queue).hasSize(2);
         assertThat(warnings).isEmpty();
     }
@@ -256,12 +262,29 @@ class BatchServiceSchedulingTest {
         doThrow(new IllegalStateException("full failed")).when(service).runAllVerticals();
 
         assertThatThrownBy(() -> service.batch(tv)).hasMessage("vertical failed");
+        assertThat(service.runningBatch()).isNull();
         assertThatThrownBy(service::batch).hasMessage("full failed");
+        assertThat(service.runningBatch()).isNull();
         assertThatThrownBy(service::scheduledBatch).hasMessage("full failed");
         assertThatThrownBy(() -> service.batch(tv)).hasMessage("vertical failed");
     }
 
-    /** The place just released goes to the waiting batch: requests in a row never delay the daily batch. */
+    /** GOU-5871: a feed read, a backup or a cleanup holds the marker only, it is not a batch. */
+    @Test
+    void theMarkerAloneIsNotABatch(@TempDir Path folder) {
+        BatchRunningMarker marker = new BatchRunningMarker(folder.resolve("batch.running").toString());
+        service.setBatchRunningMarker(marker);
+
+        marker.begin();
+
+        assertThat(folder.resolve("batch.running")).exists();
+        assertThat(service.runningBatch()).isNull();
+    }
+
+    /**
+     * The place just released goes to the waiting batch: requests in a row never delay the daily batch, and a work
+     * paused by the first batch does not slip in between the two (GOU-5871).
+     */
     @Test
     void theWaitingBatchGoesBeforeALaterRequest() throws Exception {
         BatchSlot slot = new BatchSlot();
@@ -275,6 +298,7 @@ class BatchServiceSchedulingTest {
         // The monitor keeps the waiting thread from waking up between the release and the request
         synchronized (slot) {
             slot.release();
+            assertThat(slot.running()).isEqualTo("scheduled full batch");
             assertThatThrownBy(() -> slot.claim("batch of vertical oven"))
                     .hasMessage("A batch is already running: scheduled full batch");
         }

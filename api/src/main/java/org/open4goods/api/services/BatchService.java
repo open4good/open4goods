@@ -823,6 +823,13 @@ public class BatchService {
 	}
 
 	/**
+	 * @return the name of the batch in progress, complete or of one vertical, {@code null} without one
+	 */
+	public String runningBatch() {
+		return slot.running();
+	}
+
+	/**
 	 * Runs a batch that holds the {@link #slot}, under the marker, then releases both, failure included: a failed batch
 	 * must neither refuse the next ones nor hold the deployments until the marker gets stale.
 	 *
