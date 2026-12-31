@@ -293,7 +293,8 @@ describe('CategoryProductTable', () => {
     const page = buildProduct({ identity: { model: 'SM-S931B' } })
     const line = {
       ...page,
-      names: { displayName: 'Galaxy S25 128 Go' },
+      identity: { brand: 'SAMSUNG' },
+      names: { displayName: 'Samsung Galaxy S25 128 Go' },
       offers: {
         ...page.offers,
         line: {
