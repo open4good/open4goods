@@ -18,7 +18,7 @@ updatedAt: "2026-12-07"
 | Brassé | Occasionnel | Homogène | Compromis |
 | Ventilé (No Frost) | Automatique | Homogène | Gros volume, beaucoup de surgelés |
 
-Ce tableau résume la description de l'Electroguide. La suite vous montre, pour chaque type, les modèles les mieux notés à l'Impact Score, la note sur 20 de Nudger. Elle repose surtout sur la consommation d'énergie (plus de la moitié de la note), puis la garantie, le bruit et la qualité des données.
+Ce tableau résume la description de l'Electroguide. La suite vous montre, pour chaque type, les modèles les mieux notés à l'Impact Score, la note sur 20 de Nudger. Elle repose surtout sur la classe énergie (plus de la moitié de la note), puis la garantie, le bruit et le poids.
 
 ## Quels critères changent le choix ?
 

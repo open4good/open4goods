@@ -34,9 +34,9 @@ Ainsi, pour une tablette, Impact CO2 nous révèle qu'en moyenne, le produit est
 
 [→ Découvrez le détail sur le site d'Impact CO2.](https://impactco2.fr/outils/numerique/tabletteclassique)
 
-En parallèle, d'autres méthodes de lecture peuvent permettre de mesurer l'impact environnemental d'un produit, et c'est notamment le cas du système de Nudger. Nudger vous permet de naviguer parmi de nombreuses tablettes du marché et d'obtenir un **score d'impact environnemental calculé par notre plateforme **en nous basant sur de nombreuses données liées à la fabrication et la vie de l'appareil.
+De son côté, Nudger calcule un **Impact Score** pour plusieurs catégories d'appareils, comme les smartphones et les téléviseurs. Les tablettes n'en font pas partie : nous ne leur donnons pas de note.
 
-[→ Pour découvrir ce système, faites votre première recherche !](https://nudger.fr)
+[→ Découvrez la méthode de l'Impact Score.](/impact-score)
 
 
-**L'impact environnemental des tablettes** est une valeur complexe à calculer selon les critères pris en compte dans son évaluation. Toutefois, grâce à des initiatives telles qu'Impact CO2 ou Nudger, vous disposez de pistes pour en comprendre les implications ou comparer les produits entre eux.
+**L'impact environnemental des tablettes** est une valeur complexe à calculer selon les critères pris en compte dans son évaluation. Toutefois, des initiatives telles qu'Impact CO2 vous donnent des pistes pour en comprendre les implications.

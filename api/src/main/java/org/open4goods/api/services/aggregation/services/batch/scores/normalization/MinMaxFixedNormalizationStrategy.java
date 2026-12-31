@@ -32,4 +32,15 @@ public class MinMaxFixedNormalizationStrategy extends AbstractNormalizationStrat
         double normalized = (value - fixedMin) / (fixedMax - fixedMin);
         return new NormalizationResult(scaleAndClamp(normalized, attributeConfig), false);
     }
+
+    @Override
+    public ScaleBounds bounds(NormalizationContext context, AttributeConfig attributeConfig) {
+        ScoreNormalizationParams params = resolveParams(attributeConfig);
+        Double fixedMin = params.getFixedMin();
+        Double fixedMax = params.getFixedMax();
+        if (fixedMin == null || fixedMax == null || fixedMax <= fixedMin) {
+            return null;
+        }
+        return new ScaleBounds(fixedMin, fixedMax);
+    }
 }
