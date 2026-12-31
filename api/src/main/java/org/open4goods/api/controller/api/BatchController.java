@@ -1,21 +1,26 @@
 package org.open4goods.api.controller.api;
 
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.time.Instant;
 
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.BatchService;
+import org.open4goods.api.services.BatchStatus;
 import org.open4goods.api.services.DatasourcePurgeScope;
 import org.open4goods.api.services.DatasourcePurgeService;
 import org.open4goods.api.services.DatasourcePurgeStatus;
+import org.open4goods.api.services.OnDemandBatchStatus;
 import org.open4goods.api.services.ResourceCleanupMode;
 import org.open4goods.api.services.ResourceCleanupStatus;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.exceptions.InvalidParameterException;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
-import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.prompt.dto.openai.BatchJobResponse;
 import org.open4goods.services.prompt.service.BatchPromptService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.GitProperties;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,17 +52,20 @@ public class BatchController {
     private final BatchService batchService;
     private final BatchPromptService batchPromptService;
     private final DatasourcePurgeService datasourcePurgeService;
+    private final ObjectProvider<GitProperties> gitProperties;
 
     public BatchController(BatchService batchService,
                            AggregationFacadeService aggregationFacadeService,
                            VerticalsConfigService verticalsConfigService,
                            BatchPromptService batchPromptService,
-                           DatasourcePurgeService datasourcePurgeService) {
+                           DatasourcePurgeService datasourcePurgeService,
+                           ObjectProvider<GitProperties> gitProperties) {
         this.verticalConfigService = verticalsConfigService;
         this.aggregationFacadeService = aggregationFacadeService;
         this.batchService = batchService;
         this.batchPromptService = batchPromptService;
         this.datasourcePurgeService = datasourcePurgeService;
+        this.gitProperties = gitProperties;
     }
 
     @PostMapping("/batch/clean-resources")
@@ -166,18 +174,42 @@ public class BatchController {
                     + "ImpactScore checks, then queues them for full indexation with the newest realtime offers. "
                     + "No feed is fetched. This is the on-demand way to recompute the scores of a vertical. A "
                     + "single batch runs at a time, complete or of one vertical; the 13:00 batch waits for the end of this "
-                    + "one.")
+                    + "one. The run is asynchronous: this call answers 202 immediately, with the runId of the run. Its end "
+                    + "and its outcome are given by GET /batch/status.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Batch pipeline completed for the vertical"),
+            @ApiResponse(responseCode = "202", description = "Batch started in the background: its RUNNING state, with its runId"),
             @ApiResponse(responseCode = "404", description = "Vertical not found"),
             @ApiResponse(responseCode = "409", description = "A batch already runs, nothing is started: the detail of the "
                     + "problem names it")
     })
-    public void batchVertical(
+    public ResponseEntity<OnDemandBatchStatus> batchVertical(
             @Parameter(description = "Vertical identifier (e.g. 'tv', 'laptop', 'air-conditioner')", required = true)
-            @PathVariable @NotBlank final String vertical)
-            throws InvalidParameterException, IOException, InterruptedException, ResourceNotFoundException {
-        batchService.batch(KnownVertical.of(verticalConfigService, vertical));
+            @PathVariable @NotBlank final String vertical,
+            @Parameter(description = "When true, EPREL is first searched again for every product with offers of the "
+                    + "vertical, whatever the date of its last search, and these products are written before the batch "
+                    + "loads them. The batch does not run if this replay fails")
+            @RequestParam(defaultValue = "false") final boolean eprelReplay) throws ResourceNotFoundException {
+        return ResponseEntity.accepted()
+                .body(batchService.startBatch(KnownVertical.of(verticalConfigService, vertical), eprelReplay));
+    }
+
+    @GetMapping("/batch/status")
+    @Operation(
+            summary = "Batch in progress, and outcome of the last batch started for one vertical",
+            description = "Returns the full SHA and the start time of the running api, the name of the batch in progress "
+                    + "(complete ones included), and in lastRun the current or last POST /batch/{vertical}: IDLE, RUNNING, "
+                    + "COMPLETED, NOT_INDEXED (scoring failure or blocking ImpactScore check) or FAILED. A final state is "
+                    + "given once the products are written and another batch can start. The state is in memory: after a "
+                    + "restart, or once another vertical is started, the runId is no longer there. Null fields and empty "
+                    + "lists are left out.")
+    @ApiResponse(responseCode = "200", description = "Current status")
+    public BatchStatus batchStatus() {
+        // The last run first: once it is over, the batch in progress is another one
+        OnDemandBatchStatus lastRun = batchService.getOnDemandStatus();
+        GitProperties git = gitProperties.getIfAvailable();
+        return new BatchStatus(git == null ? null : git.getCommitId(),
+                Instant.ofEpochMilli(ManagementFactory.getRuntimeMXBean().getStartTime()), batchService.runningBatch(),
+                lastRun);
     }
 
     @GetMapping("/batch/ai-job/{jobId}/status")

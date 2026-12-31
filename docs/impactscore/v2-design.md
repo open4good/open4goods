@@ -315,7 +315,8 @@ and no `methodologyRevision` changes, and no index mapping.
   shows as "Not rated" (decision 5, 4.2). It is not deleted from the index, so
   rollback stays complete.
 - On request, scores are recomputed by `POST /batch/{vertical}`, the batch of
-  one vertical: same aggregator, same cohort, same rules.
+  one vertical: same aggregator, same cohort, same rules. It answers 202;
+  `GET /batch/status` tells when the scores are written, or why they are not.
 
 Implementation (GOU-1879): sections 2.1, 2.2, 2.4 and 2.5 apply when
 `ImpactScoreConfig.isV2Active()`. `AbstractScoreAggregationService.done()`

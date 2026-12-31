@@ -92,7 +92,8 @@ l'état de `main`.
 ## Batch en cours : redémarrage de l'api différé (GOU-2106, prod GOU-2928)
 
 Un déploiement bêta ou une release prod ne coupe plus un batch de l'api, complet
-(plus de 12 h) ou d'une seule verticale (`POST /batch/{vertical}`, GOU-5091) :
+(plus de 12 h) ou d'une seule verticale (`POST /batch/{vertical}`, GOU-5091, du
+202 jusqu'à l'écriture de ses produits, rejeu EPREL compris, GOU-5867) :
 
 - le passage de génération open data (`OpenDataService`, ~3 h, GOU-2298) pose et
   supprime le même marqueur : il diffère aussi le redémarrage. Le fichier, partagé

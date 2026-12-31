@@ -1,6 +1,7 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
@@ -40,6 +41,12 @@ import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Verifies which scores {@link BatchService} is allowed to publish once a scoring run has ended.
@@ -305,6 +312,77 @@ class BatchServiceScoringPersistenceTest {
 				.batch(vertical);
 
 		verify(repository, never()).addToFullindexationQueue(anyCollection());
+	}
+
+	/** GOU-5867: the state of a batch on demand tells that nothing was indexed, whichever of both causes. */
+	@Test
+	void theStateOfTheBatchOnDemandTellsThatNothingWasIndexed() {
+		VerticalConfig vertical = vertical();
+		AggregationFacadeService failing = mock(AggregationFacadeService.class);
+		doThrow(new IllegalStateException("scoring failure")).when(failing).score(eq(vertical), anySet());
+
+		OnDemandBatchStatus scoringFailure = onDemand(
+				batchService(failing, mock(CompletionFacadeService.class), repository(vertical, scoredProduct())), vertical);
+
+		assertThat(scoringFailure.state()).isEqualTo(OnDemandBatchStatus.State.NOT_INDEXED);
+		assertThat(scoringFailure.error()).contains("scoring failure");
+		assertThat(scoringFailure.endLine()).isNull();
+		assertThat(scoringFailure.alerts()).isEmpty();
+
+		Product outOfBounds = scoredProduct();
+		outOfBounds.ecoscore().setValue(42.0);
+		ProductRepository repository = repository(vertical, outOfBounds);
+		BatchService checked = batchService(mock(AggregationFacadeService.class), mock(CompletionFacadeService.class),
+				repository);
+		checked.setImpactScoreGuard(new ImpactScoreBatchGuard(new ImpactScoreGuardProperties(), null));
+
+		OnDemandBatchStatus blocked = onDemand(checked, vertical);
+
+		assertThat(blocked.state()).isEqualTo(OnDemandBatchStatus.State.NOT_INDEXED);
+		assertThat(blocked.error()).isEqualTo("ImpactScore checks failed");
+		assertThat(blocked.alerts()).anySatisfy(alert -> {
+			assertThat(alert.severity()).isEqualTo(ImpactScoreBatchGuard.Severity.BLOCKING);
+			assertThat(alert.rule()).isEqualTo("BOUNDS");
+			assertThat(alert.message()).contains("42.0");
+		});
+		verify(repository, never()).addToFullindexationQueue(anyCollection());
+	}
+
+	/** GOU-5867: the state gives the line of batch-timings.log, unchanged, and the alerts of an indexed batch. */
+	@Test
+	void theStateOfAnIndexedBatchGivesItsEndLineAndItsAlerts() {
+		VerticalConfig vertical = vertical();
+		ImpactScoreBatchGuard guard = mock(ImpactScoreBatchGuard.class);
+		when(guard.verify(eq(vertical), anyCollection())).thenThrow(new IllegalStateException("unreadable"));
+		BatchService service = batchService(mock(AggregationFacadeService.class), mock(CompletionFacadeService.class),
+				repository(vertical, scoredProduct()));
+		service.setImpactScoreGuard(guard);
+		Logger timings = (Logger) LoggerFactory.getLogger(BatchService.TIMINGS_LOGGER);
+		Level level = timings.getLevel();
+		ListAppender<ILoggingEvent> lines = new ListAppender<>();
+		lines.start();
+		timings.setLevel(Level.INFO);
+		timings.addAppender(lines);
+		OnDemandBatchStatus indexed;
+		try {
+			indexed = onDemand(service, vertical);
+		} finally {
+			timings.detachAppender(lines);
+			timings.setLevel(level);
+		}
+
+		assertThat(indexed.state()).isEqualTo(OnDemandBatchStatus.State.COMPLETED);
+		assertThat(indexed.endLine()).matches("Batch of vertical tv : end in \\d+ s \\(1 products, 1 completed\\) ; "
+				+ "load and classification \\d+ s, completion \\d+ s, aggregation \\d+ s, scoring \\d+ s, "
+				+ "indexation queue \\d+ s, rejected=0");
+		assertThat(lines.list).extracting(ILoggingEvent::getFormattedMessage).contains(indexed.endLine());
+		assertThat(indexed.alerts()).as("checks that could not run are not silent").singleElement()
+				.satisfies(alert -> assertThat(alert.rule()).isEqualTo("CHECKS_NOT_RUN"));
+	}
+
+	private static OnDemandBatchStatus onDemand(BatchService service, VerticalConfig vertical) {
+		service.startBatch(vertical, false);
+		return await().until(service::getOnDemandStatus, status -> status.state() != OnDemandBatchStatus.State.RUNNING);
 	}
 
 	private static ProductRepository repository(VerticalConfig vertical, Product... products) {
