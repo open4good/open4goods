@@ -778,7 +778,34 @@ class EcoProductServiceTest {
                 Map.class).keySet()).containsExactlyInAnyOrder("id", "name", "weightPercent"));
         assertThat(methodology.principles()).isEqualTo(EcoProductService.principles(false))
                 .contains("En méthodologie 2").doesNotContain("méthodologie 3");
+        // The text served before version 3 is the one of before the three constants, to the character
+        assertThat(methodology.principles()).isEqualTo(PRINCIPLES_BEFORE_VERSION_THREE);
+        assertThat(service.methodology(null).principles()).as("without category")
+                .isEqualTo(PRINCIPLES_BEFORE_VERSION_THREE);
+        // Version 3 changes the rule alone: what comes before and after it is the same text
+        String[] around = PRINCIPLES_BEFORE_VERSION_THREE.split(java.util.regex.Pattern.quote(
+                EcoProductService.VERSION_TWO_RULE), -1);
+        assertThat(around).hasSize(2);
+        assertThat(EcoProductService.principles(true))
+                .isEqualTo(around[0] + EcoProductService.VERSION_THREE_RULE + around[1]);
     }
+
+    /**
+     * The principles as {@code explain_impact_score} gave them before methodology 3 existed in the server (GOU-5825):
+     * written out, so that assembling them from constants cannot change a character.
+     */
+    private static final String PRINCIPLES_BEFORE_VERSION_THREE = ""
+            + "L'ImpactScore note sur 20 l'impact environnemental d'un produit par rapport aux autres produits de "
+            + "sa catégorie. Il combine plusieurs critères pondérés (consommation d'énergie, réparabilité, "
+            + "durabilité, etc., selon la catégorie), à partir de données ouvertes (EPREL, fabricants, indices "
+            + "officiels). La méthodologie est publique et ne dépend d'aucun partenariat commercial. Un produit "
+            + "sans assez de données réelles n'est pas noté. En méthodologie 2, l'ImpactScore est la moyenne des "
+            + "notes sur 20 des critères que le produit renseigne, pondérée par leurs poids : le poids d'un "
+            + "critère absent est réparti sur les autres (voir criteria de get_product). Selon la catégorie et le "
+            + "critère, une consommation est comptée telle quelle ou rapportée à la capacité ou à la taille de "
+            + "l'appareil : explain_impact_score donne les critères d'une catégorie. La note et la position d'un "
+            + "produit valent pour toute sa catégorie, toutes capacités confondues ; capacity donne la capacité "
+            + "d'un produit, dans les catégories qui en ont une.";
 
     /**
      * GOU-5825: for a category in methodology 3, explain_impact_score gives the reason of each weight, the frozen scale
@@ -827,6 +854,8 @@ class EcoProductServiceTest {
                 "comptée telle quelle ou rapportée à la capacité ou à la taille")
                 .doesNotContain("En méthodologie 2", "réparti sur les autres");
         assertThat(result.principles()).isEqualTo(EcoProductService.principles(true));
+        assertThat(result.principles()).as("a brand criterion is the exception to the low value")
+                .contains("une donnée de marque (type brand) ne compte que si la marque a une valeur");
         assertThat(result.positionLevels()).as("no level word in methodology 3").isNull();
         assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("excellent", "\"good\"", "positionLevels",
                 "INTERNAL");

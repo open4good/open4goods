@@ -157,20 +157,20 @@ public class EcoProductService {
     /**
      * Rule of methodology 3 (GOU-5825), which takes the place of the rule of methodology 2 in the principles of a
      * category in version 3 ({@link #principles}): the score is a sum of points over every criterion that applies, and
-     * an unknown value counts at the low value of the category.
+     * an unknown value counts at the low value of the category, except a brand criterion, which does not count without
+     * a value.
      */
     static final String VERSION_THREE_RULE = "En méthodologie 3, celle de cette catégorie, l'ImpactScore est la somme "
             + "des points des critères (points dans criteria de get_product). Chaque critère qui s'applique au produit "
             + "compte avec son poids : une valeur inconnue (status unknown) compte à la valeur basse de la catégorie "
-            + "(lowScoreOn20), et un critère sans objet pour le produit (status notApplicable) ne compte pas. La note "
+            + "(lowScoreOn20), et un critère sans objet pour le produit (status notApplicable) ne compte pas. "
+            + "Exception : une donnée de marque (type brand) ne compte que si la marque a une valeur ; sans valeur, "
+            + "elle n'est pas listée et ne compte pas. La note "
             + "de chaque critère vient d'une échelle figée, la même pour tous les produits de la catégorie (worstValue "
             + "et bestValue, ou grades). possibleMin et possibleMax donnent l'ImpactScore qu'aurait le produit si ses "
             + "critères inconnus avaient la pire ou la meilleure valeur. La position se lit dans betterThanPercent : "
             + "mieux classé que X % des produits notés de la catégorie. Une note pas encore recalculée garde sa "
             + "version (impactScore.methodologyVersion) et n'a pas de détail par critère.";
-    /** First and last words of the rule of methodology 2 in the principles, replaced for a category in version 3. */
-    private static final String VERSION_TWO_RULE_START = "En méthodologie 2,";
-    private static final String VERSION_TWO_RULE_END = "(voir criteria de get_product).";
     /** French sentence of each rule that gives the low value of a criterion (front-api {@code lowValueRule}). */
     private static final Map<String, String> LOW_VALUE_RULES = Map.of(
             "P25", "Valeur basse d'un critère : le premier quartile des notes des produits notés de la catégorie.",
@@ -181,22 +181,26 @@ public class EcoProductService {
     private static final int SHEET_OFFERS = 3;
     private static final int USED_OFFERS = 5;
     /**
-     * Principles of {@code explain_impact_score}, given as they are without category and for every category before
-     * methodology 3: a sentence holds whatever the matrix of a category, and names no criterion that only some
-     * categories weigh. For a category in version 3, {@link #principles} puts the rule of that version in place of the
-     * rule of methodology 2.
+     * Principles of {@code explain_impact_score}, in three parts: what holds for every version, the rule of the version,
+     * what holds for every version again. A sentence holds whatever the matrix of a category, and names no criterion
+     * that only some categories weigh.
      */
-    private static final String PRINCIPLES = "L'ImpactScore note sur 20 l'impact environnemental d'un produit par "
+    private static final String PRINCIPLES_START = "L'ImpactScore note sur 20 l'impact environnemental d'un produit par "
             + "rapport aux autres produits de sa catégorie. Il combine plusieurs critères pondérés (consommation "
             + "d'énergie, réparabilité, durabilité, etc., selon la catégorie), à partir de données ouvertes (EPREL, "
             + "fabricants, indices officiels). La méthodologie est publique et ne dépend d'aucun partenariat "
-            + "commercial. Un produit sans assez de données réelles n'est pas noté. En méthodologie 2, l'ImpactScore "
+            + "commercial. Un produit sans assez de données réelles n'est pas noté. ";
+    /** Rule of methodology 2, also given without category and for a category in methodology 1. */
+    static final String VERSION_TWO_RULE = "En méthodologie 2, l'ImpactScore "
             + "est la moyenne des notes sur 20 des critères que le produit renseigne, pondérée par leurs poids : le "
-            + "poids d'un critère absent est réparti sur les autres (voir criteria de get_product). Selon la catégorie "
+            + "poids d'un critère absent est réparti sur les autres (voir criteria de get_product).";
+    private static final String PRINCIPLES_END = " Selon la catégorie "
             + "et le critère, une consommation est comptée telle quelle ou rapportée à la capacité ou à la taille de "
             + "l'appareil : explain_impact_score donne les critères d'une catégorie. La note et la position d'un "
             + "produit valent pour toute sa catégorie, toutes capacités confondues ; capacity donne la capacité d'un "
             + "produit, dans les catégories qui en ont une.";
+    /** The principles without category and for every category before methodology 3. */
+    private static final String PRINCIPLES = PRINCIPLES_START + VERSION_TWO_RULE + PRINCIPLES_END;
 
     private final FrontApiClient frontApiClient;
     private final CategoryCatalogService catalog;
@@ -489,16 +493,7 @@ public class EcoProductService {
      *         methodology 2
      */
     static String principles(boolean v3) {
-        int start = PRINCIPLES.indexOf(VERSION_TWO_RULE_START);
-        int end = PRINCIPLES.indexOf(VERSION_TWO_RULE_END, Math.max(start, 0));
-        if (!v3) {
-            return PRINCIPLES;
-        }
-        if (start < 0 || end < 0) {
-            return PRINCIPLES + " " + VERSION_THREE_RULE;
-        }
-        return PRINCIPLES.substring(0, start) + VERSION_THREE_RULE
-                + PRINCIPLES.substring(end + VERSION_TWO_RULE_END.length());
+        return v3 ? PRINCIPLES_START + VERSION_THREE_RULE + PRINCIPLES_END : PRINCIPLES;
     }
 
     /**
