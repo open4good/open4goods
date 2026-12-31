@@ -110,8 +110,7 @@
 /api/products/counts`) are asked by the browser while the column is on screen and the choices never wait for them. The
   collapsed state is in the cookie `refine-category-page-filters-collapsed`: keep this name, the Cloudflare rule looks
   for `category-page-filters-collapsed=true` in it (`docs/operations/html-edge-cache.md`).
-  `tests/ci/category-refine-column.spec.ts` runs the column on the main server; the second one (`CI_FORMER_APP_PORT`,
-  4103) keeps the other editions closed, for `edition-guides.spec.ts` and `edition-indexing.spec.ts`.
+  `tests/ci/category-refine-column.spec.ts` runs the column on the main server; the second one (`CI_FORMER_APP_PORT`, 4103) keeps the other editions closed, for `edition-guides.spec.ts` and `edition-indexing.spec.ts`.
   The banner of a category (GOU-5129) is reduced to its trail, its title and one plain sentence
   (`category.hero.comparison`): the server total of the category, which the filters never change, and the
   `comparisonCriteria` of its YAML; no chips. Its former text is the `fallback-text` of `CategoryHubEditorial`, shown
@@ -817,6 +816,13 @@ one more card of `ProductVigilanceSection`, counted by `ProductVigilanceTeaser`;
 `UNPROVEN` never shows a compared value. A `kind` it does not know, or an incomplete difference, gives the general
 sentence. The values come formatted for the edition: add the unit, never parse them. Names and merchant titles are
 interpolated, never `v-html`.
+
+## Low data quality alert (GOU-5788)
+
+`resolveLowCoverage` (`app/utils/_impact-score-v2.ts`) is its only rule: the product's `realWeightCoverage` is under
+`impactScoreConfig.reservedPlaces.minRealWeightCoverage` of its category, compared like the batch does. No threshold in the
+front; no alert without a coverage or when the category reserves no place. The callers of `useProductVigilance` (page, section,
+teaser) pass the same `categoryDetail.impactScoreConfig`, whose `reservedPlaces` goes through `toProductPageCategory`.
 
 ## Relay page (GOU-4791)
 

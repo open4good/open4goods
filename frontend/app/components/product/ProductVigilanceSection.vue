@@ -102,7 +102,7 @@
       </v-col>
 
       <!-- Data Quality Card -->
-      <v-col v-if="isLowDataQuality" cols="12" :md="cardColumnSize">
+      <v-col v-if="lowCoverage" cols="12" :md="cardColumnSize">
         <v-card
           class="product-vigilance__card product-vigilance__card--quality h-100"
           color="warning"
@@ -119,19 +119,9 @@
                 <p class="product-vigilance__card-title">
                   {{ t('product.vigilance.quality.title') }}
                 </p>
-                <!-- eslint-disable vue/no-v-html -->
-                <p
-                  class="product-vigilance__card-description"
-                  v-html="
-                    sanitize(
-                      t('product.vigilance.quality.description', {
-                        score: dataQualityScoreValue,
-                        avg: dataQualityAvg,
-                      })
-                    )
-                  "
-                />
-                <!-- eslint-enable vue/no-v-html -->
+                <p class="product-vigilance__card-description">
+                  {{ t('product.vigilance.quality.description', lowCoverage) }}
+                </p>
               </div>
             </div>
           </v-card-text>
@@ -255,13 +245,10 @@ import { normalizeTimestamp } from '~/utils/date-parsing'
 import { capitalizeFirstLetter } from '~/utils/_product-title'
 import { collectConflictingAttributes } from '~/utils/_product-conflicts'
 import { resolveNearModelNotice } from '~/utils/_near-model'
-import {
-  getDataQualityAverageOn20,
-  getDataQualityOn20,
-} from '~/utils/_product-verdict'
 import { useProductVigilance } from '~/composables/useProductVigilance'
 import type {
   AttributeConfigDto,
+  ImpactScoreConfigDto,
   ProductAttributeDto,
   ProductDto,
 } from '~~/shared/api-client'
@@ -275,23 +262,27 @@ const props = defineProps({
     type: Object as PropType<ProductDto>,
     required: true,
   },
+  impactScoreConfig: {
+    type: Object as PropType<ImpactScoreConfigDto>,
+    default: undefined,
+  },
   attributeConfigs: {
     type: Array as PropType<AttributeConfigDto[]>,
     default: () => [],
   },
 })
 
-const { t, n, locale } = useI18n()
+const { t, locale } = useI18n()
 const product = toRef(props, 'product')
 
 // Same alerts as the teaser at the top of the page (GOU-5777).
 const {
   isEndOfLife,
   hasConflictingAttributes,
-  isLowDataQuality,
+  lowCoverage,
   isLowCompetition,
   hasNearModel,
-} = useProductVigilance(product)
+} = useProductVigilance(product, toRef(props, 'impactScoreConfig'))
 
 const attributeConfigNameByKey = computed(() => {
   return props.attributeConfigs.reduce<Map<string, string>>((map, config) => {
@@ -405,19 +396,6 @@ const displayedConflictingAttributes = computed(() => {
   return conflictingAttributes.value.slice(0, 10)
 })
 
-// --- Data Quality Logic ---
-// Locale decimal separator ("8,0" in French), one decimal.
-const formatOn20 = (value: number) =>
-  n(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-
-const dataQualityScoreValue = computed(() =>
-  formatOn20(getDataQualityOn20(product.value) ?? 0)
-)
-
-const dataQualityAvg = computed(() =>
-  formatOn20(getDataQualityAverageOn20(product.value) ?? 0)
-)
-
 // --- Competition Vigilance Logic ---
 const competitionCount = computed(() =>
   Object.values(product.value.offers?.offersByCondition ?? {}).reduce(
@@ -475,7 +453,7 @@ const activeCardCount = computed(() => {
   let count = 0
   if (isEndOfLife.value) count++
   if (hasConflictingAttributes.value) count++
-  if (isLowDataQuality.value) count++
+  if (lowCoverage.value) count++
   if (isLowCompetition.value) count++
   return count
 })
