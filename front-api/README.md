@@ -128,6 +128,13 @@ The category page server-renders its listing with the default sort
 still applied. A failed search shows an error with a retry action instead of
 the previous listing.
 
+## Score filters and aggregations
+
+`POST /products` filters and aggregates a criterion on `scores.<KEY>.value`, the raw value: `relativ.value` is not
+indexed (ADR 0026). The published keys are the `availableImpactScoreCriterias` of the vertical, then the keys of its
+active matrix that this list does not hold. The product page aggregates every key of the active matrix, and one refused
+key makes the whole request a 400 (GOU-3803): keep both lists in `SearchService.impactScoreCriteriaKeys`.
+
 ## Listing cards
 
 `POST /products/cards` (GOU-2710) runs the same search as `POST /products`

@@ -5,7 +5,7 @@ ImpactScore improvement programme GOU-1864 (audit of 2026-11-08).
 
 This page turns the owner decisions of 2026-11-08 into a data contract, the
 computation, the exclusion rule, the display contract, the switch, the
-simulation and the tests. Current V1 computation:
+simulation and the tests. Batch persistence, checks and EPREL metrics:
 [ImpactScore_Computation.md](../ImpactScore_Computation.md).
 
 ## Owner decisions (not reopened here)

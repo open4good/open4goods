@@ -28,6 +28,19 @@ This module is part of the open4goods multi-module Maven project.
 
 The `verticals` module stores YAML configuration describing product verticals.
 
+## ImpactScore tables (GOU-5829)
+
+`docs/impactscore/tableaux.md` holds, for each open vertical, the weights, scales, classes, thresholds, sources and
+bounds of the ImpactScore. `ImpactScoreTables` (tests) writes them from the loaded configuration.
+
+- A PR that changes one of these values in `src/main/resources`, or the French name, title or unit of an attribute in
+  the tables, regenerates the file, else `ImpactScoreTablesTest` fails. The failure prints the command, also in the document. Never edit a table by hand.
+- Exception to rule (c) of "No test pile-up" (root `AGENTS.md`): this test reads documentation. It compares the
+  generated blocks only, never the prose around them.
+- A new table is one entry of `ImpactScoreTables.TABLES`; any Markdown file of `docs/impactscore/` may ask for a table
+  with the markers `<!-- impactscore:<table> <vertical> -->` and `<!-- /impactscore -->`. Opening or closing a
+  vertical: add or remove its section in `tableaux.md` by hand, then regenerate.
+
 ## Buying guides (ADR 0025)
 
 - The folder of a guide gives its edition: `guides/tv/x.md` is on `fr-FR`, `guides/tv/de/x.md` on `de-AT`. No other
