@@ -3034,6 +3034,10 @@ class ProductMappingServiceTest {
         assertThat(weight.unit()).as("the suffix of the values, without a unit").isEqualTo("kg");
         assertThat(warranty.unit()).isEqualTo("an(s)");
         assertThat(weight.lowValue()).isEqualTo(weight.relativeValue());
+        ImpactScoreCalculationCriterionDto index = criteria.get("ENERGY_EFFICIENCY_INDEX");
+        assertThat(index.unit()).as("an index has neither unit nor suffix: absent, never served empty").isNull();
+        assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(file)).doesNotContain("\"unit\":\"\"")
+                .doesNotContain("\"unit\":null");
     }
 
     /**
@@ -3099,6 +3103,11 @@ class ProductMappingServiceTest {
      * shown is the rule of {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)} alone; shown or
      * not, the version served is the one of the product, the score has no detail of version 3, and no calculation file.
      * The rule is asked both ways, so that the test holds whatever it answers for such a product.
+     *
+     * <p>The answer of the rule is played here ({@code mockStatic}), because the branch does not hold the rule that
+     * keeps such a score shown until the batch (#5036). Once #5036 is merged, this test must ask the real rule: drop
+     * the mock, give the product an offer on a market of the cohort, and keep the "not shown" case with a product
+     * without offer.</p>
      */
     @Test
     void inVersionThreeAScoreOfVersionTwoKeepsItsVersionAndHasNoDetailNorFile() throws Exception {

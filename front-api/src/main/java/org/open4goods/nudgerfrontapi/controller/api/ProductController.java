@@ -1219,7 +1219,7 @@ public class ProductController {
      * @return the file, as an attachment
      * @throws ResourceNotFoundException when the product does not exist or its score has no detail
      */
-    @GetMapping("/{gtin}/impact-score/calculation")
+    @GetMapping("/{gtin}/impact-score-calculation")
     @Operation(
             summary = "Download the ImpactScore calculation of a product",
             description = "Everything needed to compute the ImpactScore of the product again: its values, the scale "

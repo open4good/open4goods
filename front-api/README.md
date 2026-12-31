@@ -179,7 +179,7 @@ The version served with a score is the product's own, `impactScore.methodologyVe
 shown, it is served alone: no field of the tables above, and no calculation file
 (`inVersionThreeAScoreOfVersionTwoKeepsItsVersionAndHasNoDetailNorFile`).
 
-**Calculation file**: `GET /products/{gtin}/impact-score/calculation` (`ImpactScoreCalculationDto`, sent as the
+**Calculation file**: `GET /products/{gtin}/impact-score-calculation` (`ImpactScoreCalculationDto`, sent as the
 attachment `impact-score-<gtin>.json`, cached one hour) gives everything needed to compute the score again without
 any other call: the value, the scale, the weight and the points of each criterion, `countedWeight`, and `formula`, the
 rule in one sentence. 404 when the product has no detail (not rated, before version 3, or a score the engine does not

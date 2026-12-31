@@ -181,14 +181,14 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.components.schemas.ProductImpactScoreCriterionDto.properties.status.enum.length()")
                         .value(3))
                 .andExpect(jsonPath("$.components.schemas.ProductImpactScoreCriterionDto.properties.points").exists())
-                .andExpect(jsonPath("$.paths['/products/{gtin}/impact-score/calculation'].get.operationId")
+                .andExpect(jsonPath("$.paths['/products/{gtin}/impact-score-calculation'].get.operationId")
                         .value("impactScoreCalculation"))
-                .andExpect(jsonPath("$.paths['/products/{gtin}/impact-score/calculation'].get.responses['200']"
+                .andExpect(jsonPath("$.paths['/products/{gtin}/impact-score-calculation'].get.responses['200']"
                         + ".content['application/json'].schema['$ref']")
                         .value("#/components/schemas/ImpactScoreCalculationDto"))
-                .andExpect(jsonPath("$.paths['/products/{gtin}/impact-score/calculation'].get.responses['404']")
+                .andExpect(jsonPath("$.paths['/products/{gtin}/impact-score-calculation'].get.responses['404']")
                         .exists())
-                .andExpect(jsonPath("$.paths['/products/{gtin}/impact-score/calculation'].get"
+                .andExpect(jsonPath("$.paths['/products/{gtin}/impact-score-calculation'].get"
                         + ".parameters[?(@.name == 'edition')].required").value(false))
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreCalculationDto.properties.formula").exists())
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreCalculationDto.properties.criteria.items['$ref']")

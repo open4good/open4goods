@@ -634,7 +634,7 @@ export class ProductApi extends runtime.BaseAPI {
       }
     }
 
-    let urlPath = `/products/{gtin}/impact-score/calculation`
+    let urlPath = `/products/{gtin}/impact-score-calculation`
     urlPath = urlPath.replace(
       '{gtin}',
       encodeURIComponent(String(requestParameters['gtin']))

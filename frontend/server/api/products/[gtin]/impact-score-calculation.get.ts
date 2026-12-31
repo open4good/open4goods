@@ -1,7 +1,11 @@
 import { defineEventHandler, setResponseHeader } from 'h3'
 import type { ImpactScoreCalculationDto } from '~~/shared/api-client'
 
-import { readByGtinParam } from '../../../utils/product-by-gtin'
+import { setEditionCacheHeaders } from '../../../utils/cache-headers'
+import {
+  PRODUCT_CACHE_CONTROL,
+  readByGtinParam,
+} from '../../../utils/product-by-gtin'
 
 /**
  * "Compute it again": the calculation file of the ImpactScore of a product
@@ -10,7 +14,8 @@ import { readByGtinParam } from '../../../utils/product-by-gtin'
  * the points of each criterion, and the rule: enough to find the displayed
  * score without another call. front-api answers 404 when the product has no
  * detail (not rated, before version 3, a score its criteria do not explain):
- * the status is passed on as it is.
+ * the status is passed on as it is, without cache header. Only a file sent is
+ * cached, as the history of the score is.
  */
 export default defineEventHandler(
   async (event): Promise<ImpactScoreCalculationDto> => {
@@ -19,6 +24,7 @@ export default defineEventHandler(
       'server/api/products/[gtin]/impact-score-calculation',
       (service, gtin) => service.getImpactScoreCalculation(gtin)
     )
+    setEditionCacheHeaders(event, PRODUCT_CACHE_CONTROL)
     setResponseHeader(
       event,
       'Content-Disposition',

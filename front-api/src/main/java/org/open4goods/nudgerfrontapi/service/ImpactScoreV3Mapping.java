@@ -272,8 +272,8 @@ final class ImpactScoreV3Mapping {
 
     /** The unit of the values of a criterion: its unit, else the suffix shown after its values; {@code null} without. */
     private static String unit(AttributeConfig attribute, Edition edition) {
-        String unit = edition.localise(attribute.getUnit());
-        return unit != null && !unit.isBlank() ? unit : edition.localise(attribute.getSuffix());
+        String unit = text(edition.localise(attribute.getUnit()));
+        return unit != null ? unit : text(edition.localise(attribute.getSuffix()));
     }
 
     /**
