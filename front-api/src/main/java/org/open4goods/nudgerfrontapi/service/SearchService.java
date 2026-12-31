@@ -34,6 +34,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.vertical.AggregationConfiguration;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
@@ -697,7 +698,8 @@ public class SearchService {
 	 * @param filters        optional structured filters applied on the search query
 	 * @param joinedOffers   whether to list the products with the offers of their joined pages (ADR 0027, GOU-5504), once
 	 *                       each where the vertical enables the canonical to the master page: only for a search on one vertical whose joined view is on and which has its own index;
-	 *                       otherwise the result is the one without this parameter
+	 *                       otherwise the result is the one without this parameter. Where the lines of the vertical are
+	 *                       on (ADR 0031), a list without text query has one entry per line instead
 	 * @return the mapped product page and its aggregation metadata
 	 */
 	@io.micrometer.core.annotation.Timed(value = "search.products", description = "Time taken to search products", extraTags = {"service", "search"})
@@ -717,7 +719,9 @@ public class SearchService {
 
         List<ProductDto> items = hits.getSearchHits().stream()
                 .map(SearchHit::getContent)
-                .map(product -> productMappingService.mapProduct(product, includes, edition, false, result.joined()))
+                .map(product -> result.view() instanceof LineOffersQuery line
+                        ? productMappingService.mapLine(product, includes, edition, line.bucket())
+                        : productMappingService.mapProduct(product, includes, edition, false, result.view() != null))
                 .toList();
 
         Page<ProductDto> page = new PageImpl<>(items, pageable, hits.getTotalHits());
@@ -817,12 +821,13 @@ public class SearchService {
 		FilterRequestDto normalizedFilters = normalizeFilters(
 				new MarketFieldConversion(Market.orDefault(market)).toIndexed(filters));
 		String index = searchIndex(normalizedVerticalId, normalizedFilters);
-		JoinedOffersQuery joined = joinedOffers
-				? joinedList(percentileVertical(normalizedVerticalId, normalizedFilters), index, market)
+		OffersView joined = joinedOffers
+				? listView(percentileVertical(normalizedVerticalId, normalizedFilters), index, market, sanitizedQuery,
+						normalizedFilters)
 				: null;
 
 		Pageable requestedPageable = pageable;
-		MarketFieldConversion fields = new MarketFieldConversion(Market.orDefault(market), joined != null);
+		MarketFieldConversion fields = new MarketFieldConversion(Market.orDefault(market), joined);
 		AggregationRequestDto aggregationQuery = fields.toIndexed(requestedAggregations);
 		pageable = withStableTieBreak(fields.toIndexed(boundPageable(pageable)));
 
@@ -911,7 +916,7 @@ public class SearchService {
 			aggregations = mergeAggregationOverrides(aggregations, overrides);
 		}
 		return new SearchResult(hits, List.copyOf(fields.toPublic(aggregations, requestedAggregations)),
-				joined != null);
+				joined);
 	}
 
 	/**
@@ -941,25 +946,33 @@ public class SearchService {
 		UsageCostConversion costs = UsageCostConversion.of(verticalsConfigService.getConfigById(verticalId), edition);
 		MarketFieldConversion fields = new MarketFieldConversion(Edition.orDefault(edition).market());
 		String index = searchIndex(vertical, null);
-		JoinedOffersQuery joined = joinedOffers ? joinedList(vertical, index, fields.market()) : null;
 		// The scope leaves the excluded products out unless a count asks for them; the others then do it themselves
 		boolean excludedInScope = filtersByKey.values().stream().anyMatch(this::hasExcludedOverride);
+		OffersView joined = !joinedOffers ? null
+				: listView(vertical, index, fields.market(), null,
+						filtersByKey.values().stream().filter(this::hasExcludedOverride).findFirst().orElse(null));
 		Map<String, Query> queries = new LinkedHashMap<>();
 		filtersByKey.forEach((key, filters) -> queries.put(key, Query.of(q -> q.bool(b -> {
 			if (excludedInScope && !hasExcludedOverride(filters)) {
 				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
 			}
 			if (filters != null) {
-				applyFilterRequest(normalizeFilters(fields.toIndexed(costs.toIndexed(filters))), b, vertical, joined);
+				FilterRequestDto indexed = normalizeFilters(fields.toIndexed(costs.toIndexed(filters)));
+				applyFilterRequest(indexed, b, vertical,
+						joined instanceof LineOffersQuery line ? line.forFilters(indexed) : joined);
 			}
 			return b;
 		}))));
-		NativeQuery query = new NativeQueryBuilder()
+		NativeQueryBuilder counted = new NativeQueryBuilder()
 				.withQuery(buildProductSearchQuery(vertical, null, null, !excludedInScope, fields.market(), null,
 						joined))
 				.withAggregation(COUNTS_AGGREGATION,
 						Aggregation.of(a -> a.filters(f -> f.filters(buckets -> buckets.keyed(queries)))))
-				.withMaxResults(0).build();
+				.withMaxResults(0);
+		if (joined != null) {
+			counted.withRuntimeFields(joined.runtimeFields(List.of()));
+		}
+		NativeQuery query = counted.build();
 
 		SearchHits<Product> hits;
 		try {
@@ -1029,13 +1042,22 @@ public class SearchService {
 	}
 
 	/**
-	 * Joined view of a list (ADR 0027, GOU-5504).
+	 * View of a list: its lines where they are on (ADR 0031), else its joined pages (ADR 0027, GOU-5504). A text query
+	 * keeps one page per GTIN, since its words may name a colour that the head of the line does not have, and so does the
+	 * admin view of the excluded products.
 	 *
 	 * @param verticalId single vertical of the list, {@code null} otherwise
 	 * @param index      index of the search, {@code null} for the global one, where no field is computed
-	 * @return the joined view, {@code null} when the list keeps one page per GTIN
+	 * @return the view, {@code null} when the list keeps one page per GTIN
 	 */
-	private JoinedOffersQuery joinedList(String verticalId, String index, Market market) {
+	private OffersView listView(String verticalId, String index, Market market, String query,
+			FilterRequestDto filters) {
+		if (index != null && sameProductViewService.hasLines(verticalId)) {
+			return StringUtils.hasText(query) || hasExcludedOverride(filters) ? null
+					: new LineOffersQuery(market, offerFreshnessService.freshSince(), offerFreshnessService.now(),
+							verticalId, VariantLines.colourAttribute(verticalsConfigService.getConfigById(verticalId)),
+							null).forFilters(filters);
+		}
 		return index == null || !sameProductViewService.isEnabled(verticalId) ? null
 				: new JoinedOffersQuery(market, offerFreshnessService.freshSince(),
 						offerFreshnessService.now(), List.of(verticalId), true);
@@ -1182,7 +1204,7 @@ public class SearchService {
 	}
 
 	private Query buildProductSearchQuery(String normalizedVerticalId, String sanitizedQuery, FilterRequestDto filters,
-			boolean applyDefaultExclusion, Market market, String namedCategory, JoinedOffersQuery joined) {
+			boolean applyDefaultExclusion, Market market, String namedCategory, OffersView joined) {
 		return buildBaseBoolQuery(normalizedVerticalId, sanitizedQuery, filters, applyDefaultExclusion, false, false,
 				false, SearchLanguage.FR, market, namedCategory, joined);
 	}
@@ -1201,7 +1223,7 @@ public class SearchService {
 	 */
 	private Query buildBaseBoolQuery(String verticalId, String query, FilterRequestDto filters,
 			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy,
-			SearchLanguage language, Market market, String namedCategory, JoinedOffersQuery joined) {
+			SearchLanguage language, Market market, String namedCategory, OffersView joined) {
 		List<String> textFields = Stream.concat(language.textFields().stream(),
 				Stream.of("attributes.referentielAttributes.BRAND.keyword", "attributes.referentielAttributes.MODEL.keyword"))
 				.toList();
@@ -1731,7 +1753,7 @@ public class SearchService {
 
 	private void applyFilterRequest(FilterRequestDto filters,
 			co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery.Builder builder, String rankedVertical,
-			JoinedOffersQuery joined) {
+			OffersView joined) {
 		if (filters.filters() != null) {
 			filters.filters().stream().map(f -> toQuery(f, rankedVertical, joined)).filter(Objects::nonNull)
 					.forEach(builder::filter);
@@ -1746,7 +1768,7 @@ public class SearchService {
 		}
 	}
 
-	private Query buildGroupQuery(FilterRequestDto.FilterGroup group, String rankedVertical, JoinedOffersQuery joined) {
+	private Query buildGroupQuery(FilterRequestDto.FilterGroup group, String rankedVertical, OffersView joined) {
 		if (group == null) {
 			return null;
 		}
@@ -1776,7 +1798,7 @@ public class SearchService {
 	 * @param rankedVertical vertical whose rankings a percentile filter reads ({@link #percentileVertical}), may be null
 	 * @param joined         joined view of the same product, may be null
 	 */
-	private Query toQuery(Filter filter, String rankedVertical, JoinedOffersQuery joined) {
+	private Query toQuery(Filter filter, String rankedVertical, OffersView joined) {
 		if (filter == null || !StringUtils.hasText(filter.field()) || filter.operator() == null) {
 			return null;
 		}
@@ -1803,20 +1825,20 @@ public class SearchService {
 		return Query.of(q -> q.bool(b -> b.filter(query).filter(current)));
 	}
 
-	/** Filter on the price, the number of offers or the conditions, on the offers of the page and of its twins. */
-	private Query toJoinedQuery(Filter filter, String fieldPath, FilterValueType valueType, JoinedOffersQuery joined) {
-		if (joined.isConditions(fieldPath)) {
-			return joined.conditions(path -> filter.operator() == FilterOperator.contains
+	/** Filter on a field that the view covers: the price, the number of offers, the conditions or the line colours. */
+	private Query toJoinedQuery(Filter filter, String fieldPath, FilterValueType valueType, OffersView joined) {
+		if (joined.isKeyword(fieldPath)) {
+			return joined.keyword(fieldPath, path -> filter.operator() == FilterOperator.contains
 					? buildContainsQuery(path, filter.terms())
 					: buildTermQuery(path, valueType, filter.terms()));
 		}
 		if (filter.operator() == FilterOperator.range) {
 			return filter.min() == null && filter.max() == null ? null
-					: joined.range(fieldPath, new JoinedOffersQuery.Bounds(filter.min(), filter.max(),
+					: joined.range(fieldPath, new OffersView.Bounds(filter.min(), filter.max(),
 							Boolean.TRUE.equals(filter.minExclusive()), Boolean.TRUE.equals(filter.maxExclusive())));
 		}
 		List<Query> values = filter.terms() == null ? List.of() : parseNumericTerms(fieldPath, filter.terms()).stream()
-				.map(value -> joined.range(fieldPath, new JoinedOffersQuery.Bounds(value, value, false, false)))
+				.map(value -> joined.range(fieldPath, new OffersView.Bounds(value, value, false, false)))
 				.toList();
 		return values.isEmpty() ? null : Query.of(q -> q.bool(b -> b.should(values).minimumShouldMatch("1")));
 	}
@@ -2274,7 +2296,7 @@ public class SearchService {
 	}
 
 	/** Keeps the recent products listed for their offers or, in the joined view, for those of their twins. */
-	private static void keepListed(BoolQuery.Builder b, Query recent, Query listed, JoinedOffersQuery joined) {
+	private static void keepListed(BoolQuery.Builder b, Query recent, Query listed, OffersView joined) {
 		if (joined == null) {
 			b.filter(recent);
 			b.filter(listed);
@@ -2288,7 +2310,7 @@ public class SearchService {
 	 * Leaves out of a list the duplicate pages of the verticals that enable the canonical to the master page. In the
 	 * joined view, only the pages joined to another one go (ADR 0027, section 4): a page without proof comes back.
 	 */
-	private void leaveDuplicatesOut(BoolQuery.Builder b, String verticalId, String gtinId, JoinedOffersQuery joined) {
+	private void leaveDuplicatesOut(BoolQuery.Builder b, String verticalId, String gtinId, OffersView joined) {
 		List<String> joinedVerticals = joined == null ? List.of() : joined.verticals();
 		Map<Boolean, List<String>> verticals = canonicalisingVerticals(verticalId).stream()
 				.collect(Collectors.partitioningBy(joinedVerticals::contains));
@@ -3136,9 +3158,9 @@ public class SearchService {
 	/**
 	 * Wrapper holding the {@link SearchHits} and the aggregation response DTOs.
 	 *
-	 * @param joined whether the list was joined: its products must then be mapped with the offers of their twins
+	 * @param view view of the list, {@code null} for one page per GTIN: its products must be mapped with it
 	 */
-	public record SearchResult(SearchHits<Product> hits, List<AggregationResponseDto> aggregations, boolean joined) {
+	public record SearchResult(SearchHits<Product> hits, List<AggregationResponseDto> aggregations, OffersView view) {
 	}
 
     public record SearchCapabilities(Set<String> allowedFilters, Set<String> allowedSorts,

@@ -34,7 +34,8 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * @param verticals  verticals whose joined view is on
  * @param scoped     whether the query already holds one of these verticals; otherwise each clause checks the vertical
  */
-record JoinedOffersQuery(Market market, long freshSince, long now, List<String> verticals, boolean scoped) {
+record JoinedOffersQuery(Market market, long freshSince, long now, List<String> verticals, boolean scoped)
+        implements OffersView {
 
     /** Runtime fields, under the name of the field they replace. */
     private static final Map<String, String> RUNTIME_NAMES = Map.of(
@@ -83,10 +84,6 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
     private record RuntimeScript(String type, String source) {
     }
 
-    /** Bounds of a numeric filter, {@code null} when absent. */
-    record Bounds(Double min, Double max, boolean minExclusive, boolean maxExclusive) {
-    }
-
     JoinedOffersQuery {
         market = Market.orDefault(market);
         verticals = List.copyOf(verticals);
@@ -97,27 +94,32 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
      *
      * @param ownListed the rule of a list without joined view
      */
-    Query listed(Query ownListed) {
+    @Override
+    public Query listed(Query ownListed) {
         List<Query> twins = OfferFreshnessService.listingMarkets(market).stream().map(this::twinsUsable).toList();
         return Query.of(q -> q.bool(b -> b.should(ownListed).should(twins).minimumShouldMatch("1")));
     }
 
     /** @return whether a field of the index has a joined value: the price, the number of offers or the conditions */
-    boolean covers(String field) {
+    @Override
+    public boolean covers(String field) {
         return publicName(field) != null;
     }
 
-    boolean isConditions(String field) {
+    @Override
+    public boolean isKeyword(String field) {
         return MarketPriceFields.CONDITIONS.equals(publicName(field));
     }
 
     /** Filter on the conditions of the offers: {@code clause}, {@code null} for none, on the page or on the twins. */
-    Query conditions(Function<String, Query> clause) {
-        return either(MarketPriceFields.CONDITIONS, clause);
+    @Override
+    public Query keyword(String field, Function<String, Query> clause) {
+        return either(publicName(field), clause);
     }
 
     /** Filter on a numeric field that {@link #covers} accepts, on the joined value. */
-    Query range(String field, Bounds bounds) {
+    @Override
+    public Query range(String field, Bounds bounds) {
         return MarketPriceFields.OFFERS_COUNT.equals(publicName(field)) ? count(bounds) : price(bounds);
     }
 
@@ -216,12 +218,12 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
     }
 
     /**
-     * @param market market of the edition
-     * @param field  field of the index to sort or aggregate on
+     * @param field field of the index to sort or aggregate on
      * @return the runtime field of its joined value, or the field itself without joined value
      */
-    static String runtimeName(Market market, String field) {
-        String name = publicName(market, field);
+    @Override
+    public String computedName(String field) {
+        String name = publicName(field);
         return name == null ? field : RUNTIME_NAMES.get(name);
     }
 
@@ -229,7 +231,8 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
      * @param used fields that the request sorts or aggregates on
      * @return the definition of the runtime fields among them
      */
-    List<RuntimeField> runtimeFields(Collection<String> used) {
+    @Override
+    public List<RuntimeField> runtimeFields(Collection<String> used) {
         return RUNTIME_NAMES.entrySet().stream().filter(entry -> used.contains(entry.getValue())).map(entry -> {
             RuntimeScript script = RUNTIME_SCRIPTS.get(entry.getKey());
             return new RuntimeField(entry.getValue(), script.type(), USABLE_SCRIPT + script.source(), Map.of(
@@ -247,10 +250,6 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
     }
 
     private String publicName(String field) {
-        return publicName(market, field);
-    }
-
-    private static String publicName(Market market, String field) {
         return RUNTIME_NAMES.keySet().stream().filter(name -> MarketPriceFields.path(market, name).equals(field))
                 .findFirst().orElse(null);
     }

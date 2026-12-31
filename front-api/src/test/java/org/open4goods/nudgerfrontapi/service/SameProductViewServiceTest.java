@@ -7,6 +7,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
+import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -32,5 +33,17 @@ class SameProductViewServiceTest {
         assertThat(service.applies(true, "smartphones")).isFalse();
         assertThat(service.isNearModelEnabled("smartphones")).isFalse();
         assertThat(service.enabledVerticals()).doesNotContain("smartphones").contains("dishwasher");
+        assertThat(service.hasLines("smartphones")).isFalse();
+        assertThat(service.appliesToCards(true, "smartphones")).as("variants off: the lists of today").isFalse();
+
+        // GOU-5763: the lines only change the cards and the counts of the vertical, when the caller asks for them
+        VariantsProperties variants = new VariantsProperties();
+        variants.setEnabledVerticals(Set.of("smartphones", "tv"));
+        SameProductViewService lines = new SameProductViewService(verticals, properties, variants);
+        assertThat(lines.appliesToCards(true, "smartphones")).isTrue();
+        assertThat(lines.appliesToCards(false, "smartphones")).isFalse();
+        assertThat(lines.applies(true, "smartphones")).as("the full search keeps one product per page").isFalse();
+        assertThat(lines.hasLines("tv")).as("no variant axis").isFalse();
+        assertThat(lines.hasLines(null)).isFalse();
     }
 }

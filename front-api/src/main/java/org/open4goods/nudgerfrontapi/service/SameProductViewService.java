@@ -3,9 +3,12 @@ package org.open4goods.nudgerfrontapi.service;
 import java.util.List;
 
 import org.open4goods.model.product.SameProductGroups;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
+import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -19,10 +22,24 @@ public class SameProductViewService {
 
     private final VerticalsConfigService verticalsConfigService;
     private final SameProductProperties properties;
+    private final VariantsProperties variants;
 
-    public SameProductViewService(VerticalsConfigService verticalsConfigService, SameProductProperties properties) {
+    /**
+     * @param verticalsConfigService vertical configurations
+     * @param properties             verticals whose joined view is on in this environment
+     * @param variants               verticals whose lines are on in this environment
+     */
+    @Autowired
+    public SameProductViewService(VerticalsConfigService verticalsConfigService, SameProductProperties properties,
+            VariantsProperties variants) {
         this.verticalsConfigService = verticalsConfigService;
         this.properties = properties;
+        this.variants = variants;
+    }
+
+    /** Without any vertical whose lines are turned on by the environment. */
+    public SameProductViewService(VerticalsConfigService verticalsConfigService, SameProductProperties properties) {
+        this(verticalsConfigService, properties, new VariantsProperties());
     }
 
     /**
@@ -55,6 +72,30 @@ public class SameProductViewService {
      */
     public boolean applies(boolean asked, String verticalId) {
         return asked && (StringUtils.hasText(verticalId) ? isEnabled(verticalId) : !enabledVerticals().isEmpty());
+    }
+
+    /**
+     * Whether the cards and the counts of a vertical have one entry per line (ADR 0031 section 4, GOU-5763), the rule
+     * of {@link ProductVariantsService#isEnabled}.
+     *
+     * @param verticalId vertical of a list, may be {@code null}
+     * @return whether its lines are on
+     */
+    public boolean hasLines(String verticalId) {
+        return StringUtils.hasText(verticalId)
+                && VariantLines.isEnabled(verticalsConfigService.getConfigById(verticalId), variants.getEnabledVerticals());
+    }
+
+    /**
+     * {@link #applies} for the cards and the counts, the only answers that group the pages of a line: the full search
+     * keeps one product per page, for the score distributions and the brand shares.
+     *
+     * @param asked      whether the caller asks for the joined view
+     * @param verticalId vertical of the list, {@code null} for a search on several ones
+     * @return whether the answer may hold joined offers or lines
+     */
+    public boolean appliesToCards(boolean asked, String verticalId) {
+        return applies(asked, verticalId) || asked && hasLines(verticalId);
     }
 
     /**

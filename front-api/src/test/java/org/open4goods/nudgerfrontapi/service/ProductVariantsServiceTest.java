@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
@@ -23,6 +24,7 @@ import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.LineSummary;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.VariantList;
@@ -32,8 +34,12 @@ import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
+import org.open4goods.nudgerfrontapi.dto.product.ProductLineDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 /** What the shared reader keeps of the summaries the batch and the pass stored (ADR 0031, GOU-5760). */
@@ -118,6 +124,58 @@ class ProductVariantsServiceTest {
         page.setVertical("tablets");
         assertThat(service.line(page, Edition.FR_FR)).as("moved since the batch").isNull();
         assertThat(service.variants(page, vertical, Edition.FR_FR)).isNull();
+        verifyNoInteractions(repository);
+    }
+
+    /** GOU-5763: the card of a line head, from its stored summary and variants alone. */
+    @Test
+    void theCardOfALineShowsItsPricesItsOffersAndOnePagePerColour() {
+        VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver()).getConfigById(VERTICAL);
+        Product head = page(PAGE);
+        ProductModelGroup group = head.getModelGroup();
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHead(true);
+        group.setLine(new LineSummary(Map.of(Market.FR,
+                new VariantPrices(best(699.0, 5, FRESH, null), best(520.0, 2, FRESH, null))), List.of("BLACK", "BLUE")));
+        group.setVariants(new VariantList(5, List.of(
+                variant(PAGE, "BLACK", new VariantPrices(best(799.0, 2, FRESH, null), null)),
+                variant(PAGE + 5, "BLUE", new VariantPrices(best(750.0, 1, FRESH, null), null)),
+                variant(BLUE, "BLUE", new VariantPrices(best(699.0, 2, FRESH, null), best(520.0, 2, FRESH, null))),
+                variant(PAGE + 6, null, null),
+                new VariantList.Variant(String.valueOf(GONE), 256.0, 12.0, "GREEN", null, Map.of("fr", "other"), null))));
+
+        ProductLineDto card = service.card(head, smartphones, Edition.FR_FR, null);
+        assertThat(card.offersCount()).isEqualTo(7);
+        assertThat(card.bestPrice()).isEqualTo(card.usedPrice());
+        assertThat(card.newPrice().price()).isEqualTo(699.0);
+        assertThat(card.newPrice().fullSlug()).as("the page that has the price").contains("/" + BLUE + "-");
+        assertThat(card.colors()).extracting(ProductLineDto.Color::color, ProductLineDto.Color::label,
+                ProductLineDto.Color::gtin).containsExactly(tuple("BLACK", "Noir", String.valueOf(PAGE)),
+                        tuple("BLUE", "Bleu", String.valueOf(BLUE)));
+
+        ProductLineDto onlyNew = service.card(head, smartphones, Edition.FR_FR, ProductCondition.NEW);
+        assertThat(onlyNew.offersCount()).isEqualTo(5);
+        assertThat(onlyNew.bestPrice()).isEqualTo(onlyNew.newPrice());
+        assertThat(service.card(head, smartphones, Edition.DE_AT, null)).as("no price in Austria").isNull();
+
+        // Several memories for this model and capacity: the line has one of them
+        group.setLineKey("smartphones|SAMSUNG|S25|128|8");
+        assertThat(service.card(head, smartphones, Edition.FR_FR, null).colors()).isEmpty();
+        group.setLineKey("smartphones|SAMSUNG|S25|128|12");
+        assertThat(service.card(head, smartphones, Edition.FR_FR, null).colors()).hasSize(2);
+
+        // Alone on its line, which has its barcode for key: the id has lost the leading zero, the barcode keeps it
+        Product alone = page(Long.parseLong("0840023292187"));
+        alone.getModelGroup().setConfidence(Confidence.UNPROVEN);
+        alone.getModelGroup().setLineKey("0840023292187");
+        alone.getModelGroup().setLineHead(true);
+        alone.getModelGroup().setLine(group.getLine());
+        alone.getModelGroup().setVariants(new VariantList(2, List.of(variant(PAGE, "BLACK", null),
+                new VariantList.Variant("840023292187", 128.0, null, "BLUE", null, Map.of("fr", "moto"), null))));
+        assertThat(service.card(alone, smartphones, Edition.FR_FR, null).colors())
+                .extracting(ProductLineDto.Color::color).containsExactly("BLUE");
         verifyNoInteractions(repository);
     }
 

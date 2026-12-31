@@ -57,6 +57,7 @@ import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.GtinInfo;
 import org.open4goods.model.product.ImpactScoreMeta;
+import org.open4goods.model.product.LineSummary;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.model.product.ProductCanonicalUrl;
@@ -64,6 +65,7 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.product.TwinPrices;
+import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
@@ -2689,6 +2691,39 @@ class ProductMappingServiceTest {
     }
 
     /** A V2 vertical whose matrix takes BRAND_RELIABILITY at 0.05 (flag impactscore.brand-reliability-verticals). */
+    /**
+     * GOU-5763: an entry of a list with one entry per line has the name of its line, without colour, and the line in its
+     * offers, whose own offers do not change; mapped as a page, the same product has neither.
+     */
+    @Test
+    void anEntryPerLineHasTheNameAndTheOffersOfItsLine() {
+        Product product = namedProduct(8806095000001L, "smartphones", "SAMSUNG", "SM-S931B",
+                "Samsung Galaxy S25 SM-S931B Bleu nuit", 128.0, "Samsung Galaxy S25 128 Go Bleu nuit");
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("smartphones");
+        group.setConfidence(ProductModelGroup.Confidence.CERTAIN);
+        group.setName("Galaxy S25");
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHead(true);
+        group.setLine(new LineSummary(Map.of(Market.FR, new VariantPrices(new VariantPrices.BestPrice(699.0, 5,
+                System.currentTimeMillis(), null), null)), List.of("BLUE")));
+        product.setModelGroup(group);
+        Set<String> components = ProductCardMappingService.CARD_COMPONENTS;
+
+        ProductDto line = service.mapLine(product, components, Edition.FR_FR, null);
+        ProductDto page = service.mapProduct(product, components, Edition.FR_FR, false, true);
+
+        assertThat(line.names().cardName()).isEqualTo("Samsung Galaxy S25 128 Go");
+        assertThat(line.names().displayName()).isEqualTo("Samsung Galaxy S25 128 Go");
+        assertThat(line.offers().line().offersCount()).isEqualTo(5);
+        assertThat(line.offers().line().newPrice().price()).isEqualTo(699.0);
+        assertThat(line.offers().line().bestPrice()).isEqualTo(line.offers().line().newPrice());
+        assertThat(line.offers().offersCount()).isEqualTo(page.offers().offersCount());
+        assertThat(page.names().cardName()).isNotEqualTo("Samsung Galaxy S25 128 Go");
+        assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(page)).doesNotContain("\"line\"");
+    }
+
     private static VerticalConfig verticalWithBrandCriterion() {
         VerticalConfig vertical = verticalWithMethodology(2);
         vertical.getImpactScoreConfig().getV2().setBrandCriteriasPonderation(new HashMap<>(Map.of("BRAND_RELIABILITY", 0.05)));

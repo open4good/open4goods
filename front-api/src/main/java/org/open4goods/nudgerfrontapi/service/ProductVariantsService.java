@@ -1,24 +1,31 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.OfferValidity;
 import org.open4goods.model.product.LineSummary;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.VariantList;
 import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.VariantPrices.BestPrice;
+import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
+import org.open4goods.nudgerfrontapi.dto.product.ProductLineDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
@@ -33,8 +40,8 @@ import org.springframework.util.StringUtils;
  * its best offer is fresh ({@link OfferFreshnessService}), and drops a variant whose page left the vertical since the
  * last pass.
  *
- * <p>The lists and the page read no variant yet: they are off ({@code variants.enabled}) until the lot that shows
- * them. The Google product group ({@link #group}) feeds {@code base.productGroup} of a product page under
+ * <p>The lists read the lines ({@link #card}, GOU-5763) of the verticals whose variants are on
+ * ({@code variants.enabled}). The Google product group ({@link #group}) feeds {@code base.productGroup} of a product page under
  * {@code variants.google} (GOU-5765).</p>
  */
 @Service
@@ -142,6 +149,78 @@ public class ProductVariantsService {
     }
 
     /**
+     * What the card of a line head shows (GOU-5763). Reads nothing more: the pages of the line are the ones stored on the
+     * head, that the pass of the api keeps up to date, without the check of {@link #variants}.
+     *
+     * @param product entry of a list with one entry per line, its source with {@code modelGroup}
+     * @param vConfig the vertical of the product
+     * @param edition edition of the site
+     * @param bucket  condition bucket that the filters of the list ask for, {@code null} for both
+     * @return the line, {@code null} without fresh price: the card then shows the offers of the page
+     */
+    public ProductLineDto card(Product product, VerticalConfig vConfig, Edition edition, ProductCondition bucket) {
+        Line line = line(product, edition);
+        if (line == null || line.prices() == null) {
+            return null;
+        }
+        ProductModelGroup group = product.getModelGroup();
+        List<VariantList.Variant> pages = group.getVariants() == null || group.getVariants().pages() == null ? List.of()
+                : group.getVariants().pages().stream().filter(page -> VariantLines.isInLine(group, page)).toList();
+        ProductLineDto.Price newPrice = price(ProductCondition.NEW, line, pages, product, vConfig, edition);
+        ProductLineDto.Price usedPrice = price(ProductCondition.OCCASION, line, pages, product, vConfig, edition);
+        List<ProductCondition> shown = Stream.of(ProductCondition.NEW, ProductCondition.OCCASION)
+                .filter(condition -> bucket == null || bucket == condition).toList();
+        int offersCount = shown.stream().map(line.prices()::of).filter(Objects::nonNull).map(BestPrice::offersCount)
+                .filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
+        ProductLineDto.Price bestPrice = Stream.of(newPrice, usedPrice).filter(Objects::nonNull)
+                .filter(price -> shown.contains(price.condition()))
+                .min(Comparator.comparing(ProductLineDto.Price::price)).orElse(null);
+        return new ProductLineDto(offersCount, bestPrice, newPrice, usedPrice, colors(pages, vConfig, edition));
+    }
+
+    /** Lowest price of the line in a bucket, with the page that has it: the head when none is stored with it. */
+    private ProductLineDto.Price price(ProductCondition bucket, Line line, List<VariantList.Variant> pages,
+            Product head, VerticalConfig vConfig, Edition edition) {
+        BestPrice best = line.prices().of(bucket);
+        if (best == null) {
+            return null;
+        }
+        String page = pages.stream().filter(variant -> freshPrice(variant, bucket, edition) <= best.price())
+                .map(variant -> path(variant, vConfig, edition)).filter(Objects::nonNull).findFirst()
+                .orElseGet(() -> ProductCanonicalUrl.fullSlug(head, vConfig, edition));
+        return new ProductLineDto.Price(bucket, best.price(), edition.market().currency(), page);
+    }
+
+    /** One entry per colour: two shades of one code show the same swatch, which opens the cheapest page. */
+    private List<ProductLineDto.Color> colors(List<VariantList.Variant> pages, VerticalConfig vConfig,
+            Edition edition) {
+        String key = VariantLines.colourAttribute(vConfig);
+        AttributeConfig attribute = key == null ? null : vConfig.getAttributesConfig().getAttributeConfigByKey(key);
+        Map<String, VariantList.Variant> byColor = new TreeMap<>();
+        pages.stream().filter(page -> StringUtils.hasText(page.color()) && path(page, vConfig, edition) != null)
+                .sorted(Comparator.comparingDouble(page -> Math.min(freshPrice(page, ProductCondition.NEW, edition),
+                        freshPrice(page, ProductCondition.OCCASION, edition))))
+                .forEach(page -> byColor.putIfAbsent(page.color(), page));
+        return byColor.values().stream().map(page -> {
+            String label = attribute == null ? null : attribute.valueLabel(page.color(), edition.language());
+            return new ProductLineDto.Color(page.gtin(), page.color(), label == null ? page.color() : label,
+                    path(page, vConfig, edition));
+        }).toList();
+    }
+
+    /** Fresh price of a page of the line in a bucket, infinite without any. */
+    private double freshPrice(VariantList.Variant page, ProductCondition bucket, Edition edition) {
+        VariantPrices prices = page.prices() == null ? null : fresh(page.prices().get(edition.market()));
+        BestPrice best = prices == null ? null : prices.of(bucket);
+        return best == null ? Double.POSITIVE_INFINITY : best.price();
+    }
+
+    private static String path(VariantList.Variant variant, VerticalConfig vConfig, Edition edition) {
+        Map<String, String> slugs = variant.url();
+        return slugs == null || slugs.isEmpty() ? null : ProductCanonicalUrl.fullSlugOfSlugs(slugs, vConfig, edition);
+    }
+
+    /**
      * The products of the model of a page. Reads in one request the vertical of the other products, to drop one that
      * left the vertical since the last pass; on a failure the page is served without its variants.
      *
@@ -214,9 +293,7 @@ public class ProductVariantsService {
                 dropped++;
                 continue;
             }
-            Map<String, String> slugs = variant.url();
-            String url = slugs == null || slugs.isEmpty() ? null
-                    : ProductCanonicalUrl.fullSlugOfSlugs(slugs, vConfig, edition);
+            String url = path(variant, vConfig, edition);
             VariantPrices prices = variant.prices() == null ? null : fresh(variant.prices().get(edition.market()));
             variants.add(new Variant(variant.gtin(), variant.storage(), variant.memory(), variant.color(),
                     variant.shade(), url, prices, id == currentId));
