@@ -5,6 +5,8 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.data.elasticsearch.BulkFailureException;
@@ -47,6 +49,20 @@ public class IndexationRejections {
 		failed.values().forEach(details -> byCause.computeIfAbsent(cause(details), k -> new LongAdder()).increment());
 		total.addAndGet(failed.size());
 		return failed.size();
+	}
+
+	/**
+	 * Tells the elements of a bulk that were written although others were refused (GOU-5707). A failure that does not name
+	 * its documents leaves all of them in doubt, and two writes of a product in the bulk share its refusal.
+	 *
+	 * @param failure the failure of the bulk
+	 * @param idOf    product id of an element
+	 * @return true for the elements known to be written
+	 */
+	static <T> Predicate<T> writtenDespite(BulkFailureException failure, Function<? super T, Long> idOf) {
+		Map<String, BulkFailureException.FailureDetails> failed = failure.getFailedDocuments();
+		return failed == null || failed.isEmpty() ? item -> false
+				: item -> !failed.containsKey(String.valueOf(idOf.apply(item)));
 	}
 
 	/**

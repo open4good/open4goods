@@ -214,7 +214,9 @@ toutes ses lignes ; l'offre est gardée et classée comme `INSTOCK`. Une offre e
 `ProductRepository.VALID_UNTIL_DURATION` (2 jours) après l'indexation de son fragment, ou plus tôt par lecture de son
 flux quand `api.offer-expiry.by-feed-read` est `on` (GOU-4803, section dédiée). Une offre dont `expiresAt` est dans
 le futur reste valable au-delà des 2 jours (GOU-5705, règle unique `OfferValidity` du module `model`, reprise par les
-requêtes Elasticsearch sur `price.minPrice.expiresAt`) ; aucun code ne l'écrit encore (lot 3). Par couple (datasource, état),
+requêtes Elasticsearch sur `price.minPrice.expiresAt`). Dans l'api, cela ne vaut que si le registre des lignes de flux
+saute des lignes (`feed.indexation.line-registry: on`, seul mode qui écrit `expiresAt`, GOU-5708) ; sinon les 2 jours
+valent pour toute offre. Par couple (datasource, état),
 on garde une offre, prise dans le dernier passage de flux du couple (en `dry-run` et `on`, l'offre courante de chaque
 autre flux du couple va dans `price.feedOffers`, jamais affichée) : les offres vues à moins de
 `PriceAggregationService.FEED_RUN_WINDOW` (12 h) de la plus récente. Parmi elles, le prix le plus bas (plusieurs
@@ -265,9 +267,11 @@ environ 4 jours. Le site et le MCP filtrent et trient alors sur un prix qui n'es
 
 - **Sélection** : `lastChange` dans les 2 derniers jours (`VALID_UNTIL_DURATION`) ou `price.minPrice.expiresAt` futur
   sur un marché (fiche dont les lignes de flux sont sautées, GOU-5705), `offersCount` > 0 et
-  `price.minPrice.timeStamp` de plus de 2 jours sur au moins un marché (`price.markets.<PAYS>` hors France). Avec
-  `honour-expires-at` à `false`, `expiresAt` est ignoré : toute offre expire à 2 jours (retour arrière du registre
-  à `off`, plan GOU-5542 § 3.3) ; à `true`, une meilleure offre dont `expiresAt` est futur n'est pas sélectionnée.
+  `price.minPrice.timeStamp` de plus de 2 jours sur au moins un marché (`price.markets.<PAYS>` hors France).
+  `expiresAt` ne compte que si le registre des lignes de flux saute des lignes (`feed.indexation.line-registry: on`,
+  `OfferExpiryByFeedRead.honoursExpiresAt`, GOU-5708) : une meilleure offre dont `expiresAt` est futur n'est alors pas
+  sélectionnée. Dans les autres modes il est ignoré, toute offre expire à 2 jours : c'est le retour arrière du registre.
+  Le réglage `honour-expires-at` n'existe plus.
   Bornes fixées au début de la passe. Le tri commence par la meilleure
   offre la plus ancienne (`search_after`). La passe lit seulement `lastChange`, `price` et `offersCount`, par pages de
   `page-size`, et s'arrête à `max-products-per-pass` fiches. Les suivantes attendent la passe d'après.
@@ -291,7 +295,6 @@ Propriétés `api.price-expiry-sweep.*` (`PriceExpirySweepProperties`) :
 | `initial-delay` | `PT10M` | délai avant la première passe après le démarrage |
 | `page-size` | `500` | fiches lues et mises à jour par page |
 | `max-products-per-pass` | `20000` | plafond de fiches par passe |
-| `honour-expires-at` | `false` | `true` : une offre dont `expiresAt` est futur reste valable ; `false` : 2 jours pour toutes (GOU-5705) |
 
 Activé en bêta (GOU-3114) par `application-beta.yml`, chargé avec le profil `beta` que `jvm-launch.sh`
 (open4goods-config) pose en bêta (`spring.profiles.active=nudger,beta`), puis en prod (GOU-3125) par
@@ -1114,17 +1117,20 @@ Testé sur ES réel par `ProductIndexOfferFeedKeysIT`, `PriceExpirySweepServiceI
 
 ## Registre des lignes de flux (GOU-5704, ADR 0030)
 
-Lot 1 de GOU-5542, en mesure seulement : aucune offre ne change. `FeedLineRegistryService` garde, par
+Lots 1, 3a et 3b de GOU-5542. En `measure`, aucune offre ne change. `FeedLineRegistryService` garde, par
 `datasourceConfigName` (le groupe), le GTIN normalisé, l'empreinte 64 bits de chacune de ses lignes et la date de vue.
 Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLineFingerprint`, prise avant
 `parseCsvLine`). Une ligne refusée ou sans GTIN valide n'a pas d'entrée.
 
-- **Réglage** `feed.indexation.line-registry` : `off` (défaut, ni fichier ni empreinte), `measure` (bêta seule, posée
-  dans `application-beta.yml`), `on` (lots 3a et 3b) refusé au démarrage d'ici là. Retour arrière : `off` puis
-  redémarrage ; les fichiers restent jusqu'à une remise à zéro.
+- **Réglage** `feed.indexation.line-registry` : `off` (défaut, ni fichier ni empreinte), `measure` (lignes mesurées,
+  aucune sautée), `on` (lignes sautées et offres suivies par le registre ; bêta seule, posé dans
+  `application-beta.yml`, GOU-5708). Retour
+  arrière : `off` ou `measure` puis redémarrage ; les fichiers de `measure` restent jusqu'à une remise à zéro, ceux de
+  `on` sont supprimés au démarrage. Mode d'emploi : `docs/operations/feed-line-registry.md`.
 - **Fichiers** sous `feed-line-registry/` du dossier de travail (`ApiProperties.getFeedLineRegistryFolder()`) :
   `<groupe>.reg` (état trié, enregistrements de 24 octets, en-tête avec version et CRC32C), `<groupe>.<run>.obs`
-  (lignes du run en cours), `<groupe>.samples.json` (échantillon de 1 000 GTIN pour les colonnes), `reports.json`.
+  (lignes du run en cours), `<groupe>.samples.json` (échantillon de 1 000 GTIN pour les colonnes), `reports.json`,
+  et en `on` `<groupe>.<run>.<fusion>.absent` (GTIN que le registre ne tient plus, dont les offres restent à réécrire).
   Écriture dans un fichier temporaire puis déplacement. Un état absent, illisible, tronqué ou d'une autre version
   repart de zéro (`startedFrom` du rapport dit pourquoi).
 - **Run et retrait** : un run est la passe d'un groupe, ou une lecture hors passe. Il est fusionné quand
@@ -1153,6 +1159,52 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
   fusion). Mesure : `mvn -q --offline -pl api test -Dtest='FeedLineRegistryServiceTest#theHeapDoesNotGrowWithTheEntries'
   -Dfeed.line.registry.entries=5000000 -DargLine=-Xmx48m`. Le 30/12/2026, pour 5 M de lignes : tas de 30 Mo après GC
   (comme pour 10 000), état de 114 Mo, fusion de 6,6 s ; jusqu'à 4 fois l'état sur disque pendant la fusion.
+- **Mode `on` (GOU-5707, bêta seule)** : une ligne identique hors de nos catégories est sautée avant
+  `parseCsvLine`, et compte comme lue. Son empreinte n'est valide qu'une fois sa fiche écrite dans Elasticsearch, et si
+  l'offre que la fiche montre est la sienne (`PriceAggregationService.showsFragment`, après le dernier fragment du lot) :
+  `DataFragment.onWritten` suit l'écriture complète ou partielle jusqu'à `IndexationQueue.done`, qui ne confirme que les
+  éléments écrits. Le run est fusionné quand ces écritures sont finies (`WriteProgress`, contrôle chaque minute). Toute
+  nouvelle voie d'écriture des fragments doit transmettre `onWritten`, sinon ses lignes repassent à chaque fois. Règles :
+  ADR 0030, décision 9.
+- **Retrait des offres absentes (`on`, GOU-5708)** : une offre garde son `expiresAt` tant que le registre tient son GTIN
+  dans son groupe. Quand il le lâche, l'offre perd `expiresAt` et retrouve les règles de toute offre (2 jours, lecture de
+  flux si `by-feed-read` est `on`) : tant que le registre est `on`, aucune offre n'est retirée plus vite que sans lui.
+  Une offre peut en revanche être masquée le temps d'une passe : celle d'une ligne sautée, quand une seconde ligne du
+  même état apparaît sur sa fiche (voir plus bas). Au retour à `off` avec `by-feed-read: on`, une offre sautée par la
+  dernière passe complète part à la prochaine agrégation de sa fiche : une passe doit suivre le redémarrage aussitôt.
+  - Le registre lâche un GTIN absent d'une passe **prouvée** complète et valide (`OfferExpiryByFeedRead.verdict`,
+    `by-feed-read: on` seulement, attendu 15 minutes au plus après la fin des écritures), sinon 48 h après sa dernière
+    vue : flux coupé, en chute de volume, en panne, run qui n'a pas noté toutes ses lignes, run qui n'a pas lu lui-même
+    chaque flux de sa passe (rouvert sous le même id après sa fusion, une remise à zéro ou la perte de ses fichiers).
+    Un groupe qui n'est plus lu est fusionné par l'horloge (`NO_READ`, un seul rapport gardé). Une fusion faite pendant
+    qu'un autre run du groupe est ouvert ne retire rien.
+  - `FeedLineAbsentOffers` (chaque minute, 20 000 fiches au plus) retire `expiresAt` aux offres du groupe vues avant la
+    fusion, recalcule les prix et écrit par le script de `PriceExpirySweepService`, gardé par `lastChange` ; une fiche
+    changée entre-temps est reprise à la minute suivante.
+  - **Pendant un batch** (GOU-5871), complet ou d'une verticale, `FeedLineAbsentOffers` ne lit ni n'écrit aucune fiche :
+    la minute est sautée, pas tenue (`BatchPause.awaitNoBatch` occuperait un des cinq fils du planificateur partagé).
+    `BatchService.runningBatch()` est lu au début de chaque minute puis avant chaque page, jamais entre la lecture
+    d'une page et son écriture ; un batch qui démarre en cours de minute l'arrête avant la page suivante. Après un
+    batch, l'index des produits est rafraîchi avant la première lecture : une précaution, les fiches étant lues par
+    identifiant, en temps réel, et non par une recherche (un batch fini entre deux minutes est donc lu à jour). Le
+    temps sauté ne compte pas dans les 24 h de l'abandon (pauses gardées en mémoire, perdues au redémarrage).
+    `ApiConfig` passe un `ObjectProvider<BatchService>`,
+    demandé à chaque contrôle seulement et jamais hors `on` : `BatchService` dépend du registre par
+    `FeedIndexingService`, une injection directe ferait un cycle. Deux lignes `INFO` par pause (`... paused`,
+    `... resumed after a pause of N s`).
+  - Un fragment agrégé ramène l'`expiresAt` des offres plus anciennes de son groupe sur la fiche à 2 jours après sa
+    lecture (`PriceAggregationService.shortenFormerOffers`) : ligne en rupture avec un autre lien, changée d'état ou de
+    langue, ou dont le prix a disparu sur le même lien sans rupture annoncée. Il ne le retire pas : le fragment peut
+    être une seconde ligne du produit, la première, sautée, étant encore en vente.
+  - Connu, non corrigé : une seconde ligne du **même état** que la ligne sautée (neuf à 20 EUR sautée, neuf à 30 EUR
+    lue) masque la première jusqu'à la passe suivante, qui écrit les deux. `currentOffer` garde une offre par
+    (datasource, état) parmi celles du dernier run (`FEED_RUN_WINDOW`), et l'offre sautée est plus ancienne. Tests
+    `FeedLineSkippingTest.aSecondLineOfTheSameCondition...`.
+  - En `by-feed-read: on`, `isExpired` et `FeedReadSweepService` demandent au registre, pas à la date, pour une offre qui
+    porte `expiresAt` : expirée si son GTIN n'est plus dans l'état et qu'elle date d'avant la dernière passe complète
+    fusionnée. Registre perdu : rien n'expire avant la première passe complète qui suit.
+  - Toute nouvelle règle qui lit `expiresAt` passe par `OfferExpiryByFeedRead.honoursExpiresAt`, posé par `ApiConfig`
+    en `on` seulement (`follow`). Limites connues : ADR 0030, section "Left open after lot 3b".
 - **Une erreur du registre n'arrête jamais une lecture** : `FeedIndexingService` journalise la première et ignore les
   appels suivants de cette lecture.
 

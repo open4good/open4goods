@@ -28,6 +28,7 @@ import org.open4goods.api.services.ImpactScoreHistoryWriter;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
 import org.open4goods.api.services.FeedPassResumeService;
+import org.open4goods.api.services.FeedLineAbsentOffers;
 import org.open4goods.api.services.FeedLineRegistryService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.FeedRereadService;
@@ -715,16 +716,33 @@ public class ApiConfig {
 
 	/**
 	 * Registry of the feed lines read (GOU-5704, ADR 0030). Always present, for its reports and its resets; told the
-	 * lines only in {@code feed.indexation.line-registry: measure}. Refuses {@code on} until GOU-5707.
+	 * lines in {@code feed.indexation.line-registry: measure} and {@code on}. In {@code on} (GOU-5707, GOU-5708) it skips
+	 * the unchanged lines and decides for the offers of these lines: {@link OfferExpiryByFeedRead#follow} is called here
+	 * and nowhere else, so that the {@code expiresAt} of an offer counts exactly when lines are skipped.
+	 *
+	 * <p>The batch service, built from the feed reads that hold this registry, is asked for at the check of each minute
+	 * only, in {@code on} only (GOU-5871): no cycle, and nothing asked for in the other modes.
 	 */
 	@Bean
 	FeedLineRegistryService feedLineRegistryService(FeedIndexingProperties feedIndexingProperties,
 			FeedReadJournalService feedReadJournalService, BarcodeValidationService barcodeValidationService,
-			ProductRepository productRepository, VerticalsConfigService verticalsConfigService) {
-		FeedLineRegistryService.requireAvailable(feedIndexingProperties.getLineRegistry());
-		return new FeedLineRegistryService(Path.of(apiProperties.getFeedLineRegistryFolder()), feedReadJournalService,
+			ProductRepository productRepository, VerticalsConfigService verticalsConfigService,
+			DataFragmentStoreService dataFragmentStoreService, DatasourceOfferActivityService datasourceOfferActivityService,
+			OfferExpiryByFeedRead offerExpiryByFeedRead, ObjectProvider<ElasticsearchClient> elasticsearchClient,
+			@Value(Product.INDEX_NAME) String productIndex, ObjectProvider<BatchService> batchService) {
+		Path folder = Path.of(apiProperties.getFeedLineRegistryFolder());
+		boolean skips = feedIndexingProperties.getLineRegistry() == FeedIndexingProperties.LineRegistry.ON;
+		FeedLineRegistryService registry = new FeedLineRegistryService(folder, feedReadJournalService,
 				barcodeValidationService, () -> categoryProductIds(productRepository, verticalsConfigService),
-				Clock.systemUTC());
+				Clock.systemUTC(), skips ? new FeedLineRegistryService.Skipping(dataFragmentStoreService,
+						datasourceOfferActivityService, offerExpiryByFeedRead::verdict, new FeedLineAbsentOffers(folder,
+								productRepository, elasticsearchClient.getObject(), productIndex, offerExpiryByFeedRead,
+								() -> batchService.getObject().runningBatch()))
+						: null);
+		if (skips) {
+			offerExpiryByFeedRead.follow(registry);
+		}
+		return registry;
 	}
 
 	/** Sorted ids of the products in one of our categories, enabled or not: those the registry never skips. */
@@ -842,7 +860,7 @@ public class ApiConfig {
 		// reads cut by the shutdown are written as INTERRUPTED
 		feedIndexingService.setReadListener(feedReadJournalService);
 		// Registry of the feed lines (GOU-5704): off writes nothing and computes no fingerprint
-		if (feedIndexingProperties.getLineRegistry() == FeedIndexingProperties.LineRegistry.MEASURE) {
+		if (feedIndexingProperties.getLineRegistry() != FeedIndexingProperties.LineRegistry.OFF) {
 			feedIndexingService.setLineRegistry(feedLineRegistryService);
 		}
 		return feedIndexingService;

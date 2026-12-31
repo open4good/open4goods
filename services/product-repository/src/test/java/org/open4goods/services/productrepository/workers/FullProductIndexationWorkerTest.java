@@ -3,6 +3,7 @@ package org.open4goods.services.productrepository.workers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -24,6 +25,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductPartialUpdateField;
+import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -79,6 +82,51 @@ class FullProductIndexationWorkerTest {
 		assertThat(rejections.since(IndexationRejections.Snapshot.NONE)).isEqualTo(rejections);
 		assertThat(rejections.since(rejections).total()).isZero();
 		assertThat(rejections.since(rejections).byCause()).isEmpty();
+	}
+
+	/** GOU-5707: a refused document and a lost bulk leave their products unconfirmed. */
+	@Test
+	void onlyTheProductsElasticsearchWroteAreConfirmed() throws InterruptedException {
+		List<Long> confirmed = new ArrayList<>();
+		when(operations.bulkIndex(anyList(), any(IndexCoordinates.class)))
+				.thenThrow(new BulkFailureException("partial", Map.of("2", new FailureDetails(400, FIELDS_LIMIT))))
+				.thenThrow(new UncategorizedElasticsearchException("bulk failed", new ConnectException("refused")))
+				.thenReturn(List.of());
+		for (long id = 0; id < 3; id++) {
+			long first = 10 * id;
+			IndexationQueue<Product> queue = new IndexationQueue<>("full products", 3);
+			// The second product is there twice: one refusal stands for both of its writes
+			for (long product : new long[] { first + 1, first + 2, first + 2 }) {
+				queue.put(new Product(product), () -> confirmed.add(product));
+			}
+			ReflectionTestUtils.setField(repository, "fullProductQueue", queue);
+			worker.indexNextPage();
+			assertThat(queue.settledThrough()).isEqualTo(3);
+		}
+
+		assertThat(confirmed).containsExactly(1L, 21L, 22L, 22L);
+	}
+
+	/** GOU-5707: the partial updates are confirmed the same way, by their own worker. */
+	@Test
+	void onlyThePartialUpdatesElasticsearchWroteAreConfirmed() throws InterruptedException {
+		List<Long> confirmed = new ArrayList<>();
+		doThrow(new BulkFailureException("partial", Map.of("2", new FailureDetails(404, "document missing")))).doThrow(
+				new UncategorizedElasticsearchException("bulk failed", new ConnectException("refused"))).doNothing()
+				.when(operations).bulkUpdate(anyList(), any(IndexCoordinates.class));
+		IndexationQueue<ProductPartialUpdateHolder> queue = new IndexationQueue<>("partial products", 6);
+		for (long id = 1; id <= 6; id++) {
+			long product = id;
+			ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(product, null);
+			partial.addChange(ProductPartialUpdateField.LAST_CHANGE, 1L);
+			queue.put(partial, () -> confirmed.add(product));
+		}
+		queue.close();
+		ReflectionTestUtils.setField(repository, "partialProductQueue", queue);
+
+		new PartialProductIndexationWorker(repository, 2, 1, "worker-test").run();
+
+		assertThat(confirmed).containsExactly(1L, 5L, 6L);
 	}
 
 	@Test

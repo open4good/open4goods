@@ -12,23 +12,42 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
+import org.open4goods.api.services.FeedLineRegistryService;
+import org.open4goods.api.services.FeedReadJournalService;
+import org.open4goods.api.services.OfferExpiryByFeedRead.PassVerdict;
+import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
+import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.commons.services.BarcodeValidationService;
 import org.open4goods.model.StandardiserService;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.Price;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
+import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.service.FeedLineFingerprint;
+import org.open4goods.services.feedservice.service.FeedLineRegistry;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
+import org.slf4j.helpers.NOPLogger;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -73,6 +92,10 @@ class DataFragmentStoreServiceIT {
 	private volatile boolean holdFirstFullWrite;
 	private volatile boolean failFirstFullWrite;
 	private volatile boolean holdFirstPartialWrite;
+	/** Id of a product whose document Elasticsearch refuses, 0 for none */
+	private volatile long refused;
+
+	private final PriceAggregationService prices = new PriceAggregationService(NOPLogger.NOP_LOGGER);
 
 	private ProductRepository repository;
 	private DataFragmentStoreService service;
@@ -165,17 +188,88 @@ class DataFragmentStoreServiceIT {
 	}
 
 	/**
-	 * Starts a repository with one worker per product queue, writing one product at a time, and the aggregation with
-	 * {@code workers} workers taking one fragment at a time.
+	 * GOU-5707, from the lines of a feed to Elasticsearch and back: the registry skips a line only once Elasticsearch
+	 * wrote its product, in full or in part. Three products of one bulk: the second is refused by the index.
 	 */
+	@Test
+	void theLineRegistrySkipsOnlyTheLinesElasticsearchWrote(@TempDir Path dir) throws Exception {
+		List<String> gtins = List.of("3760313249233", "3701741507403", "3560070824458");
+		refused = barcodes.toProductId(gtins.get(1));
+		start(1, 200);
+		// The price aggregation reads the clock of the system
+		AtomicLong now = new AtomicLong(System.currentTimeMillis() - 600_000);
+		Clock clock = mock(Clock.class);
+		when(clock.millis()).thenAnswer(call -> now.get());
+		FeedReadJournalService journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
+		FeedLineRegistryService registry = new FeedLineRegistryService(dir.resolve("registry"), journal, barcodes,
+				() -> new long[0], clock, new FeedLineRegistryService.Skipping(service,
+						mock(DatasourceOfferActivityService.class), (group, pass) -> PassVerdict.COMPLETE, null));
+
+		assertThat(readFeed(registry, now.get(), gtins)).containsExactlyElementsOf(gtins);
+		registry.commitWritten();
+		assertThat(registry.reports()).containsKey("shop.yml");
+		assertThat(repository.getFullIndexationRejections().snapshot().total()).isEqualTo(1);
+		assertThat(operations.exists(String.valueOf(refused), index())).isFalse();
+
+		// Its document is accepted from now on
+		long refusedBefore = refused;
+		refused = 0;
+		now.addAndGet(60_000);
+		assertThat(readFeed(registry, now.get(), gtins)).containsExactly(gtins.get(1));
+		registry.commitWritten();
+		assertThat(written(refusedBefore)).isNotNull();
+
+		// A partial write (same fragment as the one stored) confirms its line as well
+		now.addAndGet(60_000);
+		registry.reset("shop.yml");
+		int partials = partialWrites.get();
+		assertThat(readFeed(registry, now.get(), gtins)).containsExactlyElementsOf(gtins);
+		registry.commitWritten();
+		assertThat(partialWrites.get()).isGreaterThan(partials);
+		now.addAndGet(60_000);
+		assertThat(readFeed(registry, now.get(), gtins)).isEmpty();
+	}
+
+	/** Reads a feed outside a pass, one line per GTIN, until its products are written or refused. @return the GTINs sent */
+	private List<String> readFeed(FeedLineRegistryService registry, long startedAt, List<String> gtins)
+			throws InterruptedException {
+		FeedLineRegistry.FeedLineRead read = registry.readStarted("feed", "shop.yml", MERCHANT_A, startedAt, null, null);
+		List<DataFragment> fragments = new ArrayList<>();
+		for (String gtin : gtins) {
+			FeedLineFingerprint.Line line = FeedLineFingerprint.of(1, Map.of("ean", gtin));
+			if (!read.skips(line, Market.FR)) {
+				DataFragment fragment = offer(gtin, MERCHANT_A, 1);
+				fragment.setUrl("https://shop.example/" + gtin);
+				fragment.setLastIndexationDate(startedAt);
+				fragment.setPrice(new Price(10.0, Currency.EUR));
+				fragment.setProductState(ProductCondition.NEW);
+				read.sending(fragment, line);
+				fragments.add(fragment);
+				service.enqueue(fragment);
+				read.accepted(gtin, line);
+			}
+		}
+		read.ended(FeedReadOutcome.OK, 0);
+		aggregate();
+		return fragments.stream().map(DataFragment::gtin).toList();
+	}
+
 	private void start(int workers) {
+		start(workers, 1);
+	}
+
+	/**
+	 * Starts a repository with one worker per product queue, writing {@code page} products at a time, and the
+	 * aggregation with {@code workers} workers taking as many fragments at a time.
+	 */
+	private void start(int workers, int page) {
 		IndexationConfig config = new IndexationConfig();
 		config.setDataFragmentworkers(workers);
-		config.setDataFragmentbulkPageSize(1);
+		config.setDataFragmentbulkPageSize(page);
 		config.setProductWorkers(1);
-		config.setProductsbulkPageSize(1);
+		config.setProductsbulkPageSize(page);
 		config.setPartialProductWorkers(1);
-		config.setPartialProductsbulkPageSize(1);
+		config.setPartialProductsbulkPageSize(page);
 		config.setPauseDuration(10);
 		repository = new ProductRepository(config, operations) {
 			@Override
@@ -221,12 +315,13 @@ class DataFragmentStoreServiceIT {
 				if (product.getId() == null) {
 					product.setId(barcodes.toProductId(df.gtin()));
 				}
-				product.setOffersCount(offers(product) + 1);
+				addPrice(df, product);
+				// Above the longest term of a keyword: Elasticsearch refuses this document alone
+				product.setVertical(product.getId() == refused ? "x".repeat(40_000) : null);
 				return product;
 			});
 			doAnswer(invocation -> {
-				Product product = invocation.getArgument(1);
-				product.setOffersCount(offers(product) + 1);
+				addPrice(invocation.getArgument(0), invocation.getArgument(1));
 				return null;
 			}).when(generation).updatePrices(any(), any());
 		} catch (Exception e) {
@@ -260,6 +355,15 @@ class DataFragmentStoreServiceIT {
 			secondRead.await(HOLD.toMillis(), TimeUnit.MILLISECONDS);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
+		}
+	}
+
+	/** Counts a fragment; one with a price goes through the real price aggregation. */
+	private void addPrice(DataFragment df, Product product) throws AggregationSkipException {
+		if (df.hasPrice()) {
+			prices.onDataFragment(df, product, null);
+		} else {
+			product.setOffersCount(offers(product) + 1);
 		}
 	}
 
