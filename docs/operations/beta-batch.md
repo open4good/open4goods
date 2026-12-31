@@ -79,8 +79,9 @@ ImpactScore, verticales non lancées. Copier les alertes utiles sur la carte : l
   n'a rien reçu.
 - **`runId` inconnu** : l'état du batch est en mémoire, un redémarrage de l'api l'efface et le run échoue,
   même si le batch a réussi. Le message d'échec dit ce que contient le journal des durées :
-  - ligne de fin présente : le batch est allé au bout, sauf redémarrage forcé. Seules ses alertes sont perdues ;
-  - aucune ligne de fin : le batch a été coupé, le relancer ;
+  - ligne de fin présente : le batch a mis ses fiches en file, et l'api attend leur écriture avant un redémarrage, sauf
+    redémarrage forcé. Ses alertes et son compte final de rejets sont perdus ;
+  - aucune ligne de fin : le batch a été coupé, n'a rien indexé (`NOT_INDEXED`) ou a échoué. Le relancer donne la cause ;
   - journal illisible : issue inconnue. Lire le journal sur l'hôte (Ops) avant de relancer.
 - **Redémarrage différé** : un déploiement arrivé pendant un batch redémarre l'api dans la minute qui suit sa fin. Le
   script attend 70 s entre deux verticales pour le laisser passer. Un run lancé juste après la fin d'un autre batch peut
