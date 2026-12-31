@@ -5,6 +5,7 @@ import type {
   FilterRequestDto,
   GlobalSearchRequestDto,
   GlobalSearchResponseDto,
+  ImpactScoreCalculationDto,
   ProductCardSearchResponseDto,
   ProductCountDto,
   ProductDto,
@@ -68,6 +69,20 @@ export const useProductService = (edition: Edition) => {
       console.error('Error fetching product:', error)
       throw error
     }
+  }
+
+  /**
+   * The calculation file of the ImpactScore of a product (methodology version 3, GOU-5825). front-api answers 404
+   * when the product has no detail: not rated, before version 3, or a score its criteria do not explain.
+   */
+  const getImpactScoreCalculation = async (
+    gtin: number
+  ): Promise<ImpactScoreCalculationDto> => {
+    if (!Number.isFinite(gtin)) {
+      throw new TypeError('GTIN must be a number.')
+    }
+
+    return await resolveApi().impactScoreCalculation({ gtin, edition })
   }
 
   const getFilterableFieldsForVertical = async (
@@ -294,6 +309,7 @@ export const useProductService = (edition: Edition) => {
 
   return {
     getProductByGtin,
+    getImpactScoreCalculation,
     getFilterableFieldsForVertical,
     getSortableFieldsForVertical,
     searchProducts,

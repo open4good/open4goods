@@ -10,16 +10,19 @@ import {
 } from './log-backend-error'
 import { setEditionCacheHeaders } from './cache-headers'
 
+type ProductService = ReturnType<typeof useProductService>
+
 /**
- * Reads the `gtin` route parameter and fetches the product of the request's
- * edition from front-api, with the edition cache headers. Shared by
- * `/api/products/{gtin}` and `/api/products/{gtin}/attributes` (GOU-5635).
- * Backend errors are logged under `namespace` and rethrown with their status.
+ * Reads the `gtin` route parameter and asks front-api, through `read`, for
+ * something about that product in the request's edition, with the edition
+ * cache headers. Backend errors are logged under `namespace` and rethrown with
+ * their status (a 404 of front-api stays a 404).
  */
-export const fetchProductByGtinParam = async (
+export const readByGtinParam = async <T>(
   event: H3Event,
-  namespace: string
-): Promise<ProductDto> => {
+  namespace: string,
+  read: (service: ProductService, gtin: number) => Promise<T>
+): Promise<T> => {
   setEditionCacheHeaders(event, 'public, max-age=300, s-maxage=300')
 
   const gtinParam = getRouterParam(event, 'gtin')
@@ -47,7 +50,7 @@ export const fetchProductByGtinParam = async (
   const productService = useProductService(edition)
 
   try {
-    return await productService.getProductByGtin(parsedGtin, true)
+    return await read(productService, parsedGtin)
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
     logBackendError({ namespace, details: backendError })
@@ -59,3 +62,15 @@ export const fetchProductByGtinParam = async (
     })
   }
 }
+
+/**
+ * The product of the `gtin` route parameter, in the request's edition. Shared
+ * by `/api/products/{gtin}` and `/api/products/{gtin}/attributes` (GOU-5635).
+ */
+export const fetchProductByGtinParam = (
+  event: H3Event,
+  namespace: string
+): Promise<ProductDto> =>
+  readByGtinParam(event, namespace, (service, gtin) =>
+    service.getProductByGtin(gtin, true)
+  )
