@@ -139,8 +139,8 @@ key makes the whole request a 400 (GOU-3803): keep both lists in `SearchService.
 
 Rules in `docs/impactscore/v3-design.md`. A vertical is in version 3 when `ImpactScoreConfig.isV3Active()` says so.
 Before that, nothing below exists: no field, no file, and the JSON of a product and of a category is the same, character
-for character, with or without the `v3` block of the vertical (`dormantVersionThreeBlockChanges…` in
-`ProductMappingServiceTest` and `CategoryMappingServiceFullDtoTest`). Every field below is absent, not null, when it
+for character, with or without the `v3` block of the vertical (`ProductMappingServiceTest#dormantVersionThreeBlockChangesNoCharacterOfAProductPage`,
+`CategoryMappingServiceFullDtoTest#dormantVersionThreeBlockChangesNoCharacterOfACategory`). Every field below is absent, not null, when it
 does not apply.
 
 **Category** (`GET /category/{id}`, `impactScoreConfig`):
