@@ -173,6 +173,12 @@ stored score was computed with another methodology or scale revision, or when th
 next batch. The engine reads every score of the product, the whole `impactScoreMeta` and `attributes.all`: a read of
 the product page must load them all (`ProductProjection.WITHOUT_VECTORS` does, `ProductImpactScoreDetailIT`).
 
+The version served with a score is the product's own, `impactScore.methodologyVersion`, never the category's
+(`currentMethodologyVersion`). Whether a score of another version is shown is the rule of
+`ImpactScoreConfig.isCurrentMethodology` alone, no condition on a version is written in front-api; when such a score is
+shown, it is served alone: no field of the tables above, and no calculation file
+(`inVersionThreeAScoreOfVersionTwoKeepsItsVersionAndHasNoDetailNorFile`).
+
 **Calculation file**: `GET /products/{gtin}/impact-score/calculation` (`ImpactScoreCalculationDto`, sent as the
 attachment `impact-score-<gtin>.json`, cached one hour) gives everything needed to compute the score again without
 any other call: the value, the scale, the weight and the points of each criterion, `countedWeight`, and `formula`, the
