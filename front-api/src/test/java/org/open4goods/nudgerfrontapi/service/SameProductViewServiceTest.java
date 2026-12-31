@@ -46,7 +46,8 @@ class SameProductViewServiceTest {
         assertThat(lines.hasLines("tv")).as("no variant axis").isFalse();
         assertThat(lines.hasLines(null)).isFalse();
 
-        // Their exact duplicates join on the page and in the searches with a text, not in the Google CSS feed
+        // Their exact duplicates join on the page and in the searches with a text, not in the Google CSS feed,
+        // which reads the variants turned on by the YAML, never by the environment as here
         assertThat(lines.isEnabled("smartphones")).isFalse();
         assertThat(lines.joinsDuplicates("smartphones")).isTrue();
         assertThat(lines.joinsDuplicates("tv")).isFalse();
