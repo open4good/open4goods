@@ -98,6 +98,7 @@ class FakeApi:
         self.down_until: datetime | None = None
         self.status_route, self.old_status = True, 405
         self.source = {"id": "tco-certified", "enabled": True, "state": "IDLE", "lastReports": []}
+        self.other = {"id": "brand-bosch", "enabled": True, "state": "IDLE", "lastReports": []}
         self.reports: dict[bool, dict | None] = {False: {"modifiedProducts": 12}, True: {"modifiedProducts": 0}}
         self.stuck = False
         self.queue: list[dict] = []
@@ -121,7 +122,7 @@ class FakeApi:
             return 200, body | ({"running": self.running} if self.running else {})
         if path == "/reference-datasets":
             self.settle_projection()
-            return 200, [{"id": "other", "enabled": True, "state": "IDLE", "lastReports": []}, self.source]
+            return 200, [self.other, self.source]
         if path == "/feed/queue":
             return 200, self.queue
         if path == "/feeds/reads":
@@ -542,13 +543,35 @@ class BetaBatchTest(unittest.TestCase):
         self.assertEqual(self.run_batch(REFERENCE_SOURCE="tco-certified"), 0)
         self.assertEqual(len(self.api.posts), 3)
 
+    def test_no_batch_starts_during_a_projection_of_any_source(self) -> None:
+        for state in ("QUEUED", "RUNNING"):
+            self.api.other["state"] = state
+            self.assert_refused("projection en cours en bêta : brand-bosch")
+        self.assert_refused("projection en cours en bêta : brand-bosch", REFERENCE_SOURCE="tco-certified")
+
+    def test_a_projection_that_starts_during_the_run_stops_it_before_the_next_launch(self) -> None:
+        def projection() -> None:
+            self.api.other["state"] = "RUNNING"
+
+        self.assertEqual(self.run_batch(verticals="wine-cooler,freezer", on_sleep=projection), 1)
+        self.assertEqual(self.api.posts, ["/batch/wine-cooler?eprelReplay=false"])
+        self.assertIn("projection en cours en bêta : brand-bosch", self.summary)
+        self.assertIn("**Verticales non lancées** : freezer", self.summary)
+
+    def test_a_launch_cut_before_a_projection_is_not_sent_again_during_it(self) -> None:
+        def projection() -> None:
+            self.api.other["state"] = "RUNNING"
+
+        (self.fake / "cut").write_text("before")
+        self.assert_refused("projection en cours en bêta : brand-bosch", on_sleep=projection)
+
     def test_a_source_unknown_disabled_or_busy_is_refused(self) -> None:
         self.assert_refused("source de référence inconnue", REFERENCE_SOURCE="tco")
         self.api.source["enabled"] = False
         self.assert_refused("désactivée en bêta", REFERENCE_SOURCE="tco-certified")
         self.api.source |= {"enabled": True, "state": "RUNNING"}
         self.api.stuck = True
-        self.assert_refused("déjà en cours", REFERENCE_SOURCE="tco-certified")
+        self.assert_refused("projection en cours en bêta : tco-certified", REFERENCE_SOURCE="tco-certified")
 
 
 if __name__ == "__main__":
