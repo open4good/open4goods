@@ -18,8 +18,9 @@ The rules are in the "Registre des lignes de flux" section of [api/AGENTS.md](..
 | Its GTIN is absent from a pass proven complete and valid, with `api.offer-expiry.by-feed-read: on` | at the merge of that pass, a few minutes after its last write |
 | Its feed is cut by the network, falls in volume, fails, or the pass was resumed after a restart | 48 h after its line was last seen |
 | Its group is no longer read at all | 48 h after its line was last seen |
-| Its line changed and left it on the product (out of stock, new URL, other condition) | 2 days after the read of the changed line |
-| A second line of its product appears while its own line is still skipped | it stays; the next pass writes both again |
+| Its line changed and left it on the product (out of stock with a new URL, other condition, other language, price gone on the same URL with no out of stock said) | 2 days after the read of the changed line |
+| A second line of its product, of another condition, appears while its own line is still skipped | it stays and is shown; the next pass writes both again |
+| A second line of its product, of the same condition, appears while its own line is still skipped | it stays in the document but the product shows the new line alone, even dearer, until the next pass, which writes both again (known, ADR 0030 "Left open after lot 3b") |
 | `by-feed-read` is `off` or `dry-run` | 48 h after its line was last seen, never at once |
 | The registry of its group was lost or reset | with the first complete pass that follows, if `by-feed-read` is `on`; else at its `expiresAt` |
 | The registry was lost and no pass of its group is ever proven (feed always cut) | at its `expiresAt`, 8 days at most |

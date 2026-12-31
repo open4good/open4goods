@@ -1139,9 +1139,10 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
   ADR 0030, décision 9.
 - **Retrait des offres absentes (`on`, GOU-5708)** : une offre garde son `expiresAt` tant que le registre tient son GTIN
   dans son groupe. Quand il le lâche, l'offre perd `expiresAt` et retrouve les règles de toute offre (2 jours, lecture de
-  flux si `by-feed-read` est `on`) : tant que le registre est `on`, rien ne part plus vite que sans lui. Au retour à
-  `off` avec `by-feed-read: on`, une offre sautée par la dernière passe complète part à la prochaine agrégation de sa
-  fiche : une passe doit suivre le redémarrage aussitôt.
+  flux si `by-feed-read` est `on`) : tant que le registre est `on`, aucune offre n'est retirée plus vite que sans lui.
+  Une offre peut en revanche être masquée le temps d'une passe : celle d'une ligne sautée, quand une seconde ligne du
+  même état apparaît sur sa fiche (voir plus bas). Au retour à `off` avec `by-feed-read: on`, une offre sautée par la
+  dernière passe complète part à la prochaine agrégation de sa fiche : une passe doit suivre le redémarrage aussitôt.
   - Le registre lâche un GTIN absent d'une passe **prouvée** complète et valide (`OfferExpiryByFeedRead.verdict`,
     `by-feed-read: on` seulement, attendu 15 minutes au plus après la fin des écritures), sinon 48 h après sa dernière
     vue : flux coupé, en chute de volume, en panne, run qui n'a pas noté toutes ses lignes, run qui n'a pas lu lui-même
@@ -1152,8 +1153,13 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
     fusion, recalcule les prix et écrit par le script de `PriceExpirySweepService`, gardé par `lastChange` ; une fiche
     changée entre-temps est reprise à la minute suivante.
   - Un fragment agrégé ramène l'`expiresAt` des offres plus anciennes de son groupe sur la fiche à 2 jours après sa
-    lecture (`PriceAggregationService.shortenFormerOffers`). Il ne le retire pas : le fragment peut être une seconde
-    ligne du produit, la première, sautée, étant encore en vente.
+    lecture (`PriceAggregationService.shortenFormerOffers`) : ligne en rupture avec un autre lien, changée d'état ou de
+    langue, ou dont le prix a disparu sur le même lien sans rupture annoncée. Il ne le retire pas : le fragment peut
+    être une seconde ligne du produit, la première, sautée, étant encore en vente.
+  - Connu, non corrigé : une seconde ligne du **même état** que la ligne sautée (neuf à 20 EUR sautée, neuf à 30 EUR
+    lue) masque la première jusqu'à la passe suivante, qui écrit les deux. `currentOffer` garde une offre par
+    (datasource, état) parmi celles du dernier run (`FEED_RUN_WINDOW`), et l'offre sautée est plus ancienne. Tests
+    `FeedLineSkippingTest.aSecondLineOfTheSameCondition...`.
   - En `by-feed-read: on`, `isExpired` et `FeedReadSweepService` demandent au registre, pas à la date, pour une offre qui
     porte `expiresAt` : expirée si son GTIN n'est plus dans l'état et qu'elle date d'avant la dernière passe complète
     fusionnée. Registre perdu : rien n'expire avant la première passe complète qui suit.
