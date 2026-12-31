@@ -173,6 +173,7 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreCriterionConfigDto.properties.reason").exists())
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreCriterionSourceDto.properties.url").exists())
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreGradeDto.properties.relativeValue").exists())
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreGradeDto.properties.value").exists())
                 .andExpect(jsonPath("$.components.schemas.ProductImpactScoreStatusDto.properties.criteria.type[0]")
                         .value("array"))
                 .andExpect(jsonPath("$.components.schemas.ProductImpactScoreStatusDto.properties.possibleMin").exists())

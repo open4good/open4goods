@@ -42,8 +42,8 @@ public record ImpactScoreCriterionConfigDto(
         @Schema(description = "Value worth 5, in the unit of the criterion: a value beyond it is worth 5 too. Only "
                 + "with scaleType bounds", example = "5", nullable = true)
         Double bestValue,
-        @Schema(description = "Note of each class, or of each value of a value table of codes, best first. Only "
-                + "with scaleType grades", nullable = true)
+        @Schema(description = "Number and note of each class, or of each value of a value table of codes, best "
+                + "first. Only with scaleType grades", nullable = true)
         List<ImpactScoreGradeDto> grades,
         @Schema(description = "Note counted, from 0 to 5, for a product whose value is unknown: a low value of the "
                 + "category (lowValueRule). Absent for a brand criterion", example = "2.0", minimum = "0",
