@@ -469,6 +469,8 @@ class ImpactScoreConfigTest {
         stale.put("no matrix", p -> p.getImpactScoreMeta().setMethodologyRevision(null));
         stale.put("other scale", p -> p.ecoscore().getMetadatas().put("scaleRevision", "0123abcd"));
         stale.put("no scale", p -> p.ecoscore().getMetadatas().clear());
+        stale.put("no list of known criteria", p -> p.getImpactScoreMeta().setRealCriteria(null));
+        stale.put("other known criteria", p -> p.getImpactScoreMeta().setRealCriteria(List.of("A", "C")));
         stale.put("no metadata", p -> p.ecoscore().setMetadatas(null));
         stale.put("attribute changed after the batch", p -> rawAttribute(p, "TYPE", "SINGLE_DUCT"));
         stale.put("attribute not loaded", p -> p.getAttributes().getAll().clear());
@@ -483,6 +485,20 @@ class ImpactScoreConfigTest {
             change.accept(product);
             assertThat(ImpactScoreBreakdown.ofStored(product, storedConfig())).as(reason).isEmpty();
         });
+
+        // C applies and is known at 2, its low value: without its score, the sum stays the same
+        Product atLowValue = storedProduct();
+        rawAttribute(atLowValue, "TYPE", "SINGLE_DUCT");
+        atLowValue.getScores().put("C", score("C", 2.0));
+        atLowValue.ecoscore().setValue(4 * (0.7 * 4 + 0.3 * 2));
+        atLowValue.getImpactScoreMeta().setRealCriteria(List.of("C", "A"));
+        assertThat(ImpactScoreBreakdown.ofStored(atLowValue, storedConfig())).as("known criteria in another order")
+                .hasValueSatisfying(breakdown -> assertCriterion(breakdown, "C", ImpactScoreBreakdown.Status.KNOWN, 2.0));
+        atLowValue.getScores().remove("C");
+        assertThat(ImpactScoreBreakdown.of(atLowValue, storedConfig()).score())
+                .isCloseTo(atLowValue.ecoscore().getValue(), within(1e-9));
+        assertThat(ImpactScoreBreakdown.ofStored(atLowValue, storedConfig())).as("criterion at its low value not loaded")
+                .isEmpty();
 
         assertThat(ImpactScoreBreakdown.ofStored(null, storedConfig())).isEmpty();
         assertThat(ImpactScoreBreakdown.ofStored(storedProduct(), null)).as("vertical without ImpactScore").isEmpty();
@@ -523,6 +539,7 @@ class ImpactScoreConfigTest {
         ImpactScoreMeta meta = new ImpactScoreMeta();
         meta.setStatus(ImpactScoreMeta.Status.RATED.name());
         meta.setMethodologyRevision(config.getMethodologyRevision());
+        meta.setRealCriteria(List.of("A"));
         product.setImpactScoreMeta(meta);
         return product;
     }
