@@ -318,7 +318,7 @@ and no `methodologyRevision` changes, and no index mapping.
   one vertical: same aggregator, same cohort, same rules.
 
 Implementation (GOU-1879): sections 2.1, 2.2, 2.4 and 2.5 apply when
-`ImpactScoreConfig.isV2Active()`. `AbstractScoreAggregationService.done()`
+`ImpactScoreConfig.isAtLeastV2()`. `AbstractScoreAggregationService.done()`
 skips virtual scores; `EcoScoreAggregationService` computes C and the score
 from one `Coverage` (criteria weighted above 0), compares C with the threshold
 within 1e-9 and treats a missing `minRealWeightCoverage` as no threshold

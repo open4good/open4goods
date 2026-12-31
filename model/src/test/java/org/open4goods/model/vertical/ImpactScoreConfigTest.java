@@ -3,16 +3,20 @@ package org.open4goods.model.vertical;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.price.MarketPrices;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.vertical.scoring.ScoreDerivationConfig;
+import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import java.util.Set;
 import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
 
@@ -428,38 +432,73 @@ class ImpactScoreConfigTest {
         return bounds;
     }
 
+    /**
+     * Scale revision of {@link #configWithV3()}, changed: A is read from its own value, C from its table on S, B is not in
+     * the matrix.
+     */
     private static String scaleRevision(Consumer<ImpactScoreConfig> config, Consumer<ImpactScoreScale> scale,
-            Consumer<AttributeConfig> attribute) {
+            Consumer<Map<String, AttributeConfig>> attributes) {
         ImpactScoreConfig changed = configWithV3();
+        changed.getV2().getCriteriaValueTables().remove("A");
+        changed.getV3().getCriteriaValueTables().remove("A");
         changed.setBrandCriteriaEnabled(true);
         changed.setMethodologyVersion(3);
         config.accept(changed);
         ImpactScoreScale changedScale = scale();
         scale.accept(changedScale);
-        AttributeConfig a = new AttributeConfig();
-        a.setKey("A");
-        a.setNumericMapping(new HashMap<>(Map.of("G", 0.0)));
-        attribute.accept(a);
+        Map<String, AttributeConfig> byKey = new HashMap<>();
+        for (String key : List.of("A", "B", "C", "S", "T")) {
+            AttributeConfig attribute = new AttributeConfig();
+            attribute.setKey(key);
+            attribute.setNumericMapping(new HashMap<>(Map.of("G", 0.0)));
+            byKey.put(key, attribute);
+        }
+        attributes.accept(byKey);
         changed.setScale(changedScale);
-        changed.refreshScaleRevision(new AttributesConfig(List.of(a)));
+        changed.refreshScaleRevision(new AttributesConfig(List.copyOf(byKey.values())));
         return changed.getScaleRevision();
+    }
+
+    private static String scaleRevisionOf(Consumer<Map<String, AttributeConfig>> attributes) {
+        return scaleRevision(config -> { }, scale -> { }, attributes);
+    }
+
+    private static void screenDensity(AttributeConfig attribute, double width, double height) {
+        ScoreDerivationConfig derivation = new ScoreDerivationConfig();
+        derivation.setMethod(ScoreDerivationMethod.SCREEN_AREA_DENSITY);
+        derivation.setAspectRatioWidth(width);
+        derivation.setAspectRatioHeight(height);
+        attribute.setScoreSources(List.of("S", "T"));
+        attribute.setScoreDerivation(derivation);
     }
 
     @Test
     void scaleRevisionFollowsWhatChangesANoteAndNothingElse() {
-        String reference = scaleRevision(config -> { }, scale -> { }, attribute -> { });
+        String reference = scaleRevisionOf(attributes -> { });
         assertThat(reference).matches("[0-9a-f]{8}");
 
         assertThat(List.of(
-                scaleRevision(config -> { }, scale -> scale.getCriteria().get("A").setMin(0.5), attribute -> { }),
-                scaleRevision(config -> { }, scale -> scale.getCriteria().get("C").setMax(51.0), attribute -> { }),
-                scaleRevision(config -> { }, scale -> scale.getCriteria().get("A").setLowValue(1.1), attribute -> { }),
-                scaleRevision(config -> config.getV2().setMinRealWeightCoverage(0.5), scale -> { }, attribute -> { }),
-                scaleRevision(config -> config.getV2().setMinRealCriteriaCount(1), scale -> { }, attribute -> { }),
-                scaleRevision(config -> config.getV3().setNotApplicable(List.of()), scale -> { }, attribute -> { }),
-                scaleRevision(config -> { }, scale -> { }, attribute -> attribute.getNumericMapping().put("F", 1.0)),
-                scaleRevision(config -> { }, scale -> { },
-                        attribute -> attribute.setImpactBetterIs(AttributeComparisonRule.LOWER))))
+                scaleRevision(config -> { }, scale -> scale.getCriteria().get("A").setMin(0.5), attributes -> { }),
+                scaleRevision(config -> { }, scale -> scale.getCriteria().get("C").setMax(51.0), attributes -> { }),
+                scaleRevision(config -> { }, scale -> scale.getCriteria().get("A").setLowValue(1.1), attributes -> { }),
+                scaleRevision(config -> config.getV2().setMinRealWeightCoverage(0.5), scale -> { }, attributes -> { }),
+                scaleRevision(config -> config.getV2().setMinRealCriteriaCount(1), scale -> { }, attributes -> { }),
+                scaleRevision(config -> config.getV3().setNotApplicable(List.of()), scale -> { }, attributes -> { }),
+                scaleRevisionOf(attributes -> attributes.get("A").getNumericMapping().put("F", 1.0)),
+                scaleRevisionOf(attributes -> attributes.get("A").setFilteringType(AttributeType.NUMERIC)),
+                scaleRevisionOf(attributes -> attributes.get("A").setImpactBetterIs(AttributeComparisonRule.LOWER)),
+                // Derived: the sources, their order, how each is read, the method and the format of the screen
+                scaleRevisionOf(attributes -> attributes.get("A").setScoreSources(List.of("S"))),
+                scaleRevisionOf(attributes -> attributes.get("A").setScoreSources(List.of("S", "T"))),
+                scaleRevisionOf(attributes -> attributes.get("A").setScoreSources(List.of("T", "S"))),
+                scaleRevisionOf(attributes -> {
+                    attributes.get("A").setScoreSources(List.of("S"));
+                    attributes.get("S").getNumericMapping().put("F", 1.0);
+                }),
+                scaleRevisionOf(attributes -> screenDensity(attributes.get("A"), 16, 9)),
+                scaleRevisionOf(attributes -> screenDensity(attributes.get("A"), 21, 9)),
+                // The table of C reads S after its mappings
+                scaleRevisionOf(attributes -> attributes.get("S").setMappings(Map.of("R-32", "R32")))))
                 .doesNotContain(reference).doesNotHaveDuplicates();
 
         assertThat(scaleRevision(config -> { }, scale -> {
@@ -467,6 +506,22 @@ class ImpactScoreConfigTest {
             scale.setRatedCount(20);
             scale.setLowValueRule(ImpactScoreLowValueRule.P25_ELSE_MEAN);
             scale.getCriteria().put("BRAND_RELIABILITY", bounds(0.0, 100.0, 1.0));
-        }, attribute -> { })).as("date, counts, rule name and brand criterion").isEqualTo(reference);
+        }, attributes -> {
+            attributes.get("A").setFaIcon("fa-leaf");
+            attributes.get("A").setMappings(Map.of("g", "G"));
+            attributes.get("B").getNumericMapping().put("F", 1.0);
+            attributes.get("C").getNumericMapping().put("F", 1.0);
+        })).as("date, counts, rule name, brand criterion, and settings no note reads").isEqualTo(reference);
+    }
+
+    @Test
+    void scaleRevisionTellsAListFromOneTextWithCommas() {
+        List<String> revisions = new ArrayList<>();
+        for (List<String> values : List.of(List.of("a", "b"), List.of("a,b"), List.of("b", "a"))) {
+            revisions.add(scaleRevision(config -> config.getV3().getNotApplicable().getFirst().setValues(values),
+                    scale -> { }, attributes -> { }));
+        }
+        assertThat(revisions.get(0)).isNotEqualTo(revisions.get(1));
+        assertThat(revisions.get(0)).as("the order of the values changes nothing").isEqualTo(revisions.get(2));
     }
 }

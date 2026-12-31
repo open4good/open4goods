@@ -27,13 +27,23 @@ Everything else stays read in the `v2` block, which version 3 requires:
 `minRealWeightCoverage`, `minRealCriteriaCount`, `eprelRequired`,
 `positionLabels`, `minRatedForPositionLabel`, `excludedEprelCategories`,
 `excludedModels`, `criteriaChecks` (those of the criteria of the V3 matrix).
-`reservedPlaces` and `v2.criteriaScoring` do not apply in version 3.
+`reservedPlaces` and `v2.criteriaScoring` do not apply in version 3. The check of
+a criterion of the V3 matrix only is written in `v2.criteriaChecks` too: each
+version reads the checks of the criteria of its own matrix.
 
 **Value tables, criterion by criterion.** Version 3 takes the table of the `v3`
 block, else the one of the `v2` block, for the criteria of its matrix only. A
 criterion rated from version 3 on has its table in the `v3` block: in the `v2`
 block it would be refused (criterion without V2 weight) and would change the V2
 revision.
+
+**An invalid block that is not active** only gives a warning at startup: a wrong
+sum, a missing criterion, an empty rule. The limit is a value of the wrong type
+(a list where a map is expected, a text where a number is): the whole file is
+then ignored, `v2` block included, and the vertical falls back to version 1
+without weights. This holds for every block of the file, not only for `v3`. The
+startup only logs an error; `VerticalYamlValidationTest` refuses such a file in
+CI.
 
 **In the code**, a rule version 3 keeps asks
 `ImpactScoreConfig.isAtLeastV2()`, never an equality with 2: a missed equality
@@ -63,7 +73,7 @@ criteria:
 - `lowValueRule` names the rule the file was generated with. `P25`, the default,
   is the first quartile of the known relative notes of the rated products.
   `WORST_QUARTER_MEAN` is the mean of their lowest quarter. `P25_ELSE_MEAN` is
-  `P25`, or the mean of the known notes when `P25` equals the best one.
+  `P25`, or the mean of the lowest quarter when `P25` equals the best known note.
 
 **Loading.** The file is read only for a vertical whose effective version is 3:
 with version 3 off, the startup depends on no scale file. The service does not
@@ -102,11 +112,20 @@ Before version 3 the rule does nothing: such a criterion counts as unknown.
 
 - **`methodologyRevision`**: version, active weights, value tables in force. Same
   definition in every version, stored on each rated product.
-- **`scaleRevision`** (`ImpactScoreConfig.getScaleRevision()`): for each weighted
-  criterion, bounds, low value and what the attribute adds to the scale
-  (direction, transform, output range, `numericMapping`), then the "not
-  applicable" rules and the thresholds. Neither the date, the counts nor the name
-  of the rule are part of it. `null` before version 3. Not stored on the products.
+- **`scaleRevision`** (`ImpactScoreConfig.getScaleRevision()`): the thresholds,
+  the "not applicable" rules and, for each weighted criterion, its bounds, its low
+  value and the attribute settings that turn an indexed value into a note:
+  - `impactBetterIs`, `scoring.transform`, `scoring.scale`;
+  - `filteringType` (numeric or not) and `numericMapping`;
+  - for a derived criterion, `scoreSources` in their order, the
+    `scoreDerivation` method, the aspect ratio of a screen area density, and the
+    `filteringType` and `numericMapping` of each source;
+  - for a criterion with a value table, the `mappings` of the source attribute.
+
+  What decides the indexed value itself (parsers, synonyms, plausible bounds,
+  source order) is the data of the product, not the scale. Neither the date, the
+  counts nor the name of the rule are part of the revision, nor the brand
+  criteria. `null` before version 3. Not stored on the products.
 
 **No scale change unless the products without offers are scored again too.** The
 batch only scores the products with offers. One without offers keeps its note as

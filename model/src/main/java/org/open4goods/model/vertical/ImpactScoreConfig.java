@@ -15,9 +15,11 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
+import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -493,18 +495,15 @@ public class ImpactScoreConfig {
 	 * The post-batch checks of the criteria in the effective version (GOU-4773), read by the api guard only: no score
 	 * and no {@link #getMethodologyRevision()} depends on them.
 	 *
-	 * @return {@code v2.criteriaChecks} from V2, in V3 those of the criteria of its matrix; empty in V1 or without checks
+	 * @return the {@code v2.criteriaChecks} of the criteria of the active matrix from V2; empty in V1 or without checks
 	 */
 	public Map<String, ImpactScoreCriterionCheck> criteriaChecks() {
 		if (!isAtLeastV2() || v2 == null || v2.getCriteriaChecks() == null) {
 			return Map.of();
 		}
-		if (isV3Active()) {
-			Map<String, ImpactScoreCriterionCheck> checks = new LinkedHashMap<>(v2.getCriteriaChecks());
-			checks.keySet().removeIf(key -> !isInV3Matrix(key));
-			return checks;
-		}
-		return v2.getCriteriaChecks();
+		Map<String, ImpactScoreCriterionCheck> checks = new LinkedHashMap<>(v2.getCriteriaChecks());
+		checks.keySet().retainAll(activeCriteriasPonderation().keySet());
+		return checks;
 	}
 
 	private boolean isInV3Matrix(String key) {
@@ -562,9 +561,10 @@ public class ImpactScoreConfig {
 
 	/**
 	 * Short SHA-256 fingerprint (8 hex characters) of the frozen scale of a vertical in V3: for each criterion of the
-	 * matrix, its bounds, its low value and what the attribute adds to the scale (direction, transform, output range,
-	 * {@code numericMapping}), then the "not applicable" rules and the thresholds. The brand criteria, which have no
-	 * frozen scale, the date, the counts and the name of the low value rule are not part of it. Set at load time.
+	 * matrix, its bounds, its low value and every setting of the attributes that turns an indexed value into a note
+	 * (direction, transform, output range, {@code numericMapping}, derivation and its sources, mappings read by a value
+	 * table), then the "not applicable" rules and the thresholds. The brand criteria, which have no frozen scale, the
+	 * date, the counts and the name of the low value rule are not part of it. Set at load time.
 	 *
 	 * @return the fingerprint, {@code null} before V3 or without scale
 	 */
@@ -598,18 +598,69 @@ public class ImpactScoreConfig {
 				canonical.append(';').append(attribute.getImpactBetterIs()).append(';').append(scoring.getTransform())
 						.append(';').append(decimal(scoring.getScale().getMin())).append("..")
 						.append(decimal(scoring.getScale().getMax()));
-				if (attribute.getNumericMapping() != null) {
-					appendSorted(canonical, attribute.getNumericMapping());
-				}
+				appendReading(canonical, key, attribute, attributesConfig);
 			}
 		});
 		if (v3 != null && v3.getNotApplicable() != null) {
 			v3.getNotApplicable().stream()
-					.map(rule -> "|notApplicable:" + rule.getCriterion() + '<' + rule.getAttribute() + ','
-							+ rule.getValues().stream().sorted().collect(Collectors.joining(",")))
+					.map(rule -> "|notApplicable:" + rule.getCriterion() + '<' + rule.getAttribute()
+							+ rule.getValues().stream().sorted().map(ImpactScoreConfig::delimited).collect(Collectors.joining()))
 					.sorted().forEach(canonical::append);
 		}
 		return fingerprint(canonical);
+	}
+
+	/**
+	 * Appends how the raw value of a criterion is read, by the same three ways as the scoring: from its value table,
+	 * from the sources of a derived attribute, or from the attribute itself.
+	 */
+	private void appendReading(StringBuilder canonical, String key, AttributeConfig attribute,
+			AttributesConfig attributesConfig) {
+		ImpactScoreCriterionValueTable table = criterionValueTable(key);
+		if (table != null) {
+			// The table itself is part of the methodology revision
+			AttributeConfig source = attributesConfig.getAttributeConfigByKey(table.getSource());
+			if (source != null && source.getMappings() != null) {
+				canonical.append(";mappings");
+				new TreeMap<>(source.getMappings())
+						.forEach((from, to) -> canonical.append(delimited(from)).append(delimited(to)));
+			}
+			return;
+		}
+		if (!attribute.isDerivedScore()) {
+			appendNumericReading(canonical, attribute);
+			return;
+		}
+		canonical.append(";derived=").append(attribute.scoreDerivationMethod());
+		if (attribute.scoreDerivationMethod() == ScoreDerivationMethod.SCREEN_AREA_DENSITY) {
+			canonical.append(';').append(decimal(attribute.getScoreDerivation().getAspectRatioWidth())).append(':')
+					.append(decimal(attribute.getScoreDerivation().getAspectRatioHeight()));
+		}
+		for (String sourceKey : attribute.getScoreSources()) {
+			canonical.append(";source").append(delimited(sourceKey));
+			AttributeConfig source = attributesConfig.getAttributeConfigByKey(sourceKey);
+			if (source != null) {
+				appendNumericReading(canonical, source);
+			}
+		}
+	}
+
+	/** A numeric attribute is read as it is, any other one through its {@code numericMapping}. */
+	private static void appendNumericReading(StringBuilder canonical, AttributeConfig attribute) {
+		if (attribute.getFilteringType() == AttributeType.NUMERIC) {
+			canonical.append(";numeric");
+			return;
+		}
+		canonical.append(";mapped");
+		if (attribute.getNumericMapping() != null) {
+			new TreeMap<>(attribute.getNumericMapping())
+					.forEach((value, number) -> canonical.append(delimited(value)).append(decimal(number)));
+		}
+	}
+
+	/** A free text preceded by its length: {@code [a, b]} and {@code [a,b]} never give the same characters. */
+	private static String delimited(String text) {
+		return text == null ? ",null" : "," + text.length() + ':' + text;
 	}
 
 	private static void appendSorted(StringBuilder canonical, Map<String, Double> values) {

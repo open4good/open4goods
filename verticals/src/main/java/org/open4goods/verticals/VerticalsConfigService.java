@@ -413,7 +413,7 @@ public class VerticalsConfigService {
 				logger.warn("ImpactScore v3 block of vertical {} is invalid (not active): {}", vertical.getId(),
 						String.join("; ", dormantV3));
 			}
-			List<String> checks = ImpactScoreMethodology.criteriaCheckErrors(impactScoreConfig.getV2());
+			List<String> checks = ImpactScoreMethodology.criteriaCheckErrors(impactScoreConfig);
 			if (!checks.isEmpty()) {
 				logger.warn("ImpactScore v2.criteriaChecks of vertical {} are invalid (post-batch guard only, not "
 						+ "blocking, no score change): {}", vertical.getId(), String.join("; ", checks));

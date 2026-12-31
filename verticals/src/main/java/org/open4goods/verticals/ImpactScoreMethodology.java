@@ -2,6 +2,7 @@ package org.open4goods.verticals;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -171,7 +172,7 @@ public final class ImpactScoreMethodology {
 		List<String> errors = new ArrayList<>(blockingErrors(config, vertical));
 		errors.addAll(dormantV2Errors(config, vertical));
 		errors.addAll(dormantV3Errors(config, vertical));
-		errors.addAll(criteriaCheckErrors(config.getV2()));
+		errors.addAll(criteriaCheckErrors(config));
 		return errors;
 	}
 
@@ -186,18 +187,21 @@ public final class ImpactScoreMethodology {
 	}
 
 	/**
-	 * Errors of the post-batch checks (GOU-4773): each check belongs to a criterion weighted by the V2 matrix, checks
-	 * something, and its {@code min} is not above its {@code max}. Never blocking: the checks feed the guard only.
+	 * Errors of the post-batch checks (GOU-4773): each check belongs to a criterion weighted by the V2 or the V3 matrix,
+	 * checks something, and its {@code min} is not above its {@code max}. Never blocking: the checks feed the guard only.
 	 */
-	static List<String> criteriaCheckErrors(ImpactScoreV2Config v2) {
+	static List<String> criteriaCheckErrors(ImpactScoreConfig config) {
 		List<String> errors = new ArrayList<>();
+		ImpactScoreV2Config v2 = config.getV2();
 		if (v2 == null || v2.getCriteriaChecks() == null) {
 			return errors;
 		}
-		Map<String, Double> weights = v2.getCriteriasPonderation() == null ? Map.of() : v2.getCriteriasPonderation();
+		Map<String, Double> weights = orEmpty(v2.getCriteriasPonderation());
+		Map<String, Double> v3Weights = orEmpty(config.getV3() == null ? null : config.getV3().getCriteriasPonderation());
 		v2.getCriteriaChecks().forEach((criterion, check) -> {
-			if (!weights.containsKey(criterion)) {
-				errors.add("v2.criteriaChecks " + criterion + " is not weighted by v2.criteriasPonderation");
+			if (!weights.containsKey(criterion) && !v3Weights.containsKey(criterion)) {
+				errors.add("v2.criteriaChecks " + criterion + " is not weighted by v2.criteriasPonderation nor by"
+						+ " v3.criteriasPonderation");
 			}
 			if (check == null || (check.getMin() == null && check.getMax() == null && !check.isOfficialSource())) {
 				errors.add("v2.criteriaChecks " + criterion + " checks nothing");
@@ -311,7 +315,7 @@ public final class ImpactScoreMethodology {
 	 */
 	private static List<String> v3Errors(ImpactScoreConfig config, VerticalConfig vertical) {
 		ImpactScoreV3Config v3 = config.getV3();
-		Map<String, Double> weights = v3.getCriteriasPonderation() == null ? Map.of() : v3.getCriteriasPonderation();
+		Map<String, Double> weights = orEmpty(v3.getCriteriasPonderation());
 		List<String> errors = new ArrayList<>(matrixErrors("v3", weights, vertical));
 		errors.addAll(brandCriteriaErrors("v3", v3.getBrandCriteriasPonderation(), weights));
 		errors.addAll(valueTableErrors("v3", v3.getCriteriaValueTables(), weights, vertical));
@@ -338,7 +342,9 @@ public final class ImpactScoreMethodology {
 					errors.add("v3.notApplicable has an empty rule");
 					continue;
 				}
-				if (!weights.containsKey(rule.getCriterion())) {
+				if (StringUtils.isBlank(rule.getCriterion())) {
+					errors.add("v3.notApplicable has a rule without criterion");
+				} else if (!weights.containsKey(rule.getCriterion())) {
 					errors.add("v3.notApplicable " + rule.getCriterion() + " is not weighted by v3.criteriasPonderation");
 				}
 				if (StringUtils.isBlank(rule.getAttribute())
@@ -397,6 +403,11 @@ public final class ImpactScoreMethodology {
 			}
 		}
 		return errors;
+	}
+
+	/** The matrix, empty when it is missing: unlike {@code Map.of()}, it can be asked for a missing criterion. */
+	private static Map<String, Double> orEmpty(Map<String, Double> weights) {
+		return weights == null ? Collections.emptyMap() : weights;
 	}
 
 	private static List<String> weightedCriteria(Map<String, Double> weights) {
@@ -497,7 +508,7 @@ public final class ImpactScoreMethodology {
 		if (tables == null) {
 			return errors;
 		}
-		Map<String, Double> weights = matrix == null ? Map.of() : matrix;
+		Map<String, Double> weights = orEmpty(matrix);
 		for (Map.Entry<String, ImpactScoreCriterionValueTable> entry : tables.entrySet()) {
 			String criterion = entry.getKey();
 			ImpactScoreCriterionValueTable table = entry.getValue();
