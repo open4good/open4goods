@@ -43,8 +43,8 @@ final class ImpactScoreV3Mapping {
      * @param type       {@link #BOUNDS} or {@link #GRADES}
      * @param worstValue value worth 0, {@code null} for grades
      * @param bestValue  value worth 5, {@code null} for grades
-     * @param grades     note of each class, or of each value of a value table of codes, best first, {@code null} for
-     *                   bounds
+     * @param grades     number and note of each class, or of each value of a value table of codes, best first,
+     *                   {@code null} for bounds
      * @param lowValue   note counted for an unknown value
      */
     record Scale(String type, Double worstValue, Double bestValue, List<ImpactScoreGradeDto> grades, double lowValue) {
@@ -124,7 +124,7 @@ final class ImpactScoreV3Mapping {
                     .filter(entry -> entry.getValue() != null)
                     .map(entry -> new ImpactScoreGradeDto(
                             table == null ? entry.getKey() : tableValueLabel(vertical, table, entry.getKey(), edition),
-                            config.relative(attribute, entry.getValue())))
+                            entry.getValue(), config.relative(attribute, entry.getValue())))
                     .sorted(Comparator.comparingDouble(ImpactScoreGradeDto::relativeValue).reversed()
                             .thenComparing(ImpactScoreGradeDto::grade))
                     .toList();

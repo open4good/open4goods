@@ -172,6 +172,7 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreCriterionConfigDto.properties.reason").exists())
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreCriterionSourceDto.properties.url").exists())
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreGradeDto.properties.relativeValue").exists())
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreGradeDto.properties.value").exists())
                 // GOU-4498: the Metriks machine endpoint exists in this context but stays out of the frontend contract
                 .andExpect(jsonPath("$.paths['/api/metriks/css']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.MetriksResponse").doesNotExist());

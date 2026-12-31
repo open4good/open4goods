@@ -67,7 +67,7 @@ export interface ImpactScoreCriterionConfigDto {
    */
   bestValue?: number | null
   /**
-   * Note of each class, or of each value of a value table of codes, best first. Only with scaleType grades
+   * Number and note of each class, or of each value of a value table of codes, best first. Only with scaleType grades
    */
   grades?: Array<ImpactScoreGradeDto> | null
   /**

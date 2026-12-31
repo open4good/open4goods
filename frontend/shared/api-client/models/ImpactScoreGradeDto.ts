@@ -24,6 +24,10 @@ export interface ImpactScoreGradeDto {
    */
   grade?: string
   /**
+   * Number the class, or the value of the table, is worth: the value a product of this class carries in criteria[].value, by which its note is found here. Several entries may share a number (LCD and QLED panels are both worth 1): they then have the same note
+   */
+  value?: number
+  /**
    * Note of the class or of the value, from 0 to 5, 5 for the best
    */
   relativeValue?: number
@@ -51,6 +55,7 @@ export function ImpactScoreGradeDtoFromJSONTyped(
   }
   return {
     grade: json['grade'] == null ? undefined : json['grade'],
+    value: json['value'] == null ? undefined : json['value'],
     relativeValue:
       json['relativeValue'] == null ? undefined : json['relativeValue'],
   }
@@ -70,6 +75,7 @@ export function ImpactScoreGradeDtoToJSONTyped(
 
   return {
     grade: value['grade'],
+    value: value['value'],
     relativeValue: value['relativeValue'],
   }
 }
