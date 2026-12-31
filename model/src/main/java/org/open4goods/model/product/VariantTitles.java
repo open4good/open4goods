@@ -25,6 +25,9 @@ import org.open4goods.model.vertical.VariantsConfig.BrandVocabulary;
  */
 final class VariantTitles {
 
+	/** The word of a glued {@code +} in a key. */
+	private static final String PLUS = "PLUS";
+
 	/** Most words without digit before the first word with a digit of a name ({@code Redmi Note 14}). */
 	private static final int MAX_LETTER_WORDS = 3;
 
@@ -65,9 +68,10 @@ final class VariantTitles {
 	 * @param shades   colour phrases of the title, normalised
 	 * @param unknown  word that follows the name and is in no list of the vocabulary, maybe a model the vocabulary does
 	 *                 not know ({@code Reno15 FS}); {@code null} without one
+	 * @param pack     whether the title sells the phone with something else ({@code + Montre}, {@code Pack})
 	 */
 	record Reading(String key, String name, String network, String code, Set<Double> storages, Set<Double> memories,
-			Set<String> shades, String unknown) {
+			Set<String> shades, String unknown, boolean pack) {
 	}
 
 	/** One colour phrase and the value of the colour axis it gives. */
@@ -87,7 +91,7 @@ final class VariantTitles {
 			Set<String> networks, Set<String> measureUnits, Map<String, Double> capacityUnits, Set<Double> plausible,
 			double maxMemory, List<List<String>> memoryWords, List<List<String>> cardWords,
 			List<List<String>> virtualWords, List<Shade> shades, List<List<String>> following,
-			List<Set<String>> closeColors) {
+			List<List<String>> packWords) {
 
 		static Vocabulary of(VariantsConfig config) {
 			Map<String, List<List<String>>> optional = new HashMap<>();
@@ -119,13 +123,7 @@ final class VariantTitles {
 							.collect(Collectors.toSet()),
 					config.getMaxMemory() == null ? 0 : config.getMaxMemory(), phrases(config.getMemoryWords()),
 					phrases(config.getMemoryCardWords()), phrases(config.getVirtualMemoryWords()), shades,
-					phrases(config.getFollowingWords()), config.getCloseColors().stream().map(Set::copyOf).toList());
-		}
-
-		/** Whether a stored colour agrees with the colour of a shade: the same one, or one declared close to it. */
-		boolean sameColor(String color, String stored) {
-			return color.equals(stored) || closeColors.stream()
-					.anyMatch(close -> close.contains(color) && close.contains(stored));
+					phrases(config.getFollowingWords()), phrases(config.getPackWords()));
 		}
 
 		/** The colour a shade gives, {@code null} for a phrase of no shade. */
@@ -176,7 +174,7 @@ final class VariantTitles {
 		String key = null;
 		String written = null;
 		if (name != null) {
-			key = String.join("", name.words().stream().filter(token -> !isOptional(token)).map(Token::text).toList());
+			key = key(name.words());
 			written = display(name.words());
 		}
 		Set<String> networks = new HashSet<>();
@@ -190,7 +188,14 @@ final class VariantTitles {
 		capacities(tokens, vocabulary, storages, memories);
 		return new Reading(StringUtils.trimToNull(key), written, networks.size() == 1 ? networks.iterator().next() : null,
 				code, storages, memories, shades(tokens, vocabulary),
-				name == null ? null : unknownWord(tokens, name.end(), brand, vocabulary));
+				name == null ? null : unknownWord(tokens, name.end(), brand, vocabulary),
+				endsWithin(tokens, 0, tokens.size() - 1, vocabulary.packWords()));
+	}
+
+	/** Key of a name: its words without the optional ones, "S25+" and "S25 Plus" being one name. */
+	private static String key(List<Token> words) {
+		return words.stream().filter(token -> !isOptional(token))
+				.map(token -> "+".equals(token.text()) ? PLUS : token.text()).collect(Collectors.joining());
 	}
 
 	/** The words of a name and the index after its last one. */
@@ -261,10 +266,10 @@ final class VariantTitles {
 				i++;
 			}
 		}
-		String key = written.stream().filter(token -> !isOptional(token)).map(Token::text)
-				.collect(Collectors.joining());
+		String key = key(written);
 		return new Reading(StringUtils.trimToNull(key), display(written),
-				networks.size() == 1 ? networks.iterator().next() : null, null, Set.of(), Set.of(), Set.of(), null);
+				networks.size() == 1 ? networks.iterator().next() : null, null, Set.of(), Set.of(), Set.of(), null,
+				false);
 	}
 
 	/**
@@ -454,14 +459,13 @@ final class VariantTitles {
 		}
 	}
 
-	/** A suffix of a name, unless it starts a longer colour phrase ({@code Realme 16 Air White}). */
+	/** A suffix of a name, unless it starts a colour phrase ({@code Realme 16 Air White}). */
 	private static boolean suffixAt(List<Token> tokens, int i, Vocabulary vocabulary) {
 		if (i >= tokens.size() || !vocabulary.suffixes().contains(tokens.get(i).text())
 				|| ("+".equals(tokens.get(i).text()) && !tokens.get(i).glued())) {
 			return false;
 		}
-		Shade shade = shadeAt(tokens, i, vocabulary);
-		return shade == null || shade.words().size() == 1;
+		return shadeAt(tokens, i, vocabulary) == null;
 	}
 
 	/** A number followed by a unit: a measure, never a name. */
@@ -521,9 +525,9 @@ final class VariantTitles {
 
 	/**
 	 * Storages and memories of a title. Card limits and virtual memories are left out; {@code 8 + 256} and
-	 * {@code 8/256} give memory then storage; a capacity next to a memory word is a memory; of several capacities, the
-	 * ones up to the largest memory and smaller than the largest capacity are memories; a capacity alone up to the
-	 * largest memory that is no storage step is a memory.
+	 * {@code 8/256} give memory then storage, as {@code 16Go/512}; a capacity next to a memory word is
+	 * a memory; of several capacities, the ones up to the largest memory and smaller than the largest capacity are
+	 * memories; a capacity alone up to the largest memory that is no storage step is a memory.
 	 */
 	private static void capacities(List<Token> tokens, Vocabulary vocabulary, Set<Double> storages,
 			Set<Double> memories) {
@@ -537,8 +541,11 @@ final class VariantTitles {
 			if (factor != null) {
 				read.add(new Capacity(capacity(value * factor), i, i + 2, false));
 			} else if ((isNumberAt(tokens, i + 2) && isPairSeparator(tokens.get(i + 1)))
-					|| (isNumberAt(tokens, i - 2) && isPairSeparator(tokens.get(i - 1)))) {
-				// "8+256 Go", "8/256": a value without unit next to another one
+					|| (isNumberAt(tokens, i - 2) && isPairSeparator(tokens.get(i - 1)))
+					|| (isNumberAt(tokens, i - 3) && isPairSeparator(tokens.get(i - 1))
+							&& vocabulary.capacityUnits().containsKey(tokens.get(i - 2).text())
+							&& !measureAt(tokens, i, vocabulary))) {
+				// "8+256 Go", "8/256", "16Go/512": a value without unit next to another one
 				read.add(new Capacity(capacity(value), i, i + 1, true));
 			}
 		}

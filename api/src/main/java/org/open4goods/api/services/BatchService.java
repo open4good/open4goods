@@ -321,6 +321,9 @@ public class BatchService {
 	 */
 	private static final int SHARD_DEPTH = 3;
 
+	/** Most unknown words after a name written in the log of a vertical. */
+	private static final int MAX_LOGGED_UNKNOWN_WORDS = 20;
+
 	/**
 	 * Product fields read to compute the cache keys of {@code cleanOrphanResources} (see {@code Resource.path}).
 	 * {@code resources.url} is mandatory : {@code Resource.equals/hashCode} rely on it to rebuild the resources set.
@@ -1284,9 +1287,11 @@ public class BatchService {
 			joinTwins(cohort, vertical, now, maxOfferAge);
 		}
 		timings.info("Variant lines of vertical {} (variants {}) : {} named pages, {} certain, {} unproven, {} "
-				+ "contradicted, {} corrected by the table, {} pages in {} lines, {} pages joined as the same product", vertical.getId(),
+				+ "contradicted, {} corrected by the table, {} pages in {} lines, {} pages joined as the same product, "
+				+ "{} pages with an unknown word after the name {}", vertical.getId(),
 				enabled ? "enabled" : "disabled", report.named(), report.certain(), report.unproven(),
-				report.contradicted(), report.corrected(), report.linedPages(), report.lines(), report.samePages());
+				report.contradicted(), report.corrected(), report.linedPages(), report.lines(), report.samePages(),
+				report.unknownWordPages(), report.unknownWords().entrySet().stream().limit(MAX_LOGGED_UNKNOWN_WORDS).toList());
 	}
 
 	/** The offers and missing attributes of their twins on the pages joined as one product (GOU-5504, GOU-5506). */

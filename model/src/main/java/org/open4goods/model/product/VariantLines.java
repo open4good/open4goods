@@ -24,6 +24,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.attribute.IndexedAttribute;
@@ -79,9 +80,6 @@ public final class VariantLines {
 	/** Evidence name of a word after the name that the vocabulary does not know: maybe another model. */
 	static final String UNKNOWN_WORD = "UNKNOWN_WORD";
 
-	/** Titles of a page that must repeat an unknown word, unless every title that gives the name has it. */
-	private static final int REPEATED = 2;
-
 	private static final Market MASTER_MARKET = Market.FR;
 
 	private static final Comparator<Product> BY_ID = Comparator.comparing(Product::getId,
@@ -102,9 +100,24 @@ public final class VariantLines {
 	 * @param lines        lines of at least two pages
 	 * @param linedPages   pages in those lines
 	 * @param samePages    pages joined as the same product as another one
+	 * @param unknownWords pages by unknown word after their name, the most frequent first
 	 */
 	public record Report(int named, int certain, int unproven, int contradicted, int corrected, int lines,
-			int linedPages, int samePages) {
+			int linedPages, int samePages, Map<String, Integer> unknownWords) {
+
+		private Report(int named, int certain, int unproven, int contradicted, int corrected, int lines,
+				int linedPages, int samePages) {
+			this(named, certain, unproven, contradicted, corrected, lines, linedPages, samePages, Map.of());
+		}
+
+		/** Pages with an unknown word after their name. */
+		public int unknownWordPages() {
+			return unknownWords.values().stream().mapToInt(Integer::intValue).sum();
+		}
+
+		private Report withUnknownWords(Map<String, Integer> words) {
+			return new Report(named, certain, unproven, contradicted, corrected, lines, linedPages, samePages, words);
+		}
 
 		/** Report of a vertical that is not concerned. */
 		public static final Report EMPTY = new Report(0, 0, 0, 0, 0, 0, 0, 0);
@@ -122,11 +135,11 @@ public final class VariantLines {
 	}
 
 	/**
-	 * One page read: its name and verdict before the lines are known; {@code colourContradicted} when the stored colour
-	 * is not that of its shade.
+	 * One page read: its name and verdict before the lines are known; {@code pack} when at least half of its titles sell
+	 * the phone with something else.
 	 */
 	private record Page(Product product, String candidateKey, String name, Confidence confidence,
-			List<Evidence> evidence, Double storage, Double memory, String shade, boolean colourContradicted) {
+			List<Evidence> evidence, Double storage, Double memory, String shade, boolean pack) {
 	}
 
 	/**
@@ -418,7 +431,19 @@ public final class VariantLines {
 				pages.add(page);
 			}
 		}
-		return lines(pages, vertical, axes, corrections, previous, nowMillis, maxOfferAge, clicks);
+		return lines(pages, vertical, axes, corrections, previous, nowMillis, maxOfferAge, clicks)
+				.withUnknownWords(unknownWords(pages));
+	}
+
+	/** Pages by unknown word after their name, the most frequent first. */
+	private static Map<String, Integer> unknownWords(List<Page> pages) {
+		Map<String, Integer> counts = new HashMap<>();
+		pages.stream().flatMap(page -> page.evidence().stream())
+				.filter(evidence -> UNKNOWN_WORD.equals(evidence.name()))
+				.forEach(evidence -> counts.merge(evidence.otherValue(), 1, Integer::sum));
+		Map<String, Integer> ordered = new LinkedHashMap<>();
+		mostRepeated(counts).forEach(word -> ordered.put(word, counts.get(word)));
+		return ordered;
 	}
 
 	/** Network words of the titles, by brand and name key: two of them split the name (Redmi Note 14 4G and 5G). */
@@ -560,19 +585,26 @@ public final class VariantLines {
 	}
 
 	/**
-	 * A word the vocabulary does not know, after the name in {@value #REPEATED} titles or in all those that give a name:
-	 * maybe a suffix that makes another model ({@code Reno15 FS}). {@code null} without one.
+	 * A word the vocabulary does not know, after the name in at least half of the titles that give a name: maybe a
+	 * suffix that makes another model ({@code Reno15 FS}). The most repeated one, {@code null} without one.
 	 */
 	private static Evidence unknownWord(List<Reading> titles, List<String> rawTitles) {
 		long naming = titles.stream().filter(title -> title.key() != null).count();
 		Map<String, Integer> counts = new TreeMap<>();
-		for (int i = 0; i < titles.size(); i++) {
-			String word = titles.get(i).unknown();
-			if (word != null && counts.merge(word, 1, Integer::sum) >= Math.min(REPEATED, naming)) {
-				return new Evidence(EvidenceKind.TITLE, UNKNOWN_WORD, rawTitles.get(i), word, null);
-			}
+		titles.stream().map(Reading::unknown).filter(Objects::nonNull).forEach(word -> counts.merge(word, 1, Integer::sum));
+		String word = mostRepeated(counts).stream().findFirst().orElse(null);
+		if (word == null || counts.get(word) * 2 < naming) {
+			return null;
 		}
-		return null;
+		String citing = IntStream.range(0, titles.size()).filter(i -> word.equals(titles.get(i).unknown()))
+				.mapToObj(rawTitles::get).findFirst().orElseThrow();
+		return new Evidence(EvidenceKind.TITLE, UNKNOWN_WORD, citing, word, null);
+	}
+
+	/** Words by decreasing count, then in alphabetical order. */
+	private static List<String> mostRepeated(Map<String, Integer> counts) {
+		return counts.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed()
+				.thenComparing(Map.Entry.comparingByKey())).map(Map.Entry::getKey).toList();
 	}
 
 	/** Verdict of one page whose name is known, from the capacities of its titles. */
@@ -616,14 +648,20 @@ public final class VariantLines {
 		Confidence confidence = contradicted ? Confidence.CONTRADICTED
 				: unproven ? Confidence.UNPROVEN : Confidence.CERTAIN;
 		String shade = axes.colour() == null ? null : shade(shades, vocabulary);
-		IndexedAttribute colour = shade == null || product.getAttributes() == null
-				|| product.getAttributes().getIndexed() == null ? null
-						: product.getAttributes().getIndexed().get(axes.colour());
-		boolean colourContradicted = colour != null && StringUtils.isNotBlank(colour.getValue())
-				&& !vocabulary.sameColor(vocabulary.color(shade), colour.getValue());
+		if (shade != null && colourContradicts(product, axes.colour(), vocabulary.color(shade))) {
+			shade = null;
+		}
+		boolean pack = titles.stream().filter(Reading::pack).count() * 2 >= Math.max(1, titles.size());
 		return new Page(product, vertical.getId() + ProductDuplicateGroups.KEY_SEPARATOR + brand
 				+ ProductDuplicateGroups.KEY_SEPARATOR + named.key(), named.name(), confidence, evidence, storage, memory,
-				shade, colourContradicted);
+				shade, pack);
+	}
+
+	/** Whether the page stores another colour than the one its titles give; {@code false} without a stored colour. */
+	private static boolean colourContradicts(Product product, String key, String colour) {
+		IndexedAttribute stored = product.getAttributes() == null || product.getAttributes().getIndexed() == null ? null
+				: product.getAttributes().getIndexed().get(key);
+		return stored != null && StringUtils.isNotBlank(stored.getValue()) && !stored.getValue().equals(colour);
 	}
 
 	/**
@@ -799,17 +837,16 @@ public final class VariantLines {
 	}
 
 	/**
-	 * Whether a page of a line is the same product as a group of it: same memory and one known, equal shade that the
-	 * stored colour of neither contradicts, or the table says {@code SAME} with one of them; never when the table says
-	 * {@code SEPARATE} with one of them.
+	 * Whether a page of a line is the same product as a group of it: same memory, one known, equal shade and no pack, or
+	 * the table says {@code SAME} with one of them; never when the table says {@code SEPARATE} with one of them.
 	 */
 	private static boolean joins(Page page, List<Page> group, SameProductCorrections corrections) {
 		if (group.stream().anyMatch(other -> correction(page, other, corrections, Decision.SEPARATE) != null)) {
 			return false;
 		}
 		Page first = group.getFirst();
-		boolean equal = !page.colourContradicted() && !first.colourContradicted() && page.shade() != null
-				&& page.memory() != null && page.shade().equals(first.shade()) && page.memory().equals(first.memory());
+		boolean equal = !page.pack() && !first.pack() && page.shade() != null && page.memory() != null
+				&& page.shade().equals(first.shade()) && page.memory().equals(first.memory());
 		return equal || group.stream().anyMatch(other -> correction(page, other, corrections, Decision.SAME) != null);
 	}
 

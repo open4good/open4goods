@@ -399,18 +399,24 @@ class SmartphoneVariantsTest {
 
 	/** GOU-5850: an unknown word after the name, repeated in the titles, may be another model: not proven. */
 	@Test
-	void aRepeatedUnknownWordAfterTheNameIsNotProven() {
+	void anUnknownWordInHalfOfTheTitlesIsNotProven() {
 		Product known = phone(8806095800030L, "OPPO", 512, 8, "OPPO Reno15 5G 8 Go 512 Go Noir",
 				"OPPO Reno15 Double SIM 512 Go");
 		Product repeated = phone(8806095800031L, "OPPO", 512, 8, "OPPO Reno15 Zorg 5G 8 Go 512 Go Noir",
 				"OPPO Reno15 5G Zorg 512 Go", "OPPO Reno15 512 Go");
 		Product only = phone(8806095800032L, "OPPO", 512, 8, "OPPO Reno15 Zorg 512 Go Noir");
-		Product once = phone(8806095800033L, "OPPO", 512, 8, "OPPO Reno15 Zorg 512 Go", "OPPO Reno15 512 Go Noir");
+		Product half = phone(8806095800033L, "OPPO", 512, 8, "OPPO Reno15 Blip 512 Go", "OPPO Reno15 512 Go Noir");
+		Product third = phone(8806095800034L, "OPPO", 512, 8, "OPPO Reno15 Zorg 512 Go", "OPPO Reno15 512 Go Noir",
+				"OPPO Reno15 5G 512 Go");
 
-		assign(known, repeated, only, once);
+		VariantLines.Report report = VariantLines.assign(List.of(known, repeated, only, half, third), smartphones,
+				SameProductCorrections.NONE, NOW, MAX_OFFER_AGE);
 
-		assertThat(List.of(known, repeated, only, once)).extracting(page -> page.getModelGroup().getConfidence())
-				.containsExactly(Confidence.CERTAIN, Confidence.UNPROVEN, Confidence.UNPROVEN, Confidence.CERTAIN);
+		assertThat(List.of(known, repeated, only, half, third)).extracting(page -> page.getModelGroup().getConfidence())
+				.containsExactly(Confidence.CERTAIN, Confidence.UNPROVEN, Confidence.UNPROVEN, Confidence.UNPROVEN,
+						Confidence.CERTAIN);
+		assertThat(report.unknownWordPages()).isEqualTo(3);
+		assertThat(report.unknownWords().entrySet()).containsExactly(Map.entry("ZORG", 2), Map.entry("BLIP", 1));
 		assertThat(repeated.getModelGroup().getLineKey()).isEqualTo("8806095800031");
 		assertThat(repeated.getModelGroup().getEvidence()).anyMatch(
 				evidence -> "UNKNOWN_WORD".equals(evidence.name()) && "ZORG".equals(evidence.otherValue()));
@@ -429,13 +435,59 @@ class SmartphoneVariantsTest {
 		assertThat(List.of(black, orange)).allMatch(page -> page.getModelGroup().getRelation() == Relation.VARIANT);
 	}
 
-	/** GOU-5850: a stored colour that contradicts the shade read prevents the join; grey and silver are close. */
+	/** GOU-5850: a stored colour that contradicts the shade read makes it unknown, grey and silver included. */
 	@Test
 	void aStoredColourThatContradictsTheShadePreventsTheJoin() {
 		assertThat(relationWithStoredColours("Noir", "BLACK", "ORANGE")).isEqualTo(Relation.VARIANT);
 		assertThat(relationWithStoredColours("Noir", "BLACK", "BLACK")).isEqualTo(Relation.SAME_PRODUCT);
 		assertThat(relationWithStoredColours("Noir", "BLACK", null)).isEqualTo(Relation.SAME_PRODUCT);
-		assertThat(relationWithStoredColours("Gris", "GREY", "SILVER")).isEqualTo(Relation.SAME_PRODUCT);
+		assertThat(relationWithStoredColours("Gris", "GREY", "SILVER")).isEqualTo(Relation.VARIANT);
+	}
+
+	/** GOU-5850: "+" and "Plus" are one name; a colour phrase after the name wins over a suffix. */
+	@Test
+	void plusHasOneKeyAndAColourWinsOverASuffix() {
+		Product sign = phone(8806095858456L, "SAMSUNG", 512, 12, "Samsung Galaxy S25+ 12 Go 512 Go Vert d'eau",
+				"Samsung Galaxy S25 Plus 5G 512 Go Vert d'eau");
+		Product word = phone(8806095858457L, "SAMSUNG", 512, 12, "Samsung Galaxy S25 Plus 12 Go 512 Go Vert d'eau");
+		Product white = phone(6941764486966L, "REALME", 256, 8, "Realme 16 Air White 8 Go 256 Go");
+
+		assign(sign, word, white);
+
+		assertThat(sign.getModelGroup().getCandidateKey()).isEqualTo("smartphones|SAMSUNG|S25PLUS");
+		assertThat(sign.getModelGroup().getConfidence()).isEqualTo(Confidence.CERTAIN);
+		assertThat(word.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
+		assertThat(white.getModelGroup().getCandidateKey()).isEqualTo("smartphones|REALME|16");
+	}
+
+	/** GOU-5850: a phone sold with a watch stays in the line of the phone, but is not the same product. */
+	@Test
+	void aPackIsNeverTheSameProduct() {
+		Product phone = phone(6939093008522L, "REDMI", 256, 4, "Xiaomi Redmi 17 5G 4 Go 256 Go Noir");
+		Product pack = phone(739067029616L, "REDMI", 256, 4, "Xiaomi Redmi 17 5G 4 Go 256 Go Noir + Montre connectée",
+				"Xiaomi Redmi 17 5G 4 Go 256 Go Noir");
+		Product rare = phone(739067030377L, "REDMI", 256, 4, "Pack Xiaomi Redmi 17 5G 4 Go 256 Go Noir",
+				"Xiaomi Redmi 17 5G 4 Go 256 Go Noir", "Redmi 17 5G 4 Go 256 Go Noir");
+
+		assign(phone, pack, rare);
+
+		assertThat(List.of(phone, pack, rare)).extracting(page -> page.getModelGroup().getLineKey())
+				.containsOnly(phone.getModelGroup().getLineKey());
+		assertThat(List.of(phone, pack, rare)).extracting(page -> page.getModelGroup().getRelation())
+				.containsExactly(Relation.SAME_PRODUCT, Relation.VARIANT, Relation.SAME_PRODUCT);
+	}
+
+	/** GOU-5850: "16Go/512" is a memory then a storage; the number of a camera after a memory is not one. */
+	@Test
+	void aBareStorageAfterAMemoryIsRead() {
+		Product right = phone(6942675417735L, "OPPO", 512, 16, "OPPO Find X10 Pro Max 16Go/512 Blanc");
+		Product wrong = phone(6942675417742L, "OPPO", 16, null, "OPPO Find X10 Pro Max 16Go/512 Titane");
+		Product camera = phone(6942675417743L, "OPPO", 512, 16, "OPPO Find X10 Pro Max 512 Go 16Go/64MP Noir");
+
+		assign(right, wrong, camera);
+
+		assertThat(List.of(right, wrong, camera)).extracting(page -> page.getModelGroup().getConfidence())
+				.containsExactly(Confidence.CERTAIN, Confidence.CONTRADICTED, Confidence.CERTAIN);
 	}
 
 	/** Relation of the second of two pages with one title, whose stored colours are given. */

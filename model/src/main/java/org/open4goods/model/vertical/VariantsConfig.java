@@ -31,8 +31,8 @@ public class VariantsConfig {
 
 	/**
 	 * Words that may follow a name without changing the model: {@code écran}, {@code Android}, {@code Enterprise}. Any
-	 * other word there, repeated in the titles of a page, may be a suffix missing from {@link #suffixes}: the page is not
-	 * proven. A word that names another model must not be added here.
+	 * other word there, in at least half of the titles of a page that give a name, may be a suffix missing
+	 * from {@link #suffixes}: the page is not proven. A word that names another model must not be added here.
 	 */
 	private List<String> followingWords = new ArrayList<>();
 
@@ -70,10 +70,10 @@ public class VariantsConfig {
 	private Map<String, String> shades = new LinkedHashMap<>();
 
 	/**
-	 * Values of the colour axis sources use one for the other: {@code [GREY, SILVER]}. Any other stored value that
-	 * differs from the colour of the shade keeps the page out of the same products.
+	 * Phrases of a title that sells the phone with something else: {@code pack}, {@code + coque}. A page with one in at
+	 * least half of its titles is never the same product as another page.
 	 */
-	private List<List<String>> closeColors = new ArrayList<>();
+	private List<String> packWords = new ArrayList<>();
 
 	/**
 	 * Vocabulary of one brand.
@@ -249,11 +249,11 @@ public class VariantsConfig {
 		this.followingWords = followingWords == null ? new ArrayList<>() : followingWords;
 	}
 
-	public List<List<String>> getCloseColors() {
-		return closeColors;
+	public List<String> getPackWords() {
+		return packWords;
 	}
 
-	public void setCloseColors(List<List<String>> closeColors) {
-		this.closeColors = closeColors == null ? new ArrayList<>() : closeColors;
+	public void setPackWords(List<String> packWords) {
+		this.packWords = packWords == null ? new ArrayList<>() : packWords;
 	}
 }
