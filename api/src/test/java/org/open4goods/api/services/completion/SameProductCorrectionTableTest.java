@@ -63,11 +63,11 @@ class SameProductCorrectionTableTest {
 		Product old = candy(8059019006918L, "CS1410TXME/1-47", "Lave-Linge Hublot CANDY CS1410TXME/1-47", 0);
 		List<Product> pages = List.of(old, current, refurbished);
 
-		assign(pages, SameProductCorrections.NONE);
+		assign("washing-machine", pages, SameProductCorrections.NONE);
 		assertThat(old.getModelGroup().getGtins()).as("joined by the rule alone").hasSize(3);
 
 		try (var input = getClass().getResourceAsStream("/same-product/same-product-corrections.csv")) {
-			assign(pages, SameProductCorrectionTable.read(input, HAS_VARIANTS));
+			assign("washing-machine", pages, SameProductCorrectionTable.read(input, HAS_VARIANTS));
 		}
 		assertThat(List.of(current, refurbished)).allSatisfy(page -> {
 			assertThat(page.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
@@ -76,6 +76,33 @@ class SameProductCorrectionTableTest {
 		assertThat(old.getModelGroup().getRelation()).isEqualTo(Relation.UNCERTAIN);
 		assertThat(old.getModelGroup().getConfidence()).isEqualTo(Confidence.CONTRADICTED);
 		assertThat(old.getModelGroup().getGtins()).containsExactly(old.gtin());
+	}
+
+	/** GOU-5880: one line is enough to set the UK reference apart from three joined pages (real pages and titles). */
+	@Test
+	void shippedTableSeparatesTheHaierUkFreezerAndKeepsTheThreeOthersJoined() throws IOException {
+		Product head = haier(6930265323214L, 9, "Haier HCE301E Congélateur coffre Pose libre 300 L Blanc");
+		Product marketplace = haier(3666749606889L, 2,
+				"Congelateur Coffre HAIER Series 5 HCE301E Classe E 300 L 89 5 111 62 cm Bl");
+		Product other = haier(8059019045283L, 0, "Haier Hce301e Congélateur Coffre Pose Libre 300 L E Blanc");
+		Product uk = haier(8059019048932L, 0, "Congélateur Coffre 300 Litres HAIER HCE301E",
+				"Haier HCE301E UK Congélateur coffre Pose libre 300 L Blanc", "HCE301E UK");
+		List<Product> pages = List.of(uk, other, marketplace, head);
+
+		assign("freezer", pages, SameProductCorrections.NONE);
+		assertThat(uk.getModelGroup().getGtins()).as("joined by the rule alone").hasSize(4);
+
+		try (var input = getClass().getResourceAsStream("/same-product/same-product-corrections.csv")) {
+			assign("freezer", pages, SameProductCorrectionTable.read(input, HAS_VARIANTS));
+		}
+		assertThat(List.of(head, marketplace, other)).allSatisfy(page -> {
+			assertThat(page.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
+			assertThat(page.getModelGroup().getGtins()).containsExactlyInAnyOrder(head.gtin(), marketplace.gtin(),
+					other.gtin());
+		});
+		assertThat(uk.getModelGroup().getRelation()).isEqualTo(Relation.UNCERTAIN);
+		assertThat(uk.getModelGroup().getConfidence()).isEqualTo(Confidence.CONTRADICTED);
+		assertThat(uk.getModelGroup().getGtins()).containsExactly(uk.gtin());
 	}
 
 	@Test
@@ -151,19 +178,27 @@ class SameProductCorrectionTableTest {
 	}
 
 	/** The two steps of the batch: the duplicate groups, then the verdicts. */
-	private static void assign(List<Product> pages, SameProductCorrections corrections) {
+	private static void assign(String verticalId, List<Product> pages, SameProductCorrections corrections) {
 		VerticalConfig vertical = new VerticalConfig();
-		vertical.setId("washing-machine");
+		vertical.setId(verticalId);
 		ProductDuplicateGroups.assign(pages, vertical, NOW, MAX_AGE);
 		SameProductGroups.assign(pages, vertical, corrections, NOW, MAX_AGE);
 	}
 
 	private static Product candy(long id, String model, String title, int offers) {
+		return page("washing-machine", "CANDY", id, model, offers, title);
+	}
+
+	private static Product haier(long id, int offers, String... titles) {
+		return page("freezer", "HAIER", id, "HCE301E", offers, titles);
+	}
+
+	private static Product page(String vertical, String brand, long id, String model, int offers, String... titles) {
 		Product product = new Product(id);
-		product.setVertical("washing-machine");
-		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "CANDY");
+		product.setVertical(vertical);
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, brand);
 		product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, model);
-		product.setOfferNames(new LinkedHashSet<>(List.of(title)));
+		product.setOfferNames(new LinkedHashSet<>(List.of(titles)));
 		for (int i = 0; i < offers; i++) {
 			AggregatedPrice offer = new AggregatedPrice();
 			offer.setPrice(400.0 + i);
