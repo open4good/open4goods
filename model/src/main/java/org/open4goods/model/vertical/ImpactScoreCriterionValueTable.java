@@ -47,6 +47,19 @@ public class ImpactScoreCriterionValueTable {
 	 * @return the value, {@code null} when the source value is missing or not in the table
 	 */
 	public Double valueFor(String sourceValue, Map<String, String> sourceMappings) {
+		String key = keyFor(sourceValue, sourceMappings);
+		return key == null ? null : values.get(key);
+	}
+
+	/**
+	 * The key of {@link #values} a value of the source attribute is read at, by the reading of
+	 * {@link #valueFor(String, Map)}: what an API names the value with (GOU-5825).
+	 *
+	 * @param sourceValue    the indexed value of the source attribute, may be {@code null}
+	 * @param sourceMappings the {@code mappings} of the source attribute, may be {@code null}
+	 * @return the key as the table writes it, {@code null} when the source value is missing or not in the table
+	 */
+	public String keyFor(String sourceValue, Map<String, String> sourceMappings) {
 		String key = normalise(sourceValue);
 		if (key == null || key.isEmpty() || values == null) {
 			return null;
@@ -54,9 +67,9 @@ public class ImpactScoreCriterionValueTable {
 		if (sourceMappings != null && sourceMappings.containsKey(key)) {
 			key = normalise(sourceMappings.get(key));
 		}
-		for (Map.Entry<String, Double> entry : values.entrySet()) {
-			if (key.equals(normalise(entry.getKey()))) {
-				return entry.getValue();
+		for (String candidate : values.keySet()) {
+			if (key.equals(normalise(candidate))) {
+				return candidate;
 			}
 		}
 		return null;

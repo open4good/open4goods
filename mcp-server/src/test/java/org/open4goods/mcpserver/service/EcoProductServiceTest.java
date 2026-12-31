@@ -30,12 +30,14 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.AggregationBucket;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.dto.ToolInputs.ProductFilter;
 import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
+import org.open4goods.mcpserver.dto.ToolResults;
 import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryFiltersResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryStatsResult;
 import org.open4goods.mcpserver.dto.ToolResults.ComparisonResult;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionWeightView;
+import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
 import org.open4goods.mcpserver.dto.ToolResults.MethodologyResult;
 import org.open4goods.mcpserver.dto.ToolResults.NewPriceStats;
 import org.open4goods.mcpserver.dto.ToolResults.OfferView;
@@ -67,6 +69,8 @@ class EcoProductServiceTest {
     private static final long NOT_COVERED = 3016661234567L;
     private static final long UNCOVERED_CATEGORY = 4242005777777L;
     private static final long HISENSE = 6901101830371L;
+    /** A television rated in methodology 3, with the detail of its score. */
+    private static final long TV_V3 = 8806095491998L;
     private static final long REALME = 6941764466838L;
     /** Start of the body of the active offers count, which also counts the products per offer condition. */
     private static final String CONDITIONS_AGG = "{\"aggs\":{\"aggs\":[{\"name\":\"conditions\",\"field\":\"price.conditions\","
@@ -750,6 +754,190 @@ class EcoProductServiceTest {
         assertThatThrownBy(() -> service.methodology("wine-cooler")).hasMessageContaining("non couverte");
     }
 
+    /**
+     * GOU-5825: before methodology 3, the results carry none of the fields of version 3, and the principles are the
+     * same with and without category.
+     */
+    @Test
+    void beforeVersionThreeTheResultsCarryNoFieldOfVersionThree() {
+        expectProduct(RATED, "product-rated.json");
+        expectCategoryDetails();
+
+        ProductSheet sheet = service.productSheet(String.valueOf(RATED), "claude");
+        MethodologyResult methodology = service.methodology("washing-machine");
+
+        assertThat(jsonMapper.convertValue(sheet.product().impactScore(), Map.class).keySet()).containsExactlyInAnyOrder(
+                "rated", "scoreOn20", "position", "rankedAmong", "betterThanPercent", "positionLevel",
+                "methodologyVersion");
+        assertThat(sheet.criteria()).allSatisfy(criterion -> assertThat(jsonMapper.convertValue(criterion, Map.class)
+                .keySet()).isSubsetOf("id", "name", "scoreOn20", "weightPercent", "imputed"));
+        assertThat(jsonMapper.convertValue(methodology, Map.class).keySet()).containsExactlyInAnyOrder("categoryId",
+                "categoryName", "methodologyVersion", "methodologyRevision", "criteria", "positionLevels", "principles",
+                "categoryUrl", "methodologyUrl");
+        assertThat(methodology.criteria()).allSatisfy(criterion -> assertThat(jsonMapper.convertValue(criterion,
+                Map.class).keySet()).containsExactlyInAnyOrder("id", "name", "weightPercent"));
+        assertThat(methodology.principles()).isEqualTo(EcoProductService.principles(false))
+                .contains("En méthodologie 2").doesNotContain("méthodologie 3");
+        // The text served before version 3 is the one of before the three constants, to the character
+        assertThat(methodology.principles()).isEqualTo(PRINCIPLES_BEFORE_VERSION_THREE);
+        assertThat(service.methodology(null).principles()).as("without category")
+                .isEqualTo(PRINCIPLES_BEFORE_VERSION_THREE);
+        // Version 3 changes the rule alone: what comes before and after it is the same text
+        String[] around = PRINCIPLES_BEFORE_VERSION_THREE.split(java.util.regex.Pattern.quote(
+                EcoProductService.VERSION_TWO_RULE), -1);
+        assertThat(around).hasSize(2);
+        assertThat(EcoProductService.principles(true))
+                .isEqualTo(around[0] + EcoProductService.VERSION_THREE_RULE + around[1]);
+    }
+
+    /**
+     * The principles as {@code explain_impact_score} gave them before methodology 3 existed in the server (GOU-5825):
+     * written out, so that assembling them from constants cannot change a character.
+     */
+    private static final String PRINCIPLES_BEFORE_VERSION_THREE = ""
+            + "L'ImpactScore note sur 20 l'impact environnemental d'un produit par rapport aux autres produits de "
+            + "sa catégorie. Il combine plusieurs critères pondérés (consommation d'énergie, réparabilité, "
+            + "durabilité, etc., selon la catégorie), à partir de données ouvertes (EPREL, fabricants, indices "
+            + "officiels). La méthodologie est publique et ne dépend d'aucun partenariat commercial. Un produit "
+            + "sans assez de données réelles n'est pas noté. En méthodologie 2, l'ImpactScore est la moyenne des "
+            + "notes sur 20 des critères que le produit renseigne, pondérée par leurs poids : le poids d'un "
+            + "critère absent est réparti sur les autres (voir criteria de get_product). Selon la catégorie et le "
+            + "critère, une consommation est comptée telle quelle ou rapportée à la capacité ou à la taille de "
+            + "l'appareil : explain_impact_score donne les critères d'une catégorie. La note et la position d'un "
+            + "produit valent pour toute sa catégorie, toutes capacités confondues ; capacity donne la capacité "
+            + "d'un produit, dans les catégories qui en ont une.";
+
+    /**
+     * GOU-5825: for a category in methodology 3, explain_impact_score gives the reason of each weight, the frozen scale
+     * of each criterion out of 20 and the rule of version 3; the level words are gone.
+     */
+    @Test
+    void methodologyOfACategoryInVersionThreeGivesTheReasonAndTheScaleOfEachCriterion() {
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/category/tv")))
+                .andRespond(withSuccess(fixture("category-tv-v3.json"), MediaType.APPLICATION_JSON));
+
+        MethodologyResult result = service.methodology("tv");
+
+        assertThat(result.methodologyVersion()).isEqualTo(3);
+        assertThat(result.scaleRevision()).isEqualTo("3f9a1c2e");
+        assertThat(result.scaleDate()).isEqualTo("2026-12-27");
+        assertThat(result.lowValueRule()).startsWith("Valeur basse d'un critère : le premier quartile")
+                .contains("la moyenne de leur quart le plus bas");
+        assertThat(result.criteria()).extracting("id", "weightPercent", "scaleType", "unit", "worstValue", "bestValue",
+                "lowScoreOn20").containsExactly(
+                        tuple("CLASSE_ENERGY_SDR", 30.0, "grades", null, null, null, 3.32),
+                        tuple("POWER_CONSUMPTION_SDR", 25.0, "bounds", "W", 180.0, 28.0, 4.8),
+                        tuple("REPAIRABILITY_OR_DURABILITY_INDEX", 20.0, "bounds", null, 0.0, 10.0, 6.0),
+                        tuple("WARRANTY", 15.0, "bounds", "an(s)", 0.0, 5.0, 8.0),
+                        tuple("BRAND_RELIABILITY", 5.0, null, null, null, null, null),
+                        tuple("POWER_CONSUMPTION_STANDBY_NETWORKD", 5.0, "bounds", "W", 2.0, 0.0, 10.0));
+        CriterionWeightView energyClass = result.criteria().getFirst();
+        assertThat(energyClass.reason()).isEqualTo("La consommation en usage pèse le plus sur la durée de vie d'un "
+                + "téléviseur.");
+        assertThat(energyClass.reasonSources()).containsExactly(new ToolResults.SourceView("Règlement (UE) 2019/2013",
+                "https://eur-lex.europa.eu/eli/reg_del/2019/2013/oj"));
+        assertThat(energyClass.grades()).extracting("grade", "scoreOn20").containsExactly(tuple("A", 20.0),
+                tuple("B", 16.68), tuple("C", 13.32), tuple("D", 10.0), tuple("E", 6.68), tuple("F", 3.32),
+                tuple("G", 0.0));
+        CriterionWeightView power = result.criteria().get(1);
+        assertThat(jsonMapper.convertValue(power, Map.class).keySet()).as("no reason written: absent")
+                .containsExactlyInAnyOrder("id", "name", "weightPercent", "unit", "scaleType", "worstValue",
+                        "bestValue", "lowScoreOn20");
+        CriterionWeightView brand = result.criteria().get(4);
+        assertThat(brand.type()).isEqualTo("brand");
+        assertThat(brand.source()).startsWith("Baromètre SAV Fnac Darty");
+        assertThat(brand.note()).contains("sans valeur le critère ne compte pas dans la note")
+                .doesNotContain("réparti");
+
+        assertThat(result.principles()).contains("En méthodologie 3, celle de cette catégorie", "somme des points",
+                "valeur basse de la catégorie", "possibleMin et possibleMax", "betterThanPercent",
+                "comptée telle quelle ou rapportée à la capacité ou à la taille")
+                .doesNotContain("En méthodologie 2", "réparti sur les autres");
+        assertThat(result.principles()).isEqualTo(EcoProductService.principles(true));
+        assertThat(result.principles()).as("a brand criterion is the exception to the low value")
+                .contains("une donnée de marque (type brand) ne compte que si la marque a une valeur");
+        assertThat(result.positionLevels()).as("no level word in methodology 3").isNull();
+        assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("excellent", "\"good\"", "positionLevels",
+                "INTERNAL");
+    }
+
+    /**
+     * GOU-5825: a score of methodology 3 is explained as front-api explains it. Each criterion has its status, the
+     * score counted out of 20, its applied weight and its points; the points add up to the ImpactScore, an unknown
+     * criterion counts at the low value of the category, one that does not apply has no points.
+     */
+    @Test
+    void productSheetOfAScoreOfVersionThreeGivesThePointsOfEachCriterion() {
+        expectProduct(TV_V3, "product-tv-v3.json");
+        server.expect(manyTimes(), requestTo(FRONT + "/category/tv?domainLanguage=fr"))
+                .andRespond(withSuccess(fixture("category-tv-v3.json"), MediaType.APPLICATION_JSON));
+
+        ProductSheet sheet = service.productSheet(String.valueOf(TV_V3), "claude");
+
+        ImpactScoreView score = sheet.product().impactScore();
+        assertThat(score).isEqualTo(new ImpactScoreView(true, 11.2, 40, 900, 95, null, null, null, 3, 3, 4, 9.9, 14.1));
+        assertThat(jsonMapper.writeValueAsString(score)).doesNotContain("positionLevel", "excellent");
+        assertThat(sheet.criteria()).extracting("id", "status", "scoreOn20", "weightPercent", "points", "maxPoints")
+                .containsExactly(
+                        tuple("CLASSE_ENERGY_SDR", "known", 12.0, 31.58, 3.79, 6.32),
+                        tuple("POWER_CONSUMPTION_SDR", "known", 16.0, 26.32, 4.21, 5.26),
+                        tuple("REPAIRABILITY_OR_DURABILITY_INDEX", "unknown", 6.0, 21.05, 1.26, 4.21),
+                        tuple("WARRANTY", "known", 8.0, 15.79, 1.26, 3.16),
+                        tuple("BRAND_RELIABILITY", "known", 12.0, 5.26, 0.63, 1.05),
+                        tuple("POWER_CONSUMPTION_STANDBY_NETWORKD", "notApplicable", null, null, null, null));
+        assertThat(sheet.criteria()).extracting("name").containsExactly("Classe énergétique SDR",
+                "Consommation en marche (SDR)", "Indice de réparabilité ou de durabilité", "Garantie",
+                "Fiabilité de la marque", "Consommation en veille connectée");
+        assertThat(sheet.criteria().stream().filter(criterion -> criterion.points() != null)
+                .mapToDouble(CriterionView::points).sum()).as("the points add up to the ImpactScore")
+                .isCloseTo(11.157895, org.assertj.core.data.Offset.offset(0.03));
+        assertThat(sheet.criteria().stream().filter(criterion -> criterion.maxPoints() != null)
+                .mapToDouble(CriterionView::maxPoints).sum()).isCloseTo(20.0, org.assertj.core.data.Offset.offset(0.03));
+        // The low value counted for the unknown criterion is the one explain_impact_score gives for the category
+        assertThat(sheet.criteria().get(2).scoreOn20()).isEqualTo(service.methodology("tv").criteria().get(2)
+                .lowScoreOn20());
+        CriterionView brand = sheet.criteria().get(4);
+        assertThat(brand.type()).isEqualTo("brand");
+        assertThat(brand.source()).startsWith("Baromètre SAV Fnac Darty");
+        assertThat(brand.note()).contains("sans valeur le critère ne compte pas dans la note");
+        assertThat(sheet.criteria()).extracting("imputed").containsOnlyNulls();
+    }
+
+    /**
+     * GOU-5825: between the deployment of version 3 and its batch, front-api still shows the score of version 2 of a
+     * product. The tools give that score with its own version and without criteria: the weights of the category are
+     * those of version 3, which did not make it. The same holds for a score of version 3 front-api does not explain.
+     */
+    @Test
+    void aScoreWithoutDetailInACategoryOfVersionThreeIsGivenAloneWithItsOwnVersion() {
+        tools.jackson.databind.node.ObjectNode versionTwo = (tools.jackson.databind.node.ObjectNode) jsonMapper
+                .readTree(fixture("product-tv-v3.json"));
+        tools.jackson.databind.node.ObjectNode status = (tools.jackson.databind.node.ObjectNode) versionTwo.get("scores")
+                .get("impactScore");
+        status.put("methodologyVersion", 2);
+        status.remove(List.of("criteria", "possibleMin", "possibleMax", "scaleRevision"));
+        tools.jackson.databind.node.ObjectNode unexplained = (tools.jackson.databind.node.ObjectNode) jsonMapper
+                .readTree(fixture("product-tv-v3.json"));
+        ((tools.jackson.databind.node.ObjectNode) unexplained.get("scores").get("impactScore"))
+                .remove(List.of("criteria", "possibleMin", "possibleMax"));
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/" + TV_V3 + "?")))
+                .andRespond(withSuccess(jsonMapper.writeValueAsString(versionTwo), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/" + TV_V3 + "?")))
+                .andRespond(withSuccess(jsonMapper.writeValueAsString(unexplained), MediaType.APPLICATION_JSON));
+        server.expect(manyTimes(), requestTo(FRONT + "/category/tv?domainLanguage=fr"))
+                .andRespond(withSuccess(fixture("category-tv-v3.json"), MediaType.APPLICATION_JSON));
+
+        ProductSheet ofVersionTwo = service.productSheet(String.valueOf(TV_V3), "claude");
+        assertThat(ofVersionTwo.product().impactScore()).as("its own version, and the level of a score of version 2")
+                .isEqualTo(new ImpactScoreView(true, 11.2, 40, 900, 95, "excellent", null, null, 2));
+        assertThat(ofVersionTwo.criteria()).as("never explained with the weights of version 3").isEmpty();
+
+        ProductSheet withoutDetail = service.productSheet(String.valueOf(TV_V3), "claude");
+        assertThat(withoutDetail.product().impactScore())
+                .isEqualTo(new ImpactScoreView(true, 11.2, 40, 900, 95, null, null, null, 3, 3, 4, null, null));
+        assertThat(withoutDetail.criteria()).isEmpty();
+    }
+
     @Test
     void methodologySaysThatTheFirstPlacesAreReserved() {
         // GOU-5744
@@ -941,9 +1129,14 @@ class EcoProductServiceTest {
         server.verify();
     }
 
+    /**
+     * GOU-5825: the rated products of a sub-category are those front-api shows as rated. The filter on the ImpactScore
+     * makes front-api add its own rule ({@code ImpactScoreConfig.isCurrentMethodology}); the methodology version of the
+     * category is neither read (no call to the category) nor sent, so a category in version 3 whose scores are still
+     * of version 2, between a deployment and its batch, keeps its rated products.
+     */
     @Test
     void subcategoryStatsApplyItsFiltersAndMeasureTheRatedProductsThemselves() {
-        expectCategoryDetails();
         String subcategory = """
                 {"field":"attributes.indexed.INSTALLATION_TYPE.value","operator":"term","terms":["HUBLOT"]},
                 {"field":"attributes.indexed.WASHING_CAPACITY.numericValue","operator":"range","min":9.0},
@@ -951,8 +1144,9 @@ class EcoProductServiceTest {
                 """;
         String rated = subcategory + """
                 ,{"field":"impactScoreMeta.status","operator":"term","terms":["RATED"]},
-                {"field":"impactScoreMeta.methodologyVersion","operator":"term","terms":["2"]}
+                {"field":"scores.ECOSCORE.value","operator":"range","min":0.0}
                 """;
+        assertThat(rated).doesNotContain("methodologyVersion");
         String newOnly = subcategory + """
                 ,{"field":"price.minPrice.productState","operator":"term","terms":["NEW"]}
                 """;

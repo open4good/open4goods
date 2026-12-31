@@ -20,6 +20,13 @@ import {
   ProductImpactScoreBrandCriterionDtoToJSON,
   ProductImpactScoreBrandCriterionDtoToJSONTyped,
 } from './ProductImpactScoreBrandCriterionDto'
+import type { ProductImpactScoreCriterionDto } from './ProductImpactScoreCriterionDto'
+import {
+  ProductImpactScoreCriterionDtoFromJSON,
+  ProductImpactScoreCriterionDtoFromJSONTyped,
+  ProductImpactScoreCriterionDtoToJSON,
+  ProductImpactScoreCriterionDtoToJSONTyped,
+} from './ProductImpactScoreCriterionDto'
 
 /**
  *
@@ -28,15 +35,15 @@ import {
  */
 export interface ProductImpactScoreStatusDto {
   /**
-   * RATED when the product holds an ImpactScore of the vertical's current methodology, NOT_RATED otherwise
+   * RATED when the product holds an ImpactScore that the methodology of its category accepts, NOT_RATED otherwise
    */
   status?: ProductImpactScoreStatusDtoStatusEnum
   /**
-   * Why the product is not rated: LOW_COVERAGE (not enough criteria weight filled in), FEW_CRITERIA (fewer criteria filled in than the minimum), NO_REAL_CRITERIA (none filled in), OUTDATED_METHOD (score of another methodology version), NOT_SCORED (never assessed)
+   * Why the product is not rated: LOW_COVERAGE (not enough criteria weight filled in), FEW_CRITERIA (fewer criteria filled in than the minimum), NO_REAL_CRITERIA (none filled in), OUTDATED_METHOD (score computed with a methodology that the category no longer accepts), NOT_SCORED (never assessed)
    */
   notRatedReason?: ProductImpactScoreStatusDtoNotRatedReasonEnum | null
   /**
-   * Methodology version of the last assessment; null when never assessed with a recorded version (legacy score, treated as version 1)
+   * Methodology version of the last assessment, the one of the score when one is shown: the product's own, never the category's (currentMethodologyVersion), and the two can differ. Null when never assessed with a recorded version (legacy score, treated as version 1)
    */
   methodologyVersion?: number | null
   /**
@@ -52,15 +59,15 @@ export interface ProductImpactScoreStatusDto {
    */
   currentMethodologyVersion?: number
   /**
-   * Weight of the criteria filled in over the weight of the matrix, between 0 and 1
+   * Weight of the criteria filled in over the weight of the matrix, between 0 and 1. In methodology version 3, over the weight of the criteria that apply to the product, without the brand criteria
    */
   realWeightCoverage?: number | null
   /**
-   * Criteria of the matrix filled in
+   * Criteria of the matrix filled in. In methodology version 3: known criteria that apply to the product, without the brand criteria
    */
   realCriteriaCount?: number | null
   /**
-   * Criteria of the matrix
+   * Criteria of the matrix. In methodology version 3: weighted criteria that apply to the product, without the brand criteria
    */
   totalCriteriaCount?: number | null
   /**
@@ -87,6 +94,22 @@ export interface ProductImpactScoreStatusDto {
    * How the reserved places of the vertical (reservedPlaces of its impact score configuration, GOU-5744) move this product from the order of the scores: RESERVED when it comes before at least one product with a strictly better score, HELD_BACK when at least one product with a strictly lower score comes before it. Absent otherwise, for a product placed behind others of the same score only too, so that the JSON is unchanged
    */
   placement?: ProductImpactScoreStatusDtoPlacementEnum | null
+  /**
+   * Fingerprint of the scale the score was computed with, in methodology version 3 (design docs/impactscore/v3-design.md, section 5); also in scores.ECOSCORE.metadatas.scaleRevision. Between a deployment that changes the scale and the next scoring run, it differs from scaleRevision of the category: the score is then shown without its detail. Absent before version 3 and when not rated, so that the JSON is unchanged
+   */
+  scaleRevision?: string | null
+  /**
+   * Score the product would have, from 0 to 20, with the worst value for each criterion whose value is unknown. Equal to the score when no value is unknown. Only on GET /products/{gtin}, in methodology version 3, with criteria
+   */
+  possibleMin?: number | null
+  /**
+   * Score the product would have with the best value for each criterion whose value is unknown. Same conditions as possibleMin
+   */
+  possibleMax?: number | null
+  /**
+   * What each criterion gives to the score, heaviest first, in methodology version 3. Only on GET /products/{gtin}, never in a list. Absent when the stored score cannot be explained: product not rated, score of another methodology or scale revision than the category's, or a score its own criteria no longer add up to (a value completed since the last scoring run). The score is then shown without its detail; status still says whether the product is rated
+   */
+  criteria?: Array<ProductImpactScoreCriterionDto> | null
 }
 
 /**
@@ -230,6 +253,32 @@ export function ProductImpactScoreStatusDtoFromJSONTyped(
         : json['placement'] === null
           ? null
           : json['placement'],
+    scaleRevision:
+      json['scaleRevision'] === undefined
+        ? undefined
+        : json['scaleRevision'] === null
+          ? null
+          : json['scaleRevision'],
+    possibleMin:
+      json['possibleMin'] === undefined
+        ? undefined
+        : json['possibleMin'] === null
+          ? null
+          : json['possibleMin'],
+    possibleMax:
+      json['possibleMax'] === undefined
+        ? undefined
+        : json['possibleMax'] === null
+          ? null
+          : json['possibleMax'],
+    criteria:
+      json['criteria'] === undefined
+        ? undefined
+        : json['criteria'] === null
+          ? null
+          : (json['criteria'] as Array<any>).map(
+              ProductImpactScoreCriterionDtoFromJSON
+            ),
   }
 }
 
@@ -268,5 +317,14 @@ export function ProductImpactScoreStatusDtoToJSONTyped(
             ProductImpactScoreBrandCriterionDtoToJSON
           ),
     placement: value['placement'],
+    scaleRevision: value['scaleRevision'],
+    possibleMin: value['possibleMin'],
+    possibleMax: value['possibleMax'],
+    criteria:
+      value['criteria'] == null
+        ? undefined
+        : (value['criteria'] as Array<any>).map(
+            ProductImpactScoreCriterionDtoToJSON
+          ),
   }
 }

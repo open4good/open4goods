@@ -19,7 +19,7 @@ import org.slf4j.Logger;
  * whether optional metadata such as the brand are present so downstream score
  * composition (e.g. EcoScore) always receives a data-quality subscore.
  *
- * <p>In ImpactScore V2 ({@link ImpactScoreConfig#isV2Active()}), {@code DATA_QUALITY} is out of the ImpactScore and
+ * <p>From ImpactScore V2 ({@link ImpactScoreConfig#isAtLeastV2()}), {@code DATA_QUALITY} is out of the ImpactScore and
  * becomes its confidence indicator: it counts only the real scores of the {@code asScore} criteria of the V2 matrix
  * ({@code v2.criteriasPonderation}, through {@link ImpactScoreConfig#activeCriteriasPonderation()}), without {@code BRAND_*} scores, itself or composites (design
  * {@code docs/impactscore/v2-design.md}, 2.3). V1 counts every real score but {@code BRAND_RELIABILITY}: a brand datum
@@ -75,7 +75,7 @@ public class DataCompletion2ScoreAggregationService extends AbstractScoreAggrega
         private Double generateScoreFromDataquality(Map<String, Score> map, VerticalConfig vConf) {
 
                 ImpactScoreConfig impactScoreConfig = vConf == null ? null : vConf.getImpactScoreConfig();
-                if (impactScoreConfig != null && impactScoreConfig.isV2Active()) {
+                if (impactScoreConfig != null && impactScoreConfig.isAtLeastV2()) {
                         Set<String> criterias = v2CountedCriterias(vConf);
                         return Double.valueOf(map.values().stream()
                                         .filter(e -> !Boolean.TRUE.equals(e.getVirtual()))

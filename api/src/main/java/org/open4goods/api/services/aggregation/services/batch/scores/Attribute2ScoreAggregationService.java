@@ -44,6 +44,8 @@ import org.slf4j.Logger;
  * <p>In ImpactScore V2, a criterion with a value table ({@code v2.criteriaValueTables}) is never scored from its
  * own value: its raw value is the table value of the source attribute, for example the reference GWP of the
  * refrigerant (GOU-3096). A source value missing from the table leaves the score absent.
+ *
+ * <p>In ImpactScore V3, a criterion that does not apply to a product ({@code v3.notApplicable}) gets no score.
  */
 public class Attribute2ScoreAggregationService extends AbstractScoreAggregationService {
 
@@ -96,7 +98,7 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 					continue;
 				}
 
-				if (attrConfig.isAsScore()) {
+				if (attrConfig.isAsScore() && !isNotApplicable(attrConfig.getKey(), data, vConf)) {
 					try {
 						Double rawScore = generateScoresFromAttribute(attrConfig.getKey(), aga, vConf.getAttributesConfig());
 						Double score = applyTransform(rawScore, attrConfig);
@@ -148,7 +150,8 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 		}
 		for (Map.Entry<String, Double> weight : vConf.getImpactScoreConfig().activeCriteriasPonderation().entrySet()) {
 			ImpactScoreCriterionValueTable table = vConf.getImpactScoreConfig().criterionValueTable(weight.getKey());
-			if (table == null || weight.getValue() == null || weight.getValue() <= 0.0) {
+			if (table == null || weight.getValue() == null || weight.getValue() <= 0.0
+					|| isNotApplicable(weight.getKey(), data, vConf)) {
 				continue;
 			}
 			AttributeConfig criterion = vConf.getAttributesConfig().getAttributeConfigByKey(weight.getKey());
@@ -210,7 +213,7 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 				continue;
 			}
 			Double weight = weights.get(derived.getKey());
-			if (weight == null || weight <= 0.0) {
+			if (weight == null || weight <= 0.0 || isNotApplicable(derived.getKey(), data, vConf)) {
 				continue;
 			}
 			DerivedValue value = derivedValue(derived, attributesByKey, vConf.getAttributesConfig());
@@ -487,9 +490,19 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 		}
 	}
 
+	/** Whether a criterion does not apply to a product, in V3 only: it then gets no score, even from a declared value. */
+	private static boolean isNotApplicable(String criterion, Product data, VerticalConfig vConf) {
+		return vConf.getImpactScoreConfig() != null && vConf.getImpactScoreConfig().isNotApplicable(criterion, data);
+	}
+
+	/**
+	 * Handles a value that cannot be read, with the {@code missingValuePolicy} of the attribute. In V3 it is an unknown
+	 * value like any other: no score, whatever the policy, and the criterion counts at its published low value.
+	 */
 	private void handleMissingScore(Product data, AttributeConfig attrConfig, IndexedAttribute aga, VerticalConfig vConf,
 			ValidationException e) {
-		if (attrConfig == null || attrConfig.getScoring() == null) {
+		if (attrConfig == null || attrConfig.getScoring() == null
+				|| (vConf.getImpactScoreConfig() != null && vConf.getImpactScoreConfig().isV3Active())) {
 			dedicatedLogger.warn("Attribute to score fail for {}", aga, e);
 			return;
 		}

@@ -381,6 +381,30 @@ class BetterAlternativesServiceTest {
                 + "catégorie (impactScore.positionLevel = excellent, position 1 sur 1271).");
     }
 
+    /**
+     * GOU-5825: a reference rated in methodology 3 has no level word. The note still says it is among the best, with
+     * the share of the rated products it is ahead of.
+     */
+    @Test
+    void aReferenceOfVersionThreeAmongTheBestIsSaidSoWithoutALevelWord() {
+        String versionThree = fixture("product-dishwasher-linarie.json")
+                .replace("\"methodologyVersion\": 2", "\"methodologyVersion\": 3")
+                .replace("\"currentMethodologyVersion\": 2", "\"currentMethodologyVersion\": 3");
+        assertThat(versionThree).contains("\"methodologyVersion\": 3", "\"currentMethodologyVersion\": 3");
+        expectProduct(LINARIE, versionThree);
+        server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/products/cards")))
+                .andRespond(withSuccess(EMPTY_PAGE, MediaType.APPLICATION_JSON));
+
+        BetterAlternativesResult compact = service.find("0684910432559", null, null, null, "claude");
+
+        assertThat(compact.reference().impactScore().methodologyVersion()).isEqualTo(3);
+        assertThat(compact.reference().impactScore().positionLevel()).isNull();
+        assertThat(compact.note()).startsWith("Aucun produit comparable n'a un meilleur ImpactScore : la référence est "
+                + "déjà parmi les mieux notées de sa catégorie (mieux classée que 98 % des produits notés de sa "
+                + "catégorie, position 17 sur 949).");
+        assertThat(jsonMapper.writeValueAsString(compact)).doesNotContain("excellent", "positionLevel");
+    }
+
     @Test
     void aCategoryWithReservedPlacesNeverClaimsThatItsFirstProductHasTheBestScore() {
         // GOU-5744: the first place may go to a product with a lower score, and the list may start with one

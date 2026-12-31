@@ -45,7 +45,7 @@ class OvenElectricEquivalentCriterionTest {
 	static void loadOven() {
 		oven = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
 				new PathMatchingResourcePatternResolver()).getConfigById("oven");
-		assertThat(oven.getImpactScoreConfig().isV2Active()).isTrue();
+		assertThat(oven.getImpactScoreConfig().isAtLeastV2()).isTrue();
 	}
 
 	@Test

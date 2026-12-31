@@ -54,7 +54,7 @@ export interface ProductScoresDto {
    */
   ranking?: ProductRankingDto
   /**
-   * ImpactScore status under the vertical's current methodology; null for a product without vertical. When the product's score belongs to another methodology version, ecoscore, scores.ECOSCORE and ranking are not exposed.
+   * ImpactScore status under the vertical's current methodology; null for a product without vertical. When that methodology does not accept the product's score (impactScore.notRatedReason OUTDATED_METHOD), ecoscore, scores.ECOSCORE and ranking are not exposed.
    */
   impactScore?: ProductImpactScoreStatusDto
 }

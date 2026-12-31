@@ -13,7 +13,6 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.AggregationRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.AggregationResult;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoriesStats;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Category;
-import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Filter;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.FilterRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStats;
@@ -66,7 +65,6 @@ public class CategoryStatsService {
     private static final String PRICE_CONDITION_FIELD = "price.minPrice.productState";
     private static final String IMPACT_FIELD = "scores.ECOSCORE.value";
     private static final String STATUS_FIELD = "impactScoreMeta.status";
-    private static final String METHODOLOGY_FIELD = "impactScoreMeta.methodologyVersion";
     private static final String CONDITIONS_FIELD = "price.conditions";
     private static final String CONDITIONS_AGG = "conditions";
     private static final String PRICE_AGG = "newPrice";
@@ -127,11 +125,10 @@ public class CategoryStatsService {
         else {
             List<Filter> rated = new ArrayList<>(base);
             rated.add(new Filter(STATUS_FIELD, "term", List.of("RATED"), null, null));
-            Integer methodology = methodologyVersion(category.id());
-            if (methodology != null && methodology >= 2) {
-                // Version 1 also counts the products without recorded version: no filter then.
-                rated.add(new Filter(METHODOLOGY_FIELD, "term", List.of(String.valueOf(methodology)), null, null));
-            }
+            // front-api adds to any filter on the ImpactScore its own rule of the scores a page shows
+            // (ImpactScoreConfig.isCurrentMethodology): no version is compared here, so a score of the version before
+            // still counts between the deployment of a version and its batch.
+            rated.add(new Filter(IMPACT_FIELD, "range", null, 0.0, null));
             ProductSearchResponse response = search(category.id(), null,
                     new Agg(IMPACT_AGG, IMPACT_FIELD, "range", 0.0, 20.0, null, (double) SCORE_BAND_WIDTH), rated,
                     FrontApiClient.COUNT_INCLUDE, 0);
@@ -162,13 +159,6 @@ public class CategoryStatsService {
         }
         long excluded = vertical.excludedProducts() == null ? 0 : vertical.excludedProducts();
         return Math.max(0, vertical.totalProducts() - excluded);
-    }
-
-    private Integer methodologyVersion(String categoryId) {
-        return frontApiClient.category(categoryId)
-                .map(CategoryDetails::impactScoreConfig)
-                .map(config -> config.methodologyVersion())
-                .orElse(null);
     }
 
     private static Long conditionCount(AggregationResult aggregation, String condition) {

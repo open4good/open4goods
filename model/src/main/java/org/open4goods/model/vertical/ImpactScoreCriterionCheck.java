@@ -1,8 +1,8 @@
 package org.open4goods.model.vertical;
 
 /**
- * Post-batch check of an ImpactScore V2 criterion ({@code v2.criteriaChecks.<criterion>}, GOU-4773), read by the
- * api {@code ImpactScoreBatchGuard} only. It is passive: neither the aggregation nor the scoring reads it, and
+ * Post-batch check of an ImpactScore criterion from V2 ({@code v2.criteriaChecks.<criterion>}, GOU-4773; V3 reads the
+ * same block, for the criteria of its own matrix), read by the api {@code ImpactScoreBatchGuard} only. It is passive: neither the aggregation nor the scoring reads it, and
  * {@link ImpactScoreConfig#getMethodologyRevision()} does not hash it, so declaring a check changes no score. A
  * failed check is a warning of the guard, never a dropped value (unlike {@code parsers.bounds} of the vertical).
  */

@@ -1929,12 +1929,13 @@ score sur les produits des verticales du drapeau.
   drapeau n'ajoute que ce score et ne change aucun ImpactScore. Métadonnées du score : `edition`, `publishedAt`,
   `family`, `url`, `retrievedAt`.
 - **Matrice** (GOU-4406) : poids dans `v2.brandCriteriasPonderation` de `impactscores/<verticale>.yml` (0,05 dans les
-  8 verticales grand public, 0 en climatiseurs, aucun en laptop). Dans les verticales du drapeau, en V2 seulement,
+  8 verticales grand public, 0 en climatiseurs, aucun en laptop), et dans `v3.brandCriteriasPonderation` pour la
+  version 3. Dans les verticales du drapeau, à partir de la version 2,
   `ImpactScoreConfig.activeCriteriasPonderation()` l'ajoute et multiplie les autres poids par 0,95 ; le
   `methodologyRevision` change donc avec le drapeau. `relativ` : `MINMAX_FIXED` 0-200 vers 0-5, échelle de la source
   (`BrandReliabilityAggregationService.SCORING`, le score n'a pas d'attribut).
 - **Hors couverture** (règle R1) : `ImpactScoreConfig.isOutOfCoverage` le sort de C, de `minRealCriteriaCount`, des
-  comptes et de `realCriteria` (`EcoScoreAggregationService.coverage`, `ImpactScoreCoverage`). Il n'entre que dans la
+  comptes et de `realCriteria` (`ImpactScoreBreakdown`, `ImpactScoreCoverage`). Il n'entre que dans la
   note d'un produit déjà noté, avec la répartition V2 : `S' = ((1 - w) C S + w R) / ((1 - w) C + w)`, soit
   `(1 - w) S + w R` à C = 1. Sans valeur : note inchangée. front-api ne lit pas encore le drapeau (GOU-4408).
 - Journal `score.log` : une ligne par verticale active, `BRAND_RELIABILITY of vertical <id>: {...}`, nombre de

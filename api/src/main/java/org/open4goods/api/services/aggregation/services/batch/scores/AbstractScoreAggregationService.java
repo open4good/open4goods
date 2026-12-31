@@ -18,8 +18,11 @@ import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributeComparisonRule;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.scoring.ScoreNormalizationConfig;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationMethod;
+import org.open4goods.model.vertical.scoring.ScoreNormalizationParams;
 import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
 import org.slf4j.Logger;
 import org.springframework.beans.BeanUtils;
@@ -177,14 +180,14 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 	}
 	
 	/**
-	 * Whether the vertical applies ImpactScore methodology V2 ({@link ImpactScoreConfig#isV2Active()}). V2 imputes
-	 * no missing score and redistributes the weights over the real ones; V1 stays unchanged.
+	 * Whether the vertical applies ImpactScore methodology V2 or a later one ({@link ImpactScoreConfig#isAtLeastV2()}):
+	 * no missing score is imputed; V1 stays unchanged.
 	 *
 	 * @param vConf the vertical configuration, may be {@code null}
-	 * @return {@code true} when the effective methodology version is 2
+	 * @return {@code true} when the effective methodology version is 2 or more
 	 */
-	protected static boolean isMethodologyV2(VerticalConfig vConf) {
-		return vConf != null && vConf.getImpactScoreConfig() != null && vConf.getImpactScoreConfig().isV2Active();
+	protected static boolean isMethodologyAtLeastV2(VerticalConfig vConf) {
+		return vConf != null && vConf.getImpactScoreConfig() != null && vConf.getImpactScoreConfig().isAtLeastV2();
 	}
 
 	/**
@@ -195,7 +198,7 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 	 * @return {@code true} to impute the missing scores of this service
 	 */
 	protected boolean imputesMissingScores(VerticalConfig vConf) {
-		return !isMethodologyV2(vConf);
+		return !isMethodologyAtLeastV2(vConf);
 	}
 
 	/**
@@ -249,16 +252,18 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 		ret.setSum(cardinality.getSum());
 		ret.setSumOfSquares(cardinality.getSumOfSquares());
 		
-		Double relValue = relativizeScoreValue(score.getName(), score.getValue(), score.getAbsolute(), vConf);
-		
-		if (vConf != null && vConf.getAttributesConfig() != null) {
-			AttributeConfig attrConfig = effectiveScoring(score.getName(), vConf);
-			if (attrConfig == null) {
-				if (!isCompositeScore(score.getName(), vConf)) {
-					dedicatedLogger.warn("Scoring inversion check failed: No AttributeConfig found for score '{}'. Check vertical config.", score.getName());
-				}
-			} else if (AttributeComparisonRule.LOWER.equals(attrConfig.getImpactBetterIs())) {
+		boolean hasAttributes = vConf != null && vConf.getAttributesConfig() != null;
+		AttributeConfig attrConfig = hasAttributes ? effectiveScoring(score.getName(), vConf) : null;
+		Double relValue;
+		if (attrConfig != null && hasFrozenScale(score.getName(), vConf)) {
+			// Direction included: the function a reader of the stored product shares
+			relValue = vConf.getImpactScoreConfig().relative(attrConfig, score.getValue());
+		} else {
+			relValue = relativizeScoreValue(score.getName(), score.getValue(), score.getAbsolute(), vConf);
+			if (attrConfig != null && AttributeComparisonRule.LOWER.equals(attrConfig.getImpactBetterIs())) {
 				relValue = resolveScaleMax(attrConfig) + resolveScaleMin(attrConfig) - relValue;
+			} else if (attrConfig == null && hasAttributes && !isCompositeScore(score.getName(), vConf)) {
+				dedicatedLogger.warn("Scoring inversion check failed: No AttributeConfig found for score '{}'. Check vertical config.", score.getName());
 			}
 		}
 
@@ -524,22 +529,73 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
          * Single resolver of the attribute configuration used to normalise a score (design GOU-1878, 2.6). It is the
          * attribute's own config; in methodology V2 only, a {@code v2.criteriaScoring.<key>} override with a
          * normalization method replaces the attribute's normalization block (method and params), the scale, the
-         * transform and the policies staying those of the attribute. Used by both {@link #relativizeScoreValue} and
-         * {@link #incrementCardinality}, so that the value frequencies a {@code MINMAX_QUANTILE} needs are tracked.
+         * transform and the policies staying those of the attribute. In V3, a criterion of the matrix is normalised
+         * between the bounds of the frozen scale of the vertical, whatever the products of the batch. Used by both
+         * {@link #relativizeScoreValue} and {@link #incrementCardinality}, so that the value frequencies a
+         * {@code MINMAX_QUANTILE} needs are tracked.
          *
          * @param scoreName the score (criterion) key
          * @param vConf the vertical configuration
-         * @return the attribute config, a merged copy when a V2 override applies; {@code null} without attribute
+         * @return the attribute config, a merged copy when a V2 override or a frozen scale applies; {@code null}
+         *         without attribute
+         * @throws IllegalStateException in V3, when the scale has no bounds for a weighted criterion: the bounds of the
+         *                               batch never replace them
          */
         protected AttributeConfig effectiveScoring(String scoreName, VerticalConfig vConf) {
                 AttributeConfig attributeConfig = resolveAttributeConfig(scoreName, vConf);
-                if (attributeConfig == null || !isMethodologyV2(vConf)) {
+                if (attributeConfig == null || !isMethodologyAtLeastV2(vConf)) {
                         return attributeConfig;
+                }
+                if (vConf.getImpactScoreConfig().isV3Active()) {
+                        return hasFrozenScale(scoreName, vConf)
+                                        ? withNormalization(attributeConfig, frozenNormalization(scoreName, vConf.getImpactScoreConfig()))
+                                        : attributeConfig;
                 }
                 ScoreScoringConfig override = vConf.getImpactScoreConfig().criteriaScoring(scoreName);
                 if (override == null || override.getNormalization() == null || override.getNormalization().getMethod() == null) {
                         return attributeConfig;
                 }
+                return withNormalization(attributeConfig, override.getNormalization());
+        }
+
+        /**
+         * Whether a score is rated between the frozen bounds of V3: a criterion of its matrix, except a brand criterion,
+         * which has its own scale. The other scores stay relative to the batch.
+         *
+         * @param scoreName the score identifier
+         * @param vConf     the vertical configuration
+         * @return {@code false} before V3
+         */
+        protected boolean hasFrozenScale(String scoreName, VerticalConfig vConf) {
+                ImpactScoreConfig config = vConf.getImpactScoreConfig();
+                if (config == null || !config.isV3Active()) {
+                        return false;
+                }
+                Double weight = config.activeCriteriasPonderation().get(scoreName);
+                return weight != null && weight > 0.0 && !config.isOutOfCoverage(scoreName);
+        }
+
+        /**
+         * The frozen bounds of a criterion of the V3 matrix, always as a {@code MINMAX_FIXED} normalization, for the
+         * statistics of the batch. The {@link ImpactScoreConfig#getScaleRevision()} hashes the bounds and not the
+         * method: another method here would change the scores under the same revision.
+         */
+        private static ScoreNormalizationConfig frozenNormalization(String scoreName, ImpactScoreConfig config) {
+                ImpactScoreScale.Criterion bounds = config.frozenCriterion(scoreName);
+                ScoreNormalizationParams params = new ScoreNormalizationParams();
+                params.setFixedMin(bounds.getMin());
+                params.setFixedMax(bounds.getMax());
+                ScoreNormalizationConfig normalization = new ScoreNormalizationConfig();
+                normalization.setMethod(ScoreNormalizationMethod.MINMAX_FIXED);
+                normalization.setParams(params);
+                return normalization;
+        }
+
+        /**
+         * A copy of an attribute configuration normalised another way: the scale, the transform and the policies stay
+         * those of the attribute.
+         */
+        static AttributeConfig withNormalization(AttributeConfig attributeConfig, ScoreNormalizationConfig normalization) {
                 ScoreScoringConfig base = attributeConfig.getScoring();
                 ScoreScoringConfig merged = new ScoreScoringConfig();
                 if (base != null) {
@@ -548,7 +604,7 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
                         merged.setMissingValuePolicy(base.getMissingValuePolicy());
                         merged.setDegenerateDistributionPolicy(base.getDegenerateDistributionPolicy());
                 }
-                merged.setNormalization(override.getNormalization());
+                merged.setNormalization(normalization);
                 AttributeConfig copy = new AttributeConfig();
                 BeanUtils.copyProperties(attributeConfig, copy);
                 copy.setScoring(merged);

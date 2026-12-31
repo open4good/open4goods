@@ -6,6 +6,7 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.Base;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Cardinality;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.BrandCriterionSource;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.CriterionDetail;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreConfig;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Eprel;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStatus;
@@ -64,6 +66,64 @@ class ProductViewMapperTest {
         assertThat(ranked.position()).isEqualTo(17);
         assertThat(ranked.rankedAmong()).isEqualTo(949);
         assertThat(ranked.noPositionReason()).isNull();
+    }
+
+    /**
+     * GOU-5825: in methodology 3 a product without offer is rated and not ranked. It comes out rated, with the reason of
+     * its missing position, and never with "0 out of 0", whether front-api leaves the position out or gives zeros.
+     */
+    @Test
+    void aProductOfVersionThreeWithoutOfferIsRatedWithoutPositionNorCount() throws Exception {
+        for (Integer none : Arrays.asList(null, 0)) {
+            Product product = product("tv", new ImpactScoreStatus("RATED", null, 3, 3, none, none, none, null, 3, 4,
+                    9.9, 14.1, null));
+
+            ImpactScoreView view = mapper.impactScore(product, true);
+
+            assertThat(view).as("position %s", none).isEqualTo(new ImpactScoreView(true, 14.0, null, null, null, null,
+                    null, "NOT_IN_LAST_RANKING", 3, 3, 4, 9.9, 14.1));
+            assertThat(JsonMapper.builder().build().writeValueAsString(view)).doesNotContain("position\"",
+                    "rankedAmong", "betterThanPercent", "notRatedReason").contains("\"rated\":true",
+                            "\"noPositionReason\":\"NOT_IN_LAST_RANKING\"");
+            assertThat(ProductViewMapper.amongTheBestInVersionThree(product)).isFalse();
+        }
+    }
+
+    /**
+     * A rated score front-api gives without any methodology version (neither the one of the score nor the one of the
+     * category): it is shown alone, and nothing reads the missing version as a number.
+     */
+    @Test
+    void aScoreWithoutAnyMethodologyVersionIsShownAlone() {
+        Product product = product("tv", new ImpactScoreStatus("RATED", null, null, null, 17, 949, 98, "excellent"));
+
+        assertThat(mapper.impactScore(product, true))
+                .isEqualTo(new ImpactScoreView(true, 14.0, null, null, null, null, null, null, null));
+        assertThat(ProductViewMapper.amongTheBestInVersionThree(product)).isFalse();
+        assertThat(mapper.criteria(product, Optional.empty())).isEmpty();
+        assertThat(mapper.impactScore(product("tv", null), true).rated()).as("no status at all").isTrue();
+    }
+
+    /**
+     * GOU-5825: a criterion read in a value table carries the value read for the product, as front-api names it: the
+     * panel family of an OLED TV is said "OLED", not 0.
+     */
+    @Test
+    void aValueReadInAValueTableIsNamed() throws Exception {
+        List<CriterionDetail> detail = JsonMapper.builder().build().readValue("""
+                [{"criterion": "DISPLAY_PANEL_FAMILY", "status": "known", "value": 0.0, "valueLabel": "OLED",
+                  "relativeValue": 0.0, "weight": 0.5, "points": 0.0, "maxPoints": 10.0},
+                 {"criterion": "WARRANTY", "status": "known", "value": 2.0, "valueLabel": " ", "relativeValue": 2.0,
+                  "weight": 0.5, "points": 4.0, "maxPoints": 10.0}]
+                """, new tools.jackson.core.type.TypeReference<List<CriterionDetail>>() { });
+        Product product = product("tv", new ImpactScoreStatus("RATED", null, 3, 3, 17, 949, 98, "good", 2, 2, 4.0, 4.0,
+                detail));
+
+        List<CriterionView> criteria = mapper.criteria(product, Optional.empty());
+
+        assertThat(criteria).extracting("id", "valueLabel", "scoreOn20").containsExactly(
+                tuple("DISPLAY_PANEL_FAMILY", "OLED", 0.0), tuple("WARRANTY", null, 8.0));
+        assertThat(JsonMapper.builder().build().writeValueAsString(criteria)).containsOnlyOnce("valueLabel");
     }
 
     @Test
@@ -428,6 +488,54 @@ class ProductViewMapperTest {
         assertThat(withoutBrand).extracting("id", "weightPercent", "type").containsExactly(
                 tuple("ENERGY", 60.0, null), tuple("WATER", 40.0, null));
         assertThat(weightedSum(withoutBrand)).isCloseTo(13.6, offset(0.01));
+    }
+
+    /**
+     * GOU-5825: the criteria of a score of methodology 3 are front-api's detail, nothing is computed from the matrix.
+     * Without the configuration of the category, a criterion keeps the name front-api gives its score, and a brand
+     * criterion is still a brand entry.
+     */
+    @Test
+    void criteriaOfVersionThreeAreFrontApiDetailEvenWithoutTheCategory() {
+        List<CriterionDetail> detail = new ArrayList<>(List.of(
+                new CriterionDetail("NOISE", "notApplicable", null, null, 0.2, null, null),
+                new CriterionDetail("ENERGY", "known", null, 4.0, 0.5, 8.0, 10.0),
+                new CriterionDetail("WATER", "unknown", null, 1.25, 0.4, 2.0, 8.0),
+                new CriterionDetail("BRAND_RELIABILITY", "known", "brand", 3.0, 0.1, 1.2, 2.0),
+                new CriterionDetail(null, "known", null, 5.0, 0.1, 2.0, 2.0)));
+        detail.add(null);
+        ImpactScoreStatus status = new ImpactScoreStatus("RATED", null, 3, 3, 17, 949, 98, "excellent", 1, 2, 9.2, 17.2,
+                detail);
+        Product product = new Product(1L, null, new Base("air-conditioner", null), null, null,
+                new Scores(Map.of("ECOSCORE", new Score("ECOSCORE", null, null, 11.2, null, null),
+                        "ENERGY", new Score("ENERGY", "Énergie", false, null, 16.0, new Cardinality(4.0))), status),
+                null, null, null);
+
+        List<CriterionView> criteria = mapper.criteria(product, Optional.empty());
+
+        assertThat(criteria).extracting("id", "name", "status", "scoreOn20", "weightPercent", "points", "maxPoints",
+                "type").containsExactly(
+                        tuple("ENERGY", "Énergie", "known", 16.0, 50.0, 8.0, 10.0, null),
+                        tuple("WATER", "WATER", "unknown", 5.0, 40.0, 2.0, 8.0, null),
+                        tuple("BRAND_RELIABILITY", "Fiabilité de la marque", "known", 12.0, 10.0, 1.2, 2.0, "brand"),
+                        tuple("NOISE", "NOISE", "notApplicable", null, null, null, null, null));
+        assertThat(criteria.stream().filter(criterion -> criterion.points() != null).mapToDouble(CriterionView::points)
+                .sum()).isCloseTo(11.2, offset(0.001));
+
+        ImpactScoreView view = mapper.impactScore(product, true);
+        assertThat(view).isEqualTo(new ImpactScoreView(true, 11.2, 17, 949, 98, null, null, null, 3, 1, 2, 9.2, 17.2));
+        assertThat(ProductViewMapper.amongTheBestInVersionThree(product)).isTrue();
+        assertThat(ProductViewMapper.amongTheBestInVersionThree(product("dishwasher",
+                new ImpactScoreStatus("RATED", null, 2, 2, 17, 949, 98, "excellent")))).as("a score of version 2 keeps "
+                        + "its level in the view").isFalse();
+
+        // A category in version 3, no detail (the score of the version before, or one front-api does not explain):
+        // the score alone, never the weights of the matrix.
+        Map<String, Double> matrix = Map.of("ENERGY", 0.5, "WATER", 0.4, "NOISE", 0.1);
+        Map<String, Score> scores = Map.of("ECOSCORE", new Score("ECOSCORE", null, null, 11.8, null, null),
+                "ENERGY", new Score("ENERGY", "Énergie", false, null, 16.0, new Cardinality(4.0)));
+        assertThat(mapper.criteria(scored(scores), category(matrix, 3))).isEmpty();
+        assertThat(mapper.criteria(scored(scores), category(matrix, 2))).as("unchanged in version 2").hasSize(3);
     }
 
     private static double weightedSum(List<CriterionView> criteria) {

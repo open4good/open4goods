@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import static org.open4goods.nudgerfrontapi.service.ProductDtoFixtures.MAPPER;
 
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,15 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.model.vertical.ImpactScoreAuditTexts;
 import org.open4goods.model.ai.ImpactScoreAiResult;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreGradeDto;
+import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreCriterionSourceDto;
+import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreCriterionConfigDto;
+import org.open4goods.nudgerfrontapi.dto.category.AttributeConfigDto;
+import org.open4goods.model.vertical.ImpactScoreScale;
+import org.open4goods.model.vertical.ImpactScoreCriterionRationale;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
@@ -385,5 +395,333 @@ class CategoryMappingServiceFullDtoTest {
         });
         assertThat(austria.refineGroups().get(0).title()).isNotEqualTo(size.title());
         assertThat(austria.comparisonCriteria()).isNotBlank().isNotEqualTo(fr.comparisonCriteria());
+    }
+
+    // GOU-5825: ImpactScore version 3 in the category (docs/impactscore/v3-design.md)
+
+    private static final List<String> RATED_VERTICALS = List.of("air-conditioner", "dishwasher", "freezer", "oven",
+            "refrigerator", "smartphones", "tv", "washing-machine", "wine-cooler");
+
+    /** The shipped verticals, the rated ones in version 3 on their provisional scale, as a test may load them. */
+    private VerticalsConfigService versionThree(Set<String> brandVerticals) {
+        return new VerticalsConfigService(new SerialisationService(), googleTaxonomyService,
+                new PathMatchingResourcePatternResolver(), String.join(":3,", RATED_VERTICALS) + ":3", brandVerticals,
+                Set.of(), true);
+    }
+
+    private static ImpactScoreCriterionRationale rationale(String french, String title, String url) {
+        ImpactScoreCriterionRationale.Source source = new ImpactScoreCriterionRationale.Source();
+        source.setTitle(title);
+        source.setUrl(url);
+        ImpactScoreCriterionRationale rationale = new ImpactScoreCriterionRationale();
+        rationale.setSentence(new HashMap<>(Map.of("fr", french)));
+        rationale.setSources(List.of(source));
+        return rationale;
+    }
+
+    /**
+     * The criterion that blocks the merge: while version 3 is off, the shipped {@code v3} block, even with the reason of
+     * a weight written in it, changes no character of the category, in any edition.
+     */
+    @Test
+    void dormantVersionThreeBlockChangesNoCharacterOfACategory() throws Exception {
+        VerticalsConfigService shipped = new VerticalsConfigService(new SerialisationService(), googleTaxonomyService,
+                new PathMatchingResourcePatternResolver());
+        VerticalsConfigService without = new VerticalsConfigService(new SerialisationService(), googleTaxonomyService,
+                new PathMatchingResourcePatternResolver());
+        for (String id : RATED_VERTICALS) {
+            ImpactScoreConfig config = shipped.getConfigById(id).getImpactScoreConfig();
+            assertThat(config.getV3()).as("%s ships a v3 block", id).isNotNull();
+            assertThat(config.isV3Active()).as("%s is not in version 3", id).isFalse();
+            config.getV3().setCriteriaRationales(new HashMap<>(Map.of("WARRANTY",
+                    rationale("Une phrase.", "Une source", "https://example.org/source"))));
+            ImpactScoreConfig bare = without.getConfigById(id).getImpactScoreConfig();
+            bare.setV3(null);
+            for (Edition edition : Edition.values()) {
+                String full = MAPPER.writeValueAsString(service.toVerticalConfigFullDto(shipped.getConfigById(id), edition));
+                assertThat(full).as("%s %s", id, edition)
+                        .isEqualTo(MAPPER.writeValueAsString(
+                                service.toVerticalConfigFullDto(without.getConfigById(id), edition)))
+                        .doesNotContain("scaleRevision", "scaleDate", "lowValueRule", "worstValue");
+                assertThat(MAPPER.writeValueAsString(service.toVerticalConfigDto(shipped.getConfigById(id), edition)))
+                        .as("%s %s, summary", id, edition).isEqualTo(MAPPER.writeValueAsString(
+                                service.toVerticalConfigDto(without.getConfigById(id), edition)));
+            }
+        }
+    }
+
+    /**
+     * Criterion of the card: for each rated criterion of each vertical, the scale of the API is the one of the engine.
+     * The engine is asked for the note of each published value ({@link ImpactScoreConfig#relative}).
+     */
+    @Test
+    void inVersionThreeTheScaleOfEachCriterionIsTheOneOfTheEngine() throws Exception {
+        VerticalsConfigService verticals = versionThree(Set.of());
+        int bounds = 0;
+        int grades = 0;
+        int audited = 0;
+        for (String id : RATED_VERTICALS) {
+            VerticalConfig vertical = verticals.getConfigById(id);
+            ImpactScoreConfig config = vertical.getImpactScoreConfig();
+            ImpactScoreConfigDto dto = service.toVerticalConfigFullDto(vertical, Edition.FR_FR).impactScoreConfig();
+
+            assertThat(dto.methodologyVersion()).as(id).isEqualTo(3);
+            assertThat(dto.scaleRevision()).as(id).isEqualTo(config.getScaleRevision()).matches("[0-9a-f]{8}");
+            assertThat(dto.scaleDate()).as(id).isEqualTo(config.getScale().getExportDate());
+            assertThat(dto.lowValueRule()).as(id).isEqualTo(config.getScale().getLowValueRule().name());
+            assertThat(dto.criteria()).as("%s: one entry per weighted criterion, heaviest first", id)
+                    .extracting(ImpactScoreCriterionConfigDto::criterion)
+                    .containsExactlyInAnyOrderElementsOf(config.activeCriteriasPonderation().keySet());
+            assertThat(dto.criteria()).extracting(ImpactScoreCriterionConfigDto::weight)
+                    .isSortedAccordingTo(java.util.Comparator.reverseOrder());
+
+            for (ImpactScoreCriterionConfigDto criterion : dto.criteria()) {
+                String name = id + " " + criterion.criterion();
+                AttributeConfig attribute = vertical.getAttributesConfig().getAttributeConfigByKey(criterion.criterion());
+                ImpactScoreScale.Criterion frozen = config.frozenCriterion(criterion.criterion());
+                assertThat(criterion.weight()).as(name)
+                        .isEqualTo(config.activeCriteriasPonderation().get(criterion.criterion()));
+                assertThat(criterion.type()).as(name).isNull();
+                assertThat(criterion.lowValue()).as(name).isEqualTo(frozen.getLowValue());
+                if ("grades".equals(criterion.scaleType())) {
+                    grades++;
+                    assertThat(criterion.worstValue()).as(name).isNull();
+                    assertThat(criterion.bestValue()).as(name).isNull();
+                    assertThat(criterion.grades()).as(name).extracting(ImpactScoreGradeDto::grade)
+                            .containsExactlyInAnyOrderElementsOf(attribute.getNumericMapping().keySet());
+                    for (ImpactScoreGradeDto grade : criterion.grades()) {
+                        // What the batch stores for a product of this class: its number, then its note
+                        assertThat(grade.value()).as("%s class %s", name, grade.grade())
+                                .isEqualTo(attribute.getNumericMapping().get(grade.grade()));
+                        assertThat(grade.relativeValue()).as("%s class %s", name, grade.grade())
+                                .isEqualTo(config.relative(attribute, grade.value()));
+                    }
+                    assertThat(criterion.grades()).as("%s, best first", name)
+                            .extracting(ImpactScoreGradeDto::relativeValue)
+                            .isSortedAccordingTo(java.util.Comparator.reverseOrder());
+                } else {
+                    bounds++;
+                    assertThat(criterion.scaleType()).as(name).isEqualTo("bounds");
+                    assertThat(criterion.grades()).as(name).isNull();
+                    assertThat(List.of(criterion.worstValue(), criterion.bestValue())).as("%s: the frozen bounds", name)
+                            .containsExactlyInAnyOrder(frozen.getMin(), frozen.getMax());
+                    assertThat(config.relative(attribute, criterion.worstValue())).as("%s worst", name).isZero();
+                    assertThat(config.relative(attribute, criterion.bestValue())).as("%s best", name).isEqualTo(5.0);
+                    assertThat(config.relative(attribute, (criterion.worstValue() + criterion.bestValue()) / 2))
+                            .as("%s halfway", name).isCloseTo(2.5, org.assertj.core.api.Assertions.offset(1e-9));
+                }
+            }
+
+            // The former scale of a rated criterion is not served beside the frozen one; the others keep theirs
+            VerticalConfigFullDto full = service.toVerticalConfigFullDto(vertical, Edition.FR_FR);
+            VerticalConfigFullDto versionTwo = service.toVerticalConfigFullDto(new VerticalsConfigService(
+                    new SerialisationService(), googleTaxonomyService, new PathMatchingResourcePatternResolver())
+                    .getConfigById(id), Edition.FR_FR);
+            Map<String, AttributeConfigDto> before = new HashMap<>();
+            versionTwo.attributesConfig().configs().forEach(attribute -> before.put(attribute.key(), attribute));
+            for (AttributeConfigDto attribute : full.attributesConfig().configs()) {
+                if (config.activeCriteriasPonderation().containsKey(attribute.key())) {
+                    assertThat(attribute.scoring()).as("%s %s: former scale", id, attribute.key()).isNull();
+                } else {
+                    assertThat(MAPPER.writeValueAsString(attribute)).as("%s %s: not rated, unchanged", id, attribute.key())
+                            .isEqualTo(MAPPER.writeValueAsString(before.get(attribute.key())));
+                }
+            }
+            assertThat(full.popularAttributes())
+                    .filteredOn(attribute -> config.activeCriteriasPonderation().containsKey(attribute.key()))
+                    .as("%s: popular attributes", id).allSatisfy(attribute -> assertThat(attribute.scoring()).isNull());
+            assertThat(service.toVerticalConfigDto(vertical, Edition.FR_FR).popularAttributes())
+                    .filteredOn(attribute -> config.activeCriteriasPonderation().containsKey(attribute.key()))
+                    .as("%s: popular attributes of the summary", id)
+                    .allSatisfy(attribute -> assertThat(attribute.scoring()).isNull());
+
+            // The audit of version 1 ("missing data is imputed to mean") is not served in version 3
+            if (versionTwo.impactScoreConfig().audit() != null) {
+                audited++;
+            }
+            assertThat(dto.audit()).as("%s: audit in version 3", id).isNull();
+            assertThat(MAPPER.writeValueAsString(full)).as(id).doesNotContain("imputed");
+        }
+        assertThat(audited).as("verticals that serve their audit in version 2").isPositive();
+        assertThat(bounds).as("criteria between two bounds").isPositive();
+        assertThat(grades).as("criteria rated by class").isPositive();
+    }
+
+    /** The two cases the card names, on the washing machines. */
+    @Test
+    void inVersionThreeTheWarrantyRunsFromZeroToFiveYearsAndQuantilesAreNeverServedAsBounds() throws Exception {
+        VerticalConfig washingMachine = versionThree(Set.of()).getConfigById("washing-machine");
+        ImpactScoreConfig config = washingMachine.getImpactScoreConfig();
+        Map<String, ImpactScoreCriterionConfigDto> criteria = new HashMap<>();
+        service.toVerticalConfigFullDto(washingMachine, Edition.FR_FR).impactScoreConfig().criteria()
+                .forEach(criterion -> criteria.put(criterion.criterion(), criterion));
+
+        ImpactScoreCriterionConfigDto warranty = criteria.get("WARRANTY");
+        assertThat(warranty.scaleType()).isEqualTo("bounds");
+        assertThat(warranty.worstValue()).as("years worth 0").isZero();
+        assertThat(warranty.bestValue()).as("years worth 5").isEqualTo(5.0);
+
+        // Its bounds are chosen by quantiles (0.02 and 0.98) when the scale is generated: the API gives litres
+        var chosen = config.getV3().getCriteriaScoring().get("WATER_CONSUMPTION").getNormalization();
+        assertThat(chosen.getMethod()).isEqualTo(org.open4goods.model.vertical.scoring.ScoreNormalizationMethod.MINMAX_QUANTILE);
+        ImpactScoreScale.Criterion frozen = config.frozenCriterion("WATER_CONSUMPTION");
+        ImpactScoreCriterionConfigDto water = criteria.get("WATER_CONSUMPTION");
+        assertThat(water.worstValue()).as("litres worth 0: the more water, the worse").isEqualTo(frozen.getMax())
+                .isGreaterThan(10.0);
+        assertThat(water.bestValue()).as("litres worth 5").isEqualTo(frozen.getMin()).isGreaterThan(10.0);
+        assertThat(List.of(water.worstValue(), water.bestValue())).doesNotContain(chosen.getParams().getQuantileLow(),
+                chosen.getParams().getQuantileHigh());
+
+        // A class is read in its table: A to G for a washing machine
+        ImpactScoreCriterionConfigDto energyClass = criteria.get("CLASSE_ENERGY");
+        assertThat(energyClass.scaleType()).isEqualTo("grades");
+        assertThat(energyClass.grades()).extracting(ImpactScoreGradeDto::grade)
+                .containsExactly("A", "B", "C", "D", "E", "F", "G");
+    }
+
+    @Test
+    void inVersionThreeAWeightGivesItsReasonInTheLanguageOfTheEditionAndABrandCriterionHasNoScale() throws Exception {
+        VerticalConfig tv = versionThree(Set.of("tv")).getConfigById("tv");
+        tv.getImpactScoreConfig().getV3().setCriteriaRationales(new HashMap<>(Map.of("WARRANTY",
+                rationale("Le fabricant s'engage plus longtemps sur la tenue de l'appareil.", "Directive (UE) 2019/771",
+                        "https://eur-lex.europa.eu/eli/dir/2019/771/oj"))));
+
+        ImpactScoreConfigDto french = service.toVerticalConfigFullDto(tv, Edition.FR_BE).impactScoreConfig();
+        ImpactScoreCriterionConfigDto warranty = french.criteria().stream()
+                .filter(criterion -> "WARRANTY".equals(criterion.criterion())).findFirst().orElseThrow();
+        assertThat(warranty.reason()).isEqualTo("Le fabricant s'engage plus longtemps sur la tenue de l'appareil.");
+        assertThat(warranty.sources()).containsExactly(new ImpactScoreCriterionSourceDto("Directive (UE) 2019/771",
+                "https://eur-lex.europa.eu/eli/dir/2019/771/oj"));
+        assertThat(warranty.weight()).as("pro rata of the brand criterion")
+                .isEqualTo(tv.getImpactScoreConfig().activeCriteriasPonderation().get("WARRANTY"));
+
+        ImpactScoreCriterionConfigDto brand = french.criteria().stream()
+                .filter(criterion -> "BRAND_RELIABILITY".equals(criterion.criterion())).findFirst().orElseThrow();
+        assertThat(brand).isEqualTo(new ImpactScoreCriterionConfigDto("BRAND_RELIABILITY", 0.05, "brand", null, null,
+                null, null, null, null, null));
+        assertThat(MAPPER.writeValueAsString(brand)).as("absent, not null")
+                .isEqualTo("{\"criterion\":\"BRAND_RELIABILITY\",\"weight\":0.05,\"type\":\"brand\"}");
+        assertThat(french.criteria().stream().filter(criterion -> criterion.reason() == null)).as("nothing written")
+                .hasSize(french.criteria().size() - 1);
+
+        ImpactScoreCriterionConfigDto german = service.toVerticalConfigFullDto(tv, Edition.DE_AT).impactScoreConfig()
+                .criteria().stream().filter(criterion -> "WARRANTY".equals(criterion.criterion())).findFirst()
+                .orElseThrow();
+        assertThat(german.reason()).as("never the French sentence in another language").isNull();
+        assertThat(german.sources()).as("a source is a title and an address").isEqualTo(warranty.sources());
+
+        // An empty sentence and a source without title are absent, never served empty
+        tv.getImpactScoreConfig().getV3().setCriteriaRationales(new HashMap<>(Map.of("WARRANTY",
+                rationale("  ", " ", "https://eur-lex.europa.eu/eli/dir/2019/771/oj"))));
+        ImpactScoreCriterionConfigDto empty = service.toVerticalConfigFullDto(tv, Edition.FR_BE).impactScoreConfig()
+                .criteria().stream().filter(criterion -> "WARRANTY".equals(criterion.criterion())).findFirst()
+                .orElseThrow();
+        assertThat(empty.reason()).isNull();
+        assertThat(empty.sources()).isNull();
+        assertThat(MAPPER.writeValueAsString(empty)).doesNotContain("\"reason\"", "\"sources\"", "\"\"");
+    }
+
+    /**
+     * A criterion read in a value table (GOU-5825): the panel family of a TV is a code, 1 or 0, so the category gives the
+     * note of each technology of the table and never "0 is worth 0, 1 or more are worth 5"; the GWP of a refrigerant is
+     * a measure, so it stays between its two bounds.
+     */
+    @Test
+    void inVersionThreeAValueTableOfCodesIsServedAsGradesAndATableOfMeasuresBetweenItsBounds() throws Exception {
+        VerticalsConfigService verticals = versionThree(Set.of());
+        VerticalConfig tv = verticals.getConfigById("tv");
+        AttributeConfig family = weighPanelFamily(verticals, tv);
+        ImpactScoreConfig config = tv.getImpactScoreConfig();
+        ImpactScoreCriterionValueTable table = config.criterionValueTable("DISPLAY_PANEL_FAMILY");
+
+        ImpactScoreCriterionConfigDto panel = criterion(tv, Edition.FR_FR, "DISPLAY_PANEL_FAMILY");
+        assertThat(panel.scaleType()).isEqualTo("grades");
+        assertThat(panel.worstValue()).isNull();
+        assertThat(panel.bestValue()).isNull();
+        assertThat(panel.lowValue()).isEqualTo(config.frozenCriterion("DISPLAY_PANEL_FAMILY").getLowValue());
+        assertThat(panel.grades()).as("one grade per value of the table, labelled in French, best first")
+                .extracting(ImpactScoreGradeDto::grade).containsExactly("LCD", "LED", "Mini LED", "NanoCell",
+                        "Neo QLED", "QLED", "QNED", "OLED", "QD-OLED");
+        assertThat(panel.grades()).as("neither Micro LED nor plasma: out of the table, so unknown")
+                .extracting(ImpactScoreGradeDto::grade).doesNotContain("Micro LED", "Plasma");
+        Map<String, ImpactScoreGradeDto> grades = new HashMap<>();
+        panel.grades().forEach(grade -> grades.put(grade.grade(), grade));
+        assertThat(grades.get("OLED")).isEqualTo(new ImpactScoreGradeDto("OLED", 0.0, 0.0));
+        assertThat(grades.get("QD-OLED")).isEqualTo(new ImpactScoreGradeDto("QD-OLED", 0.0, 0.0));
+        assertThat(grades.get("QLED")).isEqualTo(new ImpactScoreGradeDto("QLED", 1.0, 5.0));
+        // What the batch stores for a TV of each technology, its number then its note, asked to the engine
+        table.getValues().forEach((code, value) -> assertThat(grades.get(ImpactScoreV3Mapping.tableValueLabel(tv, table,
+                code, Edition.FR_FR))).as(code).isEqualTo(new ImpactScoreGradeDto(ImpactScoreV3Mapping
+                        .tableValueLabel(tv, table, code, Edition.FR_FR), value, config.relative(family, value))));
+        // Several technologies are worth the same number: found by that number, the note is the same for all
+        assertThat(panel.grades()).extracting(ImpactScoreGradeDto::value).containsOnly(0.0, 1.0);
+        for (double number : List.of(0.0, 1.0)) {
+            assertThat(panel.grades()).filteredOn(grade -> grade.value() == number).as("number %s", number)
+                    .hasSizeGreaterThan(1).extracting(ImpactScoreGradeDto::relativeValue).containsOnly(
+                            config.relative(family, number));
+        }
+        assertThat(ImpactScoreV3Mapping.tableValueLabel(tv, table, "CRT", Edition.FR_FR))
+                .as("a value without label in the catalogue is named by its code").isEqualTo("CRT");
+        assertThat(criterion(tv, Edition.DE_AT, "DISPLAY_PANEL_FAMILY").grades()).as("in German")
+                .extracting(ImpactScoreGradeDto::grade).contains("Mini-LED", "QD-OLED").doesNotContain("Mini LED");
+        assertThat(MAPPER.writeValueAsString(panel)).doesNotContain("worstValue", "bestValue");
+
+        // A table of measures: R32 is worth 675, between the two bounds of the scale
+        VerticalConfig airConditioner = verticals.getConfigById("air-conditioner");
+        ImpactScoreConfig measures = airConditioner.getImpactScoreConfig();
+        assertThat(measures.criterionValueTable("REFRIGERANT_GWP").getValues()).containsEntry("R32", 675.0);
+        ImpactScoreCriterionConfigDto gwp = criterion(airConditioner, Edition.FR_FR, "REFRIGERANT_GWP");
+        assertThat(gwp.scaleType()).isEqualTo("bounds");
+        assertThat(gwp.grades()).isNull();
+        assertThat(gwp.worstValue()).isEqualTo(measures.frozenCriterion("REFRIGERANT_GWP").getMax());
+        assertThat(gwp.bestValue()).isEqualTo(measures.frozenCriterion("REFRIGERANT_GWP").getMin());
+
+        // The bounds of a scale come from the products: a scale without the worst refrigerant puts every value of the
+        // table on a bound, and the GWP is still a measure
+        measures.frozenCriterion("REFRIGERANT_GWP").setMax(675.0);
+        assertThat(criterion(airConditioner, Edition.FR_FR, "REFRIGERANT_GWP").scaleType()).isEqualTo("bounds");
+
+        // Among the shipped categories, no other criterion is read in a value table
+        for (String id : RATED_VERTICALS) {
+            ImpactScoreConfig shipped = versionThree(Set.of()).getConfigById(id).getImpactScoreConfig();
+            assertThat(shipped.activeCriteriasPonderation().keySet().stream()
+                    .filter(key -> shipped.criterionValueTable(key) != null)).as(id)
+                    .isSubsetOf("REFRIGERANT_GWP");
+        }
+    }
+
+    private ImpactScoreCriterionConfigDto criterion(VerticalConfig vertical, Edition edition, String key) {
+        return service.toVerticalConfigFullDto(vertical, edition).impactScoreConfig().criteria().stream()
+                .filter(criterion -> key.equals(criterion.criterion())).findFirst().orElseThrow();
+    }
+
+    /**
+     * Weighs the panel family of the TVs as a version would (attribute of the catalogue, weight, value table reading
+     * the display technology, frozen bounds), in memory: no shipped version weighs it yet. The table is the planned
+     * one (header of {@code attributes/DISPLAY_PANEL_FAMILY.yml}): seven LCD technologies worth 1, two OLED ones worth
+     * 0, Micro LED and plasma left out, so unknown.
+     */
+    static AttributeConfig weighPanelFamily(VerticalsConfigService verticals, VerticalConfig tv) {
+        AttributeConfig family = verticals.getCatalogAttributeConfig("DISPLAY_PANEL_FAMILY");
+        List<AttributeConfig> attributes = new ArrayList<>(tv.getAttributesConfig().getConfigs());
+        attributes.add(family);
+        tv.setAttributesConfig(new AttributesConfig(attributes));
+        ImpactScoreConfig config = tv.getImpactScoreConfig();
+        config.getV3().getCriteriasPonderation().put("DISPLAY_PANEL_FAMILY", 0.05);
+        ImpactScoreCriterionValueTable table = new ImpactScoreCriterionValueTable();
+        table.setSource("DISPLAY_TECHNOLOGY");
+        Map<String, Double> values = new TreeMap<>();
+        List.of("LCD", "LED", "QLED", "NEO_QLED", "QNED", "MINI_LED", "NANOCELL").forEach(code -> values.put(code, 1.0));
+        List.of("OLED", "QD_OLED").forEach(code -> values.put(code, 0.0));
+        table.setValues(values);
+        config.getV3().getCriteriaValueTables().put("DISPLAY_PANEL_FAMILY", table);
+        ImpactScoreScale.Criterion frozen = new ImpactScoreScale.Criterion();
+        frozen.setMin(0.0);
+        frozen.setMax(1.0);
+        frozen.setLowValue(5.0);
+        config.getScale().getCriteria().put("DISPLAY_PANEL_FAMILY", frozen);
+        config.refreshMethodologyRevision();
+        config.refreshScaleRevision(tv.getAttributesConfig());
+        return family;
     }
 }

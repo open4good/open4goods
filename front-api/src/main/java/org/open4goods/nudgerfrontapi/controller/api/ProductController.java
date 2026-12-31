@@ -19,6 +19,7 @@ import org.open4goods.nudgerfrontapi.controller.CacheControlConstants;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.dto.product.FieldMetadataDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductCardDto;
+import org.open4goods.nudgerfrontapi.dto.product.ImpactScoreCalculationDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto.ProductDtoComponent;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto.ProductDtoFilterFields;
@@ -60,6 +61,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
@@ -1205,6 +1208,56 @@ public class ProductController {
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
+                .body(body);
+    }
+
+    /**
+     * The calculation file of the ImpactScore of a product, as a download (GOU-5825).
+     *
+     * @param gtin    GTIN of the product
+     * @param edition edition of the site, for the names and the units
+     * @return the file, as an attachment
+     * @throws ResourceNotFoundException when the product does not exist or its score has no detail
+     */
+    @GetMapping("/{gtin}/impact-score-calculation")
+    @Operation(
+            summary = "Download the ImpactScore calculation of a product",
+            description = "Everything needed to compute the ImpactScore of the product again: its values, the scale "
+                    + "and the weight of each criterion, and the rule. Only in methodology version 3, for a score "
+                    + "that its criteria explain: the same condition as impactScore.criteria of the product. Sent as "
+                    + "an attachment named impact-score-{gtin}.json.",
+            security = @SecurityRequirement(name = "bearer-jwt"),
+            parameters = {
+                    @Parameter(name = "gtin",
+                            description = "Global Trade Item Number (8–14 digit numeric code)",
+                            example = "8806095491998",
+                            required = true,
+                            schema = @Schema(type = "integer", format = "int64", minimum = "0")),
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
+            },
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Calculation file",
+                            content = @Content(mediaType = "application/json",
+                                    schema = @Schema(implementation = ImpactScoreCalculationDto.class))),
+                    @ApiResponse(responseCode = "400", description = "Invalid GTIN"),
+                    @ApiResponse(responseCode = "401", description = "Authentication required"),
+                    @ApiResponse(responseCode = "403", description = "Access forbidden"),
+                    @ApiResponse(responseCode = "404", description = "Product not found, not rated, not in methodology "
+                            + "version 3, or with a score that has no detail"),
+                    @ApiResponse(responseCode = "500", description = "Internal server error")
+            }
+    )
+    public ResponseEntity<ImpactScoreCalculationDto> impactScoreCalculation(@PathVariable Long gtin,
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition)
+            throws ResourceNotFoundException {
+        LOGGER.info("Entering impactScoreCalculation(gtin={}, edition={})", gtin, edition);
+        ImpactScoreCalculationDto body = service.getImpactScoreCalculation(gtin, edition);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("impact-score-" + gtin + ".json").build().toString())
                 .body(body);
     }
 

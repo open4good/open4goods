@@ -26,8 +26,9 @@ import org.slf4j.Logger;
  * Sets the {@value #SCORE_NAME} score of the products of the verticals of the {@link BrandReliabilityFlag} (none by
  * default), with the value of the {@link BrandReliabilityResolver}; elsewhere it writes nothing (GOU-4405).
  *
- * <p>The score is never imputed, whatever the methodology version. Only a V2 matrix weights it, through
- * {@code v2.brandCriteriasPonderation} in the same verticals, out of the coverage (GOU-4406).
+ * <p>The score is never imputed, whatever the methodology version, nor counted at a low value. Only a matrix from V2
+ * weights it, through the {@code brandCriteriasPonderation} of the {@code v2} or {@code v3} block in the same verticals,
+ * out of the coverage (GOU-4406).
  */
 public class BrandReliabilityAggregationService extends AbstractScoreAggregationService {
 
