@@ -954,6 +954,44 @@ class OpenDataServiceTest {
     }
 
     /**
+     * GOU-5828: the columns of the ImpactScore say nothing of an assessment that is not of the methodology revision of
+     * the vertical, rated or not: a product without offers keeps the one of its last batch, whatever its version, and
+     * a product moved from another vertical keeps the one of that vertical. Nor of a product excluded since its last
+     * batch, whose score the next batch clears.
+     */
+    @Test
+    void version3ShouldLeaveEmptyAnAssessmentOfAnotherRevisionAndAnExcludedProduct() throws Exception {
+        VerticalConfig oven = ovenWithVersion3Block(3);
+        ImpactScoreConfig config = oven.getImpactScoreConfig();
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(oven));
+        when(productRepository.countItemsByVertical("oven")).thenReturn(4L);
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        Product notRatedInVersion2 = notRatedOven("1234567890001", config);
+        notRatedInVersion2.setOffersCount(0);
+        notRatedInVersion2.getImpactScoreMeta().setMethodologyVersion(2);
+        notRatedInVersion2.getImpactScoreMeta().setMethodologyRevision("0a0a0a0a");
+        Product notRatedOnOtherWeights = notRatedOven("1234567890002", config);
+        notRatedOnOtherWeights.getImpactScoreMeta().setMethodologyRevision("0b0b0b0b");
+        Product excludedSince = ratedOven("1234567890003", config);
+        excludedSince.setExcluded(true);
+        exportReturnsAsRead(notRatedInVersion2, notRatedOnOtherWeights, excludedSince, ratedOven("1234567890004", config));
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        List<String> lines = readZipLines(openDataConfig.impactZipFile("oven"), "impact-oven.csv");
+        String empty = ",,,,,,,,,,,,,,";
+        assertThat(lines.subList(1, lines.size())).extracting(line -> line.substring(line.indexOf(",eprel,") + 13))
+                .containsExactly(empty, empty, empty, "11,1,3,1,RATED,,,3," + config.getMethodologyRevision() + ","
+                        + config.getScaleRevision() + ",2027-01-02T03:04:05Z,1,,4,2");
+        assertThat(lines.get(1)).startsWith("1234567890001,");
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow().impactScore())
+                .isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(), config.getScaleRevision(), 1, 0));
+        ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
+        verify(productRepository).exportAllInVerticalsAdaptive(anyCollection(), fields.capture(), anyInt(), any(ExportReadReport.class));
+        assertThat(fields.getValue()).contains("excluded");
+    }
+
+    /**
      * GOU-5828: with version 3 off, a {@code v3} block and its scale change no published file, whatever the products
      * store. The files of the pass are those of the code before the ImpactScore columns, kept in
      * {@code reference-without-impact-score}: the CSV, the manifests (date, size and digest of the zips apart) and the

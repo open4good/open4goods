@@ -273,7 +273,9 @@ Journal des modifications du schéma :
   colonne existante ne change de nom ni de place. Aucune catégorie n'est en version 3 : aucun jeu publié ne change.
   Une catégorie qui revient en version 2 reprend au passage suivant ses colonnes et son `datasetVersion` d'avant :
   c'est le seul cas où cette version redescend. Une colonne ajoutée plus tard à un tel jeu, en version 2 ou 3, se place
-  après ces colonnes : fige d'abord l'ordre publié, le test des listes figées échoue sinon.
+  après ces colonnes : fige d'abord l'ordre publié, le test des listes figées échoue sinon. Tant qu'aucune catégorie
+  n'a été publiée en version 3, ces listes de la version suivante (`published-dataset-columns.json`) se modifient
+  librement : elles ne décrivent aucun fichier en ligne.
 
 - **`impact-refrigerator` v2 et `impact-washing-machine` v2 (GOU-5583)** : ajout en fin de fichier de la consommation de
   l'étiquette énergie et de ses sources, colonnes d'information qui n'entrent pas dans l'ImpactScore (`datasetVersion` 2
@@ -320,14 +322,15 @@ critère à refrigerator ou washing-machine déplacerait ces colonnes : fige d'a
 - **Catégorie en version 3** (décision du 31/12, [`decisions.md`](../impactscore/decisions.md), GOU-5828) : les colonnes
   de l'ImpactScore ferment le fichier, après les colonnes déjà publiées, dont l'ordre reste celui que donnait la matrice
   de la version 2. L'export recopie l'évaluation enregistrée et ne calcule rien : le détail d'une note vient de
-  `ImpactScoreBreakdown.ofStored`, seul lecteur d'une note enregistrée. Une note qu'il ne retrouve pas n'est pas
-  publiée ; ces produits sont comptés dans le manifest (`impactScore.unexplainedScores`) et dans un log `WARN`, et
+  `ImpactScoreBreakdown.ofStored`, seul lecteur d'une note enregistrée. Une évaluation d'une autre révision de la
+  méthode que celle en vigueur, notée ou non, et celle d'un produit exclu (`excluded`) laissent la ligne vide. Une note
+  que `ofStored` ne retrouve pas n'est pas publiée ; ces produits sont comptés dans le manifest (`impactScore.unexplainedScores`) et dans un log `WARN`, et
   le garde-fou de lignes refuse le jeu quand ils sont trop nombreux.
 - **Lignes** : tous les produits de la verticale (`vertical` dans l'index), exclus compris ; `indexCount` du manifest
   est `countItemsByVertical` au début du passage et le garde-fou de lignes (0,9) s'applique.
 - **Projection** : les champs ci-dessus plus `vertical`, `names.url`, `externalIds.eprel` et un champ
   `attributes.indexed.{CRITERE}` par critère ou attribut d'information ; aucune clé Decitre (GOU-2262). En version 3
-  s'ajoutent `impactScoreMeta` en entier, `ranking.globalPosition`, `ranking.globalCount`, `scores.ECOSCORE`, le score
+  s'ajoutent `impactScoreMeta` en entier, `excluded`, `ranking.globalPosition`, `ranking.globalCount`, `scores.ECOSCORE`, le score
   de chaque critère du bloc `v3` (`scores.{CRITERE}`, tous, jamais une partie) et `attributes.all.{ATTRIBUT}.value` pour
   chaque règle "sans objet" : sans l'un d'eux, la note enregistrée ne se retrouve pas et la ligne reste vide. S'y ajoute
   le nombre d'offres des autres marchés de la cohorte (`price.markets.{MARCHE}.offersCount`), qui dit si le calcul
@@ -359,7 +362,8 @@ Pages Nuxt : `/opendata`, `/opendata/gtin`, `/opendata/isbn`, `/opendata/impact`
 une version de 2024 dont les fichiers sont fermés depuis le 24/12/2026 (GOU-5045). Une valeur absente du manifest est
 omise du JSON-LD, jamais remplacée. Un bandeau s'affiche quand le fichier a plus de 8 jours. Les pages impact
 `[vertical]` sont ajoutées au sitemap par `server/plugins/sitemap-opendata-impact.ts`. Le score agrégé n'est pas
-publié (voir le dictionnaire impact).
+publié tant que la catégorie n'est pas en version 3 de la méthode (voir le dictionnaire impact) ; les textes de ces
+pages le disent encore sans condition, à revoir avant d'y passer une catégorie.
 
 Reste à faire : extrait de 20 lignes rendu en SSR (demande un fichier d'échantillon publié avec le manifest, donc un
 changement du générateur), journal des versions du schéma et format v2 (proposition au CTO).

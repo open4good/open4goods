@@ -233,7 +233,7 @@ Trois groupes, dans cet ordre :
 
 1. la valeur et les sources des critères que la matrice de la version 3 ajoute (aucun pour les matrices livrées) ;
 2. les onze colonnes du tableau ci-dessous ;
-3. une colonne `{critere}_score` par critère pondéré de la version 3, critère de marque compris, par ordre alphabétique : la note du critère de 0 à 5, 5 pour le meilleur, arrondie à 6 décimales. Elle est vide si la valeur est inconnue (le critère compte alors à sa valeur basse, qui est une règle de la catégorie et non une valeur du produit), si le critère ne s'applique pas au produit, ou si la marque n'a pas de note. Un critère dérivé a sa note sous sa propre clé (`repairability_or_durability_index_score`) ; ses valeurs brutes restent publiées par ses sources.
+3. une colonne `{critere}_score` par critère pondéré de la version 3, critère de marque compris, par ordre alphabétique : la note du critère de 0 à 5, 5 pour le meilleur, arrondie à 6 décimales. Elle est vide dans trois cas. La valeur est inconnue : le critère compte alors à sa valeur basse, qui est une règle de la catégorie et non une valeur du produit. Le critère ne s'applique pas au produit : il sort de la somme et du total des poids. La marque n'a pas de note : un critère de marque ne compte jamais à une valeur basse, il sort lui aussi de la somme et du total des poids, et n'entre jamais dans la part connue. Un critère dérivé a sa note sous sa propre clé (`repairability_or_durability_index_score`) ; ses valeurs brutes restent publiées par ses sources.
 
 | Colonne | Définition |
 |---|---|
@@ -251,10 +251,11 @@ Trois groupes, dans cet ordre :
 
 Ces colonnes recopient l'évaluation enregistrée sur le produit au dernier calcul : l'export ne calcule aucune note. Selon le produit :
 
-- **noté** : toutes les colonnes. La note se retrouve par `4 x somme(poids x note du critère) / somme(poids)`, sur les critères qui s'appliquent au produit, un critère inconnu comptant à sa valeur basse ;
+- **noté** : toutes les colonnes. La note se retrouve par `4 x somme(poids x note du critère) / somme(poids)`, sur les critères qui s'appliquent au produit : un critère inconnu compte à sa valeur basse, sauf un critère de marque sans note, qui sort de la somme ;
 - **non noté** : statut, raison, part connue, version, révision de la méthode et date. Ni note, ni rang, ni révision d'échelle, ni note de critère ;
-- **exclu de la notation, jamais évalué, ou non noté dans une autre version de la méthode** : tout est vide ;
-- **noté, mais dont la note enregistrée n'est pas celle que donnent la méthode et l'échelle en vigueur** : tout est vide aussi, plutôt qu'une note que le fichier n'explique pas. Trois cas : entre le passage à la version 3, ou un changement de poids ou d'échelle, et le calcul suivant ; un attribut du produit a changé depuis le calcul ; le produit n'a plus d'offre, le calcul ne le reprend pas et il garde sa note d'avant.
+- **exclu de la notation ou jamais évalué** : tout est vide. Le statut d'exclusion et ses causes ne sont pas publiés ;
+- **évalué avec une autre révision de la méthode, noté ou non** : tout est vide. C'est le cas d'un produit sans offre, que le calcul ne reprend pas et qui garde son évaluation d'avant, et d'un produit venu d'une autre catégorie ;
+- **noté, mais dont la note enregistrée n'est pas celle que donne l'échelle en vigueur** : tout est vide aussi, plutôt qu'une note que le fichier n'explique pas. Deux cas : entre un changement d'échelle et le calcul suivant ; un attribut du produit a changé depuis le calcul.
 
 Le manifest donne le nombre de notes du fichier (`impactScore.publishedScores`) et le nombre de produits notés, avec offres, laissés sans note (`impactScore.unexplainedScores`), nul juste après un calcul. Un fichier où trop de ces notes manqueraient, ou sans aucune note, n'est pas publié : le fichier précédent reste en ligne jusqu'au calcul suivant.
 

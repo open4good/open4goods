@@ -309,7 +309,8 @@ final class ImpactDataset {
      * @return the {@code _source} fields the rows read, on top of {@link #COMMON_SOURCE_FIELDS}: the value of
      *         each published attribute and, per source, the datasource name, raw and cleaned values (GOU-2327). Never the
      *         whole {@code attributes.indexed.<key>}, whose sources weigh tens of KB per product. In version 3, also
-     *         what {@link #storedBreakdown} reads: the assessment, the rank, the score, the score of every criterion
+     *         whether the product is excluded, and what {@link #storedBreakdown} reads: the assessment, the rank,
+     *         the score, the score of every criterion
      *         of the {@code v3} block, never a part of them, and the raw attributes of the "not applicable" rules.
      *         Without one of these, the stored score is not found again and the row holds no score. The offers count
      *         of the other markets of the cohort tells whether the next batch scores the product again.
@@ -321,7 +322,7 @@ final class ImpactDataset {
                 "attributes.indexed." + key + ".source.value",
                 "attributes.indexed." + key + ".source.cleanedValue")).toList());
         if (scored != null) {
-            fields.addAll(List.of("impactScoreMeta", "ranking.globalPosition", "ranking.globalCount",
+            fields.addAll(List.of("impactScoreMeta", "excluded", "ranking.globalPosition", "ranking.globalCount",
                     "scores." + Product.ECOSCORE_NAME));
             scored.getCohortMarkets().stream().filter(market -> market != Market.FR).sorted()
                     .forEach(market -> fields.add(MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT)));
@@ -382,15 +383,17 @@ final class ImpactDataset {
 
     /**
      * Fills the columns of the ImpactScore from the assessment the product stores. They stay empty for a product
-     * without assessment (excluded, never scored). A product that is not rated gets its status, its reason and its
-     * coverage, unless it was assessed in a version the vertical does not show any more. A rated product gets every
-     * column when its stored score is the one the published scale gives; otherwise none: a score the file cannot
-     * explain is not published. Such a product is counted when it has offers, since the next batch scores it again;
-     * one without offers keeps the score of its last batch, whatever the version, and would be counted for ever.
+     * without assessment (never scored, or excluded at its last batch) and for one excluded since, whose score the next
+     * batch clears. A product that is not rated gets its status, its reason and its coverage when its assessment is of
+     * the methodology revision of the vertical: a product without offers keeps the assessment of its last batch,
+     * whatever its version, and a product moved from another vertical keeps the one of that vertical, both computed
+     * on another matrix. A rated product gets every column when its stored score is the one the published scale gives;
+     * otherwise none: a score the file cannot explain is not published. Such a product is counted when it has offers,
+     * since the next batch scores it again; one without offers would be counted for ever.
      */
     private void fillScore(String[] row, Product product) {
         ImpactScoreMeta meta = product.getImpactScoreMeta();
-        if (meta == null) {
+        if (meta == null || product.isExcluded()) {
             return;
         }
         ImpactScoreBreakdown breakdown = null;
@@ -401,7 +404,7 @@ final class ImpactDataset {
                 return;
             }
             publishedScores++;
-        } else if (!ImpactScoreConfig.isCurrentMethodology(scored, product.impactScoreMethodologyVersion())) {
+        } else if (!scored.getMethodologyRevision().equals(meta.getMethodologyRevision())) {
             return;
         }
         if (breakdown != null) {
@@ -480,7 +483,7 @@ final class ImpactDataset {
             case "impact_score_coverage" -> "Part connue, de 0 à 1 : poids des critères connus sur poids des critères qui"
                     + " s'appliquent au produit, hors critères de marque";
             case "impact_score_status" -> "RATED (noté) ou NOT_RATED (non noté) ; vide pour un produit exclu de la"
-                    + " notation, jamais évalué, évalué dans une autre version de la méthode, ou noté sans que l'échelle"
+                    + " notation, jamais évalué, évalué avec une autre révision de la méthode, ou noté sans que l'échelle"
                     + " publiée redonne sa note";
             case "impact_score_reason" -> "Raison d'un NOT_RATED : LOW_COVERAGE, FEW_CRITERIA ou NO_REAL_CRITERIA";
             case "impact_score_not_applicable" -> "Critères qui ne s'appliquent pas au produit et sortent du total des"
