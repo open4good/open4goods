@@ -758,15 +758,19 @@ and their `COLOR`. A word missing here gives no name: the page stays a line of i
 **Flags.** Names, proof and lines are computed whatever the flags; nothing reads them while they are off:
 
 - `variants.enabled` (vertical YAML, `false` in `_default.yml` and `smartphones.yml`): turns the variants on.
-  The batch carries the offers of the `SAME_PRODUCT` pages (`modelGroup.twins`, lot 1 code), and the cards and counts
-  of the category hold one entry per line (GOU-5763, `front-api/README.md`, "One entry per line").
+  The batch then carries the offers of the `SAME_PRODUCT` pages (`modelGroup.twins`, lot 1 code), the product page
+  shows them with its own, and its answer carries `base.variants` (GOU-5764). The cards and counts of the category hold
+  one entry per line (GOU-5763, `front-api/README.md`, "One entry per line").
 - `variants.google` (`false`): sends the variants to Google (GOU-5765). The page of a line of two variant heads or more
   carries `base.productGroup`, which the frontend renders as a `ProductGroup` (`productGroupID` =
   `VariantLines.productGroupId`, 32 hexadecimal characters of the SHA-256 of the line key; `variesBy` color;
   `hasVariant` = the variant heads of the line). A page joined as `SAME_PRODUCT` that is not its variant head points
-  its canonical to it (`base.duplicateGroup`, `master: false`) and leaves the sitemap; two colours or two capacities
-  keep their own. The CSS feed sends `item_group_id` and `color` and leaves out the non-head pages
-  (`NOT_VARIANT_HEAD`), by the YAML flag only.
+  its canonical to it (`base.duplicateGroup`, `master: false`) and leaves the sitemap, when that head is indexable in
+  the edition (the rule of the sitemap); otherwise, or when the head has no address in the edition or is missing from
+  a list cut at 60 variants (`WARN` with the model), it keeps its own canonical (GOU-5783). Two colours or two
+  capacities keep their own. Every page of a line publishes the name of its line head (`VariantLines.lineName`). The
+  CSS feed sends `item_group_id` and `color`, leaves out the non-head pages (`NOT_VARIANT_HEAD`) and sends their
+  head with their offers, by the YAML flag only.
 - `variants.enabled-verticals` (api and front-api, same value; `smartphones` in beta, empty in prod) turns a vertical on
   in one environment; `variants.google-verticals` (front-api and ui, same value; `smartphones` in beta, empty in prod)
   likewise for the page and the sitemap, not for the CSS feed. `BrandCriteriaVerticalsParityTest` checks both
@@ -789,8 +793,9 @@ A fresh offer is valid now and seen in the last `maxOfferAge`, as for the twins.
 (`TwinOffersSweepService`, every 10 minutes) recomputes both for the verticals that `variants.enabled` or
 `variants.enabled-verticals` turns on, and writes a page only when a value changed or an expiry is near; its
 script does nothing when the line of the page changed since the read. In front-api, `ProductVariantsService` reads
-them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. Its `card` gives the lists the
-line of a head from the stored summary, without that read.
+them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. The product page calls it
+once, for `base.productGroup` and `base.variants`. Its `card` gives the lists the line of a head from the stored summary,
+without that read.
 
 **Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
 unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product`.

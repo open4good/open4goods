@@ -2670,23 +2670,34 @@ public class ProductRepository implements DisposableBean {
 
 
 	/**
+	 * Recent products with an offer, as {@link #recentOfferQuery(Collection)} for France: {@code lastChange} after
+	 * {@link #expirationClause()}, or a French best offer whose {@code expiresAt} is in the future (GOU-5705).
+	 *
+	 * <p>Add conditions with {@code getRecentPriceQuery().and(new Criteria(...))}, which returns this same root. Never
+	 * pass the result to {@code other.and(...)}: Spring Data reads the {@code subCriteria} of the root only, and the
+	 * recency rule would be lost. The root holds a field because Spring Data asks the root for one as soon as an
+	 * element of the chain is negated (GOU-5794).
 	 *
 	 * @return Criteria representing recent prices
 	 */
-    public Criteria getRecentPriceQuery() {
-                return getRecentProducts().and(new Criteria("offersCount").greaterThan(0));
-
-        }
+	public Criteria getRecentPriceQuery() {
+		return new Criteria("offersCount").greaterThan(0).subCriteria(new Criteria()
+				.or("lastChange").greaterThan(expirationClause())
+				.or(MarketPriceFields.MIN_PRICE_EXPIRES_AT).greaterThan(System.currentTimeMillis()));
+	}
 
         /**
-         * Executes a KNN search on the embedding field while enforcing recency and offer availability guardrails.
+         * Executes a KNN search on the embedding field among the products with a recent offer
+         * ({@link #recentOfferQuery(Collection)} for France). The conditions are the filter of the KNN search: as the
+         * query of the request, Elasticsearch would add their hits to the neighbours instead of restricting them.
          *
          * @param vector the embedding vector to search with
-         * @param baseFilters optional additional filters to apply
+         * @param baseFilter optional additional filter to apply, {@code null} for none
          * @param k number of neighbours to retrieve
          * @return search hits ordered by vector similarity
          */
-        public SearchHits<Product> knnSearchByEmbedding(float[] vector, Criteria baseFilters, int k)
+        public SearchHits<Product> knnSearchByEmbedding(float[] vector,
+                        co.elastic.clients.elasticsearch._types.query_dsl.Query baseFilter, int k)
         {
                 Objects.requireNonNull(vector, "Embedding vector is required");
                 if (vector.length == 0)
@@ -2694,7 +2705,12 @@ public class ProductRepository implements DisposableBean {
                         throw new IllegalArgumentException("Embedding vector must not be empty");
                 }
 
-                Criteria effectiveCriteria = (baseFilters == null ? new Criteria() : baseFilters).and(getRecentPriceQuery());
+                List<co.elastic.clients.elasticsearch._types.query_dsl.Query> filters = new ArrayList<>();
+                filters.add(recentOfferQuery(List.of(Market.FR)));
+                if (baseFilter != null)
+                {
+                        filters.add(baseFilter);
+                }
 
                 List<Float> queryVector = new ArrayList<>(vector.length);
                 for (float value : vector)
@@ -2707,10 +2723,10 @@ public class ProductRepository implements DisposableBean {
                                 .queryVector(queryVector)
                                 .k(k)
                                 .numCandidates(Math.max(k * 2, 50))
+                                .filter(filters)
                 );
 
                 NativeQuery knnQuery = new NativeQueryBuilder()
-                                .withQuery(new CriteriaQuery(effectiveCriteria))
                                 .withKnnSearches(knnSearch)
                                 .withPageable(PageRequest.of(0, k))
                                 .withSourceFilter(productFieldsWithoutEmbeddingSourceFilter())
@@ -2718,18 +2734,6 @@ public class ProductRepository implements DisposableBean {
 
                 return elasticsearchOperations.search(knnQuery, Product.class, currentIndex());
         }
-
-	/**
-	 * Recent products, as {@link #aliveQuery(long, long, Collection)} for France: {@code lastChange} after
-	 * {@link #expirationClause()}, or a French best offer whose {@code expiresAt} is in the future (GOU-5705).
-	 *
-	 * @return Criteria representing recent updated products
-	 */
-	public Criteria getRecentProducts() {
-		return new Criteria().subCriteria(new Criteria()
-				.or("lastChange").greaterThan(expirationClause())
-				.or(MarketPriceFields.MIN_PRICE_EXPIRES_AT).greaterThan(System.currentTimeMillis()));
-	}
 
 	/**
 	 *

@@ -89,8 +89,9 @@ public class SameProductViewService {
 
     /**
      * Whether a page of a vertical shows the offers of its exact duplicates outside the lists with one entry per line:
-     * the joined view, or the lines, whose pages join the same way (ADR 0031). Not the rule of the Google CSS feed, which
-     * reads {@link #isEnabled}.
+     * the joined view, or the lines, whose pages join the same way (ADR 0031). The Google CSS feed has its own rule:
+     * {@link #isEnabled}, or {@code variants.enabled} or {@code variants.google} of the YAML, without the verticals that
+     * the environment lists (GOU-5783).
      *
      * @param verticalId vertical of a page, may be {@code null}
      * @return whether its page, its card in a text search and its suggestion add the offers of its twins

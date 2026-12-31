@@ -33,6 +33,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.icecat.services.IcecatService;
@@ -85,6 +87,7 @@ import org.open4goods.nudgerfrontapi.config.EditionWebConfig;
 import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
+import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MerchantDomainsProperties;
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
@@ -106,9 +109,16 @@ import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.product.TwinAttribute;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.model.product.VariantList;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductBaseDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
+import org.open4goods.nudgerfrontapi.service.css.CssDuplicateOffers;
+import org.open4goods.nudgerfrontapi.service.css.CssEligibilityService;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
@@ -138,7 +148,7 @@ class ProductMappingServiceTest {
     private AffiliationPartnerService affiliationPartnerService;
     private BrandPageService brandPageService;
     private SameProductProperties sameProductProperties;
-    private final VariantsProperties variantsProperties = new VariantsProperties();
+    private VariantsProperties variantsProperties;
 
     @BeforeEach
     void setUp() {
@@ -162,6 +172,7 @@ class ProductMappingServiceTest {
         brandPageService = mock(BrandPageService.class);
         when(brandPageService.servedSlug(anyString())).thenReturn(java.util.Optional.empty());
         sameProductProperties = new SameProductProperties();
+        variantsProperties = new VariantsProperties();
         service = newService(datasourceAttributionService);
     }
 
@@ -1443,6 +1454,126 @@ class ProductMappingServiceTest {
         assertThat(productJson(gtin, "?joinedOffers=true")).contains(near);
         assertThat(productJson(gtin, "?joinedOffers=true").replace(near, "")).as("nothing else changes")
                 .isEqualTo(without);
+    }
+
+    /**
+     * GOU-5764: the variants of a smartphone are on its page only, when asked for and when the vertical is on; the offers
+     * of a page joined as the same product then show, since the price of the variant counts them. Off, the answer is the
+     * one of a page without variants, and nothing more is read.
+     */
+    @Test
+    void theVariantsAreServedOnlyOnThePageOfAnEnabledVertical() throws Exception {
+        long gtin = 8_806_095_852_393L;
+        long other = 8_806_095_851_143L;
+        VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+                .getConfigById("smartphones");
+        when(verticalsConfigService.getConfigById("smartphones")).thenReturn(smartphones);
+        Product product = productWithOffers(gtin, offer("darty.com", 500, ProductCondition.NEW));
+        product.setVertical("smartphones");
+        product.getNames().getUrl().put("fr", "8806095852393-galaxy-s25");
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        String without = productJson(gtin, "?joinedOffers=true");
+
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("smartphones");
+        group.setConfidence(ProductModelGroup.Confidence.CERTAIN);
+        group.setHeadId(gtin);
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setVariants(new VariantList(2, List.of(
+                new VariantList.Variant(String.valueOf(gtin), 128.0, 12.0, "BLUE", "BLEU NUIT",
+                        Map.of("fr", "8806095852393-galaxy-s25"), null),
+                new VariantList.Variant(String.valueOf(other), 128.0, 12.0, "BLUE", "BLEU CLAIR",
+                        Map.of("fr", "8806095851143-galaxy-s25"), null))));
+        AggregatedPrice twin = offer("fnac.com", 480, ProductCondition.NEW);
+        twin.setGtin("8806095800001");
+        group.setTwins(Map.of(Market.FR, new TwinPrices(new TwinPrices.MinPrice(480.0, twin.getTimeStamp(),
+                ProductCondition.NEW, null), 1, List.of(ProductCondition.NEW), List.of(twin))));
+        product.setModelGroup(group);
+        Product stored = new Product(other);
+        stored.setVertical("smartphones");
+        stored.setModelGroup(new ProductModelGroup());
+        stored.getModelGroup().setLineKey("smartphones|SAMSUNG|S25|128");
+        when(repository.multiGetFields(anyCollection(), any(String[].class))).thenReturn(Map.of(other, stored));
+
+        assertThat(productJson(gtin, "?joinedOffers=true")).as("flag off").isEqualTo(without);
+        variantsProperties.setEnabledVerticals(Set.of("smartphones"));
+        assertThat(productJson(gtin, "")).as("not asked for").isEqualTo(without);
+        ObjectMapper json = new ObjectMapper();
+        ProductDto listed = service.mapProduct(product, null, Edition.FR_FR, false, true);
+        assertThat(listed.offers().bestNewOffer().price()).as("found by a text: the price of the page").isEqualTo(480.0);
+        assertThat(json.writeValueAsString(listed)).as("a list has no swatch").doesNotContain("\"variants\"");
+        verify(repository, never()).multiGetFields(anyCollection(), any(String[].class));
+
+        String answer = productJson(gtin, "?joinedOffers=true");
+        assertThat(answer).contains("\"variants\":{\"count\":2,\"linesOnly\":false,\"lines\":[{\"storage\":128.0,"
+                + "\"variants\":[{\"gtin\":\"8806095852393\",\"fullSlug\":\"/smartphones/8806095852393-galaxy-s25\","
+                + "\"color\":\"BLUE\",\"shade\":\"bleu nuit\",\"colorLabel\":\"Bleu nuit\",\"newPrice\":480.0,\"current\":true},"
+                + "{\"gtin\":\"8806095851143\",\"fullSlug\":\"/smartphones/8806095851143-galaxy-s25\","
+                + "\"color\":\"BLUE\",\"shade\":\"bleu clair\",\"colorLabel\":\"Bleu clair\",\"current\":false}]}]}");
+        assertThat(service.getProduct(gtin, null, Edition.FR_FR, true).offers().bestNewOffer().price())
+                .as("the buy box shows the price of the swatch").isEqualTo(480.0);
+        verify(repository, times(2)).multiGetFields(anyCollection(), any(String[].class));
+    }
+
+    /**
+     * GOU-5764, GOU-5783: with {@code variants.enabled} of the YAML, the page of a phone and the Google CSS feed put the
+     * same offer forward, that of an exact duplicate included, whether the feed reads the copies of the batch or, with
+     * {@code variants.google}, the duplicates themselves.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void thePageAndTheCssFeedPutTheSameOfferForward(boolean google) throws Exception {
+        long gtin = 8_806_095_852_393L;
+        long other = 8_806_095_800_001L;
+        VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+                .getConfigById("smartphones");
+        smartphones.getVariants().setGoogle(google);
+        when(verticalsConfigService.getConfigById("smartphones")).thenReturn(smartphones);
+        Product head = exactDuplicate(gtin, gtin, other, offer("darty.com", 500, ProductCondition.NEW));
+        Product duplicate = exactDuplicate(other, gtin, other, offer("fnac.com", 480, ProductCondition.NEW),
+                offer("boulanger.com", 300, ProductCondition.OCCASION));
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(head);
+        when(repository.multiGetFields(List.of(other), VariantLines.DUPLICATE_OFFER_FIELDS))
+                .thenReturn(Map.of(other, duplicate));
+        head.getModelGroup().setTwins(TwinOffers.of(head, List.of(head, duplicate), offerFreshnessService.now(),
+                offerFreshnessService.maxAge()));
+        CssDuplicateOffers duplicateOffers = new CssDuplicateOffers(repository, verticalsConfigService,
+                offerFreshnessService);
+        CssEligibilityService feed = new CssEligibilityService(offerFreshnessService,
+                new ProductDuplicateGroupService(masterCanonicalProperties),
+                new SameProductViewService(verticalsConfigService, sameProductProperties), duplicateOffers,
+                new CssProperties(), apiProperties);
+
+        smartphones.getVariants().setEnabled(true);
+        ProductAggregatedPriceDto shown = service.getProduct(gtin, null, Edition.FR_FR, true).offers().headlineOffer();
+        duplicateOffers.join(head, smartphones);
+        AggregatedPrice sent = feed.headlineOffer(head);
+
+        assertThat(shown.price()).as("the used offer of the duplicate").isEqualTo(300.0);
+        assertThat(sent.getPrice()).isEqualTo(shown.price());
+        assertThat(sent.getDatasourceName()).isEqualTo(shown.datasourceName()).isEqualTo("boulanger.com");
+        assertThat(sent.getProductState()).isEqualTo(shown.condition());
+    }
+
+    /** A page of two exact duplicates, with its offers on the French market. */
+    private static Product exactDuplicate(long gtin, long head, long other, AggregatedPrice... offers) {
+        List.of(offers).forEach(offer -> offer.setMarket(Market.FR));
+        Product page = productWithOffers(gtin, offers);
+        page.setVertical("smartphones");
+        page.getNames().getUrl().put("fr", gtin + "-galaxy-s25");
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("smartphones");
+        group.setRelation(ProductModelGroup.Relation.SAME_PRODUCT);
+        group.setConfidence(ProductModelGroup.Confidence.CERTAIN);
+        group.setHeadId(head);
+        group.setGtins(List.of(String.valueOf(head), String.valueOf(other)));
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setVariants(new VariantList(1, List.of(new VariantList.Variant(String.valueOf(head), 128.0, 12.0, "BLUE",
+                null, Map.of("fr", head + "-galaxy-s25"), null))));
+        page.setModelGroup(group);
+        return page;
     }
 
     /**

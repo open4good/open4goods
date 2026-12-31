@@ -40,6 +40,7 @@ import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ExternalIds;
 import org.open4goods.model.product.GtinInfo;
 import org.open4goods.model.product.ImpactScoreMeta;
+import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
@@ -83,6 +84,9 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductIndexedAttributeDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductGroupDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductVariantDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductVariantLineDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductVariantsDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductGroupVariantDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductLineDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
@@ -282,6 +286,8 @@ public class ProductMappingService {
 
     private ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
             boolean resolveProductReferences, boolean joinedOffers, boolean lineEntry, ProductLineDto line) {
+        // The page of a variant shows the offers its price counts, those of its joined pages (ADR 0031), and so does its
+        // entry in a search with a text; the entry of a line has them in its summary and never asks for them
         boolean joined = joinedOffers && sameProductViewService.joinsDuplicates(product.getVertical());
 
     	io.micrometer.core.instrument.Timer.Sample sample = io.micrometer.core.instrument.Timer.start(io.micrometer.core.instrument.Metrics.globalRegistry);
@@ -540,13 +546,16 @@ public class ProductMappingService {
      * vertical etc.).
      *
      * @param nearModels whether the caller asks for the near model of the page, in a vertical where it is on
-     * @param productPage whether the caller is the page of the product, the only one that reads its product group
+     * @param productPage whether the caller is the page of the product, the only one that reads its variants
      */
     private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, Edition edition,
             boolean nearModels, boolean productPage) {
         ProductDuplicateGroupDto duplicateGroup = productDuplicateGroupService.map(product, vConfig, edition);
         VerticalConfig methodologyVertical = methodologyVertical(product, vConfig);
         Score ecoscore = currentEcoscore(product, methodologyVertical);
+        ProductVariantsService.PageVariants variants = productPage
+                ? productVariantsService.page(product, vConfig, edition)
+                : null;
         String preferredName = resolvePreferredName(product, edition);
         return new ProductBaseDto(
                 product.getId(),
@@ -566,7 +575,26 @@ public class ProductMappingService {
                 editionIndexingService.productAlternates(product, vConfig, edition),
                 nearModels ? withProvenGtins(duplicateGroup, product) : duplicateGroup,
                 nearModels ? productNearModelService.map(product, vConfig, edition) : null,
-                productPage ? mapProductGroup(productVariantsService.group(product, vConfig, edition)) : null);
+                variants == null ? null : mapProductGroup(variants.group()),
+                variants == null ? null : mapVariants(variants.model()));
+    }
+
+    /** The swatches and the grid of a page (GOU-5764), {@code null} without any. */
+    private static ProductVariantsDto mapVariants(ProductVariantsService.Model model) {
+        return model == null ? null
+                : new ProductVariantsDto(model.count(), model.linesOnly(), model.lines().stream()
+                        .map(line -> new ProductVariantLineDto(line.storage(), line.memory(), line.variants().stream()
+                                .map(ProductMappingService::mapVariant).toList()))
+                        .toList());
+    }
+
+    private static ProductVariantDto mapVariant(ProductVariantsService.ModelVariant shown) {
+        ProductVariantsService.Variant variant = shown.variant();
+        VariantPrices prices = variant.prices();
+        return new ProductVariantDto(variant.gtin(), variant.url(), shown.color(), shown.shade(),
+                shown.colorLabel(),
+                prices == null || prices.newPrice() == null ? null : prices.newPrice().price(),
+                prices == null || prices.usedPrice() == null ? null : prices.usedPrice().price(), variant.current());
     }
 
     /** The Google product group of the line of a page (GOU-5765), {@code null} without any. */

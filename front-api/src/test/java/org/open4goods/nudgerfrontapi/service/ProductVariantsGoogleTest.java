@@ -16,6 +16,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
@@ -32,6 +33,7 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
@@ -76,7 +78,7 @@ class ProductVariantsGoogleTest {
     void aLineOfThreeColoursIsOneGroupWithoutTheOtherCapacity() {
         properties.setGoogleVerticals(Set.of("smartphones"));
 
-        ProductVariantsService.Group group = service.group(nightPage(), smartphones, Edition.FR_FR);
+        ProductVariantsService.Group group = service.page(nightPage(), smartphones, Edition.FR_FR).group();
 
         assertThat(group.id()).isEqualTo(VariantLines.productGroupId(LINE_KEY)).hasSizeLessThanOrEqualTo(50);
         assertThat(group.name()).isEqualTo("Galaxy S25");
@@ -86,30 +88,31 @@ class ProductVariantsGoogleTest {
         assertThat(group.variants()).extracting(ProductVariantsService.Variant::current)
                 .containsExactly(true, false, false);
         assertThat(group.variants()).allSatisfy(variant -> assertThat(variant.url()).endsWith("-galaxy-s25"));
-        verify(repository).multiGetFields(List.of(LIGHT, ICY, BIG), "id", "vertical", "modelGroup.lineKey");
+        verify(repository).multiGetFields(List.of(LIGHT, ICY, BIG), "id", "vertical", "modelGroup.lineKey",
+                "modelGroup.name");
     }
 
     @Test
     void noGroupWhenTheFlagIsOffTheLineIsUncertainOrHasASinglePage() {
-        assertThat(service.group(nightPage(), smartphones, Edition.FR_FR)).as("flag off: nothing changes").isNull();
+        assertThat(service.page(nightPage(), smartphones, Edition.FR_FR).group()).as("flag off: nothing changes").isNull();
         verifyNoInteractions(repository);
 
         smartphones.getVariants().setGoogle(true);
-        assertThat(service.group(nightPage(), smartphones, Edition.FR_FR)).as("the YAML flag").isNotNull();
+        assertThat(service.page(nightPage(), smartphones, Edition.FR_FR).group()).as("the YAML flag").isNotNull();
 
         Product uncertain = nightPage();
         uncertain.getModelGroup().setConfidence(Confidence.UNPROVEN);
-        assertThat(service.group(uncertain, smartphones, Edition.FR_FR)).isNull();
+        assertThat(service.page(uncertain, smartphones, Edition.FR_FR).group()).isNull();
 
         stored.clear();
-        assertThat(service.group(nightPage(), smartphones, Edition.FR_FR)).as("alone in its line").isNull();
+        assertThat(service.page(nightPage(), smartphones, Edition.FR_FR).group()).as("alone in its line").isNull();
     }
 
     /** The second "bleu nuit" page is the same product: its canonical is the head, flag on only. */
     @Test
     void anExactDuplicatePointsItsCanonicalToTheHeadOnlyWhenTheFlagIsOn() {
         ProductDuplicateGroupService duplicates = new ProductDuplicateGroupService(new MasterCanonicalProperties(),
-                properties);
+                properties, (headId, vConfig, edition) -> true);
         Product duplicate = nightPage();
         duplicate.setId(NIGHT_AGAIN);
         duplicate.getModelGroup().setRelation(Relation.SAME_PRODUCT);
@@ -127,6 +130,86 @@ class ProductVariantsGoogleTest {
         Product head = nightPage();
         head.getModelGroup().setRelation(Relation.SAME_PRODUCT);
         assertThat(duplicates.map(head, smartphones, Edition.FR_FR)).as("the head keeps its canonical").isNull();
+    }
+
+    /**
+     * Every page of a line publishes the name of its line head, whatever its own title (GOU-5783): the three colours
+     * and the exact duplicate of one of them.
+     */
+    @Test
+    void everyPageOfALinePublishesTheNameOfItsLineHead() {
+        properties.setGoogleVerticals(Set.of("smartphones"));
+        Product night = linePage(NIGHT, "Galaxy S25 5G Enterprise Edition");
+        Product light = linePage(LIGHT, "Samsung Galaxy S25");
+        Product icy = linePage(ICY, "S25");
+        Product nightAgain = linePage(NIGHT_AGAIN, "Galaxy S25 128 Go");
+        nightAgain.getModelGroup().setRelation(Relation.SAME_PRODUCT);
+        nightAgain.getModelGroup().setHeadId(NIGHT);
+        stored.clear();
+        List.of(night, light, icy, nightAgain).forEach(page -> stored.put(page.getId(), page));
+
+        List<String> names = List.of(night, light, icy, nightAgain).stream()
+                .map(page -> service.page(page, smartphones, Edition.FR_FR).group().name()).toList();
+
+        assertThat(names).containsOnly("Samsung Galaxy S25");
+
+        stored.remove(LIGHT);
+        assertThat(service.page(icy, smartphones, Edition.FR_FR).group().name())
+                .as("the line head left the line: the first variant of the grid").isEqualTo(night.getModelGroup()
+                        .getName());
+    }
+
+    /**
+     * The head of an exact duplicate is not indexable in the edition, or has no address in it: the duplicate keeps its
+     * own canonical (GOU-5783), and so stays in the sitemap.
+     */
+    @Test
+    void anExactDuplicateKeepsItsCanonicalWhenItsHeadIsNoindexOrHasNoAddress() throws Exception {
+        properties.setGoogleVerticals(Set.of("smartphones"));
+        Product duplicate = nightPage();
+        duplicate.setId(NIGHT_AGAIN);
+        duplicate.getModelGroup().setRelation(Relation.SAME_PRODUCT);
+        duplicate.getModelGroup().setGtins(List.of(String.valueOf(NIGHT), String.valueOf(NIGHT_AGAIN)));
+        Product head = nightPage();
+        EditionIndexingService indexing = mock(EditionIndexingService.class);
+        when(indexing.isIndexable(any(), any(), any())).thenReturn(true);
+        @SuppressWarnings("unchecked")
+        ObjectProvider<EditionIndexingService> provider = mock(ObjectProvider.class);
+        when(provider.getObject()).thenReturn(indexing);
+        when(repository.getByIdWithoutEmbedding(NIGHT)).thenReturn(head);
+        ProductDuplicateGroupService duplicates = new ProductDuplicateGroupService(new MasterCanonicalProperties(),
+                properties, repository, provider);
+
+        assertThat(duplicates.map(duplicate, smartphones, Edition.FR_FR)).as("indexable head").isNotNull()
+                .extracting(ProductDuplicateGroupDto::masterGtin).isEqualTo(String.valueOf(NIGHT));
+        verify(indexing).isIndexable(head, smartphones, Edition.FR_FR);
+
+        assertThat(duplicates.map(duplicate, smartphones, Edition.DE_AT))
+                .as("a head without address in the edition").isNull();
+
+        when(indexing.isIndexable(any(), any(), any())).thenReturn(false);
+        assertThat(duplicates.map(duplicate, smartphones, Edition.FR_FR)).as("noindex head").isNull();
+
+        when(indexing.isIndexable(any(), any(), any())).thenReturn(true);
+        head.setExcluded(true);
+        assertThat(duplicates.map(duplicate, smartphones, Edition.FR_FR)).as("excluded head").isNull();
+
+        head.setExcluded(false);
+        head.setVertical("tv");
+        assertThat(duplicates.map(duplicate, smartphones, Edition.FR_FR)).as("head of another vertical").isNull();
+
+        when(repository.getByIdWithoutEmbedding(NIGHT)).thenThrow(new ResourceNotFoundException("gone"));
+        assertThat(duplicates.map(duplicate, smartphones, Edition.FR_FR)).as("head not found").isNull();
+    }
+
+    /** A page of the line of three colours, its own title as name, {@link #LIGHT} as line head. */
+    private static Product linePage(long id, String name) {
+        Product page = nightPage();
+        page.setId(id);
+        page.getModelGroup().setHeadId(id);
+        page.getModelGroup().setName(name);
+        page.getModelGroup().setLineHeadId(LIGHT);
+        return page;
     }
 
     private static Product nightPage() {

@@ -2582,7 +2582,7 @@
       "subtitle": "Diese Indikatoren verdienen vor dem Kauf Ihre Aufmerksamkeit.",
       "quality": {
         "title": "Geringe Datenqualität",
-        "description": "Der Datenqualitäts-Score ({score}/20) liegt unter dem Durchschnitt der Kategorie ({avg}/20). Die Informationen können unvollständig sein."
+        "description": "Die angegebenen Kriterien dieses Produkts machen {percent} % des Gewichts des Impact Score aus und liegen damit unter der Schwelle von {threshold} %, die für die ersten Plätze der Kategorie gilt. Uns liegen daher weniger Informationen vor, um es zu bewerten."
       },
       "conflicts": {
         "title": "Widersprüchliche Informationen",
@@ -2613,10 +2613,6 @@
           "description": "Bei einigen Merkmalen haben wir Unterschiede zwischen den Datenquellen festgestellt.",
           "attribute": "Merkmal",
           "values": "Gefundene Werte"
-        },
-        "quality": {
-          "title": "Geringe Datenqualität",
-          "description": "Der Datenqualitäts-Score ({score}/20) liegt unter dem Durchschnitt der Kategorie ({avg}/20). Die Informationen können unvollständig sein."
         }
       },
       "subtitle": "Werkzeuge nur für das Nudger-Team. Erst nach der Anmeldung sichtbar.",
