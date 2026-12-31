@@ -1585,7 +1585,7 @@ Batch d'une verticale à la demande (GOU-5867), clé admin :
   l'écriture de ces produits, puis appelle `ProductRepository.refreshVertical`, qui rafraîchit l'index global, où un
   batch charge toutes ses fiches, et l'index de la verticale. Une projection des références, ou un batch précédent dont
   une fiche passe dans cette verticale, finit sans attendre `refresh_interval` (80 s) : sans cela, le batch chargerait
-  la version d'avant et l'effacerait en réécrivant la fiche entière. Écriture hors `batch-write-timeout` ou refresh en
+  la version d'avant et effacerait cette écriture en réécrivant la fiche entière. Écriture hors `batch-write-timeout` ou refresh en
   échec : `FAILED`, et le batch ne part pas. Le batch complet n'a pas cette attente.
 - `lastRun.state` : `IDLE`, `RUNNING`, `COMPLETED`, `NOT_INDEXED` (notation en échec ou contrôle ImpactScore bloquant,
   cause dans `error` et `alerts`), `FAILED` (exception, file du lancement non relue, rejeu EPREL raté, ou produits non
