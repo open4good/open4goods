@@ -13,6 +13,10 @@ Every figure is about the products rated in V2, and names how many of them have 
       -Dimpactscore.simulation.input=<export> -Dimpactscore.simulation.output=<output> \
       -Dimpactscore.simulation.verticals=tv,dishwasher
   python3 scripts/impactscore/criteria_separation_report.py --input <output>
+
+An open data input stores neither the former scores nor the values of the latest aggregation rules: add
+-Dimpactscore.simulation.fidelity-waived=tv,dishwasher and -Dimpactscore.simulation.reparse=<attributes>, with
+POWER_CONSUMPTION_OFF,POWER_CONSUMPTION_STANDBY,POWER_CONSUMPTION_STANDBY_NETWORKD,MINGUARANTEEDSUPPORTYEARS.
 """
 
 import argparse
