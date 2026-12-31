@@ -1114,8 +1114,8 @@ public class BatchService {
 			Set<Product> scorable = cohort.stream().filter(e-> !e.isExcluded()).collect(Collectors.toSet());
 			logger.info("Will score {} products on a total of {}", scorable.size(), cohort.size());
 			Map<String, AppliedScale> scales = aggregationFacadeService.score(vertical, scorable);
+			scoreWithoutOffers(vertical, allProducts, scorable);
 			clearObsoleteScores(allProducts, vertical);
-			scoreWithoutOffers(vertical, allProducts, cohort);
 			if (!impactScoreChecksPass(vertical, scorable)) {
 				timings.info("Batch of vertical {} : not indexed, ImpactScore checks failed, {} s", vertical.getId(), seconds(start));
 				return;
@@ -1344,7 +1344,7 @@ public class BatchService {
 	 * sub-scores the product holds, since the batch does not rescore products without offers; it is removed when it
 	 * cannot be recomputed. That recomputation fixes a methodology V1 defect only: from V2 a product without offers is
 	 * neither recomputed nor cleared here, the front-api shows it as not rated when its score is of another version
-	 * (design GOU-1878, 2.5). In version 3, {@link #scoreWithoutOffers} then rescores it when the vertical asks for it.
+	 * (design GOU-1878, 2.5). In version 3, {@link #scoreWithoutOffers} has just rescored it when the vertical asks for it.
 	 *
 	 * <p>A product now in another vertical (moved by the classification or the aggregation) is left untouched: its
 	 * scores are neither cleared nor recomputed with the weights of this vertical, the batch of its new vertical
@@ -1391,7 +1391,7 @@ public class BatchService {
 	 *
 	 * @param vertical    the vertical being batched
 	 * @param allProducts every product loaded by the batch
-	 * @param cohort      the products with offers of the vertical, already scored: none of them changes
+	 * @param cohort      the products with offers the batch has just scored: none of them changes
 	 */
 	private void scoreWithoutOffers(VerticalConfig vertical, Collection<Product> allProducts, Set<Product> cohort) {
 		ImpactScoreConfig config = vertical.getImpactScoreConfig();
