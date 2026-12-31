@@ -30,6 +30,13 @@ public class VariantsConfig {
 	private List<String> suffixes = new ArrayList<>();
 
 	/**
+	 * Words that may follow a name without changing the model: {@code écran}, {@code Android}, {@code Enterprise}. Any
+	 * other word there, in at least half of the titles of a page that give a name, may be a suffix missing
+	 * from {@link #suffixes}: the page is not proven. A word that names another model must not be added here.
+	 */
+	private List<String> followingWords = new ArrayList<>();
+
+	/**
 	 * Network words ({@code 5G}, {@code 4G}): part of the name only where two of them follow the same name in the
 	 * vertical, dropped elsewhere.
 	 */
@@ -61,6 +68,12 @@ public class VariantsConfig {
 	 * normalised, is the shade; a shorter phrase ({@code bleu}) agrees with every longer one that starts with it.
 	 */
 	private Map<String, String> shades = new LinkedHashMap<>();
+
+	/**
+	 * Phrases of a title that sells the phone with something else: {@code pack}, {@code + coque}. A page with one in at
+	 * least half of its titles is never the same product as another page.
+	 */
+	private List<String> packWords = new ArrayList<>();
 
 	/**
 	 * Vocabulary of one brand.
@@ -226,5 +239,21 @@ public class VariantsConfig {
 
 	public void setShades(Map<String, String> shades) {
 		this.shades = shades == null ? new LinkedHashMap<>() : shades;
+	}
+
+	public List<String> getFollowingWords() {
+		return followingWords;
+	}
+
+	public void setFollowingWords(List<String> followingWords) {
+		this.followingWords = followingWords == null ? new ArrayList<>() : followingWords;
+	}
+
+	public List<String> getPackWords() {
+		return packWords;
+	}
+
+	public void setPackWords(List<String> packWords) {
+		this.packWords = packWords == null ? new ArrayList<>() : packWords;
 	}
 }

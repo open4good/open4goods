@@ -39,10 +39,19 @@ A smartphone model is its brand and the **commercial name** its offer titles giv
 - **Reading a title.** After the brand and the generic words (`smartphone`, `téléphone`, `portable`...), and after the
   family words the vertical declares as optional for a brand (`Galaxy`, `iPhone`, `Pixel`, `Moto`...), the name runs up
   to its first word with a digit, then takes the suffixes the vertical lists (`Pro`, `Plus`, `+`, `Ultra`, `FE`,
-  `Mini`, `Edge`, `Lite`, `Max`, `XL`, `Neo`, `5G`...). A number followed by a unit (`Go`, `mAh`, `MP`, `Hz`) is a
-  measure, not a name. Family words that stay in the name (`Redmi Note`, `Edge`, `Razr`) are part of it. Accents,
+  `Mini`, `Edge`, `Lite`, `Max`, `XL`, `Neo`, `FS`, `Smart`...), before or after the network word ("Reno15 5G FS").
+  A known colour phrase after the name wins over a suffix: "Realme 16 Air White" is a Realme 16. A number followed by
+  a unit (`Go`, `mAh`, `MP`, `Hz`) is a measure, not a name. Family words that stay in the name (`Redmi Note`, `Edge`, `Razr`) are part of it. Accents,
   case and punctuation do not count; letters glued to digits are split (`THINKPHONE25`).
 - **Suffixes change the phone.** `S25`, `S25+`, `S25 Ultra`, `S25 Edge` and `S25 FE` are five models.
+  `+` and `Plus` after the name are one suffix: `S25+` and `S25 Plus` have the same key (GOU-5850).
+- **An unknown word after the name is a doubt** (GOU-5850). The word right after the name (network words apart) must be
+  a suffix, a colour, a generic word or one of the vertical's `followingWords` ("ecran", "Android"...). Any other word
+  without a digit, in at least half of the titles of the page that give a name, may be a suffix the vocabulary does not
+  know yet: the page is `UNPROVEN`, with the evidence `UNKNOWN_WORD`. The batch log gives the number of these pages and
+  the most frequent words. Measured on beta (2026-12-31): 55 of 4,981 named pages.
+- **Capacities.** A number without a unit counts next to another capacity: "8/256", "8+256 Go" and "16Go/512" (memory
+  16, storage 512).
 - **Network.** `5G` or `4G` is part of the name only where both versions exist under the same name in the vertical
   (Redmi Note 14 4G and 5G, Galaxy A16). Elsewhere it is dropped ("moto g35" and "moto g35 5G" are one name). Where both
   exist, a title without it gives no name.
@@ -113,7 +122,7 @@ memory then storage; 1 To, 1,024 Go and 1,000 Go are one value.
 | Confidence | Rule | Effect |
 |---|---|---|
 | `CERTAIN` | the titles agree on the name (section 1), at least one cites it, a title cites the stored storage, every title that cites a storage gives that one, and nothing below contradicts | joins its line (`VARIANT`) |
-| `UNPROVEN` | another name in a title, a shorter name, two storages or two memories in the titles, no title citing the name or the storage, or no storage stored | its own line |
+| `UNPROVEN` | another name in a title, a shorter name, an unknown word after the name in at least half of the titles that give one, two storages or two memories in the titles, no title citing the name or the storage, or no storage stored | its own line |
 | `CONTRADICTED` | a storage or memory of the titles differs from the stored attribute, or the stored storage is not a plausible step of the vertical (`plausibleStorage`: 8, 16, 32 ... 1,024 GB) | its own line |
 
 A page that meets both an `UNPROVEN` rule and a `CONTRADICTED` rule is `CONTRADICTED`: `CONTRADICTED` wins over
@@ -122,7 +131,11 @@ two storages (`UNPROVEN`) and one that differs from the stored one (`CONTRADICTE
 
 - **Same product** (`SAME_PRODUCT`, ADR 0027) inside a line needs, in addition: the same memory, a known and equal
   shade. Joined pages carry their twins' offers by the code of lot 1. Two pages of a line with different shades, or a
-  shade unknown on one, stay `VARIANT` of each other.
+  shade unknown on one, stay `VARIANT` of each other. Two guards (GOU-5850):
+  - **Contradicted shade.** When the colour of the shade read differs from the stored `COLOR`, the shade is unknown. No
+    tolerance, not even grey and silver: a doubt keeps the pages apart. Without a stored `COLOR`, nothing changes.
+  - **Packs.** A page with a pack phrase (`packWords`: "pack", "montre", "+ coque"...) in at least half of its titles is
+    never the same product as another page: its price is not that of the phone alone. It stays `VARIANT` in its line.
 - Measured on the pages whose titles agree (beta, 2026-12-30): the titles give the stored storage on 3,302 pages, give
   it among others on 600 (often "1 To" next to "1000 Go", one value), contradict it on 80 (Oukitel C17 Mini and Wave
   pages at 2,048 GB whose titles say 32 or 64 GB), give none on 14; 135 have no storage.
@@ -243,7 +256,8 @@ name (this ADR), not from `ProductDuplicateGroups`, and uses `VARIANT` next to `
   `ProductTitleCollisionService` and the colour suffix of titles, `_distinct-models.ts`, the model keys of
   `GuideProductGrid.vue` and `_hero-alternative.ts`.
 - No ImpactScore changes: lines, swatches and grid only show prices and axes.
-- The vertical YAML grows a vocabulary to keep up to date when a brand names a new range; a missing word gives no
-  name, so the page stays a line of its own.
+- The vertical YAML grows a vocabulary to keep up to date when a brand names a new range. A missing word
+  right after the name leaves the page on a line of its own (`UNKNOWN_WORD`) once half of its titles
+  have it; the log of the batch gives the words to sort into `suffixes` or `followingWords`.
 - `modelGroup.variants` costs a few kilobytes per page; the largest model read (Galaxy S25 Ultra) has 57 pages.
 - The line price can be up to 10 minutes late, as the joined price of ADR 0027.
