@@ -586,7 +586,7 @@ class SearchServiceVerticalIndexIT {
                 tuple("300.0", 3L), tuple("900.0", 1L));
         assertThat(buckets(response, 1)).containsExactlyInAnyOrder(tuple("NEW", 9L), tuple("OCCASION", 3L));
         assertThat(buckets(response, 2)).containsExactlyInAnyOrder(tuple("1.0", 3L), tuple("2.0", 5L),
-                tuple("4.0", 1L));
+                tuple("5.0", 1L));
     }
 
     /**
@@ -827,7 +827,7 @@ class SearchServiceVerticalIndexIT {
         // The new price of the first line is 450, on another page than its head; its lowest price is second-hand
         assertThat(expected.get("all [NEW]")).containsExactly(57L, 58L, 56L, 50L, 53L);
         assertThat(expected.get("all []")).containsExactly(50L, 55L, 57L, 58L, 56L, 53L);
-        assertThat(expected.get("all [OCCASION, REFURBISHED]")).containsExactly(50L, 55L);
+        assertThat(expected.get("all [OCCASION, REFURBISHED]")).containsExactly(50L, 55L, 56L);
 
         filters.forEach((key, filter) -> assertThat(lineIds(PageRequest.of(0, 50, Sort.by(PRICE)), filter)).as(key)
                 .containsExactlyElementsOf(expected.get(key)));
@@ -836,6 +836,42 @@ class SearchServiceVerticalIndexIT {
         expected.forEach((key, ids) -> totals.put(key, (long) ids.size()));
         assertThat(phoneList(operations, true, new HashMap<>()).countProducts(PHONES, Edition.FR_FR, filters, true))
                 .isEqualTo(totals);
+    }
+
+    /**
+     * GOU-5975: the filter bar announces for each condition the number of products that its filter then lists, a product
+     * with both an occasion and a refurbished offer counted once, whatever the view of the list.
+     */
+    @Test
+    void theConditionFacetCountsTheProductsItsFilterLists() {
+        Map<String, SearchService> hoods = Map.of("global index", mapped(new ProductRepository(operations)),
+                "vertical index", mapped(vertical(operations)));
+        hoods.forEach((name, service) -> conditionFacetIsTheFilteredTotal(name, service, "hood", false));
+        conditionFacetIsTheFilteredTotal("joined offers", hoods.get("vertical index"), "hood", true);
+        conditionFacetIsTheFilteredTotal("without lines", phoneList(operations, false, new HashMap<>()), PHONES, true);
+        conditionFacetIsTheFilteredTotal("lines", phoneList(operations, true, new HashMap<>()), PHONES, true);
+    }
+
+    private static void conditionFacetIsTheFilteredTotal(String view, SearchService service, String verticalId,
+            boolean joinedOffers) {
+        // The conditions that the site asks for each choice (offer-condition.ts)
+        Map<String, List<String>> choices = Map.of("NEW", List.of("NEW"), "OCCASION", List.of("OCCASION", "REFURBISHED"));
+        Map<String, FilterRequestDto> filters = new HashMap<>();
+        choices.forEach((choice, conditions) -> filters.put(choice,
+                filters(new Filter(CONDITIONS, FilterOperator.term, conditions, null, null, null, null))));
+        for (Edition edition : List.of(Edition.FR_FR, Edition.FR_BE)) {
+            Map<String, Long> totals = service.countProducts(verticalId, edition, filters, joinedOffers);
+            ProductSearchResponseDto response = service.searchProducts(PageRequest.of(0, 50), Set.of(),
+                    new AggregationRequestDto(List.of(new Agg("conditions", CONDITIONS, AggType.terms, null, null, 10,
+                            null))), edition, verticalId, null, null, joinedOffers);
+            Map<String, Long> facet = new HashMap<>(Map.of("NEW", 0L, "OCCASION", 0L));
+            response.aggregations().getFirst().buckets().stream().filter(bucket -> !bucket.missing())
+                    .forEach(bucket -> facet.put(bucket.key(), bucket.count()));
+            assertThat(facet).as("%s %s", view, edition).isEqualTo(totals);
+            if (edition == Edition.FR_FR) {
+                assertThat(totals).as(view).allSatisfy((choice, total) -> assertThat(total).isPositive());
+            }
+        }
     }
 
     /** GOU-5763: a line stays under the colour of any of its pages, and the facet counts what the filter then lists. */
@@ -854,7 +890,7 @@ class SearchServiceVerticalIndexIT {
                 .filter(bucket -> !bucket.missing() && bucket.count() > 0)
                 .map(bucket -> tuple(bucket.key(), bucket.count()))).containsExactlyInAnyOrder(tuple("BLACK", 3L),
                         tuple("BLUE", 2L), tuple("GREEN", 1L), tuple("RED", 1L), tuple("WHITE", 1L));
-        assertThat(buckets(response, 1)).containsExactlyInAnyOrder(tuple("NEW", 5L), tuple("OCCASION", 2L));
+        assertThat(buckets(response, 1)).containsExactlyInAnyOrder(tuple("NEW", 5L), tuple("OCCASION", 3L));
         assertThat(response.aggregations().get(2).buckets().stream().mapToLong(AggregationBucketDto::count).sum())
                 .isEqualTo(6);
 
@@ -1102,7 +1138,8 @@ class SearchServiceVerticalIndexIT {
         late.setLine(new LineSummary(Map.of(Market.FR, new VariantPrices(new VariantPrices.BestPrice(210.0, 1, dead, null),
                 prices.usedPrice())), late.getLine().colors()));
         // Not linked yet by the batch
-        Product unlinked = phone(56, "RED", "a07", 64, true, fresh, offer(420, fresh));
+        Product unlinked = phone(56, "RED", "a07", 64, true, fresh, offer(420, fresh), used(430, fresh),
+                refurbished(440, fresh));
         unlinked.setModelGroup(null);
         pages.add(unlinked);
         // Moved from another vertical since the batch: the line it followed there no longer holds
@@ -1244,7 +1281,7 @@ class SearchServiceVerticalIndexIT {
                 // The pass that writes the copies has stopped: the best offer of the twins has expired
                 twins(deadTwin, dead + Duration.ofHours(1).toMillis(), offer(90, dead), offer(95, dead)),
                 twins(hood(34, now, offer(400, fresh)), now, used(220, fresh)),
-                twins(hood(35, now, offer(180, fresh), used(500, fresh)), now, offer(260, fresh), offer(270, fresh)),
+                twins(hood(35, now, offer(180, fresh), used(500, fresh), refurbished(510, fresh)), now, offer(260, fresh), offer(270, fresh)),
                 twin, unproven,
                 // Its single offer has expired
                 hood(38, now, offer(70, dead)),
@@ -1299,6 +1336,10 @@ class SearchServiceVerticalIndexIT {
 
     private static AggregatedPrice used(double price, long seen) {
         return OfferFreshnessServiceTest.offer("shop" + (int) price, price, ProductCondition.OCCASION, seen);
+    }
+
+    private static AggregatedPrice refurbished(double price, long seen) {
+        return OfferFreshnessServiceTest.offer("shop" + (int) price, price, ProductCondition.REFURBISHED, seen);
     }
 
     private static AggregatedPrice belgian(AggregatedPrice offer) {

@@ -508,6 +508,11 @@ Nothing expires offers in the index between two aggregations. `price.offers`
 and `price.lastOfferSeen` are not indexed, so a query cannot read the offer dates
 of a product: only `price.minPrice.timeStamp` is indexed.
 
+The aggregation on `price.conditions` gives two buckets: `NEW`, and `OCCASION`
+for the products with an `OCCASION` or a `REFURBISHED` offer, each counted once.
+The `OCCASION` count is therefore the total of a filter on both conditions
+(GOU-5975); there is no `REFURBISHED` bucket.
+
 `SearchService` (category listings, `/products`, `/products/cards`, global
 search, suggestions) excludes the products whose only indexed offer is stale:
 `offersCount <= 1` and `price.minPrice.timeStamp` older than
