@@ -498,222 +498,211 @@ const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
 
 // Both home pages keep the same content while `homeVitrineEnabled` exists (GOU-5944).
 describe.each([
-  {
-    vitrine: false,
-    banner: 'HomeBannerSection',
-    guides: 'home-crawl-links-section-stub',
-  },
-  {
-    vitrine: true,
-    banner: 'HomeVitrineBanner',
-    guides: 'home-vitrine-guides-stub',
-  },
-])(
-  'Home page (Vitrine: $vitrine)',
-  ({ vitrine, banner: bannerName, guides }) => {
-    beforeEach(() => {
-      useRuntimeConfig().public.homeVitrineEnabled = vitrine
-      routerPush.mockReset()
-      routerReplace.mockReset()
-      localePathMock.mockClear()
-      headSpy.mockReset()
-      fetchSpy.mockClear()
-      fetchCategoriesMock.mockClear()
-      fetchArticlesMock.mockClear()
-      smAndDownMock.value = false
-      localeRef.value = 'fr-FR'
-    })
+  { vitrine: false, banner: 'HomeBannerSection' },
+  { vitrine: true, banner: 'HomeVitrineBanner' },
+])('Home page (Vitrine: $vitrine)', ({ vitrine, banner: bannerName }) => {
+  const guides = vitrine
+    ? 'home-vitrine-guides-stub'
+    : 'home-crawl-links-section-stub'
 
-    afterAll(() => {
-      useRuntimeConfig().public.homeVitrineEnabled = false
-      vi.unstubAllGlobals()
-    })
+  beforeEach(() => {
+    useRuntimeConfig().public.homeVitrineEnabled = vitrine
+    routerPush.mockReset()
+    routerReplace.mockReset()
+    localePathMock.mockClear()
+    headSpy.mockReset()
+    fetchSpy.mockClear()
+    fetchCategoriesMock.mockClear()
+    fetchArticlesMock.mockClear()
+    smAndDownMock.value = false
+    localeRef.value = 'fr-FR'
+  })
 
-    it('renders only the home page of the flag', async () => {
+  afterAll(() => {
+    useRuntimeConfig().public.homeVitrineEnabled = false
+    vi.unstubAllGlobals()
+  })
+
+  it('renders only the home page of the flag', async () => {
+    const wrapper = await mountHomePage()
+
+    expect(wrapper.find('[data-testid="home-vitrine"]').exists()).toBe(vitrine)
+    expect(wrapper.findComponent({ name: bannerName }).exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid="home-banner"]')).toHaveLength(1)
+  })
+
+  it.each([false, true])(
+    'renders the buying guides block once (small screen: %s)',
+    async smallScreen => {
+      smAndDownMock.value = smallScreen
+
       const wrapper = await mountHomePage()
 
-      expect(wrapper.find('[data-testid="home-vitrine"]').exists()).toBe(
-        vitrine
-      )
-      expect(wrapper.findComponent({ name: bannerName }).exists()).toBe(true)
-      expect(wrapper.findAll('[data-testid="home-banner"]')).toHaveLength(1)
-    })
+      expect(wrapper.findAll(guides)).toHaveLength(1)
+    }
+  )
 
-    it.each([false, true])(
-      'renders the buying guides block once (small screen: %s)',
-      async smallScreen => {
-        smAndDownMock.value = smallScreen
+  it.each([false, true])(
+    'shows one banner with the categories (small screen: %s)',
+    async smallScreen => {
+      smAndDownMock.value = smallScreen
 
-        const wrapper = await mountHomePage()
-
-        expect(wrapper.findAll(guides)).toHaveLength(1)
-      }
-    )
-
-    it.each([false, true])(
-      'shows one banner with the categories (small screen: %s)',
-      async smallScreen => {
-        smAndDownMock.value = smallScreen
-
-        const wrapper = await mountHomePage()
-
-        const banner = wrapper.find('.home-banner')
-        expect(banner.exists()).toBe(true)
-        expect(wrapper.findAll('h1')).toHaveLength(1)
-        expect(banner.find('h1').text()).toBe(messages['home.hero.title'])
-        expect(
-          banner
-            .findAll('.category-illustrated-grid a')
-            .map(link => link.attributes('href'))
-        ).toEqual(['/electronics', '/appliances'])
-
-        expect(wrapper.findAll(guides)).toHaveLength(1)
-      }
-    )
-
-    it('shows the image of the first section from the server render, with priority', async () => {
       const wrapper = await mountHomePage()
 
-      const image = wrapper.find('.home-solution__capture')
-      expect(image.attributes('loading')).toBe('eager')
-      expect(image.attributes('fetchpriority')).toBe('high')
-      expect(wrapper.find('#home-essentials').html()).not.toContain(
-        'section-reveal__content--hidden'
-      )
-    })
-
-    it('shows the highlights once, under titles without emoji in both languages', async () => {
-      const wrapper = await mountHomePage()
-
-      expect(wrapper.findAll('.home-hero-highlights')).toHaveLength(1)
+      const banner = wrapper.find('.home-banner')
+      expect(banner.exists()).toBe(true)
+      expect(wrapper.findAll('h1')).toHaveLength(1)
+      expect(banner.find('h1').text()).toBe(messages['home.hero.title'])
       expect(
-        wrapper
-          .findAll('.home-hero-highlights__title')
-          .map(title => title.text())
-      ).toEqual([
-        'home.promises.titles.impact',
-        'home.promises.titles.price',
-        'home.promises.titles.ethics',
+        banner
+          .findAll('.category-illustrated-grid a')
+          .map(link => link.attributes('href'))
+      ).toEqual(['/electronics', '/appliances'])
+
+      expect(wrapper.findAll(guides)).toHaveLength(1)
+    }
+  )
+
+  it('shows the image of the first section from the server render, with priority', async () => {
+    const wrapper = await mountHomePage()
+
+    const image = wrapper.find('.home-solution__capture')
+    expect(image.attributes('loading')).toBe('eager')
+    expect(image.attributes('fetchpriority')).toBe('high')
+    expect(wrapper.find('#home-essentials').html()).not.toContain(
+      'section-reveal__content--hidden'
+    )
+  })
+
+  it('shows the highlights once, under titles without emoji in both languages', async () => {
+    const wrapper = await mountHomePage()
+
+    expect(wrapper.findAll('.home-hero-highlights')).toHaveLength(1)
+    expect(
+      wrapper.findAll('.home-hero-highlights__title').map(title => title.text())
+    ).toEqual([
+      'home.promises.titles.impact',
+      'home.promises.titles.price',
+      'home.promises.titles.ethics',
+    ])
+    const highlights = wrapper.find('.home-hero-highlights').text()
+    expect(highlights).toContain('home.promises.price.merchants')
+    expect(highlights).toContain('home.promises.ethics.origin')
+
+    const textsOf = (node: object): string[] =>
+      Object.values(node).flatMap(value =>
+        typeof value === 'string' ? [value] : textsOf(value)
+      )
+    const [frTexts, enTexts] = [frFR, enUS].map(({ home }) =>
+      textsOf([
+        home.banner,
+        home.promises.titles,
+        home.promises.impact,
+        home.promises.price,
+        home.promises.ethics,
+        home.assistant,
+        home.solution.v2,
       ])
-      const highlights = wrapper.find('.home-hero-highlights').text()
-      expect(highlights).toContain('home.promises.price.merchants')
-      expect(highlights).toContain('home.promises.ethics.origin')
-
-      const textsOf = (node: object): string[] =>
-        Object.values(node).flatMap(value =>
-          typeof value === 'string' ? [value] : textsOf(value)
-        )
-      const [frTexts, enTexts] = [frFR, enUS].map(({ home }) =>
-        textsOf([
-          home.banner,
-          home.promises.titles,
-          home.promises.impact,
-          home.promises.price,
-          home.promises.ethics,
-          home.assistant,
-          home.solution.v2,
-        ])
-      )
-      expect(enTexts).toHaveLength(frTexts!.length)
-      for (const text of [...frTexts!, ...enTexts!]) {
-        expect(text).toBeTruthy()
-        expect(text).not.toMatch(EMOJI)
-      }
-    })
-
-    // Its code and its request wait for the visitor: nothing in the server HTML nor before its place is on screen.
-    it('gives the assistant its own section, under its title, loaded once reached', async () => {
-      const wrapper = await mountHomePage()
-
-      const section = wrapper.find('#home-assistant')
-      expect(section.find('h2').text()).toBe('home.assistant.title')
-      expect(section.find('.home-assistant__holder').exists()).toBe(!vitrine)
-      expect(
-        section.findAll('[data-category]').map(button => button.text())
-      ).toEqual(vitrine ? ['Electronics', 'Appliances'] : [])
-      expect(wrapper.findComponent({ name: 'NudgeToolWizard' }).exists()).toBe(
-        false
-      )
-      const order = wrapper
-        .findAll('#home-essentials, #home-assistant, #home-promises')
-        .map(element => element.attributes('id'))
-      expect(order).toEqual(
-        vitrine
-          ? ['home-essentials', 'home-promises', 'home-assistant']
-          : ['home-essentials', 'home-assistant', 'home-promises']
-      )
-    })
-
-    // GOU-5346: neither the section nor its articles in an edition without blog.
-    it.each([
-      { edition: 'fr-FR', shown: true },
-      { edition: 'fr-BE', shown: false },
-      { edition: 'de-AT', shown: false },
-    ])('blog section in $edition: $shown', async ({ edition, shown }) => {
-      localeRef.value = edition
-      const articles = blogArticlesMock.value
-      // Without article in memory, the page asks for them when it has the section.
-      blogArticlesMock.value = []
-      clearNuxtData('home-blog-data')
-
-      const wrapper = await mountHomePage()
-
-      expect(wrapper.find('#home-knowledge-blog').exists()).toBe(shown)
-      expect(fetchArticlesMock).toHaveBeenCalledTimes(shown ? 1 : 0)
-
-      blogArticlesMock.value = articles
-    })
-
-    it('searches from the banner', async () => {
-      const wrapper = await mountHomePage()
-
-      await wrapper.find('.home-banner input').setValue('four')
-      await wrapper.find('.home-banner form').trigger('submit')
-      expect(routerPush).toHaveBeenCalledWith('/localized/search?q=four')
-    })
-
-    // The real field: a code read on a small screen searches.
-    it.each([
-      { smallScreen: true, target: '/localized/search?q=4006381333931' },
-      { smallScreen: false, target: '/4006381333931' },
-    ])(
-      'opens $target for a scanned code (small screen: $smallScreen)',
-      async ({ smallScreen, target }) => {
-        smAndDownMock.value = smallScreen
-
-        const wrapper = await mountHomePage({ SearchSuggestField: false })
-        const field = wrapper
-          .findComponent({ name: bannerName })
-          .findComponent({ name: 'SearchSuggestField' })
-        ;(
-          field.vm as unknown as { handleScannerDecode: (code: string) => void }
-        ).handleScannerDecode('4006381333931')
-
-        expect(routerPush.mock.calls).toEqual([[target]])
-      }
     )
+    expect(enTexts).toHaveLength(frTexts!.length)
+    for (const text of [...frTexts!, ...enTexts!]) {
+      expect(text).toBeTruthy()
+      expect(text).not.toMatch(EMOJI)
+    }
+  })
 
-    it('does not register FAQ, SearchAction or breadcrumb structured data', async () => {
-      await mountHomePage()
+  // Its code and its request wait for the visitor: nothing in the server HTML nor before its place is on screen.
+  it('gives the assistant its own section, under its title, loaded once reached', async () => {
+    const wrapper = await mountHomePage()
 
-      const keys = headSpy.mock.calls
-        .map(([value]) => value)
-        .flatMap(entry =>
-          entry && typeof entry === 'object' && 'script' in entry
-            ? (entry.script as Array<{ key?: string; innerHTML?: string }>)
-            : []
-        )
+    const section = wrapper.find('#home-assistant')
+    expect(section.find('h2').text()).toBe('home.assistant.title')
+    expect(section.find('.home-assistant__holder').exists()).toBe(!vitrine)
+    expect(
+      section.findAll('[data-category]').map(button => button.text())
+    ).toEqual(vitrine ? ['Electronics', 'Appliances'] : [])
+    expect(wrapper.findComponent({ name: 'NudgeToolWizard' }).exists()).toBe(
+      false
+    )
+    const order = wrapper
+      .findAll('#home-essentials, #home-assistant, #home-promises')
+      .map(element => element.attributes('id'))
+    expect(order).toEqual(
+      vitrine
+        ? ['home-essentials', 'home-promises', 'home-assistant']
+        : ['home-essentials', 'home-assistant', 'home-promises']
+    )
+  })
 
-      const scriptKeys = keys.map(entry => entry.key)
-      expect(scriptKeys).not.toContain('home-faq-jsonld')
-      expect(scriptKeys).not.toContain('home-breadcrumb-jsonld')
-      expect(scriptKeys).toContain('home-organization-jsonld')
+  // GOU-5346: neither the section nor its articles in an edition without blog.
+  it.each([
+    { edition: 'fr-FR', shown: true },
+    { edition: 'fr-BE', shown: false },
+    { edition: 'de-AT', shown: false },
+  ])('blog section in $edition: $shown', async ({ edition, shown }) => {
+    localeRef.value = edition
+    const articles = blogArticlesMock.value
+    // Without article in memory, the page asks for them when it has the section.
+    blogArticlesMock.value = []
+    clearNuxtData('home-blog-data')
 
-      const serialized = keys.map(entry => entry.innerHTML ?? '').join('')
-      expect(serialized).not.toContain('SearchAction')
-      expect(serialized).not.toContain('FAQPage')
-      expect(serialized).not.toContain('BreadcrumbList')
-      expect(serialized).toContain('/#organization')
-    })
-  }
-)
+    const wrapper = await mountHomePage()
+
+    expect(wrapper.find('#home-knowledge-blog').exists()).toBe(shown)
+    expect(fetchArticlesMock).toHaveBeenCalledTimes(shown ? 1 : 0)
+
+    blogArticlesMock.value = articles
+  })
+
+  it('searches from the banner', async () => {
+    const wrapper = await mountHomePage()
+
+    await wrapper.find('.home-banner input').setValue('four')
+    await wrapper.find('.home-banner form').trigger('submit')
+    expect(routerPush).toHaveBeenCalledWith('/localized/search?q=four')
+  })
+
+  // The real field: a code read on a small screen searches.
+  it.each([
+    { smallScreen: true, target: '/localized/search?q=4006381333931' },
+    { smallScreen: false, target: '/4006381333931' },
+  ])(
+    'opens $target for a scanned code (small screen: $smallScreen)',
+    async ({ smallScreen, target }) => {
+      smAndDownMock.value = smallScreen
+
+      const wrapper = await mountHomePage({ SearchSuggestField: false })
+      const field = wrapper
+        .findComponent({ name: bannerName })
+        .findComponent({ name: 'SearchSuggestField' })
+      ;(
+        field.vm as unknown as { handleScannerDecode: (code: string) => void }
+      ).handleScannerDecode('4006381333931')
+
+      expect(routerPush.mock.calls).toEqual([[target]])
+    }
+  )
+
+  it('does not register FAQ, SearchAction or breadcrumb structured data', async () => {
+    await mountHomePage()
+
+    const keys = headSpy.mock.calls
+      .map(([value]) => value)
+      .flatMap(entry =>
+        entry && typeof entry === 'object' && 'script' in entry
+          ? (entry.script as Array<{ key?: string; innerHTML?: string }>)
+          : []
+      )
+
+    const scriptKeys = keys.map(entry => entry.key)
+    expect(scriptKeys).not.toContain('home-faq-jsonld')
+    expect(scriptKeys).not.toContain('home-breadcrumb-jsonld')
+    expect(scriptKeys).toContain('home-organization-jsonld')
+
+    const serialized = keys.map(entry => entry.innerHTML ?? '').join('')
+    expect(serialized).not.toContain('SearchAction')
+    expect(serialized).not.toContain('FAQPage')
+    expect(serialized).not.toContain('BreadcrumbList')
+    expect(serialized).toContain('/#organization')
+  })
+})

@@ -250,11 +250,11 @@ const openWizard = async (id: string) => {
     clip-path: inset(50%)
     white-space: nowrap
 
-  // Room of the wizard from the click on: neither its code nor the questions of the category move what follows. Height
-  // of the tallest first question of the nine categories: 665 px from 360 to 960 px wide, 566 beyond. The wizard caps
-  // itself at the window minus 32 px.
+  // Room of the wizard from the click on: neither its code nor the questions of the category move what follows. The
+  // tallest first question of the nine categories takes 665 px up to 960 px wide and 566 beyond, and about ten more
+  // when the steps are animated. The wizard caps itself at the window minus 32 px.
   &--open &__place
-    min-height: min(666px, calc(100vh - 32px))
+    min-height: min(690px, calc(100vh - 32px))
 
 @media (min-width: 960px)
   .vitrine-assistant
@@ -284,5 +284,5 @@ const openWizard = async (id: string) => {
 
 @media (min-width: 961px)
   .vitrine-assistant--open .vitrine-assistant__place
-    min-height: min(568px, calc(100vh - 32px))
+    min-height: min(600px, calc(100vh - 32px))
 </style>
