@@ -147,6 +147,12 @@
   former step in the flow for a few frames, so `in-page` hides every step but the active one in CSS (GOU-5113). The
   highlights show once (`#home-promises`, no emoji, texts of `home.promises`). A code scanned in the banner runs the
   search on a small screen (`scan-search-mobile` of `SearchSuggestField`) and opens `/<code>` otherwise.
+- Product shown in detail by the home page (GOU-5946): `GET /api/home/featured-product` answers the first valid product of
+  `HOME_FEATURED_PRODUCTS` (`server/utils/home-featured-products.ts`: GTIN and cut-out image, 1100 px high, in
+  `public/homepage/vitrine/`), or `null`. Valid: rated, and in fr-FR with a new offer in stock. It takes no parameter and
+  returns only the fields shown, with the rules of the product page; outside fr-FR, no price nor count. One cache entry
+  per edition, 5 minutes, without SWR (no expired price). front-api has 1.5 s for the whole list; a failure answers 503 and
+  pauses the calls for 30 s, so a page calls it with `retry: 0`.
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
   categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key
