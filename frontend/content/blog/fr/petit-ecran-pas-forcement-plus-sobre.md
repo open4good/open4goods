@@ -9,7 +9,7 @@ tags:
   - "Consommation"
 date: 2027-01-05T09:00:00Z
 updatedAt: 2027-01-05T09:00:00Z
-draft: true
+draft: false
 published: true
 image: /images/blog/petit-ecran-pas-forcement-plus-sobre/cover.png
 cover:
