@@ -63,6 +63,12 @@ public record ProductBaseDto(
                 + "page whose model and capacity are proven, when its line has two variant heads at least. Absent "
                 + "otherwise.", nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        ProductGroupDto productGroup
+        ProductGroupDto productGroup,
+        @Schema(description = "The variants of the model of the page, for its swatches and its price grid. Present on "
+                + "the page of a product only, with joinedOffers, in a category whose variants are on, on a page whose "
+                + "model and capacity are proven, when its model has another variant. Absent otherwise.",
+                nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        ProductVariantsDto variants
 ) {
 }
