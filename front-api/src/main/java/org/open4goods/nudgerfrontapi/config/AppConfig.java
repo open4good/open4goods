@@ -17,6 +17,7 @@ import org.open4goods.icecat.services.loader.CategoryLoader;
 import org.open4goods.icecat.services.loader.FeatureLoader;
 import org.open4goods.nudgerfrontapi.config.properties.CacheProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GoogleTaxonomyProperties;
+import org.open4goods.services.productrepository.impactscore.ImpactScoreHistoryRepository;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -65,6 +66,11 @@ public class AppConfig {
     @Bean
     ImpactScoreSnapshotRepository impactScoreSnapshotRepository(ElasticsearchOperations elasticsearchOperations) {
         return new ImpactScoreSnapshotRepository(elasticsearchOperations);
+    }
+
+    @Bean
+    ImpactScoreHistoryRepository impactScoreHistoryRepository(ElasticsearchOperations elasticsearchOperations) {
+        return new ImpactScoreHistoryRepository(elasticsearchOperations);
     }
 
     @Bean

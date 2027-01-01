@@ -3,7 +3,9 @@ package org.open4goods.nudgerfrontapi.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -12,28 +14,40 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.LineSummary;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
+import org.open4goods.model.product.TwinPrices;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.VariantList;
 import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.VariantPrices.BestPrice;
-import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 /** What the shared reader keeps of the summaries the batch and the pass stored (ADR 0031, GOU-5760). */
@@ -45,9 +59,12 @@ class ProductVariantsServiceTest {
     private static final long STALE = NOW.minus(Duration.ofDays(30)).toEpochMilli();
     private static final long PAGE = 8_806_095_000_001L;
     private static final long BLUE = 8_806_095_000_002L;
+    private static final long BIG = 8_806_095_000_004L;
+    private static final String LINE = "smartphones|SAMSUNG|S25|128";
     private static final long GONE = 8_806_095_000_003L;
 
     private final Map<Long, Product> stored = new HashMap<>();
+    private final VariantsProperties properties = new VariantsProperties();
     private ProductRepository repository;
     private VerticalConfig vertical;
     private ProductVariantsService service;
@@ -60,16 +77,15 @@ class ProductVariantsServiceTest {
             found.keySet().retainAll(call.<Collection<Long>>getArgument(0));
             return found;
         });
-        vertical = new VerticalConfig();
-        vertical.setId(VERTICAL);
-        ProductI18nElements home = new ProductI18nElements();
-        home.setVerticalHomeUrl("smartphones");
-        vertical.setI18n(Map.of("fr", home));
+        VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+        vertical = verticals.getConfigById(VERTICAL);
         OfferFreshnessService freshness = new OfferFreshnessService(new OfferFreshnessProperties(),
                 Clock.fixed(NOW, ZoneOffset.UTC));
-        service = new ProductVariantsService(mock(VerticalsConfigService.class), new VariantsProperties(), freshness,
+        service = new ProductVariantsService(verticals, properties, freshness,
                 repository);
         stored.put(BLUE, other(BLUE, VERTICAL));
+        stored.put(BIG, other(BIG, VERTICAL));
         stored.put(GONE, other(GONE, "tablets"));
     }
 
@@ -117,52 +133,208 @@ class ProductVariantsServiceTest {
         page.getModelGroup().setLineHead(true);
         page.setVertical("tablets");
         assertThat(service.line(page, Edition.FR_FR)).as("moved since the batch").isNull();
-        assertThat(service.variants(page, vertical, Edition.FR_FR)).isNull();
+        properties.setEnabledVerticals(Set.of(VERTICAL));
+        assertThat(service.page(page, vertical, Edition.FR_FR).model()).isNull();
         verifyNoInteractions(repository);
     }
 
+    /** One request serves the swatches, the grid and the Google group; nothing is read when both flags are off. */
     @Test
-    void aVariantThatLeftTheVerticalIsDroppedAndTheOthersKeepTheirFreshPrices() {
+    void thePageReadsTheOtherVariantsOnceWhateverTheFlagsThatAreOn() {
+        Product page = galaxy();
+
+        assertThat(service.page(page, vertical, Edition.FR_FR).model()).as("flags off").isNull();
+        verifyNoInteractions(repository);
+
+        properties.setGoogleVerticals(Set.of(VERTICAL));
+        ProductVariantsService.PageVariants google = service.page(page, vertical, Edition.FR_FR);
+        assertThat(google.group()).isNotNull();
+        assertThat(google.model()).as("Google alone shows no swatch").isNull();
+        verify(repository, times(1)).multiGetFields(anyCollection(), any(String[].class));
+
+        clearInvocations(repository);
+        properties.setEnabledVerticals(Set.of(VERTICAL));
+        ProductVariantsService.PageVariants both = service.page(page, vertical, Edition.FR_FR);
+        assertThat(both.group()).isEqualTo(google.group());
+        assertThat(both.model()).isNotNull();
+        verify(repository, times(1)).multiGetFields(List.of(BLUE, BIG, GONE), VariantLines.LINE_NAME_FIELDS);
+    }
+
+    @Test
+    void theModelIsServedByLineWithoutAPageThatLeftTheVertical() {
+        ProductVariantsService.Model model = shown(galaxy(), Edition.FR_FR);
+
+        assertThat(model.count()).isEqualTo(3);
+        assertThat(model.linesOnly()).isFalse();
+        assertThat(model.lines()).extracting(ProductVariantsService.ModelLine::storage).containsExactly(128.0, 256.0);
+        assertThat(model.lines()).extracting(ProductVariantsService.ModelLine::memory).as("one memory a storage")
+                .containsOnlyNulls();
+        ProductVariantsService.ModelVariant own = model.lines().getFirst().variants().getFirst();
+        assertThat(own.variant().current()).isTrue();
+        assertThat(own.variant().url()).isEqualTo("/smartphones/" + PAGE + "-galaxy-s25");
+        ProductVariantsService.ModelVariant blue = model.lines().getFirst().variants().get(1);
+        assertThat(blue.variant().current()).isFalse();
+        assertThat(blue.variant().prices()).as("its only offer is stale").isNull();
+        VariantPrices big = model.lines().getLast().variants().getFirst().variant().prices();
+        assertThat(big.newPrice().price()).isEqualTo(899.0);
+        assertThat(big.usedPrice().price()).as("new and used apart").isEqualTo(610.0);
+    }
+
+    /** The swatch of the page says what its buy box says, not the price stored up to 10 minutes ago. */
+    @Test
+    void theProductOfThePageHasThePricesOfItsOwnOffersAndOfItsTwins() {
+        Product page = galaxy();
+        AggregatedPrice own = offer("fnac.com", 780.0);
+        page.setPrice(new AggregatedPrices());
+        page.getPrice().setOffers(new HashSet<>(Set.of(own)));
+
+        assertThat(ownPrice(page)).isEqualTo(780.0);
+
+        page.getModelGroup().setTwins(Map.of(Market.FR, new TwinPrices(
+                new TwinPrices.MinPrice(750.0, FRESH, ProductCondition.NEW, null), 1, List.of(ProductCondition.NEW),
+                List.of(offer("darty.com", 750.0)))));
+        assertThat(ownPrice(page)).as("an offer of a joined page").isEqualTo(750.0);
+
+        page.setPrice(null);
+        page.getModelGroup().setTwins(null);
+        assertThat(ownPrice(page)).as("no offer left, whatever the stored price").isNull();
+    }
+
+    @Test
+    void aJoinedPageIsItsOwnVariantAndKeepsItsPath() {
+        Product twin = galaxy();
+        twin.setId(PAGE + 10);
+        twin.getNames().getUrl().put("fr", (PAGE + 10) + "-galaxy-s25");
+
+        ProductVariantsService.Variant own = shown(twin, Edition.FR_FR).lines().getFirst().variants().getFirst()
+                .variant();
+
+        assertThat(own.current()).isTrue();
+        assertThat(own.url()).as("never sent to the head page").isEqualTo("/smartphones/" + (PAGE + 10) + "-galaxy-s25");
+    }
+
+    /**
+     * The pass of 10 minutes stores the product under another of its barcodes once its head page left the vertical. A
+     * barcode keeps its leading zero in the list, not in the id of a page.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "8806095000099", "0840493601595" })
+    void aProductStoredUnderAnotherOfItsBarcodesIsStillThePage(String joined) {
+        Product page = galaxy();
+        page.getModelGroup().setGtins(List.of(String.valueOf(PAGE), joined));
+        List<VariantList.Variant> pages = new ArrayList<>(page.getModelGroup().getVariants().pages());
+        VariantList.Variant own = pages.getFirst();
+        pages.set(0, new VariantList.Variant(joined, own.storage(), own.memory(), own.color(), own.shade(), own.url(),
+                own.prices()));
+        page.getModelGroup().setVariants(new VariantList(4, pages));
+        properties.setGoogleVerticals(Set.of(VERTICAL));
+
+        ProductVariantsService.Model model = shown(page, Edition.FR_FR);
+
+        assertThat(model.lines().getFirst().variants().getFirst().variant().current()).isTrue();
+        assertThat(model.count()).isEqualTo(3);
+        assertThat(service.page(page, vertical, Edition.FR_FR).group()).as("its Google group too").isNotNull();
+        verify(repository, times(2)).multiGetFields(List.of(Long.parseLong(joined), BLUE, BIG, GONE),
+                VariantLines.LINE_NAME_FIELDS);
+    }
+
+    /** The memory names a line only when one storage comes with several; unknown, it stays unsaid. */
+    @Test
+    void severalMemoriesOfOneStorageAreSeveralLines() {
         Product page = page(PAGE);
         page.getModelGroup().setVariants(new VariantList(3, List.of(
-                variant(PAGE, "Noir", new VariantPrices(best(799.0, 2, FRESH, null), null)),
-                variant(BLUE, "Bleu", new VariantPrices(best(789.0, 1, STALE, null), null)),
-                variant(GONE, "Vert", new VariantPrices(best(700.0, 1, FRESH, null), null)))));
+                variant(PAGE, 256, 8.0, "BLACK", null, null), variant(BLUE, 256, 12.0, "BLUE", null, null),
+                variant(BIG, 256, null, "BLUE", null, null))));
+        stored.get(BLUE).getModelGroup().setLineKey(LINE + "|12");
+        stored.get(BIG).getModelGroup().setLineKey(String.valueOf(BIG));
 
-        ProductVariantsService.Variants variants = service.variants(page, vertical, Edition.FR_FR);
-
-        assertThat(variants.count()).isEqualTo(2);
-        assertThat(variants.variants()).extracting(ProductVariantsService.Variant::color).containsExactly("Noir",
-                "Bleu");
-        ProductVariantsService.Variant own = variants.variants().getFirst();
-        assertThat(own.current()).isTrue();
-        assertThat(own.hasOffer()).isTrue();
-        assertThat(own.url()).isEqualTo("/smartphones/" + PAGE + "-galaxy-s25");
-        ProductVariantsService.Variant blue = variants.variants().get(1);
-        assertThat(blue.current()).isFalse();
-        assertThat(blue.hasOffer()).as("its only offer is stale").isFalse();
-        verify(repository).multiGetFields(List.of(BLUE, GONE), "id", "vertical");
+        assertThat(shown(page, Edition.FR_FR).lines()).extracting(ProductVariantsService.ModelLine::memory)
+                .containsExactly(8.0, 12.0, null);
     }
 
     @Test
-    void aJoinedPageShowsTheProductOfItsHeadAsItsOwn() {
-        Product twin = page(PAGE + 10);
-        twin.getModelGroup().setHeadId(PAGE);
-        twin.getModelGroup().setVariants(new VariantList(1, List.of(variant(PAGE, "Noir", null))));
+    void beyondTheStoredVariantsTheGridShowsTheLinesOnly() {
+        Product page = galaxy();
+        page.getModelGroup().setVariants(new VariantList(75, page.getModelGroup().getVariants().pages()));
 
-        assertThat(service.variants(twin, vertical, Edition.FR_FR).variants().getFirst().current()).isTrue();
+        ProductVariantsService.Model model = shown(page, Edition.FR_FR);
+
+        assertThat(model.linesOnly()).isTrue();
+        assertThat(model.count()).isEqualTo(74);
+    }
+
+    /** The shade is French: written with its accents in France, replaced by the colour in Austria. */
+    @Test
+    void theColourIsNamedInTheLanguageOfTheEdition() {
+        assertThat(label("BLUE", "BLEU NUIT", Edition.FR_FR)).isEqualTo("Bleu nuit");
+        assertThat(label("BLUE", "BLEU OCEAN", Edition.FR_FR)).isEqualTo("Bleu océan");
+        assertThat(label("BLACK", "NOIRE", Edition.FR_FR)).as("only the colour").isEqualTo("Noir");
+        assertThat(label("BLACK", "BLACK", Edition.FR_FR)).isEqualTo("Noir");
+        assertThat(label("BLUE", "BLEU NUIT", Edition.DE_AT)).isEqualTo("Blau");
+        assertThat(label(null, "BLEU NUIT", Edition.DE_AT)).as("the colour of the shade").isEqualTo("Blau");
+        assertThat(label(null, null, Edition.FR_FR)).as("unknown, never guessed").isNull();
+    }
+
+    @Test
+    void noModelOnAnUnprovenPageAloneInItsModelOrWhoseReadFails() {
+        Product unproven = galaxy();
+        unproven.getModelGroup().setConfidence(Confidence.UNPROVEN);
+        assertThat(shown(unproven, Edition.FR_FR)).isNull();
         verifyNoInteractions(repository);
-    }
 
-    @Test
-    void aFailedReadServesThePageWithoutItsVariants() {
+        Product alone = galaxy();
+        stored.clear();
+        assertThat(shown(alone, Edition.FR_FR)).as("alone").isNull();
+
         when(repository.multiGetFields(anyCollection(), any(String[].class)))
                 .thenThrow(new DataAccessResourceFailureException("down"));
-        Product page = page(PAGE);
-        page.getModelGroup().setVariants(new VariantList(2, List.of(variant(PAGE, "Noir", null),
-                variant(BLUE, "Bleu", null))));
+        assertThat(shown(galaxy(), Edition.FR_FR)).as("failed read").isNull();
+    }
 
-        assertThat(service.variants(page, vertical, Edition.FR_FR)).isNull();
+    private ProductVariantsService.Model shown(Product page, Edition edition) {
+        properties.setEnabledVerticals(Set.of(VERTICAL));
+        return service.page(page, vertical, edition).model();
+    }
+
+    private Double ownPrice(Product page) {
+        VariantPrices prices = shown(page, Edition.FR_FR).lines().getFirst().variants().getFirst().variant().prices();
+        return prices == null ? null : prices.newPrice().price();
+    }
+
+    /** The shade tells two swatches of one colour apart, whatever the edition; a word that only names it says nothing. */
+    @Test
+    void theShadeIsServedAsTheVocabularyWritesItWhenItSaysMoreThanTheColour() {
+        assertThat(first("BLUE", "BLEU OCEAN", Edition.FR_FR).shade()).isEqualTo("bleu océan");
+        assertThat(first("BLUE", "BLEU OCEAN", Edition.DE_AT).shade()).isEqualTo("bleu océan");
+        assertThat(first("BLACK", "NOIRE", Edition.FR_FR).shade()).as("only the colour").isNull();
+        assertThat(first("BLUE", null, Edition.FR_FR).shade()).isNull();
+    }
+
+    private String label(String color, String shade, Edition edition) {
+        return first(color, shade, edition).colorLabel();
+    }
+
+    private ProductVariantsService.ModelVariant first(String color, String shade, Edition edition) {
+        Product page = page(PAGE);
+        page.getModelGroup().setVariants(new VariantList(2, List.of(variant(PAGE, 128, 12.0, color, shade, null),
+                variant(BLUE, 128, 12.0, "RED", null, null))));
+        return shown(page, edition).lines().getFirst().variants().getFirst();
+    }
+
+    private static AggregatedPrice offer(String merchant, double price) {
+        return OfferFreshnessServiceTest.offer(merchant, price, ProductCondition.NEW, FRESH);
+    }
+
+    /** Galaxy S25: 128 GB black (the page) and blue, 256 GB blue, and a page that left the vertical. */
+    private static Product galaxy() {
+        Product page = page(PAGE);
+        page.getModelGroup().setVariants(new VariantList(4, List.of(
+                variant(PAGE, 128, 12.0, "BLACK", null, new VariantPrices(best(799.0, 2, FRESH, null), null)),
+                variant(BLUE, 128, 12.0, "BLUE", null, new VariantPrices(best(789.0, 1, STALE, null), null)),
+                variant(BIG, 256, 12.0, "BLUE", null,
+                        new VariantPrices(best(899.0, 1, FRESH, null), best(610.0, 1, FRESH, null))),
+                variant(GONE, 256, 12.0, "GREEN", null, new VariantPrices(best(700.0, 1, FRESH, null), null)))));
+        return page;
     }
 
     private static Product page(long id) {
@@ -173,6 +345,9 @@ class ProductVariantsServiceTest {
         group.setName("Galaxy S25");
         group.setConfidence(Confidence.CERTAIN);
         group.setHeadId(id);
+        group.setLineKey(LINE);
+        product.getNames().getUrl().put("fr", id + "-galaxy-s25");
+        product.getNames().getUrl().put("de", id + "-galaxy-s25");
         product.setModelGroup(group);
         return product;
     }
@@ -180,12 +355,17 @@ class ProductVariantsServiceTest {
     private static Product other(long id, String vertical) {
         Product product = new Product(id);
         product.setVertical(vertical);
+        product.setModelGroup(new ProductModelGroup());
+        product.getModelGroup().setLineKey(id == BIG ? "smartphones|SAMSUNG|S25|256" : LINE);
+        product.getModelGroup().setName("Galaxy S25");
         return product;
     }
 
-    private static VariantList.Variant variant(long gtin, String color, VariantPrices prices) {
-        return new VariantList.Variant(String.valueOf(gtin), 128.0, 12.0, color, null,
-                Map.of("fr", gtin + "-galaxy-s25"), prices == null ? null : Map.of(Market.FR, prices));
+    private static VariantList.Variant variant(long gtin, double storage, Double memory, String color, String shade,
+            VariantPrices prices) {
+        String slug = gtin + "-galaxy-s25";
+        return new VariantList.Variant(String.valueOf(gtin), storage, memory, color, shade,
+                Map.of("fr", slug, "de", slug), prices == null ? null : Map.of(Market.FR, prices));
     }
 
     private static BestPrice best(double price, int offers, long timeStamp, Long expiresAt) {

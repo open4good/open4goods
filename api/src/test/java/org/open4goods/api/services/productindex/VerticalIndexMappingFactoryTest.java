@@ -90,6 +90,21 @@ class VerticalIndexMappingFactoryTest {
 	}
 
 	/**
+	 * GOU-5821: a score key is mapped as soon as the matrix lists its {@code asScore} attribute, weighted or not. The
+	 * battery and free-fall criteria of smartphones are mapped already; the panel family of TVs is in no matrix, so
+	 * its catalogue entry adds no field, and the display technology stays an attribute only.
+	 */
+	@Test
+	void criteriaWithoutWeightAreMappedOnlyWhenTheMatrixListsThem() {
+		assertThat(scores(factory.mapping(verticals.getConfigById("smartphones"))))
+				.containsKeys("BATTERY_ENDURANCE_CYCLES", "FREE_FALL_RELIABILITY_CLASS");
+		assertThat(verticals.getCatalogAttributeConfig("DISPLAY_PANEL_FAMILY").isAsScore()).isTrue();
+		Document tv = factory.mapping(verticals.getConfigById("tv"));
+		assertThat(scores(tv)).doesNotContainKeys("DISPLAY_PANEL_FAMILY", "DISPLAY_TECHNOLOGY");
+		assertThat(indexed(tv)).containsKey("DISPLAY_TECHNOLOGY").doesNotContainKey("DISPLAY_PANEL_FAMILY");
+	}
+
+	/**
 	 * Every score and indexed attribute field that the front-api searches in a vertical (filters and aggregations of the
 	 * category page, sub-sets, nudge tool) is mapped by its index: once the search is routed there (GOU-4653), an
 	 * unmapped field would silently match nothing.

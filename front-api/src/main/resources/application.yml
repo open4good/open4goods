@@ -21,15 +21,15 @@ springdoc:
 
 # Verticals whose V2 matrix takes BRAND_RELIABILITY (GOU-4406). Must equal the value of the api, profile by profile
 # (BrandCriteriaVerticalsParityTest): the api stores the score and its methodologyRevision with its matrix, front-api
-# exposes the matrix and the revision. An activation changes both application files in the same PR.
+# exposes the matrix and the revision, ui writes the sitemap with it. An activation changes the three files in one PR.
 impactscore:
   brand-reliability-verticals: ""
   # Verticals whose first places go to the products whose criteria are filled in enough (v2.reservedPlaces of
   # impactscores/<vertical>.yml, GOU-5744): the order changes, no score does. Blank: none. A vertical without that block
   # (air-conditioner) stops the start. Must equal the value of the api, profile by profile.
   reserved-places-verticals: ""
-  # Verticals in ImpactScore version 3 whose products without offers are scored too (docs/impactscore/v3-design.md, 9):
-  # their score of version 2 stays shown until the batch. Blank: none. A vertical that is not in version 3 stops the
+  # Verticals in ImpactScore version 3 whose products without offers nor score are scored too
+  # (docs/impactscore/v3-design.md, 9): the version 2 scores of products without offers stay shown until the batch. Blank: none. A vertical that is not in version 3 stops the
   # start. Must equal the value of the api and of ui, profile by profile.
   score-without-offers-verticals: ""
 

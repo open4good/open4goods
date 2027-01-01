@@ -51,6 +51,7 @@ import org.open4goods.model.util.ManufacturerPartNumbers;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties.PresumedStock;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.model.FeedStockValues;
+import org.open4goods.services.remotefilecaching.service.DownloadCancellation;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -337,9 +338,6 @@ public class FeedIndexingWorker implements Runnable {
 	/** Read of the feed URL in progress, {@code null} between reads and once its end is reported (GOU-4801). */
 	private final AtomicReference<CurrentRead> currentRead = new AtomicReference<>();
 
-	/** Number of SHA-256 hexadecimal characters identifying a feed URL in logs. */
-	private static final int FEED_URL_HASH_LENGTH = 12;
-
 	/**
 	 * Per-worker cache that maps config column-name → actual CSV header key for the current URL.
 	 * Cleared between URLs. Accessed only by the owning worker thread — plain HashMap is
@@ -475,6 +473,9 @@ public class FeedIndexingWorker implements Runnable {
 	 * It stays here until the worker has the file, so that the shutdown also stops a download the worker waits for.
 	 */
 	private volatile NextFeedFile nextFile;
+
+	/** Stops the download made by the worker itself, {@code null} outside such a download (GOU-5870). */
+	private volatile DownloadCancellation currentDownload;
 
 	/**
 	 * Global cache shared across all worker threads: raw CSV header → comparable (lower-case,
@@ -643,6 +644,7 @@ public class FeedIndexingWorker implements Runnable {
 			long lineSeed = lineRead == null ? 0 : FeedLineFingerprint.seed(dsProperties, stockProvesNothing);
 			FeedLineColumns lineColumns = lineRead == null ? null : FeedLineColumns.of(config);
 			long fingerprintNanos = 0;
+			long skippedLines = 0;
 			StockValueCounter stockValues = new StockValueCounter();
 			long presumedOffers = 0;
 			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
@@ -653,7 +655,7 @@ public class FeedIndexingWorker implements Runnable {
 				NextFeedFile.Ready ready = null;
 				try {
 					if (ahead == null) {
-						destFile = remoteFileCachingService.downloadToTmpFile(url, safeName);
+						destFile = download(url, safeName);
 					} else {
 						ready = ahead.await();
 						destFile = ready.file();
@@ -665,7 +667,13 @@ public class FeedIndexingWorker implements Runnable {
 						continue;
 					}
 				} catch (Exception e) {
-					dedicatedLogger.error("Exception while downloading feed  {}", feedLabel, e);
+					if (csvService.isStopping()) {
+						// Stopped by the shutdown, not failed
+						outcome = FeedReadOutcome.INTERRUPTED;
+						logImportInterruptedByShutdown();
+					} else {
+						dedicatedLogger.error("Exception while downloading feed  {}", feedLabel, e);
+					}
 					continue;
 				} finally {
 					if (ahead != null) {
@@ -741,6 +749,13 @@ public class FeedIndexingWorker implements Runnable {
 							long fingerprintStart = System.nanoTime();
 							fingerprint = FeedLineFingerprint.of(lineSeed, line, lineColumns);
 							fingerprintNanos += System.nanoTime() - fingerprintStart;
+							if (lineRead.skips(fingerprint, dsProperties.getMarket())) {
+								// Unchanged, its offer is in the index (GOU-5707): it counts as read, or the feed would seem to lose offers
+								offersIndexed++;
+								okItems++;
+								skippedLines++;
+								continue;
+							}
 						}
 						DataFragment df = parseCsvLine(dsProperties, line, dsConfName, dedicatedLogger, feedLabel);
 						// Read outside a pass (GOU-5438): its offers correct those of the feed, without opening a run
@@ -753,6 +768,10 @@ public class FeedIndexingWorker implements Runnable {
 						// Store the feed label (never the URL, which can carry an API key) as an attribute (for debug)
 						df.addAttribute("feed_url", feedLabel, languageCode(dsProperties), null);
 
+						if (lineRead != null) {
+							// Before the queue: a worker may aggregate the fragment at once
+							lineRead.sending(df, fingerprint);
+						}
 						dataFragmentIndexer.index(df, dsConfName);
 						offersIndexed++;
 						okItems++;
@@ -834,6 +853,9 @@ public class FeedIndexingWorker implements Runnable {
 			dedicatedLogger.warn("Done: {} (imported: {}, errors: {}, not_validable: {}, skipped_unknown_condition: {}, skipped_foreign_currency: {}, refurbished_from_name: {}, refurbished_over_new_state: {}, occasion_from_utm_campaign: {}, tracking_rewritten: {}, untracked_rejected: {}) - {}",
 					dsConfName, okItems, errorItems, validationFailedItems, unknownConditionItems, foreignCurrencyItems, refurbishedFromNameItems, refurbishedOverNewStateItems, occasionFromUtmItems,
 					trackingRewrittenItems, untrackedRejectedItems, feedLabel);
+			if (skippedLines > 0) {
+				dedicatedLogger.warn("{} lines unchanged, not sent again - {}", skippedLines, feedLabel);
+			}
 			if (unknownConditionItems > 0) {
 				logger.warn("{} offers skipped in {} ({}): condition present but not recognised, e.g. {}", unknownConditionItems, dsConfName,
 						feedLabel, unknownConditionSamples);
@@ -942,8 +964,40 @@ public class FeedIndexingWorker implements Runnable {
 		}
 	}
 
-	/** Stops the download made ahead when the api shuts down, and deletes its file, without waiting for its thread. */
-	void discardNextFileAtShutdown() {
+	/**
+	 * Downloads a file in the thread of the worker, until {@link #stopDownloadsAtShutdown()}.
+	 *
+	 * @return the file, to be deleted by the caller
+	 */
+	private File download(String url, String safeName) throws IOException {
+		DownloadCancellation cancellation = new DownloadCancellation();
+		currentDownload = cancellation;
+		try {
+			if (csvService.isStopping()) {
+				// The shutdown may have looked for the download before it was set
+				cancellation.cancel();
+			}
+			File file = remoteFileCachingService.downloadToTmpFile(url, safeName, cancellation);
+			if (!cancellation.handOver()) {
+				throw new IOException("Download cancelled");
+			}
+			return file;
+		} finally {
+			currentDownload = null;
+			// Deletes what an Error may leave; does nothing on a file handed over
+			cancellation.cancel();
+		}
+	}
+
+	/**
+	 * Stops the downloads when the api shuts down, the one of the worker and the one made ahead, and deletes their files,
+	 * without waiting for their threads. None is tried again.
+	 */
+	void stopDownloadsAtShutdown() {
+		DownloadCancellation current = currentDownload;
+		if (current != null) {
+			current.cancel();
+		}
 		NextFeedFile next = nextFile;
 		if (next != null) {
 			next.discard();
@@ -2318,11 +2372,7 @@ public class FeedIndexingWorker implements Runnable {
 	 * @return text safe to log, or {@code null} when no URL was supplied
 	 */
 	static String loggableFeedUrl(String url) {
-		if (url == null) {
-			return null;
-		}
-		return RemoteFileCachingService.loggableUrl(url) + " #"
-				+ RemoteFileCachingService.cacheFileName(url).substring(0, FEED_URL_HASH_LENGTH);
+		return RemoteFileCachingService.loggableFeedUrl(url);
 	}
 
 	private List<String> getCategoryFromCsvRows(Map<String, String> item) {

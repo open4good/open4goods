@@ -16,8 +16,8 @@ public record ProductNearModelDifferenceDto(
                 + "CORRECTION: checked by the Nudger team.",
                 example = "MEASURE", allowableValues = {"MEASURE", "LABEL", "TITLE", "CORRECTION"})
         String kind,
-        @Schema(description = "MEASURE: INCHES, LITRES, KILOGRAMS or PLACE_SETTINGS. LABEL: attribute key. TITLE: BUNDLE. "
-                + "CORRECTION: SEPARATE.", example = "KILOGRAMS")
+        @Schema(description = "MEASURE: INCHES, LITRES, KILOGRAMS, PLACE_SETTINGS, or COLOR when the pages differ by their "
+                + "colour only. LABEL: attribute key. TITLE: BUNDLE. CORRECTION: SEPARATE.", example = "KILOGRAMS")
         String key,
         @Schema(description = "Name of the measure or of the attribute in the language of the edition. Always set for "
                 + "MEASURE and LABEL, absent otherwise", nullable = true, example = "Capacité")

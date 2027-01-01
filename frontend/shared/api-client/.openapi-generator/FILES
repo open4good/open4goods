@@ -91,6 +91,9 @@ models/ImpactScoreAuditDto.ts
 models/ImpactScoreAuditSourceDto.ts
 models/ImpactScoreBrandSourceDto.ts
 models/ImpactScoreConfigDto.ts
+models/ImpactScoreHistory.ts
+models/ImpactScoreHistoryChange.ts
+models/ImpactScoreHistoryPoint.ts
 models/ImpactScorePositionLabelDto.ts
 models/ImpactScoreReservedPlacesDto.ts
 models/ImpactScoreSnapshot.ts

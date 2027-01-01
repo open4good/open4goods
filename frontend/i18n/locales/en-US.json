@@ -1048,6 +1048,15 @@
         "methodPage": "Method v{version}. A product is rated only if its filled-in criteria weigh at least {coverage}% of the matrix. A criterion that is not filled in stays not filled in: it is never replaced by an average value.",
         "contextAria": "Score details"
       },
+      "history": {
+        "title": "History",
+        "unchanged": "Score unchanged since {date}.",
+        "productData": "Score went from {from} to {to} on {date}: product data was corrected.",
+        "newVersion": "Score went from {from} to {to} on {date}: the method moved to version {version}. The product has not changed.",
+        "showCurve": "Show the curve",
+        "hideCurve": "Hide the curve",
+        "versionBreak": "The curve breaks when the method changes: two versions do not compare."
+      },
       "why": {
         "title": "Why this score?",
         "headline": "{score}/20: this product ranks above {percent}% of the products rated by Nudger in the {items} category.",
@@ -2520,6 +2529,42 @@
     }
   },
   "product": {
+    "variants": {
+      "condition": "Condition of the prices shown",
+      "prices": {
+        "new": "New price",
+        "occasion": "Second-hand price"
+      },
+      "capacity": "Storage",
+      "color": "Color",
+      "unknownColor": "Color not specified",
+      "unknownCapacity": "Storage not specified",
+      "gigabytes": "{value} GB",
+      "terabytes": "{value} TB",
+      "withMemory": "{memory} + {storage}",
+      "unknownMemory": "{storage}, memory not specified",
+      "otherCapacity": "other storage",
+      "otherColor": "other color",
+      "noOffer": "no offer",
+      "noOfferOf": {
+        "new": "no new offer",
+        "occasion": "no second-hand offer"
+      },
+      "priceOf": {
+        "new": "{price} new",
+        "occasion": "{price} second-hand"
+      },
+      "lowest": "lowest price for this storage",
+      "nearest": "See the closest version: {target}",
+      "absent": "version not listed",
+      "otherPage": "Another page for {color}, {line}: {price}",
+      "from": "from {price}",
+      "gridTitle": "Prices by storage and color",
+      "gridTitleLines": "Prices by storage",
+      "allColors": "All colors",
+      "legend": "Green background: lowest price for the storage. Dotted: no offer, the link leads to the closest version.",
+      "legendLines": "This model has {count} versions: the table shows one price per storage, without the detail of the colors."
+    },
     "buyingGuides": {
       "title": "Buying guides"
     },
@@ -2585,10 +2630,11 @@
       },
       "nearModel": {
         "title": "Similar model",
-        "unproven": "No merchant confirms the exact model of this page.",
+        "unproven": "We could not verify that this is the same appliance.",
         "different": "Similar model, but not the same.",
+        "color": "Same model, another colour according to the merchants.",
         "bundle": "Similar model, but sold differently: at least one of the two pages is a bundle with another appliance.",
-        "separate": "Checked by our team: these are two different models.",
+        "separate": "Checked by our team: the manufacturer lists these as two separate references.",
         "measure": "{name}: {value} here, {otherValue} on the other page (merchant titles).",
         "label": "{name}: {value} here, {otherValue} on the other page (energy label).",
         "titleHere": "Merchant title here: {title}",

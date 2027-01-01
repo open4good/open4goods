@@ -8,6 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.api.services.BatchPause;
 import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.DatasourcePurgeService;
 import org.open4goods.api.services.FeedReadSweepService;
@@ -74,6 +75,8 @@ class DatasourcePurgeLoggingConfigTest {
 			assertThat(batchTimings.getEffectiveLevel()).isEqualTo(Level.INFO);
 			// GOU-4803: the counters of each feed sweep, read to decide on api.offer-expiry.by-feed-read
 			assertThat(feedSweep.getEffectiveLevel()).isEqualTo(Level.INFO);
+			// GOU-5871: the pauses of this sweep during a batch
+			assertThat(((Logger) LoggerFactory.getLogger(BatchPause.class)).getEffectiveLevel()).isEqualTo(Level.INFO);
 			// GOU-4873: the image text models loading line
 			assertThat(imageText.getEffectiveLevel()).isEqualTo(Level.INFO);
 			// The prod override is really applied: other services of the package stay at warn

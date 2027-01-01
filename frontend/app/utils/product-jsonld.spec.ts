@@ -1093,6 +1093,17 @@ describe('product-jsonld', () => {
     ]
     const nodes = (input: ProductJsonLdInput) =>
       (buildProductJsonLdGraph(input)?.['@graph'] ?? []) as unknown as Node[]
+    const blue = { value: 'BLUE', label: 'Bleu' }
+    const withColor = (
+      input: ProductJsonLdInput,
+      COLOR: { value: string; label?: string }
+    ): ProductJsonLdInput => ({
+      ...input,
+      product: {
+        ...input.product,
+        attributes: { indexedAttributes: { COLOR } },
+      },
+    })
     const byType = (graph: Node[], type: string) =>
       graph.filter(node => node['@type'] === type)
 
@@ -1180,6 +1191,51 @@ describe('product-jsonld', () => {
       expect(
         byType(nodes(lineInput(threeColours, { id: '' })), 'ProductGroup')
       ).toHaveLength(0)
+    })
+
+    it.each([
+      ['BLEU NUIT', 'Bleu nuit'],
+      ['ÉMERAUDE', 'Émeraude'],
+    ])(
+      'publishes the shade %s of the current variant as the colour (GOU-5841)',
+      (shade, expected) => {
+        // The page may be an exact duplicate: `current` is then its head,
+        // under another GTIN, with the same shade.
+        const input = lineInput([
+          { ...threeColours[1], shade: 'NOIR' },
+          { ...threeColours[0], gtin: '3619994949263', shade },
+        ])
+        const [product] = byType(nodes(withColor(input, blue)), 'Product')
+
+        expect(product!.color).toBe(expected)
+      }
+    )
+
+    it('publishes the COLOR label when the current variant has no shade', () => {
+      const input = lineInput([
+        threeColours[0],
+        { ...threeColours[1], shade: 'NOIR' },
+      ])
+      const [product] = byType(nodes(withColor(input, blue)), 'Product')
+
+      expect(product!.color).toBe('Bleu')
+    })
+
+    it('publishes no colour without shade nor label, never the code', () => {
+      const input = lineInput(threeColours)
+
+      for (const page of [input, withColor(input, { value: 'BLUE' })]) {
+        const [product] = byType(nodes(page), 'Product')
+        expect(product).toBeDefined()
+        expect(product).not.toHaveProperty('color')
+      }
+    })
+
+    it('publishes the COLOR label of a product out of any group', () => {
+      const input = mockInput as unknown as ProductJsonLdInput
+      const [product] = byType(nodes(withColor(input, blue)), 'Product')
+
+      expect(product!.color).toBe('Bleu')
     })
 
     it('emits no ProductGroup when the Product node is not emitted', () => {

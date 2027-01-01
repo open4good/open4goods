@@ -54,6 +54,14 @@ public interface ReferenceDatasetProvider {
     }
 
     /**
+     * @return whether {@code project} may hold {@code RESOURCES} for this source, which then emits
+     *         {@link ReferenceRecord#images()}; the brand sites only (ADR 0028, section 5), never by default
+     */
+    default boolean emitsImages() {
+        return false;
+    }
+
+    /**
      * Resolves the files to download for the current run, which the caller fetches through
      * {@code RemoteFileCachingService}. May return thousands of URLs (one per weekly report).
      *

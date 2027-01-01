@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.IndexedAttribute;
@@ -27,6 +28,8 @@ import org.open4goods.model.product.SameProductCorrections.Correction;
 import org.open4goods.model.product.SameProductCorrections.Decision;
 import org.open4goods.model.product.SameProductCorrections.NameCorrection;
 import org.open4goods.model.product.VariantLines;
+import org.open4goods.model.product.VariantList;
+import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
 import org.open4goods.model.vertical.matrix.AttributeScope;
@@ -367,6 +370,239 @@ class SmartphoneVariantsTest {
 		light.getPrice().getOffers().add(offer("shop"));
 		third.getPrice().getOffers().add(offer("shop"));
 		return new Product[] { night, light, third };
+	}
+
+	/** GOU-5850: a suffix makes another model, written before or after the network word; "Air White" is a colour. */
+	@Test
+	void theSuffixesOfOppoAndHonorMakeOtherModels() {
+		Product reno15 = phone(5410465312566L, "OPPO", 512, 8,
+				"Smartphone 5G - OPPO Reno15 - 8 Go RAM - 512 Go - Aurore Blanche");
+		Product reno15Fs = phone(6932169394949L, "OPPO", 512, 8,
+				"Smartphone OPPO Reno15 FS 5G 8Go 512Go Bleu aurore", "OPPO Reno15 5G FS 512 Go");
+		Product reno16 = phone(5410465313310L, "OPPO", 512, 8, "OPPO Reno16 5G 8 Go 512 Go Blanc");
+		Product reno16Fs = phone(6942675412426L, "OPPO", 512, 8, "OPPO Reno16 FS 5G 8 Go 512 Go Blanc");
+		Product honor = phone(6936520895229L, "HONOR", 256, 8, "Honor 600 5g 256gb 8gb Ram Black", "Honor 600");
+		Product honorSmart = phone(6936520800001L, "HONOR", 256, 8, "Honor 600 Smart 5G 8 Go 256 Go Noir");
+		Product airWhite = phone(6941763356970L, "REALME", 256, 8, "Realme 16 Air White 8 Go 256 Go");
+
+		assign(reno15, reno15Fs, reno16, reno16Fs, honor, honorSmart, airWhite);
+
+		assertThat(List.of(reno15, reno15Fs, reno16, reno16Fs, honor, honorSmart, airWhite))
+				.extracting(page -> page.getModelGroup().getLineKey())
+				.containsExactly("smartphones|OPPO|RENO15|512", "smartphones|OPPO|RENO15FS|512",
+						"smartphones|OPPO|RENO16|512", "smartphones|OPPO|RENO16FS|512", "smartphones|HONOR|600|256",
+						"smartphones|HONOR|600SMART|256", "smartphones|REALME|16|256");
+		assertThat(airWhite.getModelGroup().getShade()).isEqualTo("AIR WHITE");
+		VariantSummaries.assign(List.of(honor, honorSmart), smartphones, NOW, MAX_OFFER_AGE);
+		assertThat(honor.getModelGroup().getVariants().pages()).extracting(VariantList.Variant::gtin)
+				.containsExactly("6936520895229");
+	}
+
+	/** GOU-5850: an unknown word after the name, repeated in the titles, may be another model: not proven. */
+	@Test
+	void anUnknownWordInHalfOfTheTitlesIsNotProven() {
+		Product known = phone(8806095800030L, "OPPO", 512, 8, "OPPO Reno15 5G 8 Go 512 Go Noir",
+				"OPPO Reno15 Double SIM 512 Go");
+		Product repeated = phone(8806095800031L, "OPPO", 512, 8, "OPPO Reno15 Zorg 5G 8 Go 512 Go Noir",
+				"OPPO Reno15 5G Zorg 512 Go", "OPPO Reno15 512 Go");
+		Product only = phone(8806095800032L, "OPPO", 512, 8, "OPPO Reno15 Zorg 512 Go Noir");
+		Product half = phone(8806095800033L, "OPPO", 512, 8, "OPPO Reno15 Blip 512 Go", "OPPO Reno15 512 Go Noir");
+		Product third = phone(8806095800034L, "OPPO", 512, 8, "OPPO Reno15 Zorg 512 Go", "OPPO Reno15 512 Go Noir",
+				"OPPO Reno15 5G 512 Go");
+
+		VariantLines.Report report = VariantLines.assign(List.of(known, repeated, only, half, third), smartphones,
+				SameProductCorrections.NONE, NOW, MAX_OFFER_AGE);
+
+		assertThat(List.of(known, repeated, only, half, third)).extracting(page -> page.getModelGroup().getConfidence())
+				.containsExactly(Confidence.CERTAIN, Confidence.UNPROVEN, Confidence.UNPROVEN, Confidence.UNPROVEN,
+						Confidence.CERTAIN);
+		assertThat(report.unknownWordPages()).isEqualTo(3);
+		assertThat(report.unknownWords().entrySet()).containsExactly(Map.entry("ZORG", 2), Map.entry("BLIP", 1));
+		assertThat(repeated.getModelGroup().getLineKey()).isEqualTo("8806095800031");
+		assertThat(repeated.getModelGroup().getEvidence()).anyMatch(
+				evidence -> "UNKNOWN_WORD".equals(evidence.name()) && "ZORG".equals(evidence.otherValue()));
+	}
+
+	/** GOU-5850: "Orange" is a shade: the black and the orange Armor X13 are two products of one line. */
+	@Test
+	void blackAndOrangeAreNotTheSameProduct() {
+		Product black = phone(6937748735472L, "ULEFONE", 64, 6, "Ulefone Armor X13 6 Go 64 Go Noir");
+		Product orange = phone(6937748735533L, "ULEFONE", 64, 6, "Ulefone Armor X13 6 Go 64 Go Orange",
+				"Ulefone Armor X13 6 Go 64 Go Noir");
+
+		assign(black, orange);
+
+		assertThat(orange.getModelGroup().getLineKey()).isEqualTo(black.getModelGroup().getLineKey());
+		assertThat(List.of(black, orange)).allMatch(page -> page.getModelGroup().getRelation() == Relation.VARIANT);
+	}
+
+	/** GOU-5850: a stored colour that contradicts the shade read makes it unknown, grey and silver included. */
+	@Test
+	void aStoredColourThatContradictsTheShadePreventsTheJoin() {
+		assertThat(relationWithStoredColours("Noir", "BLACK", "ORANGE")).isEqualTo(Relation.VARIANT);
+		assertThat(relationWithStoredColours("Noir", "BLACK", "BLACK")).isEqualTo(Relation.SAME_PRODUCT);
+		assertThat(relationWithStoredColours("Noir", "BLACK", null)).isEqualTo(Relation.SAME_PRODUCT);
+		assertThat(relationWithStoredColours("Gris", "GREY", "SILVER")).isEqualTo(Relation.VARIANT);
+	}
+
+	/** GOU-5850: "+" and "Plus" are one name; a colour phrase after the name wins over a suffix. */
+	@Test
+	void plusHasOneKeyAndAColourWinsOverASuffix() {
+		Product sign = phone(8806095858456L, "SAMSUNG", 512, 12, "Samsung Galaxy S25+ 12 Go 512 Go Vert d'eau",
+				"Samsung Galaxy S25 Plus 5G 512 Go Vert d'eau");
+		Product word = phone(8806095858457L, "SAMSUNG", 512, 12, "Samsung Galaxy S25 Plus 12 Go 512 Go Vert d'eau");
+		Product white = phone(6941764486966L, "REALME", 256, 8, "Realme 16 Air White 8 Go 256 Go");
+
+		assign(sign, word, white);
+
+		assertThat(sign.getModelGroup().getCandidateKey()).isEqualTo("smartphones|SAMSUNG|S25PLUS");
+		assertThat(sign.getModelGroup().getConfidence()).isEqualTo(Confidence.CERTAIN);
+		assertThat(word.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
+		assertThat(white.getModelGroup().getCandidateKey()).isEqualTo("smartphones|REALME|16");
+	}
+
+	/** GOU-5850: a phone sold with a watch stays in the line of the phone, but is not the same product. */
+	@Test
+	void aPackIsNeverTheSameProduct() {
+		Product phone = phone(6939093008522L, "REDMI", 256, 4, "Xiaomi Redmi 17 5G 4 Go 256 Go Noir");
+		Product pack = phone(739067029616L, "REDMI", 256, 4, "Xiaomi Redmi 17 5G 4 Go 256 Go Noir + Montre connectée",
+				"Xiaomi Redmi 17 5G 4 Go 256 Go Noir");
+		Product rare = phone(739067030377L, "REDMI", 256, 4, "Pack Xiaomi Redmi 17 5G 4 Go 256 Go Noir",
+				"Xiaomi Redmi 17 5G 4 Go 256 Go Noir", "Redmi 17 5G 4 Go 256 Go Noir");
+
+		assign(phone, pack, rare);
+
+		assertThat(List.of(phone, pack, rare)).extracting(page -> page.getModelGroup().getLineKey())
+				.containsOnly(phone.getModelGroup().getLineKey());
+		assertThat(List.of(phone, pack, rare)).extracting(page -> page.getModelGroup().getRelation())
+				.containsExactly(Relation.SAME_PRODUCT, Relation.VARIANT, Relation.SAME_PRODUCT);
+	}
+
+	/** GOU-5950: "Leitzphone" and "factice" name another product; "Leica" alone does not. */
+	@Test
+	void aWordOfAnotherProductInHalfOfTheTitlesIsNotProven() {
+		Product ultra = phone(6932554483661L, "XIAOMI", 1024, 16, "Xiaomi 17 Ultra 1 To Vert",
+				"Smartphone - XIAOMI - Xiaomi 17 Ultra - 16 Go RAM - 1 To - Vert - Téléobjectif Leica 200 MP 75–100 mm");
+		Product leica = phone(8806095800040L, "XIAOMI", 1024, 16, "Xiaomi 17 Ultra Leica 5G 16 Go 1 To Noir");
+		Product leitzphone = phone(6932554483708L, "XIAOMI", 1024, 16,
+				"Xiaomi 17 Ultra Leica Leitzphone 5G - 16 Go RAM - 1 To - Noir",
+				"17 Ultra Leica Leitzphone 5G 1TB/16GB Dual SIM Noir",
+				"Leica Leitzphone Powered By Xiaomi 5g 16 Go/1 To Noir (black) Double Sim",
+				"Xiaomi 17 Ultra Leica Leitzphone 5G 1TB/16GB Dual SIM Noir", "Xiaomi 17 ultra 1024 Go Noir",
+				"17 ultra 1024 Go Noir", "Leica Leitzphone Powered By Xiaomi 5G 16 Go/1 To Noir (Black) Double SIM");
+		Product rare = phone(8806095800041L, "XIAOMI", 1024, 16, "Xiaomi 17 Ultra Leitzphone 1 To Noir",
+				"Xiaomi 17 Ultra 1 To Noir", "Xiaomi 17 Ultra 5G 1 To Noir");
+		Product iphone = phone(8806095800042L, "APPLE", 128, 8, "Apple iPhone 16 128 Go Noir");
+		Product blackDummy = phone(3615993792558L, "APPLE", 128, 8, "iPhone 16 128Go Noir (Factice BE)");
+		Product blueDummy = phone(3615993792565L, "APPLE", 128, 8, "iPhone 16 128Go outremer (Factice BE)");
+
+		assign(ultra, leica, leitzphone, rare, iphone, blackDummy, blueDummy);
+
+		assertThat(List.of(ultra, leica, rare, iphone))
+				.allMatch(page -> page.getModelGroup().getConfidence() == Confidence.CERTAIN);
+		assertThat(List.of(leitzphone, blackDummy, blueDummy)).allSatisfy(page -> {
+			assertThat(page.getModelGroup().getConfidence()).isEqualTo(Confidence.UNPROVEN);
+			assertThat(page.getModelGroup().getLineKey()).isEqualTo(page.gtin());
+			assertThat(page.getModelGroup().getEvidence())
+					.anyMatch(evidence -> "OTHER_PRODUCT".equals(evidence.name()));
+		});
+		VariantSummaries.assign(List.of(ultra, leica, leitzphone, rare), smartphones, NOW, MAX_OFFER_AGE);
+		assertThat(ultra.getModelGroup().getVariants().pages()).extracting(VariantList.Variant::gtin)
+				.contains(leica.gtin()).doesNotContain(leitzphone.gtin());
+	}
+
+	/** GOU-5950: "+" and a word is a pack, whatever the accessory; the pages judged on beta, next to the bare phone. */
+	@Test
+	void aPlusAndAWordIsAPack() {
+		assertThat(relationWithBarePhone(2026080500344L, "SAMSUNG", 128, 4, "Samsung Galaxy A17 5G 4 Go 128 Go Noir",
+				"Samsung Galaxy A17 5G Noir (4 Go / 128 Go) + Zagg Crystal Defence Case")).isEqualTo(Relation.VARIANT);
+		assertThat(relationWithBarePhone(6094052747789L, "SAMSUNG", 128, 6, "Samsung Galaxy A26 5G 6 Go 128 Go Noir",
+				"Smartphone Samsung Galaxy A26 5G Smartphone 6/128 Go Noir (99936284) + FlexibleGlass"))
+				.isEqualTo(Relation.VARIANT);
+		assertThat(relationWithBarePhone(769663450019L, "XIAOMI", 256, 12, "Xiaomi 17T 12 Go 256 Go Bleu",
+				"Smartphone - XIAOMI - 17T - 12 Go RAM - 256 Go ROM - Bleu + Original Xiaomi 67W Hypercharge"))
+				.isEqualTo(Relation.VARIANT);
+		assertThat(relationWithBarePhone(769663450101L, "XIAOMI", 256, 12, "Xiaomi 17T 12 Go 256 Go Bleu",
+				"Smartphone - XIAOMI - 17T - 12 Go RAM - 256 Go ROM - Bleu + Original Xiaomi 120W Hypercharge"))
+				.isEqualTo(Relation.VARIANT);
+		assertThat(relationWithBarePhone(2525052611168L, "SAMSUNG", 256, 12, "Samsung Galaxy S26 12 Go 256 Go Noir",
+				"Samsung Galaxy S26 + Prot SAFE",
+				"Samsung Galaxy S26 + Prot SAFE 16 cm (6.3\") Double SIM Android 16.0 5G USB Type-C 12 Go 256 Go 4300 mAh Noir",
+				"Galaxy S26 + Prot SAFE", "Smartphone Galaxy S26 5G Double SIM 256 Go 6.3'' Noir",
+				"Samsung Smartphone Galaxy S26 256 Go Noir", "Smartphone Samsung Galaxy S26 256 Go 5G Noir"))
+				.isEqualTo(Relation.VARIANT);
+		assertThat(relationWithBarePhone(8806095800062L, "SAMSUNG", 256, 12, "Samsung Galaxy S26 12 Go 256 Go Noir",
+				"Samsung Galaxy S26 12 Go 256 Go Noir,+GT5")).isEqualTo(Relation.VARIANT);
+	}
+
+	/** GOU-5950: a SIM, a memory, a memory card, a shade or a network after the "+" is the phone itself. */
+	@Test
+	void aPlusAndAWordOfThePhoneIsNotAPack() {
+		String s25 = "Samsung Galaxy S25 5G Reconditionné | Simple Nano SIM + eSIM, 12 Go + 256 Go | 12/256GB ";
+		String flip = "Samsung Galaxy Z Flip7 5G Reconditionné | Double SIM Nano + eSIM, 12 Go + 256 Go | 12/256GB ";
+		Map<Long, String> s25Titles = Map.of(8581764319819L, s25 + "gris", 8581764319918L, s25 + "vert");
+		Map<Long, String> flipTitles = Map.of(8581764327814L, flip + "bleu", 8581764327913L, flip + "noir",
+				8581764328217L, flip + "rouge");
+		s25Titles.forEach((gtin, title) -> assertThat(relationWithBarePhone(gtin, "SAMSUNG", 256, 12,
+				"Samsung Galaxy S25 5G 12 Go 256 Go " + StringUtils.substringAfterLast(title, " "), title))
+				.as(title).isEqualTo(Relation.SAME_PRODUCT));
+		flipTitles.forEach((gtin, title) -> assertThat(relationWithBarePhone(gtin, "SAMSUNG", 256, 12,
+				"Samsung Galaxy Z Flip7 5G 12 Go 256 Go " + StringUtils.substringAfterLast(title, " "), title))
+				.as(title).isEqualTo(Relation.SAME_PRODUCT));
+		assertThat(relationWithBarePhone(8581765147466L, "SAMSUNG", 128, 8, "Samsung Galaxy S24 FE 5G 8 Go 128 Go vert",
+				"Samsung Galaxy S24 FE 5G Reconditionné | Double SIM Nano + eSIM, 8 Go + 128 Go | 128GB vert"))
+				.isEqualTo(Relation.SAME_PRODUCT);
+		for (String end : List.of("+ 5G", "+ RAM 12 Go", "+ microSD", "+ SD", "+ Noir", "(+ext)")) {
+			assertThat(relationWithBarePhone(8806095800061L, "SAMSUNG", 256, 12, "Samsung Galaxy S25 12 Go 256 Go Noir",
+					"Samsung Galaxy S25 12 Go 256 Go Noir " + end)).as(end).isEqualTo(Relation.SAME_PRODUCT);
+		}
+	}
+
+	/** GOU-5950: the "+" glued to the network word is not the suffix of the name. */
+	@Test
+	void aPlusGluedToTheNetworkWordIsNotASuffix() {
+		Product pack = phone(8806095800050L, "SAMSUNG", 128, 12, "Samsung Galaxy S25 5G+coque 128 Go Noir");
+		Product plus = phone(8806095800051L, "SAMSUNG", 256, 12, "Samsung Galaxy S25+ 5G 256 Go Noir");
+
+		assign(pack, plus);
+
+		assertThat(pack.getModelGroup().getCandidateKey()).isEqualTo("smartphones|SAMSUNG|S25");
+		assertThat(plus.getModelGroup().getCandidateKey()).isEqualTo("smartphones|SAMSUNG|S25PLUS");
+	}
+
+	/** GOU-5850: "16Go/512" is a memory then a storage; the number of a camera after a memory is not one. */
+	@Test
+	void aBareStorageAfterAMemoryIsRead() {
+		Product right = phone(6942675417735L, "OPPO", 512, 16, "OPPO Find X10 Pro Max 16Go/512 Blanc");
+		Product wrong = phone(6942675417742L, "OPPO", 16, null, "OPPO Find X10 Pro Max 16Go/512 Titane");
+		Product camera = phone(6942675417743L, "OPPO", 512, 16, "OPPO Find X10 Pro Max 512 Go 16Go/64MP Noir");
+
+		assign(right, wrong, camera);
+
+		assertThat(List.of(right, wrong, camera)).extracting(page -> page.getModelGroup().getConfidence())
+				.containsExactly(Confidence.CERTAIN, Confidence.CONTRADICTED, Confidence.CERTAIN);
+	}
+
+	/** Relation of a page next to a page of the bare phone with the same storage and memory. */
+	private static Relation relationWithBarePhone(long id, String brand, int storage, int memory, String bareTitle,
+			String... titles) {
+		Product bare = phone(8806095800060L, brand, storage, memory, bareTitle);
+		Product page = phone(id, brand, storage, memory, titles);
+		assign(bare, page);
+		assertThat(page.getModelGroup().getLineKey()).isEqualTo(bare.getModelGroup().getLineKey());
+		return page.getModelGroup().getRelation();
+	}
+
+	/** Relation of the second of two pages with one title, whose stored colours are given. */
+	private static Relation relationWithStoredColours(String shade, String first, String second) {
+		Product one = phone(6937748735472L, "ULEFONE", 64, 6, "Ulefone Armor X13 6 Go 64 Go " + shade);
+		Product two = phone(6937748735533L, "ULEFONE", 64, 6, "Ulefone Armor X13 6 Go 64 Go " + shade);
+		one.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", first));
+		if (second != null) {
+			two.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", second));
+		}
+		assign(one, two);
+		return two.getModelGroup().getRelation();
 	}
 
 	private static void assign(Product... pages) {

@@ -10,6 +10,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreCoverage;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductBundles;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 
@@ -27,8 +28,11 @@ import org.open4goods.model.vertical.VerticalConfig;
  * ({@link VerticalConfig#getEprelRequired()}), read even without ImpactScore configuration; without ImpactScore
  * criterion no coverage is checked either (GOU-4202, laptops). A vertical declaring {@code lowCoverageExclusion: false}
  * ({@link VerticalConfig#getLowCoverageExclusion()}) lifts the coverage rule: its products without EPREL data stay,
- * not rated by the batch below the thresholds (hidden laptop vertical, GOU-4532). Required vertical attributes are
- * checked as before.
+ * not rated by the batch below the thresholds (for a hidden vertical, GOU-4532). A vertical declaring
+ * {@link VerticalConfig#getBundleExclusionTerms()} excludes the bundles (oven with a hob or a hood, GOU-5910): their
+ * price covers several appliances while their rating is the one of the oven. The rule holds whatever the EPREL group,
+ * unlike {@code excludingPatternsFromTitles}, and needs strictly more than half of the distinct titles
+ * ({@link ProductBundles}). Required vertical attributes are checked as before.
  * Without vertical configuration the default one applies: the EPREL filter is kept.
  *
  * <p>The rule reads the product's attributes and EPREL data, never its scores: the batch clears the scores of an
@@ -49,6 +53,8 @@ public final class ExclusionRules {
 	public static final String EPREL_CATEGORY_PREFIX = "eprel_category_";
 	/** Cause: model excluded from the vertical, a hotel television (GOU-5744). */
 	public static final String EXCLUDED_MODEL = "excluded_model";
+	/** Cause: most offer titles sell the appliance with another one (GOU-5910). */
+	public static final String BUNDLE = "bundle";
 	/** Prefix of the cause for a missing required attribute. */
 	public static final String MISSING_ATTR_PREFIX = "missing_attr_";
 
@@ -100,6 +106,10 @@ public final class ExclusionRules {
 
 		if (impactScoreConfig != null && isExcludedModel(product, impactScoreConfig)) {
 			causes.add(EXCLUDED_MODEL);
+		}
+
+		if (vConf != null && ProductBundles.isBundle(product, vConf.getBundleExclusionTerms())) {
+			causes.add(BUNDLE);
 		}
 
 		if (vConf != null && vConf.getRequiredAttributes() != null) {

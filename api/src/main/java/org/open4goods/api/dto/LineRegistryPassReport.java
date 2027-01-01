@@ -2,6 +2,8 @@ package org.open4goods.api.dto;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * Measure of one run of the feed line registry for a group (GOU-5704, ADR 0030), served on
  * {@code GET /feeds/line-registry} and logged at each commit. A run is the reads of a group by one feed pass, or one
@@ -10,7 +12,8 @@ import java.util.List;
  * @param datasourceConfigName datasource configuration of the group
  * @param datasourceName       name of its datasource
  * @param runId                start of the pass, or of the read outside a pass (epoch ms)
- * @param kind                 {@code PASS_COMPLETE}, {@code PASS_INCOMPLETE} or {@code OFF_PASS}
+ * @param kind                 {@code PASS_COMPLETE}, {@code PASS_INCOMPLETE}, {@code OFF_PASS} or, for a group merged
+ *                             without any read because its entries were not seen for 48 h, {@code NO_READ}
  * @param committedAt          date of the commit (epoch ms)
  * @param afterRestart         the run went on after a stop of the api: its counters of reads and refused lines only
  *                             cover the reads since
@@ -72,6 +75,11 @@ import java.util.List;
  * @param observationMs        time spent recording the lines, by the workers
  * @param commitMs             time spent sorting and merging at the commit
  * @param stateBytes           size of the file of the new state
+ * @param skipped              mode {@code on} only (GOU-5708): lines skipped by the run, not sent to the aggregation
+ * @param identicalSent        mode {@code on} only: lines whose fingerprint is in the state and that were sent all the
+ *                             same (write not confirmed yet, weekly reread, GTIN of several lines, category)
+ * @param unfollowed           mode {@code on} only: GTINs left without any entry by the commit, whose offers lose their
+ *                             longer validity
  */
 public record LineRegistryPassReport(String datasourceConfigName, String datasourceName, long runId, String kind,
 		long committedAt, boolean afterRestart, String startedFrom, long files, long filesNotReimported, long linesRefused,
@@ -82,7 +90,10 @@ public record LineRegistryPassReport(String datasourceConfigName, String datasou
 		Long sampledChangedInCategory, long volatileOnly, Long volatileOnlyInCategory, long awinImageFeedIdOnly,
 		Long awinImageFeedIdOnlyInCategory, long singleLineChanged, Long singleLineChangedInCategory,
 		long multiLineChangedLines, Long multiLineChangedInCategory, Double volatileShareInCategory,
-		Double volatileShareOutOfCategory, long fingerprintMs, long observationMs, long commitMs, long stateBytes) {
+		Double volatileShareOutOfCategory, long fingerprintMs, long observationMs, long commitMs, long stateBytes,
+		@JsonInclude(JsonInclude.Include.NON_NULL) Long skipped,
+		@JsonInclude(JsonInclude.Include.NON_NULL) Long identicalSent,
+		@JsonInclude(JsonInclude.Include.NON_NULL) Long unfollowed) {
 
 	/**
 	 * A column that differs between two reads of the same sampled line.

@@ -749,6 +749,32 @@ class OpenDataServiceTest {
         }
     }
 
+    /** GOU-5928: an open vertical of the unpublished list gives no file, no manifest entry and no impact read. */
+    @Test
+    void unpublishedVerticalShouldHaveNoImpactDatasetAndStayInTheGtinDataset() throws Exception {
+        when(verticalsConfigService.getConfigsWithoutDefault(true))
+                .thenReturn(List.of(verticalConfig("laptop", "WARRANTY"), verticalConfig("oven", "WARRANTY")));
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        when(productRepository.countItemsByVertical("oven")).thenReturn(1L);
+        exportReturns(impactProduct("1234567890123", "laptop", "WARRANTY", "2", "icecat.biz"),
+                impactProduct("1234567890135", "oven", "WARRANTY", "3", "eprel"));
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(manifestStore.readAll(openDataConfig.manifestFile()).orElseThrow().datasets())
+                .extracting(DatasetManifest::id).containsExactly("gtin", "isbn", "impact-oven", "impact-all");
+        assertThat(impactAllEntries()).containsExactly("impact-oven.csv");
+        assertThat(openDataConfig.impactZipFile("laptop")).doesNotExist();
+        assertThat(openDataConfig.impactManifestFile("laptop")).doesNotExist();
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Collection<String>> verticals = ArgumentCaptor.forClass(Collection.class);
+        verify(productRepository).exportAllInVerticalsAdaptive(verticals.capture(), any(String[].class), anyInt(),
+                any(ExportReadReport.class));
+        assertThat(verticals.getValue()).containsExactly("oven");
+        assertThat(readZipLines(openDataConfig.gtinZipFile(), GTIN_CSV)).hasSize(3)
+                .anyMatch(line -> line.startsWith("1234567890123,") && line.endsWith(",laptop"));
+    }
+
     /**
      * GOU-5828: a vertical in version 3 publishes the ImpactScore its products store, after every column it published
      * before. A rated product gets its score, its rank, its coverage, the revisions of the computation and one note per

@@ -2,7 +2,7 @@ import type { ProductDto, ProductNearModelDto } from '~~/shared/api-client'
 
 /** What the "similar model" notice says of the two pages, besides the link (GOU-5754). */
 export type NearModelStatement =
-  /** No merchant confirms the model of this page: nothing is compared. */
+  /** Nothing proves the same appliance (no title cites the model, or the titles disagree): nothing is compared. */
   | { kind: 'unproven' }
   /** The pages differ, and what separates them cannot be told. */
   | { kind: 'different' }
@@ -12,6 +12,8 @@ export type NearModelStatement =
       value: string
       otherValue: string
     }
+  /** Same model: only the colour given by the merchants separates the pages (GOU-5890). */
+  | { kind: 'color'; name: string; value: string; otherValue: string }
   /** At least one of the pages sells a bundle; the merchant titles come together or not at all. */
   | { kind: 'bundle'; titles: { here: string; other: string } | null }
   | { kind: 'separate' }
@@ -42,6 +44,9 @@ const resolveStatement = (
     const name = toText(difference.name)
     if (!name || !value || !otherValue) {
       return { kind: 'different' }
+    }
+    if (kind === 'MEASURE' && key === 'COLOR') {
+      return { kind: 'color', name, value, otherValue }
     }
     // front-api writes the number in the format of the edition: only the unit is added.
     const unit = toText(difference.unit)

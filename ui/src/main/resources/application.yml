@@ -113,12 +113,17 @@ indexnow:
   max-urls: 5000
 
 ###############################################
-# ImpactScore version 3 (docs/impactscore/v3-design.md, 9)
+# ImpactScore
 ###############################################
-# Verticals in version 3 whose products without offers are scored too: the sitemap keeps their score of version 2 until
-# the batch. Blank: none. A vertical that is not in version 3 stops the start. Must equal the value of the api and of
-# front-api, profile by profile (BrandCriteriaVerticalsParityTest of front-api).
+# Both lists must equal the value of the api and of front-api, profile by profile (BrandCriteriaVerticalsParityTest of
+# front-api).
 impactscore:
+  # Verticals whose matrix takes BRAND_RELIABILITY from V2 (GOU-4406, GOU-5922): the flag changes the
+  # methodologyRevision, and the sitemap leaves out the pages without offer whose score has another revision.
+  brand-reliability-verticals: ""
+  # Verticals in version 3 whose products without offers nor score are scored too (docs/impactscore/v3-design.md, 9): the
+  # sitemap keeps the scores of version 2 of the pages without offer until the batch. Blank: none. A vertical that is
+  # not in version 3 stops the start.
   score-without-offers-verticals: ""
 
 ###############################################

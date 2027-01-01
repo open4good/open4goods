@@ -106,8 +106,9 @@ public class ProductController {
 
     private static final String JOINED_OFFERS = "Add the offers of the same product sold under other barcodes, each with "
             + "its twinGtin, and on the page of a product the values they have for the attributes it lacks "
-            + "(twinAttributes). Where the category keeps one page per product, its lists show that page only. No effect "
-            + "in a category where this view is off.";
+            + "(twinAttributes). Where the category keeps one page per product, its lists show that page only. The page "
+            + "of a product of a category whose variants are on gets them too, with base.variants, whatever this view; its "
+            + "lists do not. No other effect in a category where this view is off.";
     private static final String PAGE_JOINED_OFFERS = JOINED_OFFERS + " In a category that enables it, whatever this view, "
             + "a page left separate from another one of the same model also gets base.nearModel.";
     private static final String VALUE_TYPE_NUMERIC = "numeric";

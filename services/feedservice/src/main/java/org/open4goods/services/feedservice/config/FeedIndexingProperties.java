@@ -31,7 +31,10 @@ public class FeedIndexingProperties {
         OFF,
         /** Each line read is fingerprinted and recorded, each pass is measured; the offers are sent as with {@link #OFF}. */
         MEASURE,
-        /** Lines unchanged since the last read are not sent again: refused until GOU-5707. */
+        /**
+         * Lines out of our categories unchanged since the last read are not sent again, and the registry decides when
+         * their offers go (GOU-5708).
+         */
         ON
     }
 
