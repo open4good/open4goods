@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { isRouteInEdition } from '~~/shared/utils/edition-indexing'
 import {
   normalizeLocale,
@@ -34,6 +34,11 @@ import {
   type ParallaxSectionKey,
 } from '~~/config/theme/assets'
 
+// Its code and styles load only when the flag is on.
+const HomeVitrine = defineAsyncComponent(
+  () => import('~/components/home/vitrine/HomeVitrine.vue')
+)
+
 // No isr/swr route rule: on the node-server preset it caches no HTML but keeps
 // every rendered payload in the in-memory storage, without bound (GOU-2093).
 
@@ -46,6 +51,9 @@ const router = useRouter()
 const localePath = useLocalePath()
 const requestURL = useRequestURL()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
+
+// Same data, SEO and JSON-LD for both home pages (GOU-5943).
+const isVitrine = Boolean(useRuntimeConfig().public.homeVitrineEnabled)
 
 const searchQuery = ref('')
 
@@ -633,7 +641,27 @@ useHead(() => ({
 </script>
 
 <template>
-  <div>
+  <HomeVitrine
+    v-if="isVitrine"
+    v-model:search-query="searchQuery"
+    :min-suggestion-query-length="MIN_SUGGESTION_QUERY_LENGTH"
+    :verticals="rawCategories"
+    :benefits="solutionBenefits"
+    :partners-count="heroPartnersCount"
+    :open-data-millions="openDataMillions"
+    :products-count="productsCount"
+    :impact-score-products-count="impactScoreProductsCount"
+    :impact-score-categories-count="impactScoreCategoriesCount"
+    :has-blog="hasBlog"
+    :blog-loading="blogLoading"
+    :blog-items="enrichedBlogItems"
+    :faq-items="faqPanels"
+    :categories-landing-url="categoriesLandingUrl"
+    @submit="handleSearchSubmit"
+    @select-category="handleCategorySuggestion"
+    @select-product="handleProductSuggestion"
+  />
+  <div v-else>
     <HomeBannerSection
       v-model:search-query="searchQuery"
       :verticals="rawCategories"
