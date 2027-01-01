@@ -560,6 +560,11 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Règle** : les fiches prouvées du même produit (ADR 0027, `SAME_PRODUCT` et `CERTAIN`) ont une seule valeur par critère,
   une seule note et une seule position. Une fiche sans offre donne ses valeurs, une fiche exclue n'en donne pas, une
   fiche incertaine est notée seule.
+- **Couleurs** (GOU-5976, livré éteint) : deux fiches que seule la couleur sépare comptent comme un seul modèle pour la
+  note. Elles restent deux articles : offres, listes et encart "Modèle proche" inchangés. Une autre différence, une paire
+  `SEPARATE` de la table des corrections ou une fiche non prouvée les laisse à part.
+- **Historique public** (GOU-5976) : une fiche qui entre dans un modèle ou en sort change de note sans que ses données
+  aient changé. La cause est alors `UNKNOWN`, jamais "une donnée du produit a été corrigée".
 - **Choix de la valeur** : ordre des sources de la matrice, garantie comprise, puis la valeur la plus fréquente, puis celle
   qui a le plus de sources, puis la moins favorable au produit. Détail : [`v3-design.md`](v3-design.md), § 10.
 - **Valeur d'une jumelle** : elle passe avant la valeur basse. Elle sert à la note seulement, aucun attribut ne change.

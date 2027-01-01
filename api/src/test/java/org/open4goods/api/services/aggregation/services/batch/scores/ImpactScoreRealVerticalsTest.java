@@ -51,6 +51,7 @@ import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.ImpactScoreBatchGuard;
 import org.open4goods.api.services.ImpactScoreHistoryIndexer;
 import org.open4goods.api.services.ImpactScoreHistoryWriter;
+import org.open4goods.api.services.completion.SameProductCorrectionTable;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
 import org.open4goods.brand.model.Brand;
@@ -1898,6 +1899,114 @@ class ImpactScoreRealVerticalsTest {
         documents.clear();
         indexer.rebuild();
         assertThat(documents).isEqualTo(daily);
+    }
+
+    /**
+     * GOU-5976: a white page and two steel ones, one of them without offers, share their values, one score and one
+     * position, and count once; they stay separate pages. Another volume, an unproven title, an excluded page and a pair
+     * of the corrections table stay out. The history does not blame the product for the day it enters or leaves.
+     */
+    @Test
+    void twoColoursOfOneModelShareOneScoreAndOnePosition(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = modelScoreVerticals().filter(v -> "refrigerator".equals(v.getId())).findFirst().orElseThrow();
+        Set<String> all = vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet();
+        Set<String> noWarranty = without(all, "WARRANTY");
+        List<Product> pages = new ArrayList<>(v3Products(vertical));
+        Product white = titled(modelPage(vertical, 1, 0, "WFQP901418VM", true, without(noWarranty, "NOISE_LEVEL")), "blanc");
+        Product steel = titled(modelPage(vertical, 1, 1, "WFQP901418VM", true, noWarranty), "inox");
+        Product steelTwin = titled(sourced(modelPage(vertical, 1, 2, "WFQP901418VM", false, Set.of()), "WARRANTY", "5",
+                "shop-a"), "inox");
+        // Judged first, hence the page the other colours are compared with
+        AggregatedPrice offer = new AggregatedPrice();
+        offer.setDatasourceName("second-shop");
+        offer.setPrice(410.0);
+        offer.setTimeStamp(System.currentTimeMillis());
+        white.getPrice().getOffers().add(offer);
+        white.setOffersCount(2);
+        pages.addAll(List.of(white, steel, steelTwin));
+        // Each second page knows the warranty the first one lacks, and must not give it
+        List<Product> apart = new ArrayList<>();
+        apart.add(titled(modelPage(vertical, 2, 0, "KDX4100AXB", true, noWarranty), "blanc 300 L"));
+        pages.add(titled(modelPage(vertical, 2, 1, "KDX4100AXB", true, all), "inox 250 L"));
+        apart.add(titled(modelPage(vertical, 3, 0, "RTZ7300GLU", true, noWarranty), "blanc"));
+        Product unproven = modelPage(vertical, 3, 1, "RTZ7300GLU", true, all);
+        unproven.setOfferNames(new LinkedHashSet<>(List.of("Réfrigérateur Hisense inox")));
+        pages.add(unproven);
+        apart.add(titled(modelPage(vertical, 4, 0, "MNP5200HQS", true, noWarranty), "blanc"));
+        Product excluded = titled(modelPage(vertical, 4, 1, "MNP5200HQS", true, all), "inox");
+        excluded.setExcluded(true);
+        excluded.setExcludedCauses(new java.util.HashSet<>(Set.of("REFURBISHED")));
+        pages.add(excluded);
+        // Amica: the model and the two GTINs of the shipped table
+        Product amica = titled(modelPage(vertical, 5, 0, "FK2695.2FT", true, noWarranty), "blanc");
+        amica.setId(5906006943370L);
+        apart.add(amica);
+        Product amicaSteel = titled(modelPage(vertical, 5, 1, "FK2695.2FT", true, all), "inox");
+        amicaSteel.setId(5906006943363L);
+        pages.add(amicaSteel);
+        pages.addAll(apart);
+
+        Map<String, ImpactScoreHistory> documents = new TreeMap<>();
+        ImpactScoreHistoryRepository index = mock(ImpactScoreHistoryRepository.class);
+        doAnswer(call -> {
+            List<ImpactScoreHistory> saved = call.getArgument(0);
+            saved.forEach(document -> documents.put(document.gtin(), document));
+            return null;
+        }).when(index).saveAll(any());
+        Path files = folder.resolve("history");
+        SameProductCorrections table = SameProductCorrectionTable.load(SameProductCorrectionTable.DEFAULT_LOCATION,
+                "smartphones"::equals);
+        List<String> proofs = null;
+        for (String day : List.of("2027-02-01", "2027-02-02", "2027-02-03")) {
+            boolean byModel = "2027-02-02".equals(day);
+            List<String> lines = batchModels(vertical, folder.resolve(day), pages, Set.of(), Set.of(), batch -> {
+                batch.setSameProduct(new SameProductSettings(Set.of(), table, Set.of(),
+                        byModel ? Set.of(vertical.getId()) : Set.of()));
+                batch.setImpactScoreHistoryWriter(new ImpactScoreHistoryWriter(files, null, null,
+                        Clock.fixed(Instant.parse(day + "T12:00:00Z"), ZoneOffset.UTC)));
+                batch.setImpactScoreHistoryIndexer(new ImpactScoreHistoryIndexer(files, index));
+            });
+
+            assertThat(white.getModelGroup().getConfidence()).isEqualTo(ProductModelGroup.Confidence.CERTAIN);
+            assertThat(List.of(steel, steelTwin)).as("three pages, each with its own offers").allSatisfy(page -> {
+                assertThat(page.getModelGroup().sameModelInAnotherColor()).hasValue(white.gtin());
+                assertThat(page.getModelGroup().getGtins()).containsExactly(page.gtin());
+                assertThat(page.getModelGroup().isHead()).isTrue();
+            });
+            List<String> proof = pages.stream().map(ImpactScoreRealVerticalsTest::proof).toList();
+            assertThat(proofs == null ? proof : proofs).as(day).isEqualTo(proof);
+            proofs = proof;
+            assertThat(apart).as(day).allSatisfy(page -> {
+                assertThat(page.ecoscore()).isNotNull();
+                assertThat(page.getScores()).doesNotContainKey("WARRANTY");
+            });
+            long offered = pages.stream().filter(page -> page.getOffersCount() > 0 && page.ecoscore() != null).count();
+            assertThat(white.getRanking().getGlobalCount()).as(day).isEqualTo(byModel ? offered - 1 : offered);
+            if (!byModel) {
+                assertThat(white.ecoscore().getValue()).as(day).isNotEqualTo(steel.ecoscore().getValue());
+                continue;
+            }
+            assertThat(lines).contains("Batch of vertical refrigerator : scored again with one value per model, "
+                    + "1 models of 3 pages, 0 groups where another order of the pages would join others");
+            assertThat(white.ecoscore().getValue()).isEqualTo(steel.ecoscore().getValue());
+            assertThat(stored(white.getRanking())).isEqualTo(stored(steel.getRanking()));
+            assertThat(white.getScores().get("NOISE_LEVEL").getMetadatas())
+                    .containsEntry(Score.TWIN_GTIN_METADATA, steel.gtin());
+            assertThat(List.of(white, steel)).allSatisfy(page -> assertThat(page.getScores().get("WARRANTY").getMetadatas())
+                    .containsEntry(Score.TWIN_GTIN_METADATA, steelTwin.gtin()));
+        }
+
+        // Entered on the second day, left on the third when the setting was emptied: the data never changed
+        for (Product page : List.of(white, steel)) {
+            ImpactScoreHistory.Change change = documents.get(page.gtin()).lastChange();
+            assertThat(change.date()).isEqualTo("2027-02-03");
+            assertThat(change.cause()).isEqualTo(ImpactScoreHistory.Cause.UNKNOWN);
+        }
+    }
+
+    private static Product titled(Product page, String words) {
+        page.setOfferNames(new LinkedHashSet<>(List.of(page.getOfferNames().iterator().next() + " " + words)));
+        return page;
     }
 
     /**

@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
@@ -24,8 +25,11 @@ import org.open4goods.model.impactscore.ImpactScoreHistory.Point;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreHistoryRepository;
@@ -115,16 +119,71 @@ class ImpactScoreHistoryIndexerIT {
 		assertThat(history(TV).points()).as("the last good index stays").hasSize(2);
 	}
 
+	/** GOU-5976: the white page and the steel one share a score on the second day only, on the same scale. */
+	@Test
+	void aPageThatEntersOrLeavesAModelNeverBlamesTheProduct() throws Exception {
+		Product white = linked(rated(TV, 12.4, 3, 2, 2), ProductModelGroup.Relation.SAME_PRODUCT,
+				ProductModelGroup.Confidence.CERTAIN, List.of());
+		Product steel = linked(rated(SHORT_GTIN, 13, 3, 1, 2), ProductModelGroup.Relation.UNCERTAIN,
+				ProductModelGroup.Confidence.CONTRADICTED, List.of(new ProductModelGroup.Evidence(
+						ProductModelGroup.EvidenceKind.MEASURE, "COLOR", "INOX", "WHITE", white.gtin())));
+		batch("tv", "2026-12-21", 1.0, white, steel);
+
+		batch("tv", "2026-12-22", 1.0, vertical -> ImpactScoreModels.of(List.of(white, steel), vertical),
+				rescored(white, 14, 1, 1), rescored(steel, 14, 1, 1));
+
+		assertThat(history(TV).lastChange()).isEqualTo(new Change("2026-12-22", 12.4, 14, Cause.UNKNOWN, 3));
+		assertThat(history(SHORT_GTIN).lastChange()).isEqualTo(new Change("2026-12-22", 13, 14, Cause.UNKNOWN, 3));
+		assertThat(history(SHORT_GTIN).points().getLast().ratedCount()).as("one model").isEqualTo(1);
+
+		batch("tv", "2026-12-23", 1.0, rescored(white, 12.4, 2, 2), rescored(steel, 13, 1, 2));
+		assertThat(history(TV).lastChange()).isEqualTo(new Change("2026-12-23", 14, 12.4, Cause.UNKNOWN, 3));
+
+		batch("tv", "2026-12-24", 1.0, rescored(white, 11, 2, 2), rescored(steel, 13, 1, 2));
+		assertThat(history(TV).lastChange()).as("scored alone on both days")
+				.isEqualTo(new Change("2026-12-24", 12.4, 11, Cause.PRODUCT_DATA, 3));
+	}
+
+	private static Product linked(Product product, ProductModelGroup.Relation relation,
+			ProductModelGroup.Confidence confidence, List<ProductModelGroup.Evidence> evidence) {
+		product.setVertical("tv");
+		ProductModelGroup group = new ProductModelGroup();
+		group.setVertical("tv");
+		group.setRelation(relation);
+		group.setConfidence(confidence);
+		group.setEvidence(evidence);
+		group.setGtins(List.of(product.gtin()));
+		group.setHeadId(product.getId());
+		group.setHead(true);
+		product.setModelGroup(group);
+		return product;
+	}
+
+	private static Product rescored(Product product, double score, long position, long count) {
+		Product day = rated(product.getId(), score, 3, position, count);
+		product.setScores(day.getScores());
+		product.setRanking(day.getRanking());
+		return product;
+	}
+
 	/** What {@code BatchService} does after the scoring of a vertical. */
 	private void batch(String verticalId, String day, double weight, Product... cohort) {
+		batch(verticalId, day, weight, vertical -> ImpactScoreModels.NONE, cohort);
+	}
+
+	private void batch(String verticalId, String day, double weight, Function<VerticalConfig, ImpactScoreModels> models,
+			Product... cohort) {
 		ImpactScoreConfig config = new ImpactScoreConfig();
 		config.setCriteriasPonderation(Map.of("WARRANTY", weight));
 		VerticalConfig vertical = new VerticalConfig();
 		vertical.setId(verticalId);
 		vertical.setImpactScoreConfig(config);
+		AttributeConfig warranty = new AttributeConfig();
+		warranty.setKey("WARRANTY");
+		vertical.setAttributesConfig(new AttributesConfig(List.of(warranty)));
 		Clock clock = Clock.fixed(LocalDate.parse(day).atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
 		new ImpactScoreHistoryWriter(folder, null, null, clock).write(vertical, List.of(cohort), Map.of(),
-				ImpactScoreModels.NONE);
+				models.apply(vertical));
 		indexer().index(verticalId);
 	}
 
