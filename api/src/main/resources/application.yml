@@ -509,6 +509,10 @@ open-data-config:
   min-free-space-ratio: 1.5
   # A dataset with fewer rows than 90 % of the published manifest or of the index count is refused.
   min-rows-ratio: 0.9
+  # Verticals without impact dataset even when enabled (GOU-5928), not for a vertical already published: its last files
+  # would stay on R2. laptop: owner decision of 01/01/2027.
+  unpublished-verticals:
+    - laptop
   # Wanted drop of a dataset (GOU-3770), dataset by dataset: id -> expected rows. For a listed dataset the guard compares
   # with min(published manifest rows, value), still with min-rows-ratio. Once published, the manifest is the new base:
   # the entry has no effect, remove it in a clean-up PR. Empty by default; GTIN and ISBN follow the same rule.

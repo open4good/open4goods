@@ -98,7 +98,7 @@ public class VerticalConfig {
 	 * Whether a product without EPREL data, in a vertical that does not require it, is excluded for
 	 * {@code missing_eprel_low_coverage} when the ImpactScore thresholds would not rate it. {@code null} (default) and
 	 * {@code true} keep the rule; {@code false} lifts it, the product then stays in the catalogue without rating
-	 * (hidden laptop vertical, GOU-4532).
+	 * (for a hidden vertical, GOU-4532).
 	 */
 	private Boolean lowCoverageExclusion;
 

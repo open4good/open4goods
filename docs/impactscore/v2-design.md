@@ -604,10 +604,12 @@ offers it for ovens (rule of 2.5).
   `missing_eprel_low_coverage`: a product without EPREL data and below the
   thresholds stays in the catalogue and in search, not rated by the batch
   (`NO_REAL_CRITERIA`, `FEW_CRITERIA`, `LOW_COVERAGE`). Absent or `true`
-  (every vertical but `laptop`), the rule applies. `laptop` sets it while
-  hidden: the rule excluded 18,748 of its 20,452 products with offers on
-  19/12 (prod); it goes back to `true`, or is removed, when the vertical
-  opens. The flag never lifts `missing_eprel` nor the EPREL categories.
+  (every vertical today), the rule applies. `laptop` set it while hidden and
+  not ready (GOU-4532: the rule excluded 18,748 of its 20,452 products with
+  offers on 19/12, prod); it was removed before the opening (GOU-5928), so
+  that only rated laptops stay. The flag remains for the rollback and for the
+  next hidden verticals. It never lifts `missing_eprel` nor the EPREL
+  categories.
 - **C of the exclusion is read from the attributes, never from the scores.**
   The batch clears the scores of an excluded product (`clearObsoleteScores`)
   and scores only non-excluded ones: a rule on the stored scores would keep a

@@ -28,7 +28,7 @@ import org.open4goods.model.vertical.VerticalConfig;
  * ({@link VerticalConfig#getEprelRequired()}), read even without ImpactScore configuration; without ImpactScore
  * criterion no coverage is checked either (GOU-4202, laptops). A vertical declaring {@code lowCoverageExclusion: false}
  * ({@link VerticalConfig#getLowCoverageExclusion()}) lifts the coverage rule: its products without EPREL data stay,
- * not rated by the batch below the thresholds (hidden laptop vertical, GOU-4532). A vertical declaring
+ * not rated by the batch below the thresholds (for a hidden vertical, GOU-4532). A vertical declaring
  * {@link VerticalConfig#getBundleExclusionTerms()} excludes the bundles (oven with a hob or a hood, GOU-5910): their
  * price covers several appliances while their rating is the one of the oven. The rule holds whatever the EPREL group,
  * unlike {@code excludingPatternsFromTitles}, and needs strictly more than half of the distinct titles
