@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.services.aggregation.services.realtime.MediaAggregationService;
 import org.open4goods.api.services.imagetext.AddedTextDetector;
+import org.open4goods.api.services.resource.ImageIdentity;
 import org.open4goods.api.services.resource.SourceImageCap;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ResourceCompletionConfig;
@@ -600,6 +601,336 @@ class ResourceCompletionServiceTest {
 
             assertThat(product.getResources()).extracting(Resource::getUrl).containsAll(sent)
                     .contains("https://other.test/a.jpg").hasSizeLessThanOrEqualTo(10 + 2);
+        }
+    }
+
+    /** GOU-5712: Awin serves the same file whatever the {@code feedId}, which changes between two reads of a feed. */
+    @Test
+    void anAwinImageSentAgainUnderAnotherFeedIdIsNotAdded() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(50);
+        Product product = new Product(123L);
+        newImage(awinUrl("a.jpg", "1", "k1"), "shop", 1);
+        ingestion.onDataFragment(fragment("shop", List.of(awinUrl("a.jpg", "1", "k1"))), product, vertical);
+        service.process(vertical, product);
+        Resource image = product.getResources().iterator().next();
+        String cacheKey = image.getCacheKey();
+        String md5 = image.getMd5();
+        ImageInfo analysis = image.getImageInfo();
+        String cover = product.getCoverImagePath();
+        DataFragment again = primaryFragment("shop", List.of(awinUrl("a.jpg", "2", "k1")));
+        again.getResources().iterator().next().getTags().add("gallery");
+
+        ingestion.onDataFragment(again, product, vertical);
+
+        assertThat(product.getResources()).singleElement().isSameAs(image);
+        assertThat(image.getUrl()).isEqualTo(awinUrl("a.jpg", "1", "k1"));
+        assertThat(cacheKey).isNotBlank();
+        assertThat(md5).isNotBlank();
+        assertThat(image.getCacheKey()).isEqualTo(cacheKey);
+        assertThat(image.getMd5()).isEqualTo(md5);
+        assertThat(image.getImageInfo()).isSameAs(analysis);
+        // The other tag tells an update from the PRIMARY mark that a copy removed leaves
+        assertThat(image.getTags()).containsExactlyInAnyOrder(ResourceTag.PRIMARY.toString(), "gallery");
+        assertThat(service.process(vertical, product)).isFalse();
+        assertThat(product.getCoverImagePath()).isEqualTo(cover).isEqualTo(image.path());
+    }
+
+    @Test
+    void anotherSignatureAnotherFileOrAnotherSourceIsAnotherAwinImage() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(50);
+        for (DataFragment other : List.of(fragment("shop", List.of(awinUrl("a.jpg", "2", "k2"))),
+                fragment("shop", List.of(awinUrl("b.jpg", "2", "k1"))),
+                fragment("other", List.of(awinUrl("a.jpg", "2", "k1"))))) {
+            Product product = new Product(123L);
+            ingestion.onDataFragment(fragment("shop", List.of(awinUrl("a.jpg", "1", "k1"))), product, vertical);
+
+            ingestion.onDataFragment(other, product, vertical);
+            ingestion.onProduct(product, vertical);
+
+            assertThat(product.getResources()).hasSize(2);
+        }
+        // The same whole address from another source stays one resource, as before
+        Product product = new Product(123L);
+        ingestion.onDataFragment(fragment("shop", List.of(awinUrl("a.jpg", "1", "k1"))), product, vertical);
+        ingestion.onDataFragment(fragment("other", List.of(awinUrl("a.jpg", "1", "k1"))), product, vertical);
+        assertThat(product.getResources()).singleElement()
+                .satisfies(r -> assertThat(r.getDatasourceName()).isEqualTo("shop"));
+    }
+
+    @Test
+    void theFeedIdOfAnotherHostStillMakesAnotherImage() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(50);
+        for (String prefix : List.of("https://shop.test/?url=a.jpg&k=1&feedId=",
+                "https://shop.test/?from=https://images2.productserve.com/?k=1&feedId=",
+                "https://images2.productserve.com.shop.test/?url=a.jpg&k=1&feedId=",
+                "https://images2.productserve.com/?url=a.jpg&k=1&xfeedId=",
+                // Nothing else to tell the image
+                "https://images2.productserve.com/?feedId=")) {
+            Product product = new Product(123L);
+            ingestion.onDataFragment(fragment("shop", List.of(prefix + "1")), product, vertical);
+            ingestion.onDataFragment(fragment("shop", List.of(prefix + "2")), product, vertical);
+
+            assertThat(product.getResources()).extracting(Resource::getUrl)
+                    .containsExactlyInAnyOrder(prefix + "1", prefix + "2");
+        }
+    }
+
+    @Test
+    void theFeedIdIsIgnoredWhateverItsPlace() {
+        String key = "https://images2.productserve.com/?url=ssl%3Aa.jpg&k=ab";
+
+        assertThat(List.of("https://images2.productserve.com/?feedId=1&url=ssl%3Aa.jpg&k=ab",
+                "https://images2.productserve.com/?url=ssl%3Aa.jpg&feedId=1&k=ab",
+                "https://images2.productserve.com/?url=ssl%3Aa.jpg&k=ab&feedId=", key))
+                .extracting(ImageIdentity::key).containsOnly(key);
+        assertThat(ImageIdentity.key(null)).isNull();
+    }
+
+    /** The batch completes a product before aggregating it: the copy must not win over the cover on its MD5. */
+    @Test
+    void theCoverStaysWhenItsAwinCopiesAreAlreadyInPlace() throws Exception {
+        capImagesAt(50);
+        Product product = new Product(123L);
+        Resource cover = analysedImage(awinUrl("a.jpg", "0", "k1"), "shop", 1, new float[] { 1.0f, 0.0f });
+        product.getResources().add(cover);
+        product.setCoverImagePath(cover.path());
+        // Never downloaded, and met first by the choice between identical files
+        addFirstCopy(product, cover);
+
+        assertThat(service.process(vertical, product)).isTrue();
+
+        assertThat(product.getResources()).singleElement().isSameAs(cover);
+        assertThat(product.getCoverImagePath()).isEqualTo(cover.path());
+    }
+
+    /** Copies whose recorded files differ are kept by the MD5 filter, and weigh on the election of the cover. */
+    @Test
+    void theCoverStaysWhenItsRemovedCopiesMadeItsGroupTheMainOne() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(50);
+        Product product = productWhoseCoverGroupIsMadeOfAwinCopies();
+        String cover = product.getCoverImagePath();
+
+        service.processProduct(vertical, product);
+        ingestion.onProduct(product, vertical);
+
+        assertThat(product.getResources()).hasSize(3).extracting(Resource::path).contains(cover);
+        assertThat(product.getCoverImagePath()).isEqualTo(cover);
+    }
+
+    /**
+     * Known limit of GOU-5712: the cover is kept by the completion that removes the copies only. Under the cap, the next
+     * one elects it among the groups left, whether the completion or the aggregation removed the copies.
+     */
+    @Test
+    void underTheCapTheCoverIsElectedAgainByTheCompletionAfterTheRemovalOfItsCopies() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(50);
+        for (boolean removedByCompletion : List.of(true, false)) {
+            Product product = productWhoseCoverGroupIsMadeOfAwinCopies();
+            String cover = product.getCoverImagePath();
+            // Copies all analysed and grouped: the batch skips the completion, and its aggregation removes them
+            assertThat(service.shouldProcess(vertical, product)).isFalse();
+            if (removedByCompletion) {
+                service.processProduct(vertical, product);
+            } else {
+                ingestion.onProduct(product, vertical);
+            }
+            assertThat(product.getResources()).hasSize(3);
+            assertThat(product.getCoverImagePath()).isEqualTo(cover);
+            // Nothing changes until another reason starts a completion
+            assertThat(service.process(vertical, product)).isFalse();
+
+            service.processProduct(vertical, product);
+
+            assertThat(product.getResources()).hasSize(3).extracting(Resource::path).contains(cover);
+            assertThat(product.getCoverImagePath()).isNotEqualTo(cover)
+                    .isIn(product.getResources().stream().filter(r -> r.getUrl().startsWith("https://shop.test/b"))
+                            .map(Resource::path).toList());
+        }
+    }
+
+    /** The cover and three copies, whose recorded files differ, against two images of another view. */
+    private Product productWhoseCoverGroupIsMadeOfAwinCopies() throws Exception {
+        Product product = new Product(123L);
+        Resource cover = analysedImage(awinUrl("a.jpg", "0", "k1"), "shop", 1, new float[] { 1.0f, 0.0f });
+        product.getResources().add(cover);
+        product.setCoverImagePath(cover.path());
+        for (int i = 1; i < 4; i++) {
+            product.getResources().add(
+                    analysedImage(awinUrl("a.jpg", "" + i, "k1"), "shop", 1 + i, new float[] { 1.0f, 0.0f }));
+        }
+        for (int i = 0; i < 2; i++) {
+            product.getResources().add(
+                    analysedImage("https://shop.test/b" + i + ".png", "shop", 10 + i, new float[] { 0.0f, 1.0f }));
+        }
+        return product;
+    }
+
+    @Test
+    void ofTheAwinCopiesInPlaceTheMostUsefulOneStays() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(50);
+        Resource pending = newImage(awinUrl("a.jpg", "1", "k1"), "shop", 1);
+        Resource pendingPrimary = newImage(awinUrl("a.jpg", "2", "k1"), "shop", 1);
+        pendingPrimary.getHardTags().add(ResourceTag.PRIMARY);
+        Resource recent = analysedImage(awinUrl("a.jpg", "3", "k1"), "shop", 1, null);
+        recent.setTimeStamp(2_000L);
+        Resource old = analysedImage(awinUrl("a.jpg", "4", "k1"), "shop", 1, null);
+        old.setTimeStamp(1_000L);
+        Resource primary = analysedImage(awinUrl("a.jpg", "5", "k1"), "shop", 1, null);
+        primary.setTimeStamp(3_000L);
+        primary.getTags().add(ResourceTag.PRIMARY.toString());
+        Resource cover = analysedImage(awinUrl("a.jpg", "6", "k1"), "shop", 1, null);
+        cover.setTimeStamp(4_000L);
+        Resource leftOut = analysedImage(awinUrl("a.jpg", "7", "k1"), "shop", 1, null);
+        leftOut.setEvicted(true);
+        Product product = new Product(123L);
+        product.setCoverImagePath(cover.path());
+
+        // Each one stays among those that come after it
+        List<Resource> order = List.of(cover, primary, old, recent, pendingPrimary, pending);
+        for (int i = 0; i < order.size(); i++) {
+            product.setResources(new HashSet<>(order.subList(i, order.size())));
+            product.getResources().add(leftOut);
+
+            ingestion.onProduct(product, vertical);
+
+            assertThat(product.getResources()).containsExactlyInAnyOrder(order.get(i), leftOut);
+        }
+        assertThat(cacheFileFor(recent.getUrl())).exists();
+    }
+
+    @Test
+    void aFullSourceLosesNothingWhenItsAwinImagesComeBackUnderAnotherFeedId() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(50);
+        Product product = new Product(123L);
+        List<String> again = new ArrayList<>();
+        for (int i = 0; i < 50; i++) {
+            product.getResources().add(
+                    analysedImage(awinUrl(i + ".jpg", "1", "k" + i), "shop", i, new float[] { 1.0f, 0.0f }));
+            again.add(awinUrl(i + ".jpg", "2", "k" + i));
+        }
+        product.setCoverImagePath(product.getResources().iterator().next().path());
+        String cover = product.getCoverImagePath();
+        Set<Resource> before = Set.copyOf(product.getResources());
+
+        for (List<String> sent : List.of(again.subList(7, 8), again)) {
+            ingestion.onDataFragment(fragment("shop", sent), product, vertical);
+
+            assertThat(product.getResources()).containsExactlyInAnyOrderElementsOf(before);
+            assertThat(service.process(vertical, product)).isFalse();
+            assertThat(product.getCoverImagePath()).isEqualTo(cover);
+        }
+    }
+
+    /** Without vertical nor offer, no completion reads the product: only the ingestion cleans it. */
+    @Test
+    void anAwinImageNeverDownloadedIsNotStaleWhenSentUnderAnotherFeedId() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(3);
+        Product product = new Product(123L);
+        for (int i = 0; i < 3; i++) {
+            product.getResources().add(newImage(awinUrl(i + ".jpg", "1", "k" + i), "shop", i));
+            product.getResources().add(newImage(awinUrl(i + ".jpg", "2", "k" + i), "shop", i));
+        }
+
+        // The fourth image takes the place of one the source no longer sends
+        ingestion.onDataFragment(fragment("shop", List.of(awinUrl("0.jpg", "3", "k0"), awinUrl("1.jpg", "3", "k1"),
+                awinUrl("9.jpg", "3", "k9"))), product, vertical);
+
+        assertThat(product.getResources()).extracting(r -> ImageIdentity.key(r.getUrl()))
+                .containsExactlyInAnyOrder(ImageIdentity.key(awinUrl("0.jpg", "", "k0")),
+                        ImageIdentity.key(awinUrl("1.jpg", "", "k1")), ImageIdentity.key(awinUrl("9.jpg", "", "k9")));
+        assertThat(product.getResources()).extracting(Resource::getUrl)
+                .contains(awinUrl("0.jpg", "1", "k0"), awinUrl("1.jpg", "1", "k1"));
+    }
+
+    @Test
+    void anAwinCopyRemovedByTheBatchDoesNotComeBackWithTheFeed() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(50);
+        Product product = new Product(123L);
+        Resource kept = analysedImage(awinUrl("a.jpg", "1", "k1"), "shop", 1, new float[] { 1.0f, 0.0f });
+        product.getResources().add(kept);
+        product.setCoverImagePath(kept.path());
+        Resource copy = newImage(awinUrl("a.jpg", "2", "k1"), "shop", 1);
+        product.getResources().add(copy);
+        // Batch: completion, then aggregation
+        service.process(vertical, product);
+        ingestion.onProduct(product, vertical);
+        assertThat(product.getResources()).containsExactly(kept);
+
+        for (String feedId : List.of("2", "3")) {
+            ingestion.onDataFragment(fragment("shop", List.of(awinUrl("a.jpg", feedId, "k1"))), product, vertical);
+
+            assertThat(product.getResources()).singleElement().isSameAs(kept);
+            assertThat(service.process(vertical, product)).isFalse();
+        }
+    }
+
+    /** Removing the analysed copy would lose the image: the full source then drops the copy never downloaded. */
+    @Test
+    void anAnalysedAwinCopyGoesBeforeAPrimaryOneNeverDownloaded() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(50);
+        // At the maximum, then one above, where the source stays full without the analysed copy
+        for (int others : List.of(49, 50)) {
+            Product product = new Product(123L);
+            for (int i = 0; i < others; i++) {
+                product.getResources().add(analysedImage(awinUrl(i + ".jpg", "1", "k" + i), "shop", i, null));
+            }
+            product.getResources().iterator().next().getHardTags().add(ResourceTag.PRIMARY);
+            Resource analysed = analysedImage(awinUrl("a.jpg", "1", "k"), "shop", 60, null);
+            Resource primary = newImage(awinUrl("a.jpg", "2", "k"), "shop", 60);
+            primary.getHardTags().add(ResourceTag.PRIMARY);
+            product.getResources().addAll(List.of(analysed, primary));
+
+            ingestion.onProduct(product, vertical);
+
+            assertThat(product.getResources()).hasSize(others + 1).contains(analysed).doesNotContain(primary);
+            assertThat(analysed.getHardTags()).containsExactly(ResourceTag.PRIMARY);
+        }
+    }
+
+    @Test
+    void theAwinCopyThatStaysKeepsThePrimaryRankOfTheOneRemoved() throws Exception {
+        capImagesAt(3);
+        for (boolean hardTag : List.of(true, false)) {
+            Product product = new Product(123L);
+            for (int i = 0; i < 5; i++) {
+                product.getResources().add(groupedImage("shop", "large-" + i, 300 + i, new float[] { 1.0f, 0.0f }));
+            }
+            Resource cover = groupedImage("shop", "cover", 310, new float[] { 1.0f, 0.0f });
+            product.getResources().add(cover);
+            product.setCoverImagePath(cover.path());
+            // Same group as the larger images: without its rank, the cap leaves it out
+            Resource kept = analysedImage(awinUrl("a.jpg", "1", "k"), "shop", 1, new float[] { 0.95f, 0.3f });
+            Resource primary = newImage(awinUrl("a.jpg", "2", "k"), "shop", 1);
+            if (hardTag) {
+                primary.getHardTags().add(ResourceTag.PRIMARY);
+                kept.getImageInfo().setEmbedding(new float[] { 0.0f, 1.0f });
+            } else {
+                primary.getTags().add(ResourceTag.PRIMARY.toString());
+            }
+            product.getResources().addAll(List.of(kept, primary));
+
+            service.processProduct(vertical, product);
+
+            assertThat(product.getResources()).hasSize(3).contains(cover, kept).doesNotContain(primary);
+            // The election reads the hard tags only
+            assertThat(product.getCoverImagePath()).isEqualTo(hardTag ? kept.path() : cover.path());
+        }
+    }
+
+    private static String awinUrl(String file, String feedId, String signature) {
+        return "https://images2.productserve.com/?w=200&url=ssl%3Ashop.test%2F" + file + "&feedId=" + feedId + "&k="
+                + signature;
+    }
+
+    /** Adds a copy of an Awin image, never downloaded, under a {@code feedId} that the product iterates first. */
+    private void addFirstCopy(Product product, Resource image) throws Exception {
+        for (int feedId = 1;; feedId++) {
+            Resource copy = newImage(awinUrl("a.jpg", "" + feedId, "k1"), "shop", 1);
+            product.getResources().add(copy);
+            if (firstOf(product, image, copy) == copy) {
+                return;
+            }
+            product.getResources().remove(copy);
         }
     }
 
