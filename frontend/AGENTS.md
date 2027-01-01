@@ -168,6 +168,14 @@
   `app/utils/home-vitrine-visuals.ts`; a category without one shows `imageSmall`, then its icon. The LCP element is a
   product of the banner: never `lazy` nor inside a `SectionReveal`. The `home-vitrine` project of
   `playwright.ci.config.ts` runs the checks of `/` again with the flag on (port 4101).
+  Assistant (`HomeVitrineAssistant`, GOU-5947): the categories are buttons of the server HTML. The code of
+  `NudgeToolWizard` is asked for when the section enters the screen, and the wizard replaces the buttons at the click, on
+  the category chosen: `initial-category-chosen` sends the `category` step once and brings the focus (without it,
+  `initial-category-id` is the category of the page, not a choice). The place keeps the height of the tallest first
+  question from the click on, also when the code is missing or 10 s late: measure it again when a question changes.
+  `keep-scroll` leaves the page where a visitor has scrolled meanwhile. Guides (`HomeVitrineGuides`): every published
+  guide, in full rows of two or three blocks for any number of categories, two blocks that touch never of the same
+  colour (`layoutGuideWall`, five colours at least).
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
   categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key

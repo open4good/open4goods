@@ -488,6 +488,7 @@ const mountHomePage = async (stubs: Record<string, boolean> = {}) => {
         NuxtLink: NuxtLinkStub,
         HomeBlogCarousel: HomeBlogCarouselStub,
         HomeCrawlLinksSection: true,
+        HomeVitrineGuides: true,
         ...stubs,
       },
     },
@@ -501,6 +502,10 @@ describe.each([
   { vitrine: false, banner: 'HomeBannerSection' },
   { vitrine: true, banner: 'HomeVitrineBanner' },
 ])('Home page (Vitrine: $vitrine)', ({ vitrine, banner: bannerName }) => {
+  const guides = vitrine
+    ? 'home-vitrine-guides-stub'
+    : 'home-crawl-links-section-stub'
+
   beforeEach(() => {
     useRuntimeConfig().public.homeVitrineEnabled = vitrine
     routerPush.mockReset()
@@ -534,7 +539,7 @@ describe.each([
 
       const wrapper = await mountHomePage()
 
-      expect(wrapper.findAll('home-crawl-links-section-stub')).toHaveLength(1)
+      expect(wrapper.findAll(guides)).toHaveLength(1)
     }
   )
 
@@ -555,9 +560,19 @@ describe.each([
           .map(link => link.attributes('href'))
       ).toEqual(['/electronics', '/appliances'])
 
-      expect(wrapper.findAll('home-crawl-links-section-stub')).toHaveLength(1)
+      expect(wrapper.findAll(guides)).toHaveLength(1)
     }
   )
+
+  it.runIf(vitrine)('hides the assistant without any category', async () => {
+    const categories = categoriesMockData.value
+    categoriesMockData.value = []
+    const wrapper = await mountHomePage()
+    categoriesMockData.value = categories
+
+    expect(wrapper.find('[data-testid="home-vitrine"]').exists()).toBe(true)
+    expect(wrapper.find('#home-assistant').exists()).toBe(false)
+  })
 
   it('shows the image of the first section from the server render, with priority in the first screen only', async () => {
     const wrapper = await mountHomePage()
@@ -631,7 +646,10 @@ describe.each([
 
     const section = wrapper.find('#home-assistant')
     expect(section.find('h2').text()).toBe('home.assistant.title')
-    expect(section.find('.home-assistant__holder').exists()).toBe(true)
+    expect(section.find('.home-assistant__holder').exists()).toBe(!vitrine)
+    expect(
+      section.findAll('[data-category]').map(button => button.text())
+    ).toEqual(vitrine ? ['Electronics', 'Appliances'] : [])
     expect(wrapper.findComponent({ name: 'NudgeToolWizard' }).exists()).toBe(
       false
     )

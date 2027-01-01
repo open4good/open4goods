@@ -186,7 +186,8 @@
     },
     "assistant": {
       "title": "Nicht sicher, was Sie brauchen?",
-      "subtitle": "Der Assistent stellt Ihnen einige Fragen und schlägt dann die bestbewerteten Produkte vor, die dazu passen."
+      "subtitle": "Der Assistent stellt Ihnen einige Fragen und schlägt dann die bestbewerteten Produkte vor, die dazu passen.",
+      "loadError": "Der Assistent wurde nicht geladen. Versuchen Sie es erneut oder öffnen Sie die Seite der Kategorie:"
     },
     "promises": {
       "title": "Unsere Verpflichtungen",

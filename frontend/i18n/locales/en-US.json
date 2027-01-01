@@ -186,7 +186,8 @@
     },
     "assistant": {
       "title": "Not sure what you need?",
-      "subtitle": "The assistant asks you a few questions, then shows the best-ranked products that match your answers."
+      "subtitle": "The assistant asks you a few questions, then shows the best-ranked products that match your answers.",
+      "loadError": "The assistant did not load. Try again, or open the category page:"
     },
     "promises": {
       "title": "Our commitments",

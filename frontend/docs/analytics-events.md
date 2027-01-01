@@ -211,6 +211,9 @@ sent when the section scrolls into view or when the dialog opens.
 
 - `assistant-start`: first interaction (category, answer, button or link of the
   wizard), once per display of the wizard.
+  On the "Vitrine" home page (GOU-5947), the category is chosen on a button of
+  the page before the wizard is on screen: the wizard sends that start and that
+  step when it opens (`initial-category-chosen`), nothing if its code fails.
 - `assistant-step`: step completed (category chosen, or "Suivant"), once per
   category and step: coming back to a step sends nothing more, another category
   starts a new path.
