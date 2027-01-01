@@ -491,8 +491,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Clés** : `v2.reservedPlaces` (`places`, `minRealWeightCoverage`) dans `impactscores/<verticale>.yml` ;
   `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide par défaut et en prod.
 - **Bêta** : allumée le temps d'un essai (GOU-5766), éteinte le 01/01/2027 (GOU-5965) dans api et front-api, par la même
-  PR. Les listes reprennent l'ordre des notes au redémarrage ; les rangs et les phrases des fiches suivent au calcul
-  suivant. L'alerte "Qualité de la donnée faible", dont le seuil vient de cette règle, disparaît aussi, comme en prod.
+  PR. Au redémarrage, les listes reprennent l'ordre des notes et les phrases disparaissent ; les rangs des fiches suivent
+  au calcul suivant. L'alerte "Qualité de la donnée faible", dont le seuil vient de cette règle, disparaît aussi, comme en
+  prod.
 - **Limite** : les doublons que les listes masquent font partie du classement du batch et peuvent occuper une place.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Allumage** : api d'abord, puis front-api une fois un calcul passé. Dans l'autre ordre, la liste, la page de méthode et
