@@ -63,7 +63,7 @@ export interface ProductScoreDto {
    */
   relativ?: ProductCardinalityDto
   /**
-   * Additional metadata
+   * Additional metadata. For ECOSCORE in methodology version 3, `scaleRevision` is the frozen scale the score was computed on, also served as impactScore.scaleRevision
    */
   metadatas?: { [key: string]: string }
   /**

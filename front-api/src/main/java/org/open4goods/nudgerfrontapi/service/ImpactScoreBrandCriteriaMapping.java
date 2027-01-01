@@ -10,6 +10,7 @@ import org.open4goods.model.product.BrandReliabilityScore;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreBrandCriterionDto;
 
@@ -50,13 +51,20 @@ final class ImpactScoreBrandCriteriaMapping {
      * 2.11). It is computed only for a rated product whose assessment used the vertical's current matrix revision:
      * otherwise the stored score did not weigh the brand that way.
      *
+     * <p>In methodology version 3 an unknown criterion keeps its weight in the score, at its low value: the share is
+     * the weight over the weights of all the criteria that count for the product
+     * ({@link ImpactScoreBreakdown#countedWeight()}, GOU-5825), and is given only with the breakdown of the stored
+     * score.
+     *
      * @param product           the product
      * @param impactScoreConfig the vertical's ImpactScore configuration
      * @param rated             whether the product holds an ImpactScore of the vertical's current methodology
+     * @param stored            the breakdown of the stored score in version 3 ({@link ImpactScoreV3Mapping#stored}),
+     *                          {@code null} without one and before version 3
      * @return one entry per active brand criterion, {@code null} when none is active
      */
     static List<ProductImpactScoreBrandCriterionDto> productBrandCriteria(Product product,
-            ImpactScoreConfig impactScoreConfig, boolean rated) {
+            ImpactScoreConfig impactScoreConfig, boolean rated, ImpactScoreBreakdown stored) {
         Map<String, Double> weights = activeWeights(impactScoreConfig);
         if (weights == null) {
             return null;
@@ -79,8 +87,13 @@ final class ImpactScoreBrandCriteriaMapping {
                 return;
             }
             Map<String, String> metadatas = score.getMetadatas() == null ? Map.of() : score.getMetadatas();
-            Double effectiveWeight = productCriteriaWeight == null ? null
-                    : weight / (productCriteriaWeight + valuedBrandWeight);
+            Double effectiveWeight;
+            if (impactScoreConfig.isV3Active()) {
+                effectiveWeight = stored == null ? null : weight / stored.countedWeight();
+            } else {
+                effectiveWeight = productCriteriaWeight == null ? null
+                        : weight / (productCriteriaWeight + valuedBrandWeight);
+            }
             criteria.add(new ProductImpactScoreBrandCriterionDto(
                     key,
                     VALUED,
