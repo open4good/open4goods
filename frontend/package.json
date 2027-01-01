@@ -82,7 +82,7 @@
     "@playwright/test": "1.66.1",
     "@shikijs/engine-oniguruma": "4.8.2",
     "@types/markdown-it": "14.2.0",
-    "@typescript-eslint/parser": "8.77.0",
+    "@typescript-eslint/parser": "8.79.0",
     "@vite-pwa/nuxt": "1.1.1",
     "@vitest/coverage-v8": "5.1.2",
     "@vue/compiler-dom": "3.5.48",
