@@ -48,6 +48,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Reference datasets snapshot: GET /reference-datasets or GET /feeds/line-registry as an artifact, beta or prod (GOU-3356, GOU-5715)](operations/reference-datasets-snapshot.md)
 - [GitHub issues opened by a human: signed webhook to the Growth routine (GOU-5399)](operations/github-issue-intake.md)
 - [Offer expiry by feed read: read the measure, decide on `on` (GOU-4803)](operations/offer-expiry-by-feed-read.md)
+- [Feed line registry: turn the skipping on and off, reset, read the measures (GOU-5708)](operations/feed-line-registry.md)
 - [ADR index](adr/README.md)
 - [Icecat reference data](architecture/icecat-reference-data.md)
 - [Open data: generation, manifests, distribution (GOU-2237)](architecture/opendata.md)

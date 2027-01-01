@@ -26,6 +26,7 @@ import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
 import org.open4goods.api.services.FeedLineRegistryService;
 import org.open4goods.api.services.FeedReadJournalService;
+import org.open4goods.api.services.OfferExpiryByFeedRead.PassVerdict;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.commons.services.BarcodeValidationService;
@@ -203,7 +204,7 @@ class DataFragmentStoreServiceIT {
 		FeedReadJournalService journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
 		FeedLineRegistryService registry = new FeedLineRegistryService(dir.resolve("registry"), journal, barcodes,
 				() -> new long[0], clock, new FeedLineRegistryService.Skipping(service,
-						mock(DatasourceOfferActivityService.class)));
+						mock(DatasourceOfferActivityService.class), (group, pass) -> PassVerdict.COMPLETE, null));
 
 		assertThat(readFeed(registry, now.get(), gtins)).containsExactlyElementsOf(gtins);
 		registry.commitWritten();

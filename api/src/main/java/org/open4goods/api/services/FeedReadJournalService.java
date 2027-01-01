@@ -443,6 +443,18 @@ public class FeedReadJournalService implements FeedReadListener {
 	}
 
 	/**
+	 * @param datasourceConfigName datasource configuration of the group
+	 * @param passStartedAt        start of the pass
+	 * @return the keys of the feeds the pass has to read, the stand-in of a missing URL left out; empty when the journal
+	 *         no longer keeps the pass
+	 */
+	public synchronized Optional<List<String>> feedsToRead(String datasourceConfigName, long passStartedAt) {
+		String noUrl = FeedKeys.fromLabel(datasourceConfigName, NO_URL);
+		return passes(datasourceConfigName).stream().filter(pass -> pass.startedAt() == passStartedAt).findFirst()
+				.map(pass -> pass.feedKeys().stream().filter(key -> !key.equals(noUrl)).toList());
+	}
+
+	/**
 	 * Counts the incomplete passes of a group among those kept ({@link #KEPT_PASSES}), by cause (GOU-4953). The last pass
 	 * counts once a cause is known: without one it may still be running.
 	 *

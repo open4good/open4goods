@@ -41,6 +41,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributeTitleExtractionConfig;
 import org.open4goods.model.vertical.PriceOutliersConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
 
@@ -127,13 +128,6 @@ public class PriceAggregationService extends AbstractAggregationService {
 	private final OfferExpiryByFeedRead feedReadExpiry;
 
 	/**
-	 * Whether an offer whose {@code expiresAt} is in the future stays valid past
-	 * {@code ProductRepository.VALID_UNTIL_DURATION} ({@link OfferValidity}, GOU-5705). {@code false} applies the 2 days
-	 * to every offer, as the expired price sweep does while the expiry by feed read is off.
-	 */
-	private final boolean honourExpiresAt;
-
-	/**
 	 * Builds a price aggregation that drops no offer for its title.
 	 *
 	 * @param logger logger dedicated to aggregation diagnostics
@@ -163,39 +157,25 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 */
 	public PriceAggregationService(final Logger logger, final AttributeRealtimeAggregationService titleReader,
 			final OfferExpiryByFeedRead feedReadExpiry) {
-		this(logger, titleReader, feedReadExpiry, true);
-	}
-
-	/**
-	 * Builds a price aggregation that may ignore the {@code expiresAt} of the offers (GOU-5705).
-	 *
-	 * @param logger          logger dedicated to aggregation diagnostics
-	 * @param titleReader     reads an attribute in the offer titles; {@code null} drops no offer for its title
-	 * @param feedReadExpiry  expiry of offers by feed read, {@code null} read as {@link OfferExpiryByFeedRead#OFF}
-	 * @param honourExpiresAt {@code false} drops every offer older than {@code ProductRepository.VALID_UNTIL_DURATION},
-	 *                        whatever its {@code expiresAt}
-	 */
-	public PriceAggregationService(final Logger logger, final AttributeRealtimeAggregationService titleReader,
-			final OfferExpiryByFeedRead feedReadExpiry, final boolean honourExpiresAt) {
 		super(logger);
 		this.titleReader = titleReader;
 		this.feedReadExpiry = feedReadExpiry == null ? OfferExpiryByFeedRead.OFF : feedReadExpiry;
-		this.honourExpiresAt = honourExpiresAt;
 	}
 
 	/**
 	 * Whether an offer is still valid at {@code now} by its dates ({@link OfferValidity}): seen within
-	 * {@code ProductRepository.VALID_UNTIL_DURATION}, or, unless {@link #honourExpiresAt} is off, with an
-	 * {@code expiresAt} in the future.
+	 * {@code ProductRepository.VALID_UNTIL_DURATION}, or, while the feed line registry skips lines
+	 * ({@link OfferExpiryByFeedRead#honoursExpiresAt}, GOU-5708), with an {@code expiresAt} in the future.
 	 */
 	private boolean isValidAt(AggregatedPrice offer, long now) {
-		return OfferValidity.isValid(offer.getTimeStamp(), honourExpiresAt ? offer.getExpiresAt() : null,
+		return OfferValidity.isValid(offer.getTimeStamp(), feedReadExpiry.honoursExpiresAt() ? offer.getExpiresAt() : null,
 				now - ProductRepository.VALID_UNTIL_DURATION, now);
 	}
 
 	@Override
 	public void onDataFragment(final DataFragment fragment, final Product aggregatedData, final VerticalConfig vConf) throws AggregationSkipException {
 
+		shortenFormerOffers(fragment, aggregatedData);
 		if (isOffer(fragment)) {
 			AggregatedPrice aggPrice = new AggregatedPrice(fragment);
 			if (!dropOfferOfAnotherNature(fragment, aggPrice, aggregatedData, vConf)) {
@@ -208,6 +188,31 @@ public class PriceAggregationService extends AbstractAggregationService {
 		}
 
 		onProduct(aggregatedData, vConf);
+	}
+
+	/**
+	 * Brings the longer validity of the offers that the feeds of a fragment gave its product before it back to 2 days
+	 * after this fragment (GOU-5708, ADR 0030). An offer lives past 2 days by its {@code expiresAt} because its unchanged
+	 * line is skipped. A line of its datasource configuration read since for the same product is either the line of the
+	 * offer, changed, which left it there (out of stock, another URL, another condition), or a second line of the
+	 * product, the first one being still skipped. Nothing tells them apart here: the former offer lives as if its line
+	 * had been read with this fragment, 2 days, as without the registry. It is not dropped at once: a product with
+	 * several lines is no longer skipped from the next pass, which writes the offer again when it is still given.
+	 *
+	 * @param fragment the incoming data fragment
+	 * @param data     its product
+	 */
+	private static void shortenFormerOffers(final DataFragment fragment, final Product data) {
+		String group = FeedKeys.datasourceConfigName(fragment.getFeedKey());
+		if (group == null || fragment.getLastIndexationDate() == null) {
+			return;
+		}
+		long until = fragment.getLastIndexationDate() + ProductRepository.VALID_UNTIL_DURATION;
+		data.getPrice().everyMarket().stream().flatMap(PriceAggregationService::shownAndFeedOffers)
+				.filter(offer -> offer.getExpiresAt() != null && offer.getExpiresAt() > until
+						&& offer.getTimeStamp() != null && offer.getTimeStamp() < fragment.getLastIndexationDate()
+						&& group.equals(FeedKeys.datasourceConfigName(offer.getFeedKey())))
+				.forEach(offer -> offer.setExpiresAt(until));
 	}
 
 	/**
@@ -534,7 +539,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 			if (!isValidAt(df, now)) {
 				dedicatedLogger.info("price too old for datafragment {}, removing it", df);
 
-			} else if (feedReadExpiry.isExpired(df)) {
+			} else if (feedReadExpiry.isExpired(df, data.getId())) {
 				// Every feed of its merchant was read again without it since it was seen (GOU-4803, GOU-4952)
 				dedicatedLogger.info("offer of feed {} absent from every feed of its datasource configuration, removing it", df.getFeedKey());
 			} else {
@@ -550,7 +555,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 		// Dry run and on: the current offer of each other feed of a pair, kept apart (GOU-4803). Off: none, those of an
 		// earlier dry run dropped
 		Set<AggregatedPrice> feedOffers = feedReadExpiry.storesOfferPerFeed()
-				? otherFeedOffers(aggPrices, prices, now)
+				? otherFeedOffers(data, aggPrices, prices, now)
 				: new HashSet<>();
 
 		// Facade, high and low prices against the other offers of the same condition (GOU-4683)
@@ -1077,7 +1082,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * @param now    current time, epoch millis
 	 * @return the offers to keep in {@code price.feedOffers}
 	 */
-	private Set<AggregatedPrice> otherFeedOffers(AggregatedPrices prices, Set<AggregatedPrice> shown, long now) {
+	private Set<AggregatedPrice> otherFeedOffers(Product data, AggregatedPrices prices, Set<AggregatedPrice> shown,
+			long now) {
 		Map<String, String> shownFeed = new HashMap<>();
 		shown.forEach(offer -> shownFeed.put(pricMerchanteKey(offer), String.valueOf(offer.getFeedKey())));
 		Map<String, List<AggregatedPrice>> byFeed = new HashMap<>();
@@ -1088,7 +1094,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 			for (AggregatedPrice offer : offers) {
 				String pair = pricMerchanteKey(offer);
 				String feed = String.valueOf(offer.getFeedKey());
-				if (isValidAt(offer, now) && !feedReadExpiry.isExpired(offer) && !feed.equals(shownFeed.get(pair))) {
+				if (isValidAt(offer, now) && !feedReadExpiry.isExpired(offer, data.getId())
+						&& !feed.equals(shownFeed.get(pair))) {
 					byFeed.computeIfAbsent(pair + "\n" + feed, key -> new ArrayList<>()).add(offer);
 				}
 			}

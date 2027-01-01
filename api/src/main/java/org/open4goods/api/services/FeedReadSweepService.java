@@ -255,8 +255,9 @@ public class FeedReadSweepService {
 			}
 			long expiredBefore = pass.get().expiredBefore();
 			long now = clock.getAsLong();
-			if (now - pass.get().settledAt() < sweepDelay.toMillis()) {
-				// Its last products may not be visible to the search yet: not recorded as swept, taken by a next check
+			if (now - pass.get().settledAt() < sweepDelay.toMillis() || offerExpiry.awaitsRegistry(group)) {
+				// Its last products may not be visible to the search yet, or the feed line registry has not merged what
+				// the pass saw (GOU-5708): not recorded as swept, taken by a next check
 				continue;
 			}
 			try {
@@ -405,12 +406,13 @@ public class FeedReadSweepService {
 			productRepository.applyNewerOfferStates(page);
 			for (Product product : page) {
 				products++;
-				List<AggregatedPrice> shown = aliveOffers(product, AggregatedPrices::getOffers, group, aliveSince);
+				List<AggregatedPrice> shown = aliveOffers(product, AggregatedPrices::getOffers, group, aliveSince, now);
 				List<AggregatedPrice> ofGroup = new ArrayList<>(shown);
-				ofGroup.addAll(aliveOffers(product, AggregatedPrices::getFeedOffers, group, aliveSince));
+				ofGroup.addAll(aliveOffers(product, AggregatedPrices::getFeedOffers, group, aliveSince, now));
 				// By identity: offers are equal on their price only
 				Set<AggregatedPrice> stale = Collections.newSetFromMap(new IdentityHashMap<>());
-				ofGroup.stream().filter(offer -> offer.getTimeStamp() < expiredBefore).forEach(stale::add);
+				ofGroup.stream().filter(offer -> offerExpiry.isExpiredBefore(offer, product.getId(), expiredBefore))
+						.forEach(stale::add);
 				offers += ofGroup.size();
 				offersShown += shown.size();
 				expired += stale.size();
@@ -471,15 +473,18 @@ public class FeedReadSweepService {
 	/**
 	 * Offers of the group seen within 48 h, whatever their market.
 	 *
-	 * <p>The {@code expiresAt} of an offer is not read on purpose (GOU-5705): an offer valid by it alone is an offer whose
-	 * feed rows were skipped, so the read of its feed decides whether it is still given. Counting it as alive here
-	 * would make mode on drop it from the product as soon as one read misses it.</p>
+	 * <p>The {@code expiresAt} of an offer is read only while the feed line registry follows the offer (GOU-5708): its
+	 * feed rows are skipped, so the offer is alive past 48 h, and the registry, not its date, tells whether the pass
+	 * still gives it ({@link OfferExpiryByFeedRead#isExpiredBefore}). Without the registry, an offer valid by its
+	 * {@code expiresAt} alone is left out, as before.</p>
 	 */
-	private static List<AggregatedPrice> aliveOffers(Product product,
-			Function<AggregatedPrices, Set<AggregatedPrice>> offers, String group, long aliveSince) {
+	private List<AggregatedPrice> aliveOffers(Product product, Function<AggregatedPrices, Set<AggregatedPrice>> offers,
+			String group, long aliveSince, long now) {
 		return product.getPrice().everyMarket().stream().map(offers).filter(Objects::nonNull).flatMap(Set::stream)
 				.filter(offer -> group.equals(FeedKeys.datasourceConfigName(offer.getFeedKey())))
-				.filter(offer -> offer.getTimeStamp() != null && offer.getTimeStamp() >= aliveSince).toList();
+				.filter(offer -> offer.getTimeStamp() != null && (offer.getTimeStamp() >= aliveSince
+						|| offerExpiry.follows(offer) && offer.getExpiresAt() > now))
+				.toList();
 	}
 
 	/**

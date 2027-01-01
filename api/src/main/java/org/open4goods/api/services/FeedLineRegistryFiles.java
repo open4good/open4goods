@@ -17,9 +17,11 @@ import java.util.zip.CRC32C;
  * Files of the feed line registry (GOU-5704, ADR 0030), outside the Java heap: fixed-size records of 24 bytes (GTIN,
  * fingerprint, {@link FeedLineStamp}), read and written through small buffers.
  *
- * <p>Both kinds of files start with a header of {@link #HEADER} bytes: magic, version, two longs, group and datasource
- * name. The state of a group ({@code .reg}) holds its records sorted by GTIN then fingerprint, then the CRC32C of the
- * records; the observations of a run ({@code .obs}) hold the records of its reads in the order of their lines, appended.
+ * <p>Every file starts with a header of {@link #HEADER} bytes: magic, version, two longs, group and datasource
+ * name, then two more longs at its end. The state of a group ({@code .reg}) holds its records sorted by GTIN then
+ * fingerprint, then the CRC32C of the records; the observations of a run ({@code .obs}) hold the records of its reads in
+ * the order of their lines, appended; the GTINs a merge no longer follows ({@code .absent}, GOU-5708) hold one record
+ * per GTIN.
  */
 final class FeedLineRegistryFiles {
 
@@ -43,6 +45,12 @@ final class FeedLineRegistryFiles {
 
 	/** Magic of the observations of a run. */
 	static final int OBSERVATIONS_MAGIC = 0x4f34474f;
+
+	/** Magic of the GTINs a merge no longer follows. */
+	static final int ABSENT_MAGIC = 0x4f344741;
+
+	/** Position of the two last longs of a header, after the longest names. */
+	private static final int TAIL = HEADER - 2 * Long.BYTES;
 
 	/** Longest group or datasource name written in a header, in UTF-8 bytes. */
 	private static final int MAX_NAME = 230;
@@ -72,18 +80,27 @@ final class FeedLineRegistryFiles {
 	 *
 	 * @param magic          {@link #STATE_MAGIC} or {@link #OBSERVATIONS_MAGIC}
 	 * @param version        version of the format
-	 * @param first          state: date of the commit; observations: id of the run
+	 * @param first          state: date of the commit; observations: id of the run; absent GTINs: date before which
+	 *                       their offers were seen
 	 * @param second         state: number of records; observations: 1 for a run of a pass, 0 outside a pass
 	 * @param group          datasource configuration
 	 * @param datasourceName name of the datasource
+	 * @param third          state in mode {@code on}: start of the last complete pass merged into it, 0 when none; else 0
+	 * @param fourth         state in mode {@code on}: oldest date seen among its records; else 0
 	 */
-	record Header(int magic, int version, long first, long second, String group, String datasourceName) {
+	record Header(int magic, int version, long first, long second, String group, String datasourceName, long third,
+			long fourth) {
+
+		Header(int magic, int version, long first, long second, String group, String datasourceName) {
+			this(magic, version, first, second, group, datasourceName, 0, 0);
+		}
 
 		ByteBuffer bytes() {
 			ByteBuffer buffer = ByteBuffer.allocate(HEADER);
 			buffer.putInt(magic).putInt(version).putLong(first).putLong(second);
 			putName(buffer, group);
 			putName(buffer, datasourceName);
+			buffer.putLong(TAIL, third).putLong(TAIL + Long.BYTES, fourth);
 			buffer.position(0);
 			return buffer;
 		}
@@ -109,8 +126,8 @@ final class FeedLineRegistryFiles {
 			long second = buffer.getLong();
 			String group = name(buffer);
 			String datasourceName = group == null ? null : name(buffer);
-			return group == null || datasourceName == null ? null
-					: new Header(magic, version, first, second, group, datasourceName);
+			return group == null || datasourceName == null ? null : new Header(magic, version, first, second, group,
+					datasourceName, buffer.getLong(TAIL), buffer.getLong(TAIL + Long.BYTES));
 		}
 
 		private static String name(ByteBuffer buffer) {

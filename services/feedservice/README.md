@@ -217,8 +217,9 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
 - `feed.indexation.resume-pass` (GOU-5539): `enabled` (`false` by default, `true` in beta), `max-age` (16 h) and
   `max-resumes` (3). At startup the api queues again the feeds that its last full pass had not finished, with the
   original start of the pass. Rules, limits and rollback: `api/AGENTS.md`.
-- `feed.indexation.line-registry` (GOU-5704, ADR 0030): `off` by default, `measure` in beta; `on` is refused at startup
-  until lot 3b. See [Feed line registry](#feed-line-registry-gou-5704-adr-0030).
+- `feed.indexation.line-registry` (GOU-5704, ADR 0030): `off` by default, `measure` in beta; `on` skips the unchanged
+  lines and lets the registry of the api decide when their offers go (GOU-5708). See
+  [Feed line registry](#feed-line-registry-gou-5704-adr-0030) and `docs/operations/feed-line-registry.md`.
 
 ## Interrupted imports
 
@@ -291,7 +292,7 @@ Without a registry (`FeedLineRegistry.NONE`, setting `off`) no fingerprint is co
 never stops a read: it is logged once, the registry is told (`abandoned()`) and the read goes on without it. The
 fragments are the same with and without a registry, except in mode `on`.
 
-In mode `on` (GOU-5707, refused at startup until lot 3b), the worker first asks `skips(line, market)`. A skipped line is
+In mode `on` (GOU-5707), the worker first asks `skips(line, market)`. A skipped line is
 neither parsed nor sent; it counts in `offersIndexed` and in the stock values like a line read, so that the volume of the
 feed does not seem to drop. The other counters of the feed log (presumed stock, refurbished...) only count the lines
 parsed. Before a line is sent, `sending(fragment, line)` lets the registry set `expiresAt` and a callback run once the
