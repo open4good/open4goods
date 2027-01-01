@@ -44,7 +44,7 @@ L'échelle appliquée par ce calcul : `vertical`, `date`, `generatedAt`, `applic
 
 Après chaque génération réussie (ou partielle) de l'open data, les fichiers `impact-*` du dossier de l'open data sont copiés dans `<dossier>/opendata/<YYYY-MM-DD>/`, chacun de façon atomique (`OpenDataService.setPublishedHook`). Un échec est journalisé et ne change rien à la passe.
 
-Le sens inverse n'existe pas : les fichiers quotidiens ne sont pas publiés, et l'open data n'a ni `position`, ni `ratedCount`, ni `modelGroup`.
+Le sens inverse n'existe pas : les fichiers quotidiens ne sont pas publiés, et l'open data n'a pas `modelGroup`. Pour une catégorie en version 3, il publie la position et le nombre de classés enregistrés sur le produit (GOU-5828) : ils comptent des modèles quand la catégorie est notée par modèle, des fiches sinon.
 
 ## Reprise d'un export Elasticsearch
 
