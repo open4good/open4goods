@@ -719,7 +719,9 @@ every client:
   when missing (legacy score);
 - shown when the product's effective version equals the vertical's current
   version; otherwise `scores.ECOSCORE`, `ecoscore` and `ranking` are not
-  exposed and `impactScore.status = NOT_RATED` (`OUTDATED_METHOD`);
+  exposed and `impactScore.status = NOT_RATED` (`OUTDATED_METHOD`). One
+  exception: in version 3, a version 2 score of a product with offers is shown
+  until the batch ([`v3-design.md`](v3-design.md), section 8);
 - in V1 a score without version is still shown, so nothing changes before the
   switch. In V2 a score without version (a product without offers never
   rescored) is "Not rated", as decided. After a rollback to V1, a V2 score is
@@ -772,8 +774,8 @@ currentVersion)` replaces `exists scores.ECOSCORE.value` with:
 
 - version 1: `exists value` AND (no `impactScoreMeta.methodologyVersion` OR
   it equals 1);
-- version 2 or more: `exists value` AND `impactScoreMeta.methodologyVersion`
-  equals the version;
+- version 2: `exists value` AND `impactScoreMeta.methodologyVersion` equals 2;
+- version 3: `exists value` AND `impactScoreMeta.methodologyVersion` is 3 or 2;
 - with the vertical's revision (`exportVerticalForSitemap(vertical,
   currentVersion, currentRevision)`, `currentImpactScoreQuery(int, String)`,
   GOU-4734): AND (`offersCount > 0` OR `impactScoreMeta.methodologyRevision`

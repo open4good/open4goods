@@ -168,6 +168,20 @@ class SearchServiceImpactScoreMethodologyIT {
         assertThat(ids("fridge", Sort.Direction.DESC, null)).containsExactly(F2, F1, F3, F0);
     }
 
+    /** GOU-5820: tv moves to version 3, its batch has not run; the version 1 scores stay stale. */
+    @Test
+    void aVerticalMovedToVersion3KeepsItsVersion2ScoresRatedUntilItsBatch() {
+        tv.getImpactScoreConfig().setMethodologyVersionOverride(3);
+
+        assertThat(ids("tv", Sort.Direction.DESC, null)).containsExactly(A, B, S, T, L, N);
+        assertThat(ids("tv", Sort.Direction.ASC, null)).containsExactly(B, A, L, T, S, N);
+        assertThat(ids("tv", Sort.Direction.DESC, minScore(0))).containsExactly(A, B);
+        // The other verticals keep their rule in the same request: F3 (version 2) stays stale in version 1
+        FilterRequestDto verticals = new FilterRequestDto(List.of(new Filter("vertical", FilterOperator.term,
+                List.of("tv", "fridge"), null, null, null, null)), List.of());
+        assertThat(ids(null, Sort.Direction.DESC, verticals).subList(0, 7)).containsExactly(F2, A, F1, B, F3, S, T);
+    }
+
     @Test
     void reservedPlacesComeFirstThenTheScoreOrder() {
         reservePlaces(oven);
