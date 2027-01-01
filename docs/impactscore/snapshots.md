@@ -30,14 +30,15 @@ CSV UTF-8 compressé, séparateur virgule, une ligne par produit de la cohorte (
 | `position`, `ratedCount` | rang et nombre de produits classés (`ranking.globalPosition`, `globalCount`), produits notés seulement |
 | `coverage` | part du poids couverte par des critères réels (0 à 1, 4 décimales) |
 | `methodologyVersion`, `methodologyRevision` | version et révision de la méthode (`impactScoreMeta`) |
-| `scaleId` | empreinte de l'échelle du jour, voir ci-dessous |
+| `scaleId` | empreinte de l'échelle appliquée, voir ci-dessous |
 | `modelGroup` | groupe de modèles identiques, vide tant que GOU-5603 n'est pas livré |
 
 ## `<vertical>/<YYYY-MM-DD>.scale.json`
 
 L'échelle appliquée par ce calcul : `vertical`, `date`, `generatedAt`, `applicationVersion` (tag git le plus proche du build) et `applicationCommit`, `methodologyVersion`, `methodologyRevision`, `scaleId`, `cohortCount`, `excludedCount`, `ratedCount`, `medianScore` (sur 20), `thresholds` (`minRealWeightCoverage`, `minRealCriteriaCount`, `minRatedForPositionLabel`, `positionLabels`) et `criteria`. Pour chaque critère actif : `weight`, `method` (`MINMAX_FIXED`, `MINMAX_QUANTILE`, `SIGMA_LEGACY`, `PERCENTILE_LEGACY`...), `betterIs`, `lowerBound` et `upperBound` réellement appliquées (valeur absolue ramenée à 0 et à 5 ; absentes pour une méthode sans bornes linéaires), `count`, `mean`, `stdDev` des valeurs observées, et `p25Relative`, premier quartile de la note relative (0 à 5) des produits notés, valeurs réelles seulement.
 
-- **`scaleId`** : 8 premiers caractères hexadécimaux du SHA-256 de la version de méthode, des seuils et, par critère, du poids, de la méthode, des bornes et du p25. Distinct de `methodologyRevision`, qui ne change qu'avec le YAML : à méthode égale, l'échelle bouge avec la distribution des produits.
+- **`scaleId` en versions 1 et 2** : 8 premiers caractères hexadécimaux du SHA-256 de la version de méthode, des seuils (libellés de position compris) et, par critère, du poids, de la méthode, des bornes et du p25. Distinct de `methodologyRevision`, qui ne change qu'avec le YAML : à méthode égale, l'échelle bouge avec la distribution des produits.
+- **`scaleId` en version 3** : la révision de l'échelle figée (`scaleRevision`, [`v3-design.md`](v3-design.md), § 5), la même chaque jour tant que l'échelle ne change pas. Elle couvre, par critère, les bornes, la valeur basse et les réglages d'attribut qui transforment une valeur en note, plus les règles "sans objet" et les seuils "Non noté". Elle ne couvre ni les poids (ils sont dans `methodologyRevision`), ni les libellés de position, ni la distribution du jour. Ces valeurs restent écrites dans le fichier. Chaque critère a en plus `lowValue`, la valeur basse donnée à une valeur inconnue (`null` pour un critère de marque).
 
 ## Copie datée de l'open data
 

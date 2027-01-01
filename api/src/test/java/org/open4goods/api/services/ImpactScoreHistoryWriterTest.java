@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -17,8 +18,11 @@ import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScorePositionLabel;
+import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
 
 /**
@@ -86,6 +90,26 @@ class ImpactScoreHistoryWriterTest {
 		new ImpactScoreHistoryWriter(folder, null, null, DAY).copyOpenData(folder.resolve("missing"));
 
 		assertThat(folder.resolve("opendata")).doesNotExist();
+	}
+
+	@Test
+	void theScaleIdOfVersionTwoIsTheFingerprintOfTheAppliedScale(@TempDir Path folder) {
+		VerticalConfig vertical = vertical();
+		ImpactScoreV2Config v2 = new ImpactScoreV2Config();
+		v2.setCriteriasPonderation(Map.of("WARRANTY", 0.6, "WEIGHT", 0.4));
+		v2.setMinRealWeightCoverage(0.5);
+		v2.setMinRealCriteriaCount(2);
+		v2.setPositionLabels(List.of(new ImpactScorePositionLabel("best", 0.9)));
+		vertical.getImpactScoreConfig().setV2(v2);
+		vertical.getImpactScoreConfig().setMethodologyVersion(2);
+		Map<String, AppliedScale> applied = Map.of(
+				"WARRANTY", new AppliedScale("MINMAX_FIXED", 0.0, 5.0, "GREATER", 3, 2.0, 0.5),
+				"WEIGHT", new AppliedScale("MINMAX_OBSERVED", 1.5, 80.0, "LOWER", 3, 40.0, 10.0));
+		ImpactScoreHistoryWriter writer = new ImpactScoreHistoryWriter(folder, null, null, DAY);
+
+		// Value of the code before version 3: the past days stay comparable
+		assertThat(writer.scale(vertical, List.of(), applied, LocalDate.of(2026, 12, 30)))
+				.containsEntry("scaleId", "bd069f23");
 	}
 
 	private static VerticalConfig vertical() {

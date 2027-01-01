@@ -13,7 +13,9 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -22,6 +24,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 
@@ -51,7 +55,10 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreLowValueRule;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -71,7 +78,7 @@ import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Offline ImpactScore V1/V2 simulation on a production export (GOU-1887, design
+ * Offline ImpactScore V1/V2/V3 simulation on a production export (GOU-1887, design
  * {@code docs/impactscore/v2-design.md}, section 6). Never runs in CI: it needs the export, which stays outside the
  * repository, and writes nothing but CSV files.
  *
@@ -109,6 +116,19 @@ import tools.jackson.databind.json.JsonMapper;
  * cohort. The run fails when it does not reproduce at least 99 % of the stored ImpactScores within 0.05, except for
  * the verticals of {@code -Dimpactscore.simulation.fidelity-waived=air-conditioner}: a V1 configuration changed on
  * purpose since the last batch (air conditioners, GOU-2137) cannot reproduce it, and the report states why.
+ *
+ * <p>Version 3 ({@link #simulateV3()}, GOU-5820) runs only with {@code -Dimpactscore.simulation.scales=<folder>}, and
+ * changes nothing of the outputs above. It generates the frozen scale of each vertical with
+ * {@link ImpactScoreScaleGenerator}, writes it to {@code <folder>/<vertical>.v3.yml}, reads it back and scores the
+ * products with it. Its own properties, all prefixed by {@code impactscore.simulation.}:
+ * <ul>
+ * <li>{@code export-date} (required), {@code scale-source} (required): the data, written in the file;</li>
+ * <li>{@code scale-provisional}, {@code true} by default: {@code false} for a production export only;</li>
+ * <li>{@code low-value-rule}: {@code P25} by default, {@code WORST_QUARTER_MEAN} or {@code P25_ELSE_MEAN};</li>
+ * <li>{@code v3-params}: as {@code params}, for the fields of the {@code v3} block.</li>
+ * </ul>
+ * Outputs: {@code <vertical>-v3-products.csv} and {@code v3-criteria.csv}, one line per criterion, whose column
+ * {@code p25_is_best} marks the criteria where not giving the value is worth the best known one under {@code P25}.
  */
 @EnabledIfSystemProperty(named = "impactscore.simulation.input", matches = ".+")
 class ImpactScoreSimulationTest {
@@ -146,31 +166,19 @@ class ImpactScoreSimulationTest {
 
 	@Test
 	void simulate() throws Exception {
-		Path input = Path.of(System.getProperty("impactscore.simulation.input"));
-		Path output = Path.of(System.getProperty("impactscore.simulation.output", "target/impactscore-simulation"));
-		Files.createDirectories(output);
-		Set<String> only = new LinkedHashSet<>();
-		String restriction = System.getProperty("impactscore.simulation.verticals", "");
-		for (String id : restriction.split(",")) {
-			if (!id.isBlank()) {
-				only.add(id.trim());
-			}
-		}
-
+		Path output = output();
 		List<String> ids = configs(null).stream().map(VerticalConfig::getId).toList();
 		Map<String, VerticalConfig> v1 = byId(configs(overrides(ids, ImpactScoreConfig.METHODOLOGY_V1)));
 		Map<String, VerticalConfig> v2 = byId(configs(overrides(ids, ImpactScoreConfig.METHODOLOGY_V2)));
-		applyParams(v2);
+		applyParams(v2, "params", ImpactScoreV2Config.class, ImpactScoreConfig::getV2, ImpactScoreConfig::setV2);
 
 		List<String> fidelity = new ArrayList<>();
 		fidelity.add("vertical,last_batch,reproduced,share,max_gap,cohort_compared,cohort_reproduced,cohort_share,"
 				+ "cohort_max_gap");
 		Map<String, Double> shares = new TreeMap<>();
-		for (String id : ids) {
-			Path file = input.resolve(id + ".jsonl.gz");
-			if ((!only.isEmpty() && !only.contains(id)) || !Files.exists(file)) {
-				continue;
-			}
+		for (Map.Entry<String, Path> export : exports(ids).entrySet()) {
+			String id = export.getKey();
+			Path file = export.getValue();
 			long start = System.nanoTime();
 			String line = simulate(file, v1.get(id), v2.get(id), output);
 			fidelity.add(line);
@@ -186,6 +194,148 @@ class ImpactScoreSimulationTest {
 				assertThat(share).as("fidelity of the offline V1 on %s", id).isGreaterThanOrEqualTo(FIDELITY_MIN_SHARE);
 			}
 		});
+	}
+
+	@Test
+	@EnabledIfSystemProperty(named = "impactscore.simulation.scales", matches = ".+")
+	void simulateV3() throws Exception {
+		Path output = output();
+		Path scales = Files.createDirectories(Path.of(System.getProperty("impactscore.simulation.scales")));
+		ImpactScoreScaleGenerator.Origin origin = new ImpactScoreScaleGenerator.Origin(
+				ImpactScoreLowValueRule.valueOf(System.getProperty("impactscore.simulation.low-value-rule", "P25")),
+				required("scale-source"), LocalDate.parse(required("export-date")).toString(),
+				Boolean.parseBoolean(System.getProperty("impactscore.simulation.scale-provisional", "true")));
+
+		// Loaded in version 2, then switched: a vertical in version 3 does not load without the file generated here
+		List<String> ids = configs(null).stream().map(VerticalConfig::getId).toList();
+		Map<String, VerticalConfig> v3 = byId(configs(overrides(ids, ImpactScoreConfig.METHODOLOGY_V2)));
+		applyParams(v3, "params", ImpactScoreV2Config.class, ImpactScoreConfig::getV2, ImpactScoreConfig::setV2);
+		applyParams(v3, "v3-params", ImpactScoreV3Config.class, ImpactScoreConfig::getV3, ImpactScoreConfig::setV3);
+		v3.values().forEach(vertical -> {
+			vertical.getImpactScoreConfig().setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V3);
+			vertical.getImpactScoreConfig().refreshMethodologyRevision();
+		});
+
+		List<String> criteria = new ArrayList<>();
+		criteria.add("vertical,criterion,weight,min,max,low_value,p25,best_known,known,unknown,not_applicable,p25_is_best");
+		List<String> refused = new ArrayList<>();
+		Map<String, Path> exports = exports(ids);
+		assertThat(exports).as("simulated verticals").isNotEmpty();
+		for (Map.Entry<String, Path> export : exports.entrySet()) {
+			try {
+				criteria.addAll(simulateV3(export.getValue(), v3.get(export.getKey()), origin, scales, output));
+			} catch (IllegalStateException e) {
+				LOGGER.error("Version 3 of {} not simulated: {}", export.getKey(), e.getMessage());
+				refused.add(e.getMessage());
+			}
+		}
+		Files.write(output.resolve("v3-criteria.csv"), criteria, StandardCharsets.UTF_8);
+		assertThat(refused).as("verticals without a scale").isEmpty();
+	}
+
+	/**
+	 * Generates the scale of one vertical, then scores its products with the file read back.
+	 *
+	 * @return one line per criterion of {@code v3-criteria.csv}
+	 */
+	private List<String> simulateV3(Path file, VerticalConfig vertical, ImpactScoreScaleGenerator.Origin origin,
+			Path scales, Path output) throws Exception {
+		ImpactScoreConfig config = vertical.getImpactScoreConfig();
+		List<Product> cohort = new ArrayList<>();
+		try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+				new GZIPInputStream(Files.newInputStream(file), 1 << 16), StandardCharsets.UTF_8), 1 << 20)) {
+			String line;
+			while ((line = reader.readLine()) != null) {
+				if (line.isBlank()) {
+					continue;
+				}
+				Product product = read(line, vertical);
+				boolean offers = product.getOffersCount() != null && product.getOffersCount() > 0;
+				if (offers && !ExclusionRules.evaluate(product, vertical).excluded()) {
+					cohort.add(product);
+				}
+			}
+		}
+
+		ImpactScoreScaleGenerator.Generated generated = ImpactScoreScaleGenerator.generate(cohort, vertical, origin);
+		Path scaleFile = scales.resolve(vertical.getId() + ".v3.yml");
+		Files.writeString(scaleFile, ImpactScoreScaleGenerator.yaml(generated.scale(), scaleCommand()));
+		config.setScale(serialisation.fromYaml(Files.readString(scaleFile), ImpactScoreScale.class));
+		assertThat(ImpactScoreMethodology.blockingErrors(config, vertical, true)).as("%s", scaleFile).isEmpty();
+		config.refreshScaleRevision(vertical.getAttributesConfig());
+
+		aggregationFacadeService(Files.createTempDirectory("impactscore-simulation"), brandService(Map.of()))
+				.getScoringAggregator().score(cohort, vertical);
+		List<String> keys = generated.criteria().stream().map(ImpactScoreScaleGenerator.CriterionReport::criterion).toList();
+		List<String> lines = new ArrayList<>();
+		lines.add("id,brand,model,v3_status,v3_reason,v3_coverage,v3_real,v3_total,v3_value,v3_position,v3_count,"
+				+ keys.stream().map(key -> "v3:" + key).collect(Collectors.joining(",")));
+		for (Product product : cohort) {
+			ImpactScoreMeta meta = product.getImpactScoreMeta();
+			Score score = product.ecoscore();
+			List<Object> row = new ArrayList<>(List.of(product.getId(), csv(product.brand()), csv(product.model()),
+					meta.getStatus(), str(meta.getNotRatedReason()), str(meta.getRealWeightCoverage()),
+					meta.getRealCriteriaCount(), meta.getTotalCriteriaCount(), str(score == null ? null : score.getValue()),
+					score == null ? "" : product.getRanking().getGlobalPosition(),
+					score == null ? "" : product.getRanking().getGlobalCount()));
+			for (String key : keys) {
+				Double known = relative(product.getScores().get(key));
+				row.add(config.isNotApplicable(key, product) ? "not_applicable" : known == null ? "unknown" : known);
+			}
+			lines.add(row.stream().map(String::valueOf).collect(Collectors.joining(",")));
+		}
+		Files.write(output.resolve(vertical.getId() + "-v3-products.csv"), lines, StandardCharsets.UTF_8);
+
+		generated.criteria().stream().filter(ImpactScoreScaleGenerator.CriterionReport::p25IsBest)
+				.forEach(c -> LOGGER.warn("{} {} : p25 equals the best known note, {} ({} known, {} unknown)", vertical.getId(),
+						c.criterion(), c.bestKnown(), c.known(), c.unknown()));
+		LOGGER.info("Version 3 of {} : cohort {}, rated {}, scale {}", vertical.getId(), cohort.size(),
+				generated.scale().getRatedCount(), config.getScaleRevision());
+		return generated.criteria().stream().map(c -> String.join(",", vertical.getId(), c.criterion(), str(c.weight()),
+				str(c.min()), str(c.max()), str(c.lowValue()), str(c.p25()), str(c.bestKnown()), str(c.known()),
+				str(c.unknown()), str(c.notApplicable()), str(c.p25IsBest()))).toList();
+	}
+
+	/** The command that generates the scales again, written in each file, without any path of this machine. */
+	private static List<String> scaleCommand() {
+		List<String> command = new ArrayList<>(List.of("Generated again by:",
+				"  mvn -pl api -am test -Dtest='ImpactScoreSimulationTest#simulateV3' -Dsurefire.failIfNoSpecifiedTests=false",
+				"    -Dimpactscore.simulation.input=<folder of the exports> -Dimpactscore.simulation.scales=<this folder>"));
+		for (String name : List.of("export-date", "scale-source", "scale-provisional", "low-value-rule", "reparse",
+				"params", "v3-params")) {
+			String value = System.getProperty("impactscore.simulation." + name, "");
+			if (!value.isBlank()) {
+				command.add("    -Dimpactscore.simulation." + name + "="
+						+ (name.endsWith("params") ? "<" + Path.of(value).getFileName() + ">" : "'" + value + "'"));
+			}
+		}
+		return command;
+	}
+
+	private static String required(String name) {
+		String value = System.getProperty("impactscore.simulation." + name, "");
+		assertThat(value).as("-Dimpactscore.simulation.%s, required with impactscore.simulation.scales", name).isNotBlank();
+		return value;
+	}
+
+	private static Path output() throws IOException {
+		return Files.createDirectories(
+				Path.of(System.getProperty("impactscore.simulation.output", "target/impactscore-simulation")));
+	}
+
+	/** The export of each vertical to simulate, in the order of the configurations. */
+	private static Map<String, Path> exports(List<String> ids) {
+		Path input = Path.of(System.getProperty("impactscore.simulation.input"));
+		Set<String> only = Arrays.stream(System.getProperty("impactscore.simulation.verticals", "").split(","))
+				.map(String::trim).filter(id -> !id.isEmpty()).collect(Collectors.toSet());
+		Map<String, Path> exports = new LinkedHashMap<>();
+		for (String id : ids) {
+			Path file = input.resolve(id + ".jsonl.gz");
+			if ((only.isEmpty() || only.contains(id)) && Files.exists(file)) {
+				exports.put(id, file);
+			}
+		}
+		return exports;
 	}
 
 	/**
@@ -458,10 +608,6 @@ class ImpactScoreSimulationTest {
 	}
 
 	/**
-	 * Applies {@code -Dimpactscore.simulation.params}: per vertical id, the given fields replace those of the
-	 * {@code v2} block.
-	 */
-	/**
 	 * Reads one product of the export, then elects again the attributes of {@code -Dimpactscore.simulation.reparse}
 	 * as the aggregation does: the parser of the attribute over its sources, less a NUMERIC source whose cleaned value
 	 * was rejected, an excluded datasource, and an EPREL warranty too low (GOU-5666) or equal to a support duration
@@ -564,24 +710,29 @@ class ImpactScoreSimulationTest {
 				.map(source -> Double.valueOf(source.getValue())).collect(Collectors.toSet());
 	}
 
-	private void applyParams(Map<String, VerticalConfig> v2) throws Exception {
-		String params = System.getProperty("impactscore.simulation.params");
+	/**
+	 * Applies {@code -Dimpactscore.simulation.params} or {@code v3-params}: per vertical id, the given fields replace
+	 * those of the {@code v2} or {@code v3} block.
+	 */
+	private <T> void applyParams(Map<String, VerticalConfig> verticals, String property, Class<T> type,
+			Function<ImpactScoreConfig, T> getter, BiConsumer<ImpactScoreConfig, T> setter) throws Exception {
+		String params = System.getProperty("impactscore.simulation." + property);
 		if (params == null || params.isBlank()) {
 			return;
 		}
 		@SuppressWarnings("unchecked")
 		Map<String, Object> byVertical = serialisation.fromYaml(Files.readString(Path.of(params)), Map.class);
 		for (Map.Entry<String, Object> entry : byVertical.entrySet()) {
-			VerticalConfig vertical = v2.get(entry.getKey());
+			VerticalConfig vertical = verticals.get(entry.getKey());
 			assertThat(vertical).as("vertical %s of %s", entry.getKey(), params).isNotNull();
 			ImpactScoreConfig config = vertical.getImpactScoreConfig();
-			Map<String, Object> merged = serialisation.fromJsonTypeRef(serialisation.toJson(config.getV2()),
+			Map<String, Object> merged = serialisation.fromJsonTypeRef(serialisation.toJson(getter.apply(config)),
 					new TypeReference<Map<String, Object>>() {
 					});
 			@SuppressWarnings("unchecked")
 			Map<String, Object> fields = (Map<String, Object>) entry.getValue();
 			merged.putAll(fields);
-			config.setV2(serialisation.fromJson(serialisation.toJson(merged), ImpactScoreV2Config.class));
+			setter.accept(config, serialisation.fromJson(serialisation.toJson(merged), type));
 			config.refreshMethodologyRevision();
 			LOGGER.info("Simulation parameters of {} : {}", entry.getKey(), fields);
 		}

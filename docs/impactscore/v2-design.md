@@ -68,7 +68,7 @@ Class `model/.../product/ImpactScoreMeta`:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `methodologyVersion` | `Integer` | Methodology applied (1 or 2). Missing = legacy score, treated as version 1 |
+| `methodologyVersion` | `Integer` | Methodology applied (1, 2 or 3). Missing = legacy score, treated as version 1 |
 | `methodologyRevision` | `String` | Short fingerprint (SHA-256, 8 hex) of the active matrix, computed at load time like `promptRevision`. Feeds the version history (lot 4) |
 | `scoredAt` | `long` (epoch ms) | Instant of the batch that assessed the product (same convention as `lastChange`) |
 | `status` | `String` (`RATED`, `NOT_RATED`) | Outcome |
@@ -149,7 +149,7 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
   (`lowCoverageExclusion: false` skips it too, GOU-4532, section 3);
 - `minRealWeightCoverage()`, `minRealCriteriaCount()` (`null` in V1), `positionLabels()`, `criteriaScoring(key)`,
   `criterionValueTable(key)` (2.9);
-- `criteriaChecks()`: `v2.criteriaChecks` in V2, empty in V1, read by `ImpactScoreBatchGuard` only
+- `criteriaChecks()`: `v2.criteriaChecks` of the criteria of the active matrix from V2, empty in V1, read by `ImpactScoreBatchGuard` only
   (`docs/ImpactScore_Computation.md`, section 6, GOU-4773);
 - `excludedEprelCategories()`: `v2.excludedEprelCategories` in V1 and V2, a scope
   rule of the vertical (3, GOU-3490);
@@ -166,7 +166,7 @@ Current matrix readers to move to `activeCriteriasPonderation()`:
 
 Validation (`VerticalYamlValidationTest`, and at load time for the override):
 
-- `methodologyVersion` in {1, 2};
+- `methodologyVersion` in {1, 2, 3} (3: [v3-design.md](v3-design.md));
 - a `v2` block, when present, is complete: matrix sums to 1 (± 1e-6), no
   `DATA_QUALITY` and no `ECOSCORE`, existing `asScore` criteria;
   `0 < minRealWeightCoverage <= 1`; `1 <= minRealCriteriaCount <= criteria
@@ -323,7 +323,7 @@ and no `methodologyRevision` changes, and no index mapping.
   `GET /batch/status` tells when the scores are written, or why they are not.
 
 Implementation (GOU-1879): sections 2.1, 2.2, 2.4 and 2.5 apply when
-`ImpactScoreConfig.isV2Active()`. `AbstractScoreAggregationService.done()`
+`ImpactScoreConfig.isAtLeastV2()`. `AbstractScoreAggregationService.done()`
 skips virtual scores; `EcoScoreAggregationService` computes C and the score
 from one `Coverage` (criteria weighted above 0), compares C with the threshold
 within 1e-9 and treats a missing `minRealWeightCoverage` as no threshold
@@ -726,8 +726,9 @@ every client:
   "Not rated" the same way;
 - revision (GOU-4734): a product **without offers** (`offersCount` 0 or
   missing) is shown only when `impactScoreMeta.methodologyRevision` equals the
-  vertical's `ImpactScoreConfig.getMethodologyRevision()` (matrix, bounds,
-  `numericMapping`); a score of another revision, or without revision, is
+  vertical's `ImpactScoreConfig.getMethodologyRevision()` (version, active
+  weights, value tables; neither the scoring bounds nor the `numericMapping` of
+  an attribute); a score of another revision, or without revision, is
   `OUTDATED_METHOD`. Until GOU-5912 the batch only rescored the products with
   offers (on the beta, 20/12: 664 ovens rated with an older revision, none with
   an offer), and an offer coming back showed the old score until the next batch.
@@ -849,7 +850,7 @@ version). Uses:
 - production: rollback without a release (`tv:1`), by Ops, then the next
   batch.
 
-Empty by default. A value outside {1, 2}, or V2 without a `v2` block, fails
+Empty by default. A value outside {1, 2, 3}, or V2 without a `v2` block, fails
 startup.
 
 Implementation (GOU-1882): rendered by `scripts/deploy/render-service-secrets.sh`
