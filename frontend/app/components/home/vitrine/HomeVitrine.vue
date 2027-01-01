@@ -9,7 +9,6 @@ import HomeVitrineBlog from '~/components/home/vitrine/HomeVitrineBlog.vue'
 import HomeVitrineFigures from '~/components/home/vitrine/HomeVitrineFigures.vue'
 import HomeVitrineProduct from '~/components/home/vitrine/HomeVitrineProduct.vue'
 import HomeVitrineQuestions from '~/components/home/vitrine/HomeVitrineQuestions.vue'
-import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
 import { useHomeParallax } from '~/composables/useHomeParallax'
 import type {
   CategorySuggestionItem,

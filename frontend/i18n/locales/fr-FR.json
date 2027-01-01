@@ -358,7 +358,7 @@
       "items": {
         "free": {
           "question": "Quelle place pour l'IA dans Nudger ?",
-          "answer": "L'IA rédige la synthèse des fiches produits. Elle consomme des ressources : nous limitons volontairement les appels et utilisons des modèles plus légers. Une seule génération IA par fiche produit, mise en cache."
+          "answer": "L'IA rédige la synthèse des fiches produits. Elle consomme des ressources : nous limitons volontairement les appels et utilisons des modèles plus légers. Une seule génération IA par fiche produit, mise en cache."
         },
         "account": {
           "question": "La vraie frugalité, c'est pas le réemploi ?",
