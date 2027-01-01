@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { MetriksEvent } from '~~/shared/types/metriks-events'
 import enUS from '../../i18n/locales/en-US.json'
 import frFR from '../../i18n/locales/fr-FR.json'
-import { pluralChoice } from './_metriks-format'
+import { pluralChoice } from './_plural-choice'
 import {
   buildGscTemplates,
   buildGscView,

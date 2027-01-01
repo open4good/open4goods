@@ -38,7 +38,11 @@ import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
 import type { ScoreView } from './impact-types'
-import { resolveBetterThanPercent } from '~/utils/_impact-score-v2'
+import {
+  resolveBetterThanPercent,
+  resolveNotRatedReasonKey,
+} from '~/utils/_impact-score-v2'
+import { formatNotRated, isImpactScoreV3 } from '~/utils/_impact-score-v3'
 import {
   computeWhyHighlights,
   resolveWhyVariant,
@@ -149,11 +153,14 @@ const notRatedSentence = computed(() => {
   const status = props.status
   if (!status || variant.value !== 'notRated') return ''
   const reason = status.notRatedReason ?? 'NOT_SCORED'
-  const sentence = t(`components.impactScore.why.notRated.${reason}`, {
-    count: status.realCriteriaCount ?? 0,
-    total: status.totalCriteriaCount ?? 0,
-    version: status.currentMethodologyVersion ?? '',
-  })
+  const sentence =
+    isImpactScoreV3(status) && resolveNotRatedReasonKey(status) === 'coverage'
+      ? `${formatNotRated(status, { t, locale: locale.value })}.`
+      : t(`components.impactScore.why.notRated.${reason}`, {
+          count: status.realCriteriaCount ?? 0,
+          total: status.totalCriteriaCount ?? 0,
+          version: status.currentMethodologyVersion ?? '',
+        })
   const missing = highlights.value.missing
   return reason === 'LOW_COVERAGE' && missing.length
     ? `${sentence} ${t('components.impactScore.why.missingData', {

@@ -51,12 +51,11 @@
 import { toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mdiAlertCircleOutline, mdiChevronRight } from '@mdi/js'
-import type { ImpactScoreConfigDto, ProductDto } from '~~/shared/api-client'
+import type { ProductDto } from '~~/shared/api-client'
 import { useProductVigilance } from '~/composables/useProductVigilance'
 
 const props = defineProps<{
   product: ProductDto
-  impactScoreConfig: ImpactScoreConfigDto | undefined
 }>()
 
 const emit = defineEmits<{
@@ -65,10 +64,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const productRef = toRef(props, 'product')
-const { alerts, hasAlerts } = useProductVigilance(
-  productRef,
-  toRef(props, 'impactScoreConfig')
-)
+const { alerts, hasAlerts } = useProductVigilance(productRef)
 </script>
 
 <style scoped>

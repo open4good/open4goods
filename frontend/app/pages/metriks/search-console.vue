@@ -10,7 +10,8 @@ import {
   useMetriksEvents,
 } from '~/composables/useMetriksLive'
 import { formatNumber } from '~/utils/_metriks-events'
-import { formatDay, formatDelta, pluralChoice } from '~/utils/_metriks-format'
+import { formatDay, formatDelta } from '~/utils/_metriks-format'
+import { pluralChoice } from '~/utils/_plural-choice'
 import {
   GSC_TOPS,
   buildGscTemplates,

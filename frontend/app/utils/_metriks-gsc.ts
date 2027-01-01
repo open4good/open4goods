@@ -1,3 +1,4 @@
+import { pluralChoice } from './_plural-choice'
 import type {
   MetriksEvent,
   MetriksEventsResponse,
@@ -11,11 +12,7 @@ import {
   eventValue,
   findEvent,
 } from '~/utils/_metriks-events'
-import {
-  formatDelta,
-  pluralChoice,
-  roundAsShown,
-} from '~/utils/_metriks-format'
+import { formatDelta, roundAsShown } from '~/utils/_metriks-format'
 import { relativeChange } from '~/utils/_metriks-overview'
 
 /**

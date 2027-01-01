@@ -96,6 +96,30 @@ describe('ImpactScore V2 rendering', () => {
     expect(wrapper.text()).toContain(label)
   })
 
+  it('has one scale of words in version 3, with the possible score (GOU-5826)', () => {
+    const wrapper = mount(ImpactScore, {
+      props: {
+        score: 12,
+        positionLevel: 'excellent',
+        v2: {
+          ...rated,
+          methodologyVersion: 3,
+          currentMethodologyVersion: 3,
+          possibleMin: 11.2,
+          possibleMax: 14.2,
+        },
+      },
+      global,
+    })
+    const text = wrapper.text()
+    expect(text).not.toContain('Among the best ranked')
+    expect(text).toContain('97% of the products rated by Nudger')
+    expect(text).toContain(
+      '11 of 13 criteria known · possible score between 11 and 15'
+    )
+    expect(text).toContain('Method version 3 · calculated on 8 nov. 2026')
+  })
+
   it('shows no level and no percentage when a single product is rated', () => {
     const wrapper = mount(ImpactScore, {
       props: {

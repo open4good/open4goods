@@ -1023,7 +1023,7 @@
       "v2": {
         "notRated": "Not rated",
         "notRatedCoverage": "Not enough verifiable data to rate this product ({count} of {total} criteria filled in).",
-        "notRatedRecalculating": "Score being recomputed with method v2.",
+        "notRatedRecalculating": "Score being recomputed with method v{version}.",
         "positionLevels": {
           "excellent": "Among the best ranked",
           "good": "Above the median",
@@ -1047,6 +1047,47 @@
         "criterionNotFilled": "Not filled in",
         "methodPage": "Method v{version}. A product is rated only if its filled-in criteria weigh at least {coverage}% of the matrix. A criterion that is not filled in stays not filled in: it is never replaced by an average value.",
         "contextAria": "Score details"
+      },
+      "v3": {
+        "known": "{count} of {total} criterion known | {count} of {total} criteria known",
+        "range": "possible score between {min} and {max}",
+        "rangeHelp": "The score would be between {min} and {max} if the unknown criteria had the worst or the best value.",
+        "rank": "Ranked better than {percent}% of the {category} {rated}",
+        "rankShort": "Ranked better than {percent}%",
+        "notRated": "{count} of {total} criterion known, not enough to compare this product | {count} of {total} criteria known, not enough to compare this product",
+        "unknownShort": "Unknown",
+        "notApplicableShort": "Not applicable",
+        "why": {
+          "points": "{points} point out of {max} | {points} points out of {max}",
+          "lost": "{points} point lost on this criterion | {points} points lost on this criterion",
+          "unknown": "Unknown: we count {points} point out of {max}, a low value of the category | Unknown: we count {points} points out of {max}, a low value of the category",
+          "notApplicable": "Not applicable to this product: this criterion does not count",
+          "weight": "Why this weight?",
+          "source": "Source:",
+          "noSource": "Nudger's choice",
+          "calculation": "Redo the calculation",
+          "calculationHelp": "The values, the scales and the weights of this product"
+        },
+        "scale": {
+          "title": "Scale",
+          "note": "Score",
+          "exact": "{value} scores {note}/20",
+          "more": "{value} or more scores {note}/20",
+          "less": "{value} or less scores {note}/20",
+          "fixed": "This scale is fixed for version {version}: it does not change when a product arrives or leaves."
+        },
+        "method": {
+          "version": "Method version {version}",
+          "scoredAt": "calculated on {date}",
+          "threshold": "A product is rated if its known criteria weigh at least {percent}% of the total, and if it has at least two of them.",
+          "unknown": "When a piece of information is missing, we count a low value of the category.",
+          "outdated": "A score from an older version is not shown.",
+          "origin": "An AI model proposes the weights from public sources, a second pass challenges it, and the founder of Nudger decides. This is not an impact calculation.",
+          "tableCaption": "Criteria, weights, scale, value counted if unknown and reason",
+          "lowValue": "Value counted if unknown",
+          "outOf5": "{value} out of 5",
+          "reason": "Reason"
+        }
       },
       "history": {
         "title": "History",
@@ -1553,6 +1594,52 @@
             "reason": "Provide a comparative ranking of products within one category."
           }
         ]
+      }
+    },
+    "corrections": {
+      "title": "Data corrections",
+      "intro": "A piece of data was wrong and we corrected it. Here is which one, and what it changed.",
+      "date": "Date",
+      "scope": "Product or category",
+      "wrong": "What was wrong",
+      "changed": "What changed",
+      "report": "Report wrong data",
+      "entries": {
+        "smartphoneData": {
+          "scope": "Smartphones",
+          "wrong": "Weights measured with the packaging, and warranties in months read as years.",
+          "changed": "These values no longer count. By our measurement, 245 scores move, by 1.76 points at most."
+        },
+        "missingWarranty": {
+          "scope": "All categories",
+          "wrong": "The warranty given by one of our sources was not read.",
+          "changed": "It is read when no other source gives one. By our measurement, 21 products now have a known warranty, of 2 years."
+        },
+        "standby": {
+          "scope": "TVs",
+          "wrong": "Networked standby figures lower than or equal to the simple standby, and support periods of more than 12 years.",
+          "changed": "These values no longer count."
+        },
+        "impossibleValues": {
+          "scope": "TVs, washing machines and dishwashers",
+          "wrong": "Impossible values, such as a noise level entered instead of an off-mode power.",
+          "changed": "They no longer count. By our measurement, 10 scores move, from −0.83 to +0.46 points."
+        },
+        "washCycleWater": {
+          "scope": "Washer-dryers",
+          "wrong": "The water of the wash and dry cycle was sometimes counted as that of the wash, or no water was read.",
+          "changed": "Washer-dryers are compared on the water of the wash alone."
+        },
+        "supportAsWarranty": {
+          "scope": "TVs",
+          "wrong": "A support period was entered in the warranty field.",
+          "changed": "It no longer counts as a warranty. 21 TVs are concerned."
+        },
+        "ovenConsumption": {
+          "scope": "Ovens",
+          "wrong": "Impossible consumptions per cycle, or ones inconsistent with the energy efficiency index.",
+          "changed": "These values no longer count."
+        }
       }
     }
   },
@@ -2582,10 +2669,6 @@
         "title": "Obsolescence"
       },
       "subtitle": "These indicators require your attention before purchase.",
-      "quality": {
-        "title": "Low Data Quality",
-        "description": "The filled-in criteria of this product make up {percent}% of the weight of the Impact Score, below the {threshold}% required for the first places of the category. We therefore have less information to assess it."
-      },
       "conflicts": {
         "title": "Conflicting information",
         "description": "Differences were found between the data sources.",
@@ -2918,7 +3001,8 @@
             "good": "impact above the median",
             "fair": "impact below the median",
             "poor": "impact among the lowest rated"
-          }
+          },
+          "v3": "ranked better than {percent}% of {category}"
         },
         "impactLead": {
           "unrated": "No Impact Score yet",
@@ -2927,7 +3011,8 @@
             "good": "Impact above the median",
             "fair": "Impact below the median",
             "poor": "Impact among the lowest rated"
-          }
+          },
+          "v3": "Ranked better than {percent}% of {category}"
         }
       },
       "buyBox": {

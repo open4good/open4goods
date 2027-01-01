@@ -3,18 +3,22 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import CategoryImpactMethod from './CategoryImpactMethod.vue'
+import frFR from '~~/i18n/locales/fr-FR.json'
 import type {
   AttributeConfigDto,
   ImpactScoreConfigDto,
   ImpactScoreStatsDto,
 } from '~~/shared/api-client'
 
+/** Real messages for a test that reads the sentences; the keys otherwise. */
+const i18nMock = vi.hoisted(() => ({ current: null as object | null }))
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({
-    t: (key: string, params?: Record<string, unknown>) =>
-      params ? `${key} ${JSON.stringify(params)}` : key,
-    locale: { value: 'en-US' },
-  }),
+  useI18n: () =>
+    i18nMock.current ?? {
+      t: (key: string, params?: Record<string, unknown>) =>
+        params ? `${key} ${JSON.stringify(params)}` : key,
+      locale: { value: 'en-US' },
+    },
 }))
 
 const config: ImpactScoreConfigDto = {
@@ -105,7 +109,8 @@ const criteriaAttributes: Record<string, AttributeConfigDto> = {
 
 const mountMethod = (
   statsValue: ImpactScoreStatsDto | null,
-  configValue: ImpactScoreConfigDto = config
+  configValue: ImpactScoreConfigDto = config,
+  attributes = criteriaAttributes
 ) =>
   mount(CategoryImpactMethod, {
     props: {
@@ -117,7 +122,7 @@ const mountMethod = (
         POWER_DENSITY: 'Energy per screen area',
         REPAIRABILITY: 'Repairability',
       },
-      criteriaAttributes,
+      criteriaAttributes: attributes,
       weightLabels: {
         POWER: '70%',
         POWER_DENSITY: '70%',
@@ -319,5 +324,60 @@ describe('CategoryImpactMethod with a V2 matrix', () => {
     ).findAll('[data-test="coverage"] li')
     expect(coverage[0]!.text()).toContain('Energy per screen area')
     expect(coverage[0]!.text()).toContain('80%')
+  })
+})
+
+describe('CategoryImpactMethod in version 3 (GOU-5826)', () => {
+  it('replaces the rules of version 2 and describes the frozen scales', async () => {
+    const { createI18n } =
+      await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
+    const { t } = createI18n<object, string>({
+      legacy: false,
+      locale: 'fr-FR',
+      messages: { 'fr-FR': frFR },
+    }).global as unknown as { t: () => string }
+    i18nMock.current = {
+      t,
+      n: (value: number, options?: Intl.NumberFormatOptions) =>
+        new Intl.NumberFormat('fr-FR', options).format(value),
+      locale: { value: 'fr-FR' },
+    }
+    const wrapper = mountMethod(
+      stats,
+      {
+        methodologyVersion: 3,
+        minRealWeightCoverage: 0.5,
+        criteriasPonderation: { POWER: 0.7, REPAIRABILITY: 0.3 },
+        criteria: [
+          {
+            criterion: 'POWER',
+            scaleType: 'bounds',
+            worstValue: 200,
+            bestValue: 60,
+            lowValue: 1.25,
+            reason: 'Raison inventée.',
+            sources: [],
+          },
+        ],
+      },
+      { POWER: { key: 'POWER', suffix: 'kWh' } }
+    )
+    i18nMock.current = null
+    const text = wrapper.text().replace(/\s+/g, ' ')
+    expect(text).toContain(
+      'Un produit est noté si ses critères connus pèsent au moins 50 % du total'
+    )
+    expect(text).toContain(
+      "Une note d'une ancienne version n'est pas affichée."
+    )
+    expect(text).not.toMatch(/réparti sur|garde sa note actuelle|audit IA/)
+    const [power, other] = wrapper
+      .findAll('[data-test="criteria-table"] tbody tr')
+      .map(row => row.text().replace(/\s+/g, ' '))
+    expect(power).toContain('200 kWh ou plus valent 0/20')
+    expect(power).toContain('1,25 sur 5')
+    expect(power).toContain('Raison inventée. Choix de Nudger')
+    // No scale from the API: nothing is described.
+    expect(other).not.toMatch(/valent|sur 5|Choix de Nudger/)
   })
 })

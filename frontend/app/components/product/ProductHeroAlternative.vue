@@ -78,6 +78,7 @@ import { useAnalytics } from '~/composables/useAnalytics'
 import type { HeroAlternative } from '~/composables/useHeroAlternative'
 import { formatPrice } from '~/utils/_product-pricing'
 import { resolveImpactScoreV2 } from '~/utils/_impact-score-v2'
+import { formatCriteriaCount } from '~/utils/_impact-score-v3'
 
 /**
  * Better rated, cheaper, same-use product of the hero (fiche produit v3).
@@ -90,7 +91,7 @@ const props = defineProps<{
   referenceGtin?: string | number | null
 }>()
 
-const { t, n } = useI18n()
+const { t, n, locale } = useI18n()
 const { trackEvent } = useAnalytics()
 const titleId = useId()
 
@@ -131,21 +132,11 @@ const alternativeImpactStatus = computed(() =>
 )
 
 const criteriaLabel = computed(() => {
-  const status = alternativeImpactStatus.value
-  if (
-    typeof status?.realCriteriaCount === 'number' &&
-    typeof status?.totalCriteriaCount === 'number'
-  ) {
-    return t(
-      'components.impactScore.v2.criteria',
-      {
-        count: status.realCriteriaCount,
-        total: status.totalCriteriaCount,
-      },
-      status.realCriteriaCount
-    )
-  }
-  return t('product.hero.alternative.sameUse')
+  const count = formatCriteriaCount(alternativeImpactStatus.value, {
+    t,
+    locale: locale.value,
+  })
+  return count || t('product.hero.alternative.sameUse')
 })
 
 const handleClick = () => {

@@ -1,7 +1,11 @@
 <template>
   <span
     class="impact-score-note"
-    :class="[`impact-score-note--${size}`, `impact-score-note--${tone}`]"
+    :class="[
+      `impact-score-note--${size}`,
+      `impact-score-note--${tone}`,
+      { 'impact-score-note--rank': rankOnly },
+    ]"
     role="img"
     :aria-label="ariaLabel"
     :title="ariaLabel"
@@ -80,6 +84,11 @@ const props = defineProps({
     type: String as PropType<ImpactScoreNoteSize>,
     default: 'card',
   },
+  // Version 3 of the method: "better than X %" is the only scale of words (GOU-5826).
+  rankOnly: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const { t, te, n } = useI18n()
@@ -118,6 +127,21 @@ const formattedScore = computed(() =>
     : ''
 )
 
+// Version 3: short on a card, whole sentence in the header and the accessible label.
+const rankPercent = computed(() =>
+  rankedLevel.value && typeof props.betterThanPercent === 'number'
+    ? n(props.betterThanPercent, { maximumFractionDigits: 0 })
+    : ''
+)
+const rankSentence = computed(() =>
+  rankPercent.value
+    ? t('components.impactScore.v3.rank', {
+        ...category.value,
+        percent: rankPercent.value,
+      })
+    : ''
+)
+
 const levelWord = computed(() =>
   rankedLevel.value
     ? t(`components.impactScoreNote.levels.${rankedLevel.value}`)
@@ -128,6 +152,11 @@ const levelWord = computed(() =>
 const word = computed(() => {
   if (props.size === 'list') return ''
   if (tone.value === 'unrated') return t('components.impactScoreNote.notRated')
+  if (props.rankOnly) {
+    return props.size === 'card' && rankPercent.value
+      ? t('components.impactScore.v3.rankShort', { percent: rankPercent.value })
+      : ''
+  }
   return levelWord.value
 })
 
@@ -151,6 +180,7 @@ const firstFrame = computed(() => {
 const frame = computed(() => {
   if (props.size !== 'header' || !rankedLevel.value) return ''
   if (firstFrame.value) return firstFrame.value
+  if (props.rankOnly) return rankSentence.value
   if (rankedLevel.value === 'poor') {
     return t('components.impactScoreNote.framePoor', { ...category.value })
   }
@@ -165,8 +195,10 @@ const frame = computed(() => {
 const ariaLabel = computed(() => {
   if (!isRated.value) return t('components.impactScoreNote.ariaNotRated')
   const score = formattedScore.value
-  if (!rankedLevel.value) {
-    return t('components.impactScoreNote.ariaNeutral', { score })
+  if (!rankedLevel.value || props.rankOnly) {
+    const label = t('components.impactScoreNote.ariaNeutral', { score })
+    const rank = rankedLevel.value ? frame.value || rankSentence.value : ''
+    return rank ? `${label} ${rank}` : label
   }
   const params = {
     score,
@@ -262,6 +294,16 @@ const ariaLabel = computed(() => {
     min-height: 1.2em
     font-size: 14px
     font-weight: 600
+
+// The rank is longer than a level word, in German above all.
+.impact-score-note--card.impact-score-note--rank
+  width: max-content
+  min-width: 140px
+  max-width: 100%
+  white-space: normal
+  .impact-score-note__word
+    flex-basis: auto
+    width: 100%
 
 .impact-score-note--header
   width: 280px

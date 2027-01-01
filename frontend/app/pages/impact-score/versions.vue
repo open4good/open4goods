@@ -65,6 +65,8 @@
         </li>
       </ol>
 
+      <ImpactScoreCorrections v-if="SHOW_IMPACT_SCORE_CORRECTIONS" />
+
       <h2 class="text-title-large font-weight-bold mt-8 mb-2">
         {{ t('impactScoreVersionsPage.howToRead.title') }}
       </h2>
@@ -80,11 +82,17 @@ import {
   IMPACT_SCORE_VERSIONS,
   IMPACT_SCORE_VERSIONS_LAST_MODIFIED,
 } from '~~/shared/utils/impact-score-versions'
+import { SHOW_IMPACT_SCORE_CORRECTIONS } from '~~/shared/utils/impact-score-corrections'
 import { buildImpactScoreMethodJsonLd } from '~/utils/impact-score-jsonld'
 
 // Async: a static import would move the banner stylesheet to other CSS chunks (config/style-chunks.ts).
 const PageBanner = defineAsyncComponent(
   () => import('~/components/shared/hero/PageBanner.vue')
+)
+
+// Async: nothing of the register is loaded before version 3.
+const ImpactScoreCorrections = defineAsyncComponent(
+  () => import('~/components/impact-score/ImpactScoreCorrections.vue')
 )
 
 const { t, locale } = useI18n()

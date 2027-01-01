@@ -3,6 +3,7 @@ import type {
   ProductAttributeSourceDto,
   ProductImpactScoreBrandCriterionDto,
 } from '~~/shared/api-client'
+import type { FrozenCriterion } from '~/utils/_impact-score-v3'
 
 /**
  * Methodology page of the product's category, provided by the ImpactScore card
@@ -86,6 +87,8 @@ export type ScoreView = {
   /** Brand part (GOU-4409): set only while the brand criterion is active. */
   brandCriterion?: ProductImpactScoreBrandCriterionDto | null
   numericMapping?: Record<string, number> | null
+  /** Category in version 3: frozen scale and points, `scoring` no longer describes the score (GOU-5826). */
+  frozen?: FrozenCriterion | null
 }
 
 export type RankingInfo = {

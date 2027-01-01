@@ -6,6 +6,7 @@ import {
   resolvePositionLevel,
 } from '~/utils/_impact-score-v2'
 import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
+import { isImpactScoreV3 } from '~/utils/_impact-score-v3'
 import { resolvePrimaryImpactScore } from '~/utils/_product-scores'
 
 /** Props of `ImpactScoreNote` read from a product (docs/design/note-et-score.md § 3). */
@@ -16,6 +17,8 @@ export interface ImpactScoreNoteData {
   betterThanPercent: number | null
   /** Vertical id: the component reads its plural name in the i18n table. */
   verticalId: string | null
+  /** Version 3: the rank in percent is the only scale of words, without level. */
+  rankOnly?: boolean
 }
 
 /**
@@ -36,6 +39,7 @@ export const resolveImpactScoreNote = (
     betterThanPercent:
       score === null || !status ? null : resolveBetterThanPercent(status),
     verticalId: product.base?.vertical ?? null,
+    ...(isImpactScoreV3(status) && { rankOnly: true }),
   }
 }
 

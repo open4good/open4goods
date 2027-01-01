@@ -282,6 +282,46 @@ const contrast = (a: string, b: string) => {
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
+describe('ImpactScoreNote in version 3 (GOU-5826)', () => {
+  const v3 = {
+    score: 12.8,
+    level: 'poor',
+    verticalId: 'tv',
+    betterThanPercent: 7,
+    rankOnly: true,
+  }
+  const LEVEL_WORDS = new RegExp(
+    Object.values(frFR.components.impactScoreNote.levels).join('|')
+  )
+
+  it.each([
+    ['list', ''],
+    ['card', ' Mieux classé que 7 %'],
+    ['header', ' Mieux classé que 7 % des téléviseurs notés'],
+  ])('has one scale of words in the %s size', (size, rank) => {
+    const wrapper = mountNote({ ...v3, size })
+    expect(visibleText(wrapper)).toBe(`12,8 /20${rank}`)
+    expect(wrapper.attributes('data-level')).toBe('poor')
+    expect(wrapper.attributes('aria-label')).toBe(
+      'ImpactScore 12,8 sur 20. Mieux classé que 7 % des téléviseurs notés'
+    )
+    expect(wrapper.html()).not.toMatch(LEVEL_WORDS)
+  })
+
+  it('says nothing of the rank without a position', () => {
+    for (const size of ['card', 'header']) {
+      const wrapper = mountNote({
+        ...v3,
+        level: null,
+        betterThanPercent: null,
+        size,
+      })
+      expect(visibleText(wrapper).trim()).toBe('12,8 /20')
+      expect(wrapper.attributes('aria-label')).toBe('ImpactScore 12,8 sur 20.')
+    }
+  })
+})
+
 describe('ImpactScoreNote contrasts', () => {
   const surfaces = ['surface-page', 'surface-card', 'surface-raised']
   const dots = ['excellent', 'good', 'fair', 'poor', 'unrated']

@@ -4,6 +4,7 @@ import { createI18n } from 'vue-i18n'
 import { defineComponent, h } from 'vue'
 import ProductImpactSubscoreGenericCard from './ProductImpactSubscoreGenericCard.vue'
 
+import frFR from '~~/i18n/locales/fr-FR.json'
 import type { ScoreView } from './impact-types'
 
 const VChipStub = defineComponent({
@@ -451,5 +452,96 @@ describe('ProductImpactSubscoreGenericCard', () => {
         [value, unit].filter(Boolean).join(' ')
       )
     })
+  })
+})
+
+// Invented scales. The score of a category in version 3 has no `scoring`, which used to fall back to the Sigma text.
+describe('ProductImpactSubscoreGenericCard in version 3 (GOU-5826)', () => {
+  const mountV3 = (score: Partial<ScoreView>) =>
+    mount(ProductImpactSubscoreGenericCard, {
+      props: {
+        score: {
+          id: 'WARRANTY',
+          label: 'Garantie',
+          relativeValue: 2,
+          on20: 8,
+          attributeValue: '2',
+          unit: 'an(s)',
+          absolute: { min: 1, max: 10, avg: 2.1, stdDev: 0.9, count: 200 },
+          ranking: 40,
+          ...score,
+        },
+        productName: 'Demo',
+        productBrand: '',
+        productModel: '',
+        productImage: null,
+        verticalTitle: 'Téléviseurs',
+      },
+      global: {
+        plugins: [
+          createI18n<object, string>({
+            legacy: false,
+            locale: 'fr-FR',
+            messages: { 'fr-FR': frFR },
+          }),
+        ],
+        stubs: { ProductImpactSubscoreChart: true, 'v-icon': true },
+      },
+    })
+  const scaleOf = (wrapper: ReturnType<typeof mountV3>) =>
+    wrapper.get('[data-test="subscore-scale"]').text().replace(/\s+/g, ' ')
+  const FORMER = /sigma|distribution|percentile|observ|quantile|moyenne|écart/i
+
+  it('explains a warranty of 2 years, 8/20, by its bounds of 0 and 5 years', () => {
+    const wrapper = mountV3({
+      frozen: {
+        version: 3,
+        unit: 'an(s)',
+        criterion: { criterion: 'WARRANTY', status: 'known', value: 2 },
+        config: {
+          criterion: 'WARRANTY',
+          scaleType: 'bounds',
+          worstValue: 0,
+          bestValue: 5,
+        },
+      },
+    })
+    expect(wrapper.text()).toMatch(/8\s*\/20/)
+    expect(scaleOf(wrapper)).toContain(
+      '0 an vaut 0/20, 5 ans ou plus valent 20/20.Cette échelle est fixée pour la version 3 : elle ne change pas quand un produit arrive ou part.'
+    )
+    expect(wrapper.text()).not.toMatch(FORMER)
+  })
+
+  it('gives the table of a graded criterion', () => {
+    const wrapper = mountV3({
+      attributeValue: 'OLED',
+      unit: null,
+      frozen: {
+        version: 3,
+        unit: null,
+        criterion: { criterion: 'PANEL', valueLabel: 'OLED', value: 0 },
+        config: {
+          criterion: 'PANEL',
+          scaleType: 'grades',
+          grades: [
+            { grade: 'LCD', value: 1, relativeValue: 4 },
+            { grade: 'OLED', value: 0, relativeValue: 1 },
+          ],
+        },
+      },
+    })
+    expect(
+      wrapper.findAll('tbody tr').map(row => row.text().replace(/\s+/g, ''))
+    ).toEqual(['LCD16/20', 'OLED4/20'])
+    expect(wrapper.text()).not.toMatch(/\b[01]\b(?!\/)/)
+  })
+
+  it('describes nothing when the API gives no scale', () => {
+    const wrapper = mountV3({
+      frozen: { version: 2, unit: 'an(s)', criterion: null, config: null },
+    })
+    expect(wrapper.find('[data-test="subscore-scale"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(FORMER)
   })
 })

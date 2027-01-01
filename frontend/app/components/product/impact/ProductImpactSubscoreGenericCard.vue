@@ -73,18 +73,14 @@
       :label="score.label"
       :average-value="score.absolute?.avg ?? null"
       :current-value="score.absolute?.value ?? null"
-      :normalized-current-value="score.relativeValue ?? null"
-      :normalization-method="score.scoring?.normalization?.method ?? null"
-      :normalization-params="score.scoring?.normalization?.params ?? null"
-      :scale="score.scoring?.scale ?? null"
       :impact-better-is="score.impactBetterIs ?? null"
-      :std-dev="score.absolute?.stdDev ?? null"
       :product-name="productName"
-      :product-image="productImage"
       :numeric-mapping="score.numericMapping ?? null"
     />
 
-    <div v-if="hasDetails" class="impact-subscore__details">
+    <!-- Version 3: the frozen scale of the score, or nothing, never the one of `scoring`. -->
+    <ProductImpactSubscoreScale v-if="score.frozen" :score="score" />
+    <div v-else-if="hasDetails" class="impact-subscore__details">
       <ProductImpactSubscoreExplanation
         :score="score"
         :absolute-value="absoluteValue"
@@ -104,6 +100,7 @@ import { useI18n } from 'vue-i18n'
 import ProductImpactSubscoreHeader from './ProductImpactSubscoreHeader.vue'
 import ProductImpactSubscoreChart from './ProductImpactSubscoreChart.vue'
 import ProductImpactSubscoreExplanation from './ProductImpactSubscoreExplanation.vue'
+import ProductImpactSubscoreScale from './ProductImpactSubscoreScale.vue'
 import ProductAttributeSourcingLabel from '~/components/product/attributes/ProductAttributeSourcingLabel.vue'
 import ImpactCoefficientBadge from '~/components/shared/ui/ImpactCoefficientBadge.vue'
 import type { ScoreView } from './impact-types'

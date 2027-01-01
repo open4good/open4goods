@@ -211,3 +211,116 @@ describe('ProductPage, label of the brand criterion (GOU-4469)', () => {
     expect(details.text()).not.toContain('BRAND_RELIABILITY')
   })
 })
+
+// Invented weights and scales.
+describe('ProductPage in version 3 (GOU-5826)', () => {
+  const CONFIG = {
+    criterion: 'DISPLAY_PANEL_FAMILY',
+    scaleType: 'grades',
+    grades: [
+      { grade: 'LCD', value: 1, relativeValue: 4 },
+      { grade: 'OLED', value: 0, relativeValue: 1 },
+    ],
+  }
+  const mountV3 = async (methodologyVersion: number) => {
+    clearNuxtData()
+    useNuxtApp().$fetch = requestFetchMock as unknown as typeof $fetch
+    selectCategoryBySlugMock.mockResolvedValue({
+      ...CATEGORY,
+      attributesConfig: {
+        configs: [
+          ...CATEGORY.attributesConfig.configs,
+          {
+            key: 'DISPLAY_PANEL_FAMILY',
+            name: 'Dalle',
+            asScore: true,
+            numericMapping: { LCD: 1, OLED: 0 },
+          },
+        ],
+      },
+      availableImpactScoreCriterias: [
+        'POWER_CONSUMPTION',
+        'DISPLAY_PANEL_FAMILY',
+        'WARRANTY',
+        'WEIGHT',
+      ],
+      impactScoreConfig: {
+        methodologyVersion: 3,
+        scaleRevision: 'rev-1',
+        criteriasPonderation: {
+          POWER_CONSUMPTION: 0.4,
+          DISPLAY_PANEL_FAMILY: 0.3,
+          WARRANTY: 0.2,
+          WEIGHT: 0.1,
+        },
+        criteria: [CONFIG],
+      },
+    })
+    const product = productWith({ status: 'NO_VALUE' })
+    requestFetchMock.mockResolvedValue({
+      ...product,
+      scores: {
+        scores: {
+          ...product.scores.scores,
+          DISPLAY_PANEL_FAMILY: score('DISPLAY_PANEL_FAMILY', 'Dalle', 0),
+        },
+        impactScore: {
+          status: 'RATED',
+          currentMethodologyVersion: 3,
+          methodologyVersion,
+          scaleRevision: 'rev-1',
+          criteria: [
+            {
+              criterion: 'DISPLAY_PANEL_FAMILY',
+              status: 'known',
+              value: 0,
+              valueLabel: 'OLED',
+              relativeValue: 1,
+            },
+            { criterion: 'POWER_CONSUMPTION', status: 'known', value: 3 },
+            { criterion: 'WARRANTY', status: 'unknown' },
+            { criterion: 'WEIGHT', status: 'notApplicable' },
+          ],
+        },
+      },
+    })
+    const wrapper = await mountProductPage()
+    const scores = wrapper.findComponent(ImpactSectionStub).props('scores')
+    return {
+      wrapper,
+      byId: new Map(scores.map(view => [view.id, view])),
+      rows: wrapper
+        .findAll('[data-test="impact-section"] tbody tr')
+        .map(row => row.text().replace(/\s+/g, ' ')),
+    }
+  }
+
+  it('names the panel and tells unknown from not applicable', async () => {
+    const { wrapper, byId, rows } = await mountV3(3)
+    expect(byId.get('DISPLAY_PANEL_FAMILY')).toMatchObject({
+      attributeValue: 'OLED',
+      absoluteValue: 'OLED',
+      on20: 4,
+      distribution: [],
+      frozen: { config: CONFIG },
+    })
+    expect(byId.get('WARRANTY')).toMatchObject({ notFilled: true })
+    expect(rows.filter(row => row.includes('Inconnu'))).toHaveLength(1)
+    expect(rows.filter(row => row.includes('Sans objet'))).toHaveLength(1)
+    // No axis for a code.
+    expect(
+      wrapper.findAll('[data-test="radar-axes"] li').map(axis => axis.text())
+    ).toEqual(['Consommation électrique'])
+  })
+
+  it('describes no scale for a product still in version 2', async () => {
+    const { byId, rows } = await mountV3(2)
+    expect(byId.get('POWER_CONSUMPTION')?.frozen).toEqual({
+      version: 2,
+      criterion: null,
+      config: null,
+      unit: null,
+    })
+    expect(rows.join()).not.toMatch(/Inconnu|Sans objet/)
+  })
+})

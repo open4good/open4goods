@@ -32,7 +32,6 @@ describe('ProductVigilanceTeaser', () => {
     return mountSuspended(ProductVigilanceTeaser, {
       props: {
         product,
-        impactScoreConfig: undefined,
       },
       global: {
         plugins: [i18n],

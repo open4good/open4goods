@@ -1023,7 +1023,7 @@
       "v2": {
         "notRated": "Non noté",
         "notRatedCoverage": "Pas assez de données vérifiables pour noter ce produit ({count} sur {total} critères renseignés).",
-        "notRatedRecalculating": "Note en cours de recalcul avec la méthode v2.",
+        "notRatedRecalculating": "Note en cours de recalcul avec la méthode v{version}.",
         "positionLevels": {
           "excellent": "Parmi les mieux classés",
           "good": "Au-dessus de la médiane",
@@ -1047,6 +1047,47 @@
         "criterionNotFilled": "Non renseigné",
         "methodPage": "Méthode v{version}. Un produit n'est noté que si ses critères renseignés pèsent au moins {coverage} % de la matrice. Un critère non renseigné reste non renseigné : il n'est jamais remplacé par une valeur moyenne.",
         "contextAria": "Détails de la note"
+      },
+      "v3": {
+        "known": "{count} critère connu sur {total} | {count} critères connus sur {total}",
+        "range": "note possible entre {min} et {max}",
+        "rangeHelp": "La note serait entre {min} et {max} si les critères inconnus avaient la pire ou la meilleure valeur.",
+        "rank": "Mieux classé que {percent} % des {category} {rated}",
+        "rankShort": "Mieux classé que {percent} %",
+        "notRated": "{count} critère connu sur {total}, ce n'est pas assez pour comparer ce produit | {count} critères connus sur {total}, ce n'est pas assez pour comparer ce produit",
+        "unknownShort": "Inconnu",
+        "notApplicableShort": "Sans objet",
+        "why": {
+          "points": "{points} point sur {max} | {points} points sur {max}",
+          "lost": "{points} point perdu sur ce critère | {points} points perdus sur ce critère",
+          "unknown": "Inconnu : nous comptons {points} point sur {max}, une valeur basse de la catégorie | Inconnu : nous comptons {points} points sur {max}, une valeur basse de la catégorie",
+          "notApplicable": "Sans objet pour ce produit : ce critère ne compte pas",
+          "weight": "Pourquoi ce poids ?",
+          "source": "Source :",
+          "noSource": "Choix de Nudger",
+          "calculation": "Refaire le calcul",
+          "calculationHelp": "Les valeurs, les échelles et les poids de ce produit"
+        },
+        "scale": {
+          "title": "Échelle",
+          "note": "Note",
+          "exact": "{value} vaut {note}/20",
+          "more": "{value} ou plus valent {note}/20",
+          "less": "{value} ou moins valent {note}/20",
+          "fixed": "Cette échelle est fixée pour la version {version} : elle ne change pas quand un produit arrive ou part."
+        },
+        "method": {
+          "version": "Méthode version {version}",
+          "scoredAt": "calculée le {date}",
+          "threshold": "Un produit est noté si ses critères connus pèsent au moins {percent} % du total, et s'il en a au moins deux.",
+          "unknown": "Quand une information manque, nous comptons une valeur basse de la catégorie.",
+          "outdated": "Une note d'une ancienne version n'est pas affichée.",
+          "origin": "Un modèle d'IA propose les poids à partir de sources publiques, un second passage le contredit, et le fondateur de Nudger tranche. Ce n'est pas un calcul d'impact.",
+          "tableCaption": "Critères, poids, échelle, valeur comptée si inconnu et raison",
+          "lowValue": "Valeur comptée si inconnu",
+          "outOf5": "{value} sur 5",
+          "reason": "Raison"
+        }
       },
       "history": {
         "title": "Historique",
@@ -1553,6 +1594,52 @@
             "reason": "Disposer d'un classement comparatif des produits d'une même catégorie."
           }
         ]
+      }
+    },
+    "corrections": {
+      "title": "Corrections de données",
+      "intro": "Une donnée était fausse, nous l'avons corrigée. Voici laquelle, et ce que cela a changé.",
+      "date": "Date",
+      "scope": "Produit ou catégorie",
+      "wrong": "Ce qui était faux",
+      "changed": "Ce qui a changé",
+      "report": "Signaler une donnée fausse",
+      "entries": {
+        "smartphoneData": {
+          "scope": "Smartphones",
+          "wrong": "Des poids mesurés avec l'emballage, et des garanties en mois lues comme des années.",
+          "changed": "Ces valeurs ne comptent plus. Selon notre mesure, 245 notes bougent, de 1,76 point au plus."
+        },
+        "missingWarranty": {
+          "scope": "Toutes les catégories",
+          "wrong": "La garantie donnée par une de nos sources n'était pas lue.",
+          "changed": "Elle l'est quand aucune autre source n'en donne. Selon notre mesure, 21 produits ont maintenant une garantie connue, de 2 ans."
+        },
+        "standby": {
+          "scope": "Téléviseurs",
+          "wrong": "Des veilles réseau annoncées sous la veille simple ou à égalité, et des durées de support de plus de 12 ans.",
+          "changed": "Ces valeurs ne comptent plus."
+        },
+        "impossibleValues": {
+          "scope": "Téléviseurs, lave-linge et lave-vaisselle",
+          "wrong": "Des valeurs impossibles, comme un bruit saisi à la place d'une puissance à l'arrêt.",
+          "changed": "Elles ne comptent plus. Selon notre mesure, 10 notes bougent, de −0,83 à +0,46 point."
+        },
+        "washCycleWater": {
+          "scope": "Lavantes-séchantes",
+          "wrong": "L'eau du cycle lavage et séchage était parfois comptée comme celle du lavage, ou aucune eau n'était lue.",
+          "changed": "Les lavantes-séchantes sont comparées sur l'eau du lavage seul."
+        },
+        "supportAsWarranty": {
+          "scope": "Téléviseurs",
+          "wrong": "Une durée de support était saisie dans le champ de la garantie.",
+          "changed": "Elle ne compte plus comme une garantie. 21 téléviseurs sont concernés."
+        },
+        "ovenConsumption": {
+          "scope": "Fours",
+          "wrong": "Des consommations par cycle impossibles, ou incohérentes avec l'indice d'efficacité énergétique.",
+          "changed": "Ces valeurs ne comptent plus."
+        }
       }
     }
   },
@@ -2582,10 +2669,6 @@
         "title": "Obsolescence"
       },
       "subtitle": "Ces indicateurs nécessitent votre attention avant l'achat.",
-      "quality": {
-        "title": "Qualité de la donnée faible",
-        "description": "Les critères renseignés de ce produit représentent {percent} % du poids de l'Impact Score, sous le seuil de {threshold} % retenu pour les premières places de la catégorie. Nous avons donc moins d'informations pour l'évaluer."
-      },
       "conflicts": {
         "title": "Informations contradictoires",
         "description": "Des différences ont été détectées entre les sources de données.",
@@ -2918,7 +3001,8 @@
             "good": "impact au-dessus de la médiane",
             "fair": "impact sous la médiane",
             "poor": "impact parmi les moins bien classés"
-          }
+          },
+          "v3": "mieux classé que {percent} % des {category}"
         },
         "impactLead": {
           "unrated": "Pas encore d'Impact Score",
@@ -2927,7 +3011,8 @@
             "good": "Impact au-dessus de la médiane",
             "fair": "Impact sous la médiane",
             "poor": "Impact parmi les moins bien classés"
-          }
+          },
+          "v3": "Mieux classé que {percent} % des {category}"
         }
       },
       "buyBox": {
