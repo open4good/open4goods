@@ -111,6 +111,7 @@ const toggle = (source: string) => {
 
 <style scoped>
 .product-descriptions__body {
+  max-width: var(--layout-reading-max-width);
   color: rgba(var(--v-theme-on-surface), 0.8);
   overflow-wrap: break-word;
 }

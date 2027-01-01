@@ -202,7 +202,8 @@ public class EprelMatchingProperties {
 	 * When true, a record not given by the GTIN is kept only when the product is, or is not, its "+" model (GOU-5914):
 	 * {@code Tab A9} and {@code Tab A9+} are equal for the other rules, which do not read the "+". The offer titles
 	 * decide, else a reference written with the "+"; the record of the other model is taken when they name it, and none
-	 * when nothing tells two registered models apart.
+	 * when nothing tells two registered models apart. A final {@code A+} to {@code A+++} is an energy class, but in
+	 * {@link #getSmartphoneReferenceGroup()}, and a name no label holds refuses no record (GOU-5957).
 	 */
 	private boolean plusSignGuard = true;
 

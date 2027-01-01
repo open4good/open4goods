@@ -260,35 +260,14 @@
           </v-alert>
 
           <template v-if="loadingProducts">
-            <template v-if="viewMode === 'cards'">
-              <v-row class="mb-6">
-                <v-col
-                  v-for="n in skeletonCardCount"
-                  :key="`card-skeleton-${n}`"
-                  cols="12"
-                  sm="6"
-                  md="6"
-                  lg="4"
-                  xl="3"
-                >
-                  <v-skeleton-loader
-                    type="image, article"
-                    rounded="xl"
-                    class="h-100"
-                  />
-                </v-col>
-              </v-row>
-            </template>
-            <template v-else-if="viewMode === 'list'">
+            <v-skeleton-loader v-if="showsTable" type="table" class="mb-4" />
+            <template v-else>
               <v-skeleton-loader
                 v-for="n in 6"
                 :key="`list-skeleton-${n}`"
                 type="list-item-two-line"
                 class="mb-2"
               />
-            </template>
-            <template v-else>
-              <v-skeleton-loader type="table" class="mb-4" />
             </template>
           </template>
 
@@ -2216,8 +2195,6 @@ const viewComponentProps = computed(() => {
 const loadingProducts = ref(false)
 const hasHydrated = ref(false)
 
-const skeletonCardCount = computed(() => (isDesktop.value ? 9 : 4))
-
 const isDefaultQueryState = computed(() => {
   const hasDefaultFilters = !manualFilters.value.filters?.length
   const hasDefaultSubsets = activeSubsetIds.value.length === 0
@@ -3044,12 +3021,6 @@ const clearAllFilters = () => {
 // banner and the content spans the window, with the banner padding as edge (16, then 24 px).
 .category-page
   --layout-content-max-width: 100vw
-
-  // GOU-4817. Full width, the running text of the hub keeps a reading measure of about 80 characters (72ch, the "0"
-  // of the font, gives 96); its grid stays full width.
-  :deep(.category-hub__intro),
-  :deep(.category-hub__faq-answer)
-    max-width: 60ch
 
   // 24 px targets (WCAG 2.5.8): the Top 5 links (22 px), the offer links of the price rows (23 px under 600 px, over
   // the card link) and their offers menu (20 px, `size="20"` inline: min-width and min-height win over it).

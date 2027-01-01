@@ -92,6 +92,48 @@ test('the server HTML links the sections and the method page of each open catego
   expect(visibleText(html)).not.toMatch(/\bHDR|\bTCO\b|diagonale/i)
 })
 
+// The container is 668 px wide from 960 px to 1144 px: a title beside a text at the reading width ran over it.
+for (const width of [960, 1024, 1144, 1280]) {
+  test(`no title runs over the text of its section at ${width} px (GOU-5963)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`${APP_URL}${PATH}`)
+    const { titles, overlaps } = await page.evaluate(() => {
+      const textRects = (element: Element) => {
+        const range = document.createRange()
+        range.selectNodeContents(element)
+        return [...range.getClientRects()]
+      }
+      const sections = [
+        ...document.querySelectorAll('.impact-score-page__section'),
+      ]
+      const names = sections.flatMap(section => {
+        const title = section.querySelector('h2')
+        if (!title) return []
+        const texts = [...section.querySelectorAll('p, li')].flatMap(textRects)
+        return textRects(title).some(a =>
+          texts.some(
+            b =>
+              a.left < b.right - 1 &&
+              b.left < a.right - 1 &&
+              a.top < b.bottom - 1 &&
+              b.top < a.bottom - 1
+          )
+        )
+          ? [title.textContent]
+          : []
+      })
+      return {
+        titles: sections.filter(section => section.querySelector('h2')).length,
+        overlaps: names,
+      }
+    })
+    expect(titles).toBeGreaterThan(4)
+    expect(overlaps).toEqual([])
+  })
+}
+
 test('the payload leaves the category configurations out', async ({
   request,
 }) => {

@@ -350,7 +350,15 @@ useHead(() => ({
   color: rgb(var(--v-theme-text-secondary))
   margin-bottom: var(--space-16)
 
+  // Two paragraphs in each hub file: side by side over the two columns below (`v-row`, same gutter), instead of
+  // stacked over an empty half (GOU-5963).
+  @media (min-width: 960px)
+    display: grid
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+    column-gap: var(--space-24)
+
   :deep(p)
+    max-width: var(--layout-reading-max-width)
     margin-bottom: var(--space-12)
 
   :deep(a)
@@ -358,7 +366,7 @@ useHead(() => ({
     text-decoration: underline
 
 .category-hub__fallback
-  max-width: 60ch
+  max-width: var(--layout-reading-max-width)
   margin: 0
   color: rgb(var(--v-theme-text-secondary))
 
@@ -403,6 +411,7 @@ useHead(() => ({
   margin-bottom: var(--space-4)
 
 .category-hub__faq-answer
+  max-width: var(--layout-reading-max-width)
   color: rgb(var(--v-theme-text-secondary))
   margin: 0
 

@@ -42,16 +42,16 @@ const templateVersion = computed(
 </script>
 
 <style scoped>
+/* One column per paragraph where the card has room for it: stacked, they left half of it empty (GOU-5963). */
 .product-factual-summary {
-  max-width: 72ch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-12) var(--space-32);
   color: rgb(var(--v-theme-text-secondary));
 }
 
 .product-factual-summary__paragraph {
-  margin-block: 0 var(--space-12);
-}
-
-.product-factual-summary__paragraph:last-child {
-  margin-block-end: 0;
+  max-width: var(--layout-reading-max-width);
+  margin: 0;
 }
 </style>

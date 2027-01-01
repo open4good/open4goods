@@ -7,9 +7,9 @@ import type {
   ProductCardDto,
   ProductDto,
 } from '~~/shared/api-client'
+import ListProductCard from '~/components/product/ListProductCard.vue'
 import ProductCard from '~/components/product/ProductCard.vue'
 import { slimSearchProduct } from '~/utils/_search-result-payload'
-import CategoryProductListView from './CategoryProductListView.vue'
 import CategoryProductTable from './CategoryProductTable.vue'
 
 /**
@@ -82,11 +82,11 @@ describe('listing card payload (GOU-2710)', () => {
     expect(fromCard).toContain('rueducommerce.fr')
   })
 
-  it('renders the same list row', async () => {
+  it('renders the same list card', async () => {
     const render = async (product: ProductDto) =>
       (
-        await mountSuspended(CategoryProductListView, {
-          props: { products: [product], popularAttributes },
+        await mountSuspended(ListProductCard, {
+          props: { product, popularAttributes },
         })
       ).html()
 
@@ -116,7 +116,7 @@ describe('listing card payload (GOU-2710)', () => {
 
   // GOU-3610: the search page slims its results with the same projection
   // before they reach its payload; they must render like the full product.
-  it('renders the same card, list row and table row from a slimmed search result', async () => {
+  it('renders the same card, list card and table row from a slimmed search result', async () => {
     const slim = slimSearchProduct(fullProduct)
     const renders: Array<(product: ProductDto) => Promise<string>> = [
       async product =>
@@ -127,8 +127,8 @@ describe('listing card payload (GOU-2710)', () => {
         ).html(),
       async product =>
         (
-          await mountSuspended(CategoryProductListView, {
-            props: { products: [product], popularAttributes },
+          await mountSuspended(ListProductCard, {
+            props: { product, popularAttributes },
           })
         ).html(),
       async product =>
