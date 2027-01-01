@@ -1826,7 +1826,7 @@ qui n'en a pas, posé et retiré avec le rattachement (`datasourceCodes["model.c
 `merchant-references`, `false` par défaut et en prod, `true` en bêta) : tout dernier repli, après la table curée et
 même après une ambiguïté, pour une fiche encore sans rattachement. Le numéro EPREL des attributs bruts
 `merchant-code-attributes` d'abord, puis le numéro de modèle de `merchant-model-attributes` ; fiche EPREL d'un groupe de
-la verticale, de la marque catalogue, sans autre GTIN ; plusieurs modèles = pas de rattachement ; gardes "unité vendue
+la verticale, de la marque catalogue, sans autre GTIN ni autre diagonale (`merchant-screen-size-attributes`) ; plusieurs modèles = pas de rattachement ; gardes "unité vendue
 seule" et `conflicting-code-guard` appliquées. Un rattachement existant n'est jamais remplacé, la divergence est
 journalisée. Trace `datasourceCodes["eprel.merchantReference"]`, lignes `eprel_merchant_reference` et `byMerchant=` dans
 `eprel-match.log` ; le modèle EPREL n'est pas appris ; coupée, le batch suivant retire ces rattachements seulement.

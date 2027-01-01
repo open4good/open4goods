@@ -8,6 +8,7 @@ import static org.open4goods.api.services.completion.EprelTitleReferenceMatching
 import static org.open4goods.api.services.completion.EprelTitleReferenceMatchingTest.vertical;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +41,7 @@ class EprelMerchantReferenceMatchingTest {
 	private static final String CODE = "EPREL CERTIFICATION CODE";
 	private static final String MODEL_NUMBER = "NUMERO DE MODELE DU FABRICANT";
 	private static final String TABLETS = "smartphonestablets20231669";
+	private static final String DISPLAYS = "electronicdisplays";
 	private static final String FRIDGES = "refrigeratingappliances2019";
 	private static final String AIR_CONDITIONERS = "airconditioners";
 
@@ -167,6 +169,38 @@ class EprelMerchantReferenceMatchingTest {
 		service(on(), new FrozenEprelSearchService(List.of(other))).processProduct(vertical(TABLETS), product);
 
 		assertNoMatch(product);
+	}
+
+	/** The 40 inch Sharp 40HF3765E carries the code of the 32 inch model of the range. */
+	@ParameterizedTest(name = "{0}, {1}: {2}")
+	@CsvSource(nullValues = "-", value = {
+			"40, -, false",
+			"40, 39.5, false",
+			"'102 cm (40)', -, false",
+			"-, -, true",
+			"32, -, true",
+			"31.5, -, true",
+			"'80 cm', -, true",
+			"40, 32, true" })
+	void aCodeOfAnotherScreenSizeGivesNoMatch(String size, String otherSize, boolean matched) {
+		EprelProduct television = record("2338545", "Sharp", "1T-C32HFx", DISPLAYS, 12L);
+		television.setCategorySpecificAttributes(Map.of("diagonalInch", 32, "diagonalCm", 81.0));
+		Product product = with(product("5905683273596", "SHARP", "40HF3765E", "TV Sharp 40HF3765E"), CODE, "2338545");
+		if (size != null) {
+			with(product, "DIAGONALE", size);
+		}
+		if (otherSize != null) {
+			with(product, "TAILLE DE L'ECRAN", otherSize);
+		}
+
+		service(on(), new FrozenEprelSearchService(List.of(television))).processProduct(vertical(DISPLAYS), product);
+
+		if (matched) {
+			assertMatched(product, "2338545");
+		}
+		else {
+			assertNoMatch(product);
+		}
 	}
 
 	@Test

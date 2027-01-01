@@ -551,10 +551,17 @@ proof), with the attribute names in `merchant-code-attributes` and `merchant-mod
 2. The registration number first, then the model number. Merchants get the number wrong more often: 16 iPad Air have the
    code of A3460 and the number A3459. The model number serves only when no code gives an accepted record.
 3. The record must be in the groups of the vertical, under the catalogue brand, without another GTIN. Brand equivalences
-   are not used. Records of several models give no match. The guards "unit sold alone" and `conflicting-code-guard`
+   are not used. A record of another screen size is refused when the sources give sizes (`merchant-screen-size-attributes`)
+   and none is the size of the record, in inches or centimetres: a 40" Sharp carries the code of the 32" model. One
+   agreeing source is enough, because merchant sizes are wrong too. Records of several models give no match. The guards "unit sold alone" and `conflicting-code-guard`
    apply, each under its own switch.
 4. The match is traced in `datasourceCodes["eprel.merchantReference"]`, in the `eprel_merchant_reference` lines and in
    the `byMerchant=` count of `eprel-match.log`. The catalogue model is kept and the EPREL model is not learned, so no
    other rule can confirm the match later. With the switch off, or when the merchants stop giving a reference, the next
    batch removes the match.
 5. The references are part of the search signature: a new merchant code starts a new search at the next batch.
+
+Measure on prod, 01/01/2027, on the nine open verticals: of the products with offers and without match, 405
+carry a reference, all from rakuten.com, and 66 gain a match, all by the registration number (the numbers alone are older
+smartphones that EPREL does not hold). On the products already matched, the merchant code agrees in about 95 % of the
+cases.

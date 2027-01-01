@@ -247,6 +247,13 @@ public class EprelMatchingProperties {
 	/** Raw attributes holding the model number of the manufacturer, as registered in EPREL (Rakuten). */
 	private List<String> merchantModelAttributes = new ArrayList<>(List.of("NUMERO DE MODELE DU FABRICANT"));
 
+	/**
+	 * Raw attributes holding the screen size. A merchant reference to a record of another size is refused when none of
+	 * them gives the size of the record.
+	 */
+	private List<String> merchantScreenSizeAttributes = new ArrayList<>(
+			List.of("DIAGONALE_POUCES", "DIAGONALE", "TAILLE DE L'ECRAN"));
+
 	/** Spring resource location of the curated table, in format 2 ({@link EprelCuratedMatchTable#COLUMNS}). */
 	private String curatedMatchesLocation = EprelCuratedMatchTable.DEFAULT_LOCATION;
 
@@ -511,6 +518,14 @@ public class EprelMatchingProperties {
 
 	public void setMerchantModelAttributes(List<String> merchantModelAttributes) {
 		this.merchantModelAttributes = merchantModelAttributes == null ? new ArrayList<>() : merchantModelAttributes;
+	}
+
+	public List<String> getMerchantScreenSizeAttributes() {
+		return merchantScreenSizeAttributes;
+	}
+
+	public void setMerchantScreenSizeAttributes(List<String> merchantScreenSizeAttributes) {
+		this.merchantScreenSizeAttributes = merchantScreenSizeAttributes == null ? new ArrayList<>() : merchantScreenSizeAttributes;
 	}
 
 	public String getCuratedMatchesLocation() {

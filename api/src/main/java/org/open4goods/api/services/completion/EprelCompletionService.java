@@ -160,6 +160,12 @@ public class EprelCompletionService extends AbstractCompletionService {
 	/** Shortest compact model number read in a merchant value: Apple registers {@code A3268}. */
 	private static final int MIN_MERCHANT_MODEL_LENGTH = 4;
 
+	/** EPREL attributes giving the screen size of a display, with the difference accepted on a merchant value. */
+	private static final Map<String, Double> SCREEN_SIZE_TOLERANCES = Map.of("diagonalInch", 1.5, "diagonalCm", 3.0);
+
+	/** First number of a merchant value ({@code 23.8}, {@code 101 cm}). */
+	private static final Pattern FIRST_NUMBER_PATTERN = Pattern.compile("\\d+(?:[.,]\\d+)?");
+
 	/** Purely numeric word of a label, as long as a reference written in a GTIN or longer. */
 	private static final Pattern NUMERIC_WORD_PATTERN = Pattern.compile("(?<![\\p{L}\\d])\\d{5,}(?![\\p{L}\\d])");
 
@@ -1367,9 +1373,9 @@ public class EprelCompletionService extends AbstractCompletionService {
     /**
      * Matches a product left without match by every other rule to the record a merchant names (GOU-5915): by its EPREL
      * registration number first, then by the model number of the manufacturer, which merchants get wrong more often
-     * (A3459 beside the code of A3460). The record must be in the groups of the vertical, of the catalogue brand, and
-     * name no other GTIN; a set is left out for a unit sold alone, and so is a record another code of the product
-     * contradicts ({@link #hasConflictingCode}). Records of several models give no match, and the model number does not
+     * (A3459 beside the code of A3460). The record must be in the groups of the vertical, of the catalogue brand, name
+     * no other GTIN and have no other screen size ({@link #hasOtherScreenSize}); a set is left out for a unit sold
+     * alone, and so is a record another code of the product contradicts ({@link #hasConflictingCode}). Records of several models give no match, and the model number does not
      * settle several codes.
      *
      * @param product product being completed
@@ -1436,10 +1442,33 @@ public class EprelCompletionService extends AbstractCompletionService {
                         ProductModelCandidateHelper.compactModel(record.getSupplierOrTrademark()))
                         || hasCompatibleBrand(brand, record))
                 .filter(record -> !ReferenceMatcher.hasConflictingGtin(productGtin, record, view))
+                .filter(record -> !hasOtherScreenSize(product, record))
                 .toList();
         return apiProperties.getEprelMatching().isSplitSystemReferences()
                 ? narrowSplitSystems(kept, product, modelCandidates(product))
                 : kept;
+    }
+
+    /**
+     * Tells whether the sources give screen sizes and none is the size of the record, in inches or centimetres: a
+     * merchant repeats the code of one size on the others of the range (32" record on a 40" television). One agreeing
+     * source is enough, since a merchant size can be wrong too.
+     */
+    private boolean hasOtherScreenSize(Product product, EprelProduct record)
+    {
+        Map<String, Object> characteristics = record.getCategorySpecificAttributes();
+        if (characteristics == null
+                || SCREEN_SIZE_TOLERANCES.keySet().stream().noneMatch(key -> characteristics.get(key) instanceof Number))
+        {
+            return false;
+        }
+        List<Double> sizes = merchantValues(product, apiProperties.getEprelMatching().getMerchantScreenSizeAttributes())
+                .flatMap(value -> FIRST_NUMBER_PATTERN.matcher(value).results().limit(1).map(MatchResult::group))
+                .map(number -> Double.valueOf(number.replace(',', '.')))
+                .toList();
+        return !sizes.isEmpty() && sizes.stream().noneMatch(size -> SCREEN_SIZE_TOLERANCES.entrySet().stream()
+                .anyMatch(tolerance -> characteristics.get(tolerance.getKey()) instanceof Number expected
+                        && Math.abs(size - expected.doubleValue()) <= tolerance.getValue()));
     }
 
     /** Logs a match of another rule whose EPREL code given by a merchant names another model; the match stays. */
