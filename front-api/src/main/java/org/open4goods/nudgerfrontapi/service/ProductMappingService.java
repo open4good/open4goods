@@ -1157,7 +1157,7 @@ public class ProductMappingService {
      * <p>
      * An ImpactScore is exposed only when {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)}
      * accepts it: that method alone holds the rule (the methodology versions the vertical accepts and, for a product
-     * without offers, the revision of the matrix), no condition on a version is written here. When it refuses the
+     * without offers before version 3, the revision of the matrix), no condition on a version is written here. When it refuses the
      * score, {@code ecoscore}, {@code scores.ECOSCORE} and {@code ranking} are left out and {@code impactScore} says
      * {@code NOT_RATED} ({@code OUTDATED_METHOD}).
      * <p>

@@ -27,7 +27,7 @@ built and deployed (`ui-latest.jar`, port 8082) because it does three jobs:
    `fr-BE` follows the same rules as `de`.
    `impactscore.brand-reliability-verticals` must equal the value of the api, profile by profile
    (`BrandCriteriaVerticalsParityTest` of front-api): it changes the `methodologyRevision` that decides which pages
-   without offer are listed (GOU-5922).
+   without offer are listed, before version 3 (GOU-5922, GOU-5967).
    A product page's `lastmod` is its last visible change, from the state of the previous generation in
    `sitemap-state/{lang}.tsv` (GOU-5590, `frontend/docs/sitemap-generation.md`).
    `IndexNowService` sends the changed, entered and exited pages of `https://nudger.fr` to IndexNow after a generation,

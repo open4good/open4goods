@@ -115,16 +115,12 @@ indexnow:
 ###############################################
 # ImpactScore
 ###############################################
-# Both lists must equal the value of the api and of front-api, profile by profile (BrandCriteriaVerticalsParityTest of
-# front-api).
+# Must equal the value of the api and of front-api, profile by profile (BrandCriteriaVerticalsParityTest of front-api).
 impactscore:
   # Verticals whose matrix takes BRAND_RELIABILITY from V2 (GOU-4406, GOU-5922): the flag changes the
-  # methodologyRevision, and the sitemap leaves out the pages without offer whose score has another revision.
+  # methodologyRevision, and before version 3 the sitemap leaves out the pages without offer whose score has another
+  # revision.
   brand-reliability-verticals: ""
-  # Verticals in version 3 whose products without offers nor score are scored too (docs/impactscore/v3-design.md, 9): the
-  # sitemap keeps the scores of version 2 of the pages without offer until the batch. Blank: none. A vertical that is
-  # not in version 3 stops the start.
-  score-without-offers-verticals: ""
 
 ###############################################
 # Products indexes of the verticals (ADR 0026, GOU-4937)

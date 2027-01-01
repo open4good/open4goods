@@ -548,8 +548,14 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   climatiseurs sur 111 la donnent ; 111 sont notés avec comme sans elle.
 - **Produits sans offre** : ceux qui ont déjà une note sont renotés sur la même échelle, sans rang, comme en version 2
   depuis GOU-5912 ([`v3-design.md`](v3-design.md), § 6). Les autres ne sont pas notés, sauf dans les verticales du réglage
-  `impactscore.score-without-offers-verticals`, vide (§ 9). Un retour en version 2 doit aussi vider ce réglage. La note
-  v2 d'un produit sans offre que la version 3 ne note plus est perdue (§ 8).
+  `impactscore.score-without-offers-verticals`, vide et lu par `api` seul (§ 9). Un retour en version 2 doit aussi vider
+  ce réglage. La note v2 d'un produit sans offre que la version 3 ne note plus est perdue (§ 8).
+- **Du déploiement au calcul** (CTO, 31/12/2026, GOU-5967) : une fiche sans offre garde sa note de version 2, sans rang,
+  comme une fiche avec offres, que sa verticale soit ou non dans ce réglage. Sinon 3 543 fiches notées (prod, 31/12, hors
+  portables) passeraient "Non noté" et sortiraient de l'index Google pour quelques heures, alors que le calcul les renote
+  de toute façon. Limite acceptée : après un changement de poids en version 3, une fiche sans offre montre son ancienne
+  note jusqu'au calcul suivant. Retour arrière : `ImpactScoreConfig.requiredRevisionWithoutOffers()` rend de nouveau la
+  révision en vigueur hors réglage, que `front-api` et `ui` doivent alors relire.
 - **Clés** : bloc `v3` de `impactscores/<verticale>.yml` et `impactscores/scales/<verticale>.v3.yml`.
 - **Version de méthode** : `methodologyVersion: 3`, une verticale à la fois.
 - **Retour arrière** : revenir à `methodologyVersion: 2`, puis le calcul suivant.

@@ -206,7 +206,8 @@ class ProductRepositorySitemapExportIT {
     /**
      * GOU-5820: the rule "is this score current" is written in Java ({@code isCurrentMethodology}), as a query and as a
      * sort script. Each reader is compared with the same table, written by hand, over every configured version, stored
-     * version, offer and revision. Version 3 accepts a score of version 2 until the batch, for a product with offers.
+     * version, offer and revision. Version 3 accepts a score of version 2 until the batch, with offers or not, whatever
+     * {@code impactscore.score-without-offers-verticals} says (GOU-5967).
      */
     @Test
     void everyReaderOfTheRuleKeepsTheSameScores() {
@@ -214,7 +215,10 @@ class ProductRepositorySitemapExportIT {
         Set<String> currentInCohort = Set.of("1/-", "1/1", "2/2", "3/2", "3/3", "3 two markets/2", "3 two markets/3",
                 "3 setting on/2", "3 setting on/3");
         // without: configuration / stored version / stored revision; "real" is the one of the stored version
-        Set<String> currentOutOfCohort = Set.of("1/1/real", "2/2/real", "3/3/real", "3 two markets/3/real",
+        Set<String> currentOutOfCohort = Set.of("1/1/real", "2/2/real",
+                "3/2/real", "3/2/other", "3/2/none", "3/3/real", "3/3/other", "3/3/none",
+                "3 two markets/2/real", "3 two markets/2/other", "3 two markets/2/none",
+                "3 two markets/3/real", "3 two markets/3/other", "3 two markets/3/none",
                 "3 setting on/2/real", "3 setting on/2/other", "3 setting on/2/none",
                 "3 setting on/3/real", "3 setting on/3/other", "3 setting on/3/none");
 
@@ -225,7 +229,7 @@ class ProductRepositorySitemapExportIT {
             byName.put(name, config);
         }
         byName.get("3 two markets").setCohortMarkets(Set.of(Market.FR, Market.AT));
-        // impactscore.score-without-offers-verticals: the batch rescores every product, no revision is asked for
+        // impactscore.score-without-offers-verticals, which the api alone reads: the same answers as "3"
         byName.get("3 setting on").setScoredWithoutOffers(true);
 
         Map<String, ImpactScoreConfig> configs = new java.util.HashMap<>();

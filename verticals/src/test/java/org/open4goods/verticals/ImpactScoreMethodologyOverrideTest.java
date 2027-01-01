@@ -160,7 +160,7 @@ class ImpactScoreMethodologyOverrideTest {
         assertThat(tv.requiredRevisionWithoutOffers()).isNull();
         var oven = on.getConfigById("oven").getImpactScoreConfig();
         assertThat(oven.isScoredWithoutOffers()).isFalse();
-        assertThat(oven.requiredRevisionWithoutOffers()).isEqualTo(oven.getMethodologyRevision());
+        assertThat(oven.requiredRevisionWithoutOffers()).as("shown until the batch, listed or not").isNull();
         // Neither the matrix nor the scale changes
         var off = loadScoringWithoutOffers("tv:3", Set.of()).getConfigById("tv").getImpactScoreConfig();
         assertThat(tv.getMethodologyRevision()).isEqualTo(off.getMethodologyRevision());

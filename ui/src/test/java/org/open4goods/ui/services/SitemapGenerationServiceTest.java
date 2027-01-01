@@ -260,27 +260,24 @@ class SitemapGenerationServiceTest {
 		assertThat(SitemapGenerationService.currentMethodologyVersion(piloted)).isEqualTo(2);
 	}
 
-	/** GOU-5820: the pages without offers of a vertical whose batch scores them too keep their score of version 2. */
+	/** GOU-5967: in version 3, the pages without offers keep their score of version 2 until the batch, never one of V1. */
 	@Test
-	void productExportAsksForNoRevisionWhenTheBatchScoresTheProductsWithoutOffers() throws Exception {
-		VerticalConfig scoredWithoutOffers = vertical("tv", "televiseurs");
+	void productExportAsksForNoRevisionInVersionThree() throws Exception {
+		VerticalConfig v3Tv = vertical("tv", "televiseurs");
 		ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
 		impactScoreConfig.setMethodologyVersion(3);
-		scoredWithoutOffers.setImpactScoreConfig(impactScoreConfig);
-		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(scoredWithoutOffers));
+		v3Tv.setImpactScoreConfig(impactScoreConfig);
+		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(v3Tv));
 		Product withV2Score = product(2L, "tv", "2-v2-score");
 		withV2Score.setImpactScoreMeta(meta(2));
 		withV2Score.getImpactScoreMeta().setMethodologyRevision("0123abcd");
 		withV2Score.setOffersCount(0);
+		Product withV1Score = product(3L, "tv", "3-v1-score");
+		withV1Score.setImpactScoreMeta(meta(1));
+		withV1Score.setOffersCount(0);
 		when(repository.exportVerticalForSitemap(eq("tv"), any(), eq(3), any(), any()))
-				.thenAnswer(call -> Stream.of(withV2Score));
+				.thenAnswer(call -> Stream.of(withV2Score, withV1Score));
 
-		assertThat(service.generate()).isTrue();
-		verify(repository, atLeastOnce()).exportVerticalForSitemap(eq("tv"), any(), eq(3),
-				eq(impactScoreConfig.getMethodologyRevision()), any());
-		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc")).isEmpty();
-
-		impactScoreConfig.setScoredWithoutOffers(true);
 		assertThat(service.generate()).isTrue();
 		verify(repository, atLeastOnce()).exportVerticalForSitemap(eq("tv"), any(), eq(3), isNull(), any());
 		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc"))

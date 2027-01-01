@@ -194,8 +194,7 @@ public class ImpactScoreConfig {
 	 * {@link #requiredRevisionWithoutOffers()} asks for (GOU-4734). "Offers" are those of a market of the cohort
 	 * ({@link #isInCohort}, GOU-4375). The batch rescores both (GOU-5912): between a revision change and that batch, a
 	 * product with offers stays current, so that a configuration deployed before its batch does not hide a whole
-	 * vertical; one without offers is stale, unless {@link #isScoredWithoutOffers()}. A revision belongs to one version:
-	 * under version 3, a score of version 2 is otherwise never current without offers.
+	 * vertical; one without offers is stale in versions 1 and 2, and stays current too in version 3 (GOU-5967).
 	 *
 	 * <p>{@code ProductRepository.currentImpactScoreQuery} and {@code currentImpactScoreSort} hold the same rule for
 	 * Elasticsearch.
@@ -220,11 +219,11 @@ public class ImpactScoreConfig {
 	 * The revision the score of a product without offers must have to be current: the only source of that rule, for
 	 * {@link #isCurrentMethodology(ImpactScoreConfig, Product)} and the Elasticsearch readers.
 	 *
-	 * @return {@link #getMethodologyRevision()}, or {@code null} for any revision when {@link #isScoredWithoutOffers()}:
-	 *         the score then stays shown until the next batch, as for a product with offers
+	 * @return {@link #getMethodologyRevision()}, or {@code null} for any revision in version 3: the score, of version 2
+	 *         or of an older matrix, then stays shown until the next batch, as for a product with offers (GOU-5967)
 	 */
 	public String requiredRevisionWithoutOffers() {
-		return isScoredWithoutOffers() ? null : getMethodologyRevision();
+		return isV3Active() ? null : getMethodologyRevision();
 	}
 
 	/**
