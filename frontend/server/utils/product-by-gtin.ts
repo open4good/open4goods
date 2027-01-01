@@ -10,18 +10,22 @@ import {
 } from './log-backend-error'
 import { setEditionCacheHeaders } from './cache-headers'
 
-/**
- * Reads the `gtin` route parameter and fetches the product of the request's
- * edition from front-api, with the edition cache headers. Shared by
- * `/api/products/{gtin}` and `/api/products/{gtin}/attributes` (GOU-5635).
- * Backend errors are logged under `namespace` and rethrown with their status.
- */
-export const fetchProductByGtinParam = async (
-  event: H3Event,
-  namespace: string
-): Promise<ProductDto> => {
-  setEditionCacheHeaders(event, 'public, max-age=300, s-maxage=300')
+type ProductService = ReturnType<typeof useProductService>
 
+/** Cache of what is read about a product, by edition: five minutes. */
+export const PRODUCT_CACHE_CONTROL = 'public, max-age=300, s-maxage=300'
+
+/**
+ * Reads the `gtin` route parameter and asks front-api, through `read`, for
+ * something about that product in the request's edition. It sets no cache
+ * header: the caller does. Backend errors are logged under `namespace` and
+ * rethrown with their status (a 404 of front-api stays a 404).
+ */
+export const readByGtinParam = async <T>(
+  event: H3Event,
+  namespace: string,
+  read: (service: ProductService, gtin: number) => Promise<T>
+): Promise<T> => {
   const gtinParam = getRouterParam(event, 'gtin')
 
   if (!gtinParam) {
@@ -47,7 +51,7 @@ export const fetchProductByGtinParam = async (
   const productService = useProductService(edition)
 
   try {
-    return await productService.getProductByGtin(parsedGtin, true)
+    return await read(productService, parsedGtin)
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
     logBackendError({ namespace, details: backendError })
@@ -58,4 +62,19 @@ export const fetchProductByGtinParam = async (
       cause: error,
     })
   }
+}
+
+/**
+ * The product of the `gtin` route parameter, in the request's edition, with the
+ * edition cache headers. Shared by `/api/products/{gtin}` and
+ * `/api/products/{gtin}/attributes` (GOU-5635).
+ */
+export const fetchProductByGtinParam = (
+  event: H3Event,
+  namespace: string
+): Promise<ProductDto> => {
+  setEditionCacheHeaders(event, PRODUCT_CACHE_CONTROL)
+  return readByGtinParam(event, namespace, (service, gtin) =>
+    service.getProductByGtin(gtin, true)
+  )
 }

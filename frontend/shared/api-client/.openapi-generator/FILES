@@ -90,6 +90,8 @@ models/ImpactScoreAuditCriterionDto.ts
 models/ImpactScoreAuditDto.ts
 models/ImpactScoreAuditSourceDto.ts
 models/ImpactScoreBrandSourceDto.ts
+models/ImpactScoreCalculationCriterionDto.ts
+models/ImpactScoreCalculationDto.ts
 models/ImpactScoreConfigDto.ts
 models/ImpactScoreCriterionConfigDto.ts
 models/ImpactScoreCriterionSourceDto.ts
@@ -154,6 +156,7 @@ models/ProductGtinInfoDto.ts
 models/ProductIdentityDto.ts
 models/ProductImageDto.ts
 models/ProductImpactScoreBrandCriterionDto.ts
+models/ProductImpactScoreCriterionDto.ts
 models/ProductImpactScoreStatusDto.ts
 models/ProductIndexedAttributeDto.ts
 models/ProductNamesDto.ts
