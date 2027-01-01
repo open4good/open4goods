@@ -89,9 +89,10 @@ the expired offer in the index, and a sub-field or a trend that disappeared stay
 
 `ProductRepository.currentImpactScoreQuery` and `currentImpactScoreSort` hold the query side of the "current
 methodology only" rule (`docs/impactscore/v2-design.md`, 4.2): a score counts when its
-`impactScoreMeta.methodologyVersion` is the vertical's version and, for a product without offers (`offersCount` 0
-or missing), when its `impactScoreMeta.methodologyRevision` is the vertical's `ImpactScoreConfig.getMethodologyRevision()`
-(GOU-4734). The search filters, sort and histogram, the brand scores and `exportVerticalForSitemap` use them, so they
+`impactScoreMeta.methodologyVersion` is one the vertical's version accepts (`ImpactScoreConfig.currentMethodologyVersions(int)`:
+itself, and 2 in version 3) and, for a product without offers (`offersCount` 0 or missing), when its
+`impactScoreMeta.methodologyRevision` is the vertical's `ImpactScoreConfig.requiredRevisionWithoutOffers()`
+(GOU-4734; `null`: any revision). The search filters, sort and histogram, the brand scores and `exportVerticalForSitemap` use them, so they
 agree with `ImpactScoreConfig.isCurrentMethodology(ImpactScoreConfig, Product)` on the product page.
 `ProductRepositorySitemapExportIT` checks the rule against a real Elasticsearch.
 

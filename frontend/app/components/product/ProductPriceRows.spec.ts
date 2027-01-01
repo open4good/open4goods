@@ -5,7 +5,11 @@ import { mdiTrendingDown } from '@mdi/js'
 import { createI18n } from 'vue-i18n'
 import frFR from '~~/i18n/locales/fr-FR.json'
 import ProductPriceRows from './ProductPriceRows.vue'
-import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
+import type {
+  ProductCardDto,
+  ProductDto,
+  ProductLineDto,
+} from '~~/shared/api-client'
 import {
   AFFILIATE_LINK_REFERRER_POLICY,
   AFFILIATE_LINK_REL,
@@ -28,7 +32,9 @@ vi.mock('~/composables/useAnalytics', () => ({
 const i18nMessages = {
   'fr-FR': {
     category: {
+      lines: frFR.category.lines,
       products: {
+        offerCount: frFR.category.products.offerCount,
         pricing: {
           newOfferLabel: 'Neuf',
           occasionOfferLabel: 'Occasion',
@@ -648,5 +654,95 @@ describe('ProductPriceRows', () => {
 
     await wrapper.unmount()
     vi.unstubAllGlobals()
+  })
+
+  // GOU-5763
+  describe('of a line', () => {
+    const line = {
+      offersCount: 60,
+      bestPrice: {
+        condition: 'OCCASION',
+        price: 424.98,
+        currency: 'EUR',
+        fullSlug: '/smartphones/2-s25-bleu',
+      },
+      newPrice: {
+        condition: 'NEW',
+        price: 649,
+        currency: 'EUR',
+        fullSlug: '/smartphones/1-s25-noir',
+      },
+      usedPrice: {
+        condition: 'OCCASION',
+        price: 424.98,
+        currency: 'EUR',
+        fullSlug: '/smartphones/2-s25-bleu',
+      },
+      colors: [
+        {
+          gtin: '1',
+          color: 'BLACK',
+          label: 'Noir',
+          fullSlug: '/smartphones/1-s25-noir',
+        },
+        {
+          gtin: '2',
+          color: 'BLUE',
+          label: 'Bleu',
+          fullSlug: '/smartphones/2-s25-bleu',
+        },
+      ],
+    } satisfies ProductLineDto
+    const product = {
+      ...baseProduct,
+      names: { cardName: 'Samsung Galaxy S25 128 Go' },
+      offers: {
+        offersCount: 3,
+        bestNewOffer: {
+          price: 700,
+          currency: 'EUR',
+          datasourceName: 'fnac.com',
+          url: '/contrib/tok',
+        },
+        line,
+      },
+    } as ProductCardDto
+
+    it('shows the prices of the line, each leading to the page that has it', async () => {
+      const wrapper = await mountComponent(product)
+
+      const links = wrapper.findAll('a')
+      expect(links.map(link => link.attributes('href'))).toEqual([
+        '/smartphones/1-s25-noir',
+        '/smartphones/2-s25-bleu',
+      ])
+      expect(links[1]!.attributes('target')).toBeUndefined()
+      expect(
+        links[1]!.attributes('aria-label')!.replace(/[\u00a0\u202f]/g, ' ')
+      ).toBe('Samsung Galaxy S25 128 Go, Occasion : dès 424,98 €')
+      expect(links[1]!.text()).toMatch(/^dès\s*424,98/)
+      expect(wrapper.text()).not.toContain('700')
+      expect(wrapper.text()).not.toContain('fnac.com')
+      expect(wrapper.get('.product-price-rows__count').text()).toBe('60 offres')
+    })
+
+    it('shows on one row the price that the list sorts', async () => {
+      const wrapper = await mountComponent(product, { limit: 1 })
+
+      const links = wrapper.findAll('a')
+      expect(links).toHaveLength(1)
+      expect(links[0]!.attributes('href')).toBe('/smartphones/2-s25-bleu')
+      expect(wrapper.get('.product-price-rows__label').text()).toBe('Occasion')
+    })
+
+    it('shows the offers of the page without a line', async () => {
+      const wrapper = await mountComponent({
+        ...product,
+        offers: { ...product.offers, line: undefined },
+      })
+
+      expect(wrapper.get('a').attributes('href')).toBe('/contrib/tok')
+      expect(wrapper.find('.product-price-rows__count').exists()).toBe(false)
+    })
   })
 })

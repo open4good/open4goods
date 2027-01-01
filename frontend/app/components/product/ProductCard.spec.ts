@@ -61,4 +61,46 @@ describe('ProductCard', () => {
       ' 640w',
     ])
   })
+
+  it('shows the colours of its line, each leading to its page (GOU-5763)', async () => {
+    const colors = [
+      {
+        gtin: '1',
+        color: 'BLACK',
+        label: 'Noir',
+        fullSlug: '/smartphones/1-s25-noir',
+      },
+      {
+        gtin: '2',
+        color: 'BLUE',
+        label: 'Bleu',
+        fullSlug: '/smartphones/2-s25-bleu',
+      },
+    ]
+    const wrapper = await mountSuspended(ProductCard, {
+      props: {
+        product: {
+          ...product,
+          offers: { line: { offersCount: 60, colors } },
+        } as ProductCardDto,
+        nofollowLinks: true,
+      },
+      global: {
+        stubs: {
+          ProductImage: true,
+          ProductPriceRows: true,
+          CompareToggleButton: true,
+        },
+      },
+    })
+
+    const links = wrapper.findAll('.product-line-colors a')
+    expect(links.map(link => link.attributes('href'))).toEqual(
+      colors.map(color => color.fullSlug)
+    )
+    expect(links[0]!.attributes('rel')).toBe('nofollow')
+    expect((await mountCard()).find('.product-line-colors').exists()).toBe(
+      false
+    )
+  })
 })

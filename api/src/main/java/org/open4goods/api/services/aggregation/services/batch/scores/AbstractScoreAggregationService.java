@@ -567,7 +567,7 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 
         /**
          * Whether a score has a scale although no product of the cohort holds it: in V3, one normalised between fixed
-         * bounds (frozen criterion, brand criterion). The note of a product then never depends on the cohort (GOU-5820).
+         * bounds (frozen criterion, brand criterion, attribute with its own fixed bounds). The note of a product then never depends on the cohort (GOU-5820).
          */
         private boolean hasScaleWithoutCohort(String scoreName, VerticalConfig vConf) {
                 return vConf != null && vConf.getImpactScoreConfig() != null && vConf.getImpactScoreConfig().isV3Active()
