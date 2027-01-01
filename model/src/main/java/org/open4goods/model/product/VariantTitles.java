@@ -69,9 +69,11 @@ final class VariantTitles {
 	 * @param unknown  word that follows the name and is in no list of the vocabulary, maybe a model the vocabulary does
 	 *                 not know ({@code Reno15 FS}); {@code null} without one
 	 * @param pack     whether the title sells the phone with something else ({@code + Montre}, {@code Pack})
+	 * @param other    word of the title that names another product ({@code Leitzphone}, {@code Factice}); {@code null}
+	 *                 without one
 	 */
 	record Reading(String key, String name, String network, String code, Set<Double> storages, Set<Double> memories,
-			Set<String> shades, String unknown, boolean pack) {
+			Set<String> shades, String unknown, boolean pack, String other) {
 	}
 
 	/** One colour phrase and the value of the colour axis it gives. */
@@ -91,7 +93,7 @@ final class VariantTitles {
 			Set<String> networks, Set<String> measureUnits, Map<String, Double> capacityUnits, Set<Double> plausible,
 			double maxMemory, List<List<String>> memoryWords, List<List<String>> cardWords,
 			List<List<String>> virtualWords, List<Shade> shades, List<List<String>> following,
-			List<List<String>> packWords) {
+			List<List<String>> packWords, List<List<String>> plusWords, List<List<String>> otherProductWords) {
 
 		static Vocabulary of(VariantsConfig config) {
 			Map<String, List<List<String>>> optional = new HashMap<>();
@@ -123,7 +125,8 @@ final class VariantTitles {
 							.collect(Collectors.toSet()),
 					config.getMaxMemory() == null ? 0 : config.getMaxMemory(), phrases(config.getMemoryWords()),
 					phrases(config.getMemoryCardWords()), phrases(config.getVirtualMemoryWords()), shades,
-					phrases(config.getFollowingWords()), phrases(config.getPackWords()));
+					phrases(config.getFollowingWords()), phrases(config.getPackWords()),
+					phrases(config.getPlusWords()), phrases(config.getOtherProductWords()));
 		}
 
 		/** The colour a shade gives, {@code null} for a phrase of no shade. */
@@ -189,7 +192,41 @@ final class VariantTitles {
 		return new Reading(StringUtils.trimToNull(key), written, networks.size() == 1 ? networks.iterator().next() : null,
 				code, storages, memories, shades(tokens, vocabulary),
 				name == null ? null : unknownWord(tokens, name.end(), brand, vocabulary),
-				endsWithin(tokens, 0, tokens.size() - 1, vocabulary.packWords()));
+				endsWithin(tokens, 0, tokens.size() - 1, vocabulary.packWords()) || sellsMore(tokens, vocabulary),
+				otherProduct(tokens, vocabulary));
+	}
+
+	/**
+	 * Whether a {@code +} apart from the word before it is followed by a word ({@code + Zagg Crystal Defence Case}): the
+	 * phone is sold with something, unless the word is a network, a memory, a memory card, a shade or one of the
+	 * {@code plusWords} ({@code nano SIM + eSIM}).
+	 */
+	private static boolean sellsMore(List<Token> tokens, Vocabulary vocabulary) {
+		for (int i = 0; i + 1 < tokens.size(); i++) {
+			int next = i + 1;
+			if ("+".equals(tokens.get(i).text()) && !tokens.get(i).glued()
+					&& Character.isLetter(tokens.get(next).text().charAt(0))
+					&& !vocabulary.networks().contains(tokens.get(next).text())
+					&& matchLength(tokens, next, vocabulary.plusWords()) == 0
+					&& matchLength(tokens, next, vocabulary.memoryWords()) == 0
+					&& matchLength(tokens, next, vocabulary.virtualWords()) == 0
+					&& matchLength(tokens, next, vocabulary.cardWords()) == 0
+					&& shadeAt(tokens, next, vocabulary) == null) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The first word of the title that names another product, wherever it is; {@code null} without one. */
+	private static String otherProduct(List<Token> tokens, Vocabulary vocabulary) {
+		for (int i = 0; i < tokens.size(); i++) {
+			int length = matchLength(tokens, i, vocabulary.otherProductWords());
+			if (length > 0) {
+				return tokens.subList(i, i + length).stream().map(Token::text).collect(Collectors.joining(" "));
+			}
+		}
+		return null;
 	}
 
 	/** Key of a name: its words without the optional ones, "S25+" and "S25 Plus" being one name. */
@@ -269,7 +306,7 @@ final class VariantTitles {
 		String key = key(written);
 		return new Reading(StringUtils.trimToNull(key), display(written),
 				networks.size() == 1 ? networks.iterator().next() : null, null, Set.of(), Set.of(), Set.of(), null,
-				false);
+				false, null);
 	}
 
 	/**
@@ -451,7 +488,9 @@ final class VariantTitles {
 		while (true) {
 			// "Reno15 5G FS": the suffix may come after the network word
 			int next = afterNetworks(tokens, i, vocabulary);
-			if (!suffixAt(tokens, next, vocabulary)) {
+			// "S25 5G+coque": a "+" glued to the network word is not the one of "S25+"
+			boolean plusOfNetwork = next > i && next < tokens.size() && "+".equals(tokens.get(next).text());
+			if (plusOfNetwork || !suffixAt(tokens, next, vocabulary)) {
 				return new Name(name, i);
 			}
 			name.add(tokens.get(next));
