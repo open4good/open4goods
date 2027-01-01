@@ -76,6 +76,18 @@ public class VariantsConfig {
 	private List<String> packWords = new ArrayList<>();
 
 	/**
+	 * Words after a {@code +} that do not make a pack: {@code eSIM}, {@code SD}. Any other word after a {@code +} apart
+	 * from the word before it counts as {@link #packWords}, except a network word, a memory, a memory card or a shade.
+	 */
+	private List<String> plusWords = new ArrayList<>();
+
+	/**
+	 * Words that name another product wherever they are in a title: {@code leitzphone}, {@code factice}. A page with one
+	 * in at least half of its titles is not proven.
+	 */
+	private List<String> otherProductWords = new ArrayList<>();
+
+	/**
 	 * Vocabulary of one brand.
 	 */
 	public static class BrandVocabulary {
@@ -255,5 +267,21 @@ public class VariantsConfig {
 
 	public void setPackWords(List<String> packWords) {
 		this.packWords = packWords == null ? new ArrayList<>() : packWords;
+	}
+
+	public List<String> getPlusWords() {
+		return plusWords;
+	}
+
+	public void setPlusWords(List<String> plusWords) {
+		this.plusWords = plusWords == null ? new ArrayList<>() : plusWords;
+	}
+
+	public List<String> getOtherProductWords() {
+		return otherProductWords;
+	}
+
+	public void setOtherProductWords(List<String> otherProductWords) {
+		this.otherProductWords = otherProductWords == null ? new ArrayList<>() : otherProductWords;
 	}
 }
