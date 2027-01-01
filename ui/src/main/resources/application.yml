@@ -113,6 +113,15 @@ indexnow:
   max-urls: 5000
 
 ###############################################
+# ImpactScore brand criterion (GOU-4406, GOU-5922)
+###############################################
+# Verticals whose V2 matrix takes BRAND_RELIABILITY. Must equal the value of the api, profile by profile
+# (BrandCriteriaVerticalsParityTest of front-api): the flag changes the methodologyRevision, and the sitemap leaves out
+# the pages without offer whose score has another revision.
+impactscore:
+  brand-reliability-verticals: ""
+
+###############################################
 # Products indexes of the verticals (ADR 0026, GOU-4937)
 ###############################################
 # Verticals whose sitemap reads products-v-<id>. Must equal the value of the api, which creates the indexes

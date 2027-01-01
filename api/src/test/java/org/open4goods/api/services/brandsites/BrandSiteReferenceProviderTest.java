@@ -1,14 +1,18 @@
 package org.open4goods.api.services.brandsites;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -177,6 +181,17 @@ class BrandSiteReferenceProviderTest {
 		assertThat(report.getRejected()).containsOnly(Map.entry(BrandSiteReferenceProvider.REJECTED_UNREADABLE, 1L));
 	}
 
+	/** GOU-5938: EPREL gives the noise of the spin, 20 dB above the one of the wash, which the page shows first. */
+	@Test
+	void theNoiseOfABoschWashingMachineIsTheOneOfTheSpin() {
+		store().save("bosch", page("bosch", "WGH2440SFR", "washing-machine", PageOutcome.PRODUCT, "4242005321537",
+				new PageRow("Niveau sonore au lavage", "52 dB(A) re 1 pW"),
+				new PageRow("Niveau sonore à l'essorage", "72 dB(A) re 1 pW")));
+
+		assertThat(read("bosch")).singleElement().extracting(ReferenceRecord::attributes)
+				.isEqualTo(Map.of("NOISE_LEVEL", "72 dB(A) re 1 pW"));
+	}
+
 	/** "Volume net" alone is the cavity of an oven: in the range of an oven, it still gives nothing elsewhere. */
 	@ParameterizedTest
 	@CsvSource({ "oven, true", "refrigerator, false", "freezer, false", "wine-cooler, false", "dishwasher, false",
@@ -243,6 +258,33 @@ class BrandSiteReferenceProviderTest {
 		assertThat(report.getUnreadable()).containsExactly("bosch:CUT-1");
 	}
 
+	/** ADR 0028, section 8 (GOU-5536): the first six images of the page, in its order, once their file is in the cache. */
+	@Test
+	void aPageGivesItsFirstSixImagesOnceTheyAreInTheCache() {
+		List<String> images = new ArrayList<>(List.of("https://elsewhere.example/0.webp"));
+		IntStream.rangeClosed(1, 8).forEach(i -> images.add("https://media3.bsh-group.com/" + i + ".webp"));
+		store().save("bosch", withImages(page("bosch", "WITH1", "refrigerator", PageOutcome.PRODUCT, "4242005321537",
+				new PageRow("Poids net", "33.8 kg")), images));
+		store().save("bosch", withImages(page("bosch", "NOVALUE1", "refrigerator", PageOutcome.PRODUCT, "4242005498581"),
+				images.subList(1, 2)));
+
+		assertThat(read("bosch")).singleElement().satisfies(record -> {
+			assertThat(record.sourceRecordId()).isEqualTo("bosch:WITH1");
+			assertThat(record.images()).as("no file in the cache, or images not projected").isEmpty();
+		});
+		assertThat(provider("bosch", url -> !url.endsWith("/3.webp")).read(null, new ReferenceImportReport("brand-bosch")))
+				.extracting(ReferenceRecord::sourceRecordId, ReferenceRecord::images)
+				.containsExactly(tuple("bosch:NOVALUE1", images.subList(1, 2)),
+						tuple("bosch:WITH1", List.of(images.get(1), images.get(2), images.get(4), images.get(5),
+								images.get(6))));
+	}
+
+	private static BrandPageRecord withImages(BrandPageRecord page, List<String> images) {
+		return new BrandPageRecord(page.url(), page.finalUrl(), page.reference(), page.gtin(), page.category(),
+				page.vertical(), page.rows(), images, page.readAt(), page.checkedAt(), page.contentHash(), page.outcome(),
+				page.httpStatus());
+	}
+
 	private List<ReferenceRecord> read(String brand) {
 		return provider(brand).read(null, new ReferenceImportReport("brand-" + brand)).toList();
 	}
@@ -264,7 +306,12 @@ class BrandSiteReferenceProviderTest {
 	}
 
 	private BrandSiteReferenceProvider provider(String brand) {
-		return new BrandSiteReferenceProvider(brand, CATALOG.sites(brand), store(), verticals::getConfigById, attributes);
+		return provider(brand, url -> false);
+	}
+
+	private BrandSiteReferenceProvider provider(String brand, Predicate<String> imageReady) {
+		return new BrandSiteReferenceProvider(brand, CATALOG.sites(brand), store(), verticals::getConfigById, attributes,
+				imageReady);
 	}
 
 	private static BrandPageRecord fixture(String brand, String reference, String vertical) throws IOException {

@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
@@ -40,9 +41,13 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionCheck;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
+import org.open4goods.model.vertical.ImpactScoreLowValueRule;
+import org.open4goods.model.vertical.ImpactScoreNotApplicableRule;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
 import org.open4goods.model.vertical.matrix.AttributeScope;
@@ -59,6 +64,9 @@ import org.open4goods.model.vertical.referential.IcecatReferential;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationParams;
+import org.open4goods.model.vertical.scoring.ScoreScaleConfig;
+import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
+import org.open4goods.model.vertical.scoring.ScoreTransform;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -304,11 +312,9 @@ class VerticalYamlValidationTest {
         assertThat(impactScore.getV2().getMinRealCriteriaCount()).isEqualTo(3);
         assertThat(impactScore.getV2().getMinRealWeightCoverage()).isEqualTo(0.5);
         assertThat(laptop.getEprelRequired()).isFalse();
-        // GOU-4532: no missing_eprel_low_coverage while hidden; the other verticals keep the rule
-        assertThat(laptop.getLowCoverageExclusion()).isFalse();
-        assertThat(verticalsConfigService.getConfigsWithoutDefault().stream()
-            .filter(v -> !"laptop".equals(v.getId())).map(VerticalConfig::getLowCoverageExclusion))
-            .as("lowCoverageExclusion outside laptop").containsOnlyNulls();
+        // GOU-5928: an unrated laptop is excluded before the opening; no vertical lifts the coverage rule
+        assertThat(verticalsConfigService.getConfigsWithoutDefault()).extracting(VerticalConfig::getLowCoverageExclusion)
+            .as("lowCoverageExclusion").containsOnlyNulls();
         Set<String> discarded = Set.of("EPEAT_TIER", "PCF_TOTAL_KGCO2E", "USB_C_CHARGING", "ENERGY_STAR_CERTIFIED",
             "BATTERY_CAPACITY_WH", "WARRANTY", "BATTERY_USER_REPLACEABLE", "MINAVAILABILITYSPAREPARTSYEARS",
             "MINAVAILABILITYSOFTWAREUPDATESYEARS", "DATA_QUALITY");
@@ -377,25 +383,26 @@ class VerticalYamlValidationTest {
         // score, no methodologyRevision change). Earlier changes are noted on their file.
         // GOU-5744: v2.reservedPlaces in every file but air-conditioner, which says why not (approval b4eb9aad, 30/12); the
         // order of the first places, no score, and off until impactscore.reserved-places-verticals lists the vertical.
+        // GOU-5820: v3 block in every file, dormant: read only when the effective version is 3 (decisions of 31/12).
         // GOU-5385: dishwasher, tv and washing-machine, ranges and official sources of v2.criteriaChecks only.
         // GOU-5238: dishwasher, oven, refrigerator, tv and washing-machine take auditTextsByEdition, the published audit
         // texts of fr-BE (ADR 0025, D5: same method, same scores), then those of de-AT (GOU-4380).
         // GOU-4406 v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12), then GOU-4773
-        Map.entry("verticals/impactscores/air-conditioner.yml", "1ba6747bd629b973c6ddbec8a47c6cdd2fa71975fe666112c26c20713725d89d"),
+        Map.entry("verticals/impactscores/air-conditioner.yml", "61bcc215be25c8c2777b71a2a747d89d7720d831eaf3d544997a9f025b9d98c7"),
         // GOU-4668 comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12), then
         // GOU-4773
-        Map.entry("verticals/impactscores/dishwasher.yml", "6abbb60674298d624e073ee971d4b0c47fbd164445f16ea338bed38502e26bfd"),
-        Map.entry("verticals/impactscores/freezer.yml", "812669e801c766a367364c521f47df7d8074d4688280bdaa7454c431f4ad0cc7"),
+        Map.entry("verticals/impactscores/dishwasher.yml", "0af14c43eb3d0fcc9a94064c3a79a93514964349ec7ad488ed8d589618d2a585"),
+        Map.entry("verticals/impactscores/freezer.yml", "9b28b3498e9918ef2399b42f356c589b05ac1df85318de012844db2144589351"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
         // GOU-4773, then GOU-5422 WARRANTY out of the V2 matrix (decision of 28/12)
-        Map.entry("verticals/impactscores/oven.yml", "1223e81ced622d9f2a3d5f2eb79d96b9d3bd182da1d21091c230b502c5db4da7"),
-        Map.entry("verticals/impactscores/refrigerator.yml", "5b8e9d00bad89de8d9aa097d097b5d766ffcd33187a632181e6d6d0ae319ad63"),
-        Map.entry("verticals/impactscores/smartphones.yml", "197e6d62203c690473e43ac25bbe89837fc201253c222d1b69fc5a421a043bee"),
+        Map.entry("verticals/impactscores/oven.yml", "e77753c5838866b648d56007024991600054f32e499d44c4ba8d205c24b4d593"),
+        Map.entry("verticals/impactscores/refrigerator.yml", "8ec9d134a21df2772162215af5c822aa906af592a8f1772e86e890a40cf74099"),
+        Map.entry("verticals/impactscores/smartphones.yml", "e0e9ac16aaf59d14a2a3a52504ea9325a6bfd59a1676a2f2c1bc5c5be2ac70a7"),
         // GOU-5744 v2.excludedModels, the hotel televisions (decision of 30/12)
-        Map.entry("verticals/impactscores/tv.yml", "153a92886b32cdc619f18eba220163684b96ec26a5565e72c42fe9099b9423fa"),
+        Map.entry("verticals/impactscores/tv.yml", "bfdf32f1e648517a62d4e7faacad4f78adb08d20a6dc0f3401b68e556680ee03"),
         // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
-        Map.entry("verticals/impactscores/washing-machine.yml", "70cbf7844505667a59deeb1c4e5ea6a4ac63e81c92ff199927d7d652f6b7ce44"),
-        Map.entry("verticals/impactscores/wine-cooler.yml", "c16dfe827f3b1bffd8974ba0304b9478f9f94d66b26eb94f7bd6c333383b9e73"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "49521819f95ab51630d62ee9a3856628745bdf6056aee39d007b6b3ff9a5e8c8"),
+        Map.entry("verticals/impactscores/wine-cooler.yml", "db7c1f43d55c889127680073ca8b4fe413a780504cb32a7289a0822151039ae0"),
         // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files; GOU-5336: scoreUtility of WEIGHT;
         // GOU-5666: Boulanger excluded in smartphones only
         Map.entry("attributes/WEIGHT.yml", "2eb8bcc1eb688a546a991a6fe6fc61ff300e32bfe949de66479baa99dd030f33"),
@@ -791,6 +798,52 @@ class VerticalYamlValidationTest {
     }
 
     /**
+     * GOU-5856: only the labels moved to the A to G scale list the attributes not compared across the two scales. Ovens
+     * and air conditioners keep the A+++ to D scale, where A+ and A are two classes.
+     */
+    @Test
+    void onlyTheVerticalsWithARescaledLabelIgnoreItsOldClasses() {
+        Map<String, List<String>> rescaled = new TreeMap<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            List<String> keys = vertical.getSameProduct().getRescaledLabelAttributes();
+            if (!keys.isEmpty()) {
+                rescaled.put(vertical.getId(), keys);
+                assertThat(vertical.getSameProduct().getLabelAttributes()).as(vertical.getId()).containsAll(keys);
+            }
+        }
+
+        assertThat(rescaled).containsOnlyKeys("dishwasher", "freezer", "refrigerator", "tv", "washing-machine",
+                "wine-cooler");
+        assertThat(rescaled.get("tv")).containsExactly("CLASSE_ENERGY_SDR");
+        assertThat(rescaled.get("washing-machine")).containsExactly("ENERGY_CONSUMPTION_100_CYCLES", "CLASSE_ENERGY");
+    }
+
+    /**
+     * GOU-5890: the colours that separate two pages, by family. Merchants say grey, black or blue of the same
+     * television, and {@code smartphones} reads its shades with its own rule (ADR 0031).
+     */
+    @Test
+    void theColoursOfTheTitlesAreDeclaredByFamily() {
+        Map<String, Map<String, List<String>>> colors = new TreeMap<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            if (!vertical.getSameProduct().getColors().isEmpty()) {
+                colors.put(vertical.getId(), vertical.getSameProduct().getColors());
+            }
+        }
+
+        assertThat(colors).containsOnlyKeys("dishwasher", "oven", "refrigerator", "tv", "washing-machine");
+        assertThat(colors.remove("tv")).containsOnlyKeys("WHITE", "BLACK")
+                .allSatisfy((family, terms) -> assertThat(terms).doesNotContain("gris", "anthracite", "bleu"));
+        assertThat(colors).allSatisfy((id, families) -> {
+            assertThat(families).containsKeys("WHITE", "GREY", "BLACK");
+            assertThat(families.get("GREY")).contains("gris", "inox", "argent", "silver", "metal", "anthracite");
+            assertThat(families.get("BLACK")).contains("noir", "anthracite");
+            assertThat(families.values()).allSatisfy(terms -> assertThat(terms).isNotEmpty()
+                    .allSatisfy(term -> assertThat(term).isNotBlank()));
+        });
+    }
+
+    /**
      * GOU-5550: the oven bundle terms load, and a blank term would mark every title as a bundle. A combined microwave
      * oven is one appliance: "micro-ondes" is not a bundle term.
      */
@@ -798,6 +851,26 @@ class VerticalYamlValidationTest {
     void theOvenNamesTheAppliancesSoldWithIt() {
         assertThat(verticalsConfigService.getConfigById("oven").getSameProduct().getBundleTerms())
             .contains("hotte", "table de cuisson")
+            .doesNotContain("micro-ondes")
+            .allSatisfy(term -> assertThat(term).isNotBlank());
+    }
+
+    /**
+     * GOU-5910: only the ovens exclude their bundles. Every term of the same product proof is read here too, and a
+     * combined microwave oven stays one appliance.
+     */
+    @Test
+    void onlyTheOvensExcludeTheirBundles() {
+        Map<String, List<String>> declared = new TreeMap<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            if (!vertical.getBundleExclusionTerms().isEmpty()) {
+                declared.put(vertical.getId(), vertical.getBundleExclusionTerms());
+            }
+        }
+
+        assertThat(declared).containsOnlyKeys("oven");
+        assertThat(declared.get("oven"))
+            .containsAll(verticalsConfigService.getConfigById("oven").getSameProduct().getBundleTerms())
             .doesNotContain("micro-ondes")
             .allSatisfy(term -> assertThat(term).isNotBlank());
     }
@@ -1134,11 +1207,12 @@ class VerticalYamlValidationTest {
     }
 
     @Test
-    void methodologyVersionOutsideOneAndTwoIsRefused() {
+    void unknownMethodologyVersionIsRefused() {
         VerticalConfig tv = verticalsConfigService.getConfigById("tv");
         ImpactScoreConfig config = impactScoreWithV2(tv, v2 -> { });
-        config.setMethodologyVersion(3);
-        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).anyMatch(error -> error.contains("methodologyVersion 3"));
+        config.setMethodologyVersion(4);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv))
+            .containsExactly("methodologyVersion 4 is not one of [1, 2, 3]");
     }
 
     @Test
@@ -1235,10 +1309,10 @@ class VerticalYamlValidationTest {
         assertThat(ImpactScoreMethodology.validate(config, tv)).containsExactlyInAnyOrder(
             "v2.criteriaChecks POWER_CONSUMPTION_SDR: min 3.0 is above max 1.0",
             "v2.criteriaChecks POWER_CONSUMPTION_OFF checks nothing",
-            "v2.criteriaChecks NOT_WEIGHTED is not weighted by v2.criteriasPonderation");
+            "v2.criteriaChecks NOT_WEIGHTED is not weighted by v2.criteriasPonderation nor by v3.criteriasPonderation");
         assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
         assertThat(ImpactScoreMethodology.dormantV2Errors(config, tv)).isEmpty();
-        assertThat(ImpactScoreMethodology.criteriaCheckErrors(config.getV2()))
+        assertThat(ImpactScoreMethodology.criteriaCheckErrors(config))
             .containsExactlyInAnyOrderElementsOf(ImpactScoreMethodology.validate(config, tv));
     }
 
@@ -1264,7 +1338,7 @@ class VerticalYamlValidationTest {
     void airConditionerV2ReadsOneGwpPerRefrigerant() {
         VerticalConfig airConditioner = verticalsConfigService.getConfigById("air-conditioner");
         ImpactScoreConfig impactScore = airConditioner.getImpactScoreConfig();
-        assertThat(impactScore.isV2Active()).isTrue();
+        assertThat(impactScore.isAtLeastV2()).isTrue();
         assertThat(impactScore.minRealWeightCoverage()).isEqualTo(0.50);
         assertThat(ImpactScoreMethodology.validate(impactScore, airConditioner)).isEmpty();
 
@@ -1500,6 +1574,192 @@ class VerticalYamlValidationTest {
         assertThat(verticalsConfigService.getVerticalForCategories(Map.of("any-merchant", "GROS ELECTROMENAGER | CONGELATEUR")))
             .extracting(VerticalConfig::getId)
             .isEqualTo("freezer");
+    }
+
+    @Test
+    void versionThreeRequiresItsBlockAndItsScale() {
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
+
+        config.setScale(null);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))
+            .containsExactly("methodology version 3 requires the scale file scales/tv.v3.yml");
+
+        config.setV3(null);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))
+            .containsExactly("methodology version 3 requires a v3 block");
+
+        config.setV2(null);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))
+            .contains("methodology version 3 requires a v2 block");
+    }
+
+    @Test
+    void provisionalScaleIsRefusedOutsideASimulation() {
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        config.getScale().setProvisional(true);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false)).singleElement().asString()
+            .contains("provisional");
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, true)).isEmpty();
+
+        config.getScale().setProvisional(null);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, true)).as("never silent").singleElement()
+            .asString().contains("provisional");
+    }
+
+    @Test
+    void incompleteScaleIsRefused() {
+        assertV3Refused(config -> config.getScale().setVertical("oven"), "belongs to vertical oven");
+        assertV3Refused(config -> config.getScale().setLowValueRule(null), "lowValueRule");
+        assertV3Refused(config -> config.getScale().getCriteria().remove("WARRANTY"), "no criterion WARRANTY");
+        assertV3Refused(config -> config.getScale().getCriteria().get("WARRANTY").setMin(10.0), "min below max");
+        assertV3Refused(config -> config.getScale().getCriteria().get("WARRANTY").setMax(null), "min below max");
+        assertV3Refused(config -> config.getScale().getCriteria().get("WARRANTY").setLowValue(5.1), "lowValue in [0.0, 5.0]");
+        assertV3Refused(config -> config.getScale().getCriteria().get("WARRANTY").setLowValue(Double.NaN), "lowValue in");
+
+        // The brand barometer gives its own scale: weighted, a brand criterion needs none in the file
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig branded = impactScoreWithV3(tv);
+        branded.getV3().setBrandCriteriasPonderation(Map.of("BRAND_RELIABILITY", 0.05));
+        branded.setBrandCriteriaEnabled(true);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(branded, tv, false)).isEmpty();
+    }
+
+    @Test
+    void invalidV3BlockIsRefused() {
+        assertV3Refused(config -> config.getV3().getCriteriasPonderation().replaceAll((key, weight) -> weight / 2),
+            "v3.criteriasPonderation sums to");
+        assertV3Refused(config -> config.getV3().setBrandCriteriasPonderation(Map.of("WARRANTY", 0.05)),
+            "v3.brandCriteriasPonderation WARRANTY is also in v3.criteriasPonderation");
+        assertV3Refused(config -> config.getV3().setCriteriaScoring(Map.of("NOISE_LEVEL", new ScoreScoringConfig())),
+            "v3.criteriaScoring NOISE_LEVEL");
+        assertV3Refused(config -> config.getV2().setMinRealCriteriaCount(
+            config.getV3().getCriteriasPonderation().size() + 1), "criteria weighted by v3.criteriasPonderation");
+        assertV3Refused(config -> config.getV3().setNotApplicable(List.of(notApplicable("NOISE_LEVEL", "TYPE", "OTHER"))),
+            "v3.notApplicable NOISE_LEVEL is not weighted");
+        assertV3Refused(config -> config.getV3().setNotApplicable(List.of(notApplicable("WARRANTY", "ductedType", "OTHER"))),
+            "not a raw attribute name");
+        assertV3Refused(config -> config.getV3().setNotApplicable(List.of(notApplicable("WARRANTY", "TYPE", " "))),
+            "no value or a blank value");
+        assertV3Refused(config -> config.getV3().setNotApplicable(List.of(notApplicable(null, "TYPE", "OTHER"))),
+            "v3.notApplicable has a rule without criterion");
+        assertV3Refused(config -> config.getV3().setCriteriaValueTables(Map.of("NOISE_LEVEL", panelTable())),
+            "v3.criteriaValueTables NOISE_LEVEL is not weighted by v3.criteriasPonderation");
+    }
+
+    @Test
+    void aCriterionWhoseBoundsCannotBePublishedAsTheyAreIsRefusedInV3() throws Exception {
+        // Its own configuration: the shared one keeps its attributes
+        VerticalConfig tv = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+            new PathMatchingResourcePatternResolver()).getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        ScoreScoringConfig scoring = tv.getAttributesConfig().getAttributeConfigByKey("POWER_CONSUMPTION_SDR").getScoring();
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
+
+        scoring.setTransform(ScoreTransform.LOG);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).singleElement().asString()
+            .contains("POWER_CONSUMPTION_SDR has a transform, LOG");
+
+        scoring.setTransform(ScoreTransform.NONE);
+        ScoreScaleConfig tenPoints = new ScoreScaleConfig();
+        tenPoints.setMin(0.0);
+        tenPoints.setMax(10.0);
+        scoring.setScale(tenPoints);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).singleElement().asString()
+            .contains("POWER_CONSUMPTION_SDR is rated from 0.0 to 10.0");
+        config.setMethodologyVersion(2);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).as("version 2 accepts both").isEmpty();
+    }
+
+    @Test
+    void dormantV3TableChangesNeitherTheLoadingNorTheRevisionOfVersionTwo() {
+        // GOU-5821: a criterion rated only from version 3 (the TV panel) has its table in the v3 block
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        double kept = 1.0 - config.getV2().getCriteriasPonderation().remove("DIAGONALE_POUCES");
+        config.getV2().getCriteriasPonderation().replaceAll((key, weight) -> weight / kept);
+        config.setMethodologyVersion(2);
+        String revision = config.getMethodologyRevision();
+
+        config.getV3().setCriteriaValueTables(Map.of("DIAGONALE_POUCES", panelTable()));
+        config.refreshMethodologyRevision();
+        assertThat(config.getMethodologyRevision()).isEqualTo(revision);
+        assertThat(config.criterionValueTable("DIAGONALE_POUCES")).isNull();
+        // Its post-batch check too is written in advance, and read once version 3 is active
+        ImpactScoreCriterionCheck check = new ImpactScoreCriterionCheck();
+        check.setOfficialSource(true);
+        config.getV2().getCriteriaChecks().put("DIAGONALE_POUCES", check);
+        assertThat(config.criteriaChecks()).doesNotContainKey("DIAGONALE_POUCES");
+        assertThat(ImpactScoreMethodology.validate(config, tv)).isEmpty();
+
+        config.setMethodologyVersion(3);
+        assertThat(config.criterionValueTable("DIAGONALE_POUCES")).isNotNull();
+        assertThat(config.criteriaChecks()).containsEntry("DIAGONALE_POUCES", check);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false)).isEmpty();
+
+        config.setMethodologyVersion(2);
+        config.getV2().setCriteriaValueTables(Map.of("DIAGONALE_POUCES", panelTable()));
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).as("the same table in the v2 block")
+            .containsExactly("v2.criteriaValueTables DIAGONALE_POUCES is not weighted by v2.criteriasPonderation");
+    }
+
+    @Test
+    void invalidV3BlockFailsOnlyOnceActive() {
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        config.setMethodologyVersion(2);
+        config.getV3().getCriteriasPonderation().clear();
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
+        assertThat(ImpactScoreMethodology.validate(config, tv)).containsExactly("v3.criteriasPonderation is empty");
+    }
+
+    private static void assertV3Refused(Consumer<ImpactScoreConfig> breaker, String expectedError) {
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        breaker.accept(config);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))
+            .as("v3 block or scale broken by the case expecting '%s'", expectedError)
+            .anyMatch(error -> error.contains(expectedError));
+    }
+
+    private static ImpactScoreNotApplicableRule notApplicable(String criterion, String attribute, String value) {
+        ImpactScoreNotApplicableRule rule = new ImpactScoreNotApplicableRule();
+        rule.setCriterion(criterion);
+        rule.setAttribute(attribute);
+        rule.setValues(List.of(value));
+        return rule;
+    }
+
+    private static ImpactScoreCriterionValueTable panelTable() {
+        ImpactScoreCriterionValueTable table = new ImpactScoreCriterionValueTable();
+        table.setSource("DISPLAY_TECHNOLOGY");
+        table.setValues(Map.of("LCD", 1.0, "OLED", 0.0));
+        return table;
+    }
+
+    /** {@link #impactScoreWithV2} in version 3: a {@code v3} block with the same weights, and a complete scale. */
+    private static ImpactScoreConfig impactScoreWithV3(VerticalConfig vertical) {
+        ImpactScoreConfig config = impactScoreWithV2(vertical, v2 -> { });
+        ImpactScoreV3Config v3 = new ImpactScoreV3Config();
+        v3.setCriteriasPonderation(new LinkedHashMap<>(config.getV2().getCriteriasPonderation()));
+        config.setV3(v3);
+        config.setMethodologyVersion(3);
+
+        ImpactScoreScale scale = new ImpactScoreScale();
+        scale.setVertical(vertical.getId());
+        scale.setProvisional(false);
+        scale.setLowValueRule(ImpactScoreLowValueRule.P25);
+        v3.getCriteriasPonderation().keySet().forEach(key -> {
+            ImpactScoreScale.Criterion bounds = new ImpactScoreScale.Criterion();
+            bounds.setMin(0.0);
+            bounds.setMax(10.0);
+            bounds.setLowValue(2.0);
+            scale.getCriteria().put(key, bounds);
+        });
+        config.setScale(scale);
+        return config;
     }
 
     private static void assertV2Refused(Consumer<ImpactScoreV2Config> breaker, String expectedError) {

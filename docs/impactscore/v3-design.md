@@ -1,0 +1,235 @@
+# ImpactScore V3 design
+
+Status: scored, not active (GOU-5820). No vertical is in version 3. The shipped
+`v3` blocks are dormant and the shipped scales are provisional, so
+`methodologyVersion: 3` is refused at load time. Version 2 is unchanged:
+[v2-design.md](v2-design.md). Decisions, in French:
+[decisions.md](decisions.md).
+
+Version 3 keeps version 2 and changes two things: the scales are frozen, so the
+note of a product no longer depends on the other products of the batch, and a
+criterion whose value is unknown counts at a published low value instead of
+leaving the sum.
+
+## 1. The score
+
+`score = 4 x sum(w x v) / sum(w)`, from 0 to 20, over the criteria that apply to
+the product, where `w` is the weight of the criterion and `v` its note from 0 to 5:
+
+- **known value**: its position between the frozen `min` and `max`, clamped, 5 for
+  the best bound;
+- **unknown value**: the published low value of the criterion. An unreadable value
+  is unknown, whatever the `missingValuePolicy` of the attribute. No score is
+  stored on the product for it;
+- **not applicable** (section 4): out of the sum and of the weights, even when the
+  product holds a value;
+- **brand criterion**: its own score when the brand has one, otherwise out of the
+  sum, as in version 2. Never the low value.
+
+"Not rated" keeps the rule and the thresholds of version 2, on known values only: a
+low value never helps a product over a threshold. No place is reserved. A product
+added to or removed from the category changes no other score; it still changes the
+ranks.
+
+## 2. The `v3` block
+
+`verticals/impactscores/<vertical>.yml`, next to the `v2` block. It holds what
+version 3 changes, nothing else:
+
+| Key | Content |
+|---|---|
+| `criteriasPonderation` | V3 matrix, same rules as `v2` (sums to 1, `asScore` attributes, no `DATA_QUALITY`) |
+| `brandCriteriasPonderation` | brand criteria, same rules as `v2`: out of the coverage, never at the low value |
+| `criteriaScoring` | how the bounds of a criterion are chosen when the scale file is generated; the batch never reads it |
+| `criteriaValueTables` | value tables of the criteria of the V3 matrix |
+| `notApplicable` | criteria that do not apply to some products (section 4) |
+
+Everything else stays read in the `v2` block, which version 3 requires:
+`minRealWeightCoverage`, `minRealCriteriaCount`, `eprelRequired`,
+`positionLabels`, `minRatedForPositionLabel`, `excludedEprelCategories`,
+`excludedModels`, `criteriaChecks` (those of the criteria of the V3 matrix).
+`reservedPlaces` and `v2.criteriaScoring` do not apply in version 3. The check of
+a criterion of the V3 matrix only is written in `v2.criteriaChecks` too: each
+version reads the checks of the criteria of its own matrix.
+
+**Value tables, criterion by criterion.** Version 3 takes the table of the `v3`
+block, else the one of the `v2` block, for the criteria of its matrix only. A
+criterion rated from version 3 on has its table in the `v3` block: in the `v2`
+block it would be refused (criterion without V2 weight) and would change the V2
+revision.
+
+**Bounds that can be published as they are.** Version 3 refuses a weighted criterion
+whose attribute has a `scoring.transform` or a `scoring.scale` other than 0 to 5.
+
+**An invalid block that is not active** only gives a warning at startup: a wrong
+sum, a missing criterion, an empty rule. The limit is a value of the wrong type
+(a list where a map is expected, a text where a number is): the whole file is
+then ignored, `v2` block included, and the vertical falls back to version 1
+without weights. This holds for every block of the file, not only for `v3`. The
+startup only logs an error; `VerticalYamlValidationTest` refuses such a file in
+CI.
+
+**In the code**, a rule version 3 keeps asks
+`ImpactScoreConfig.isAtLeastV2()`, never an equality with 2: a missed equality
+would send version 3 to the V1 path, which gives the mean of the batch to an
+unknown criterion.
+
+## 3. The scale file
+
+`verticals/impactscores/scales/<vertical>.v3.yml`, one per vertical, generated
+from an export of the rated products and committed. Never edited by hand.
+
+```yaml
+vertical: air-conditioner
+provisional: false
+source: what the values come from
+exportDate: yyyy-MM-dd
+lowValueRule: P25          # P25, WORST_QUARTER_MEAN or P25_ELSE_MEAN
+ratedCount: 0              # rated products the low values are taken from
+criteria:
+  WEIGHT: {min: 0.0, max: 0.0, lowValue: 0.0, knownCount: 0}
+```
+
+- `min` and `max` are in the unit of the criterion. A value outside counts as the
+  nearest bound.
+- `lowValue` is a note from 0 to 5, 5 is the best: the direction of the criterion is
+  already applied.
+- `lowValueRule` names the rule the file was generated with. `P25`, the default,
+  is the first quartile of the known relative notes of the rated products.
+  `WORST_QUARTER_MEAN` is the mean of their lowest quarter. `P25_ELSE_MEAN` is
+  `P25`, or the mean of the lowest quarter when `P25` equals the best known note.
+
+**Generation.** `ImpactScoreSimulationTest#simulateV3` reads an export, one JSON
+Lines file per vertical, and runs the scoring services twice: once with the
+normalization `v3.criteriaScoring` chooses, else the one of the attribute, to keep
+the bounds (6 decimals); once between these bounds, to take the low values (4
+decimals) from the rated products. It writes the file, reads it back, validates it
+and scores the products with it. The command is in the header of each file. Same
+export, same bytes. It stops on a criterion without any known value, or with a
+single one. Its report, `v3-criteria.csv`, marks each criterion where `P25` equals
+the best known note (`p25_is_best`), with the number of known values: there, not
+giving a value is worth as much as the best one.
+
+**Loading.** The file is read only for a vertical whose effective version is 3:
+with version 3 off, the startup depends on no scale file. The service does not
+start when the file is missing or unreadable, belongs to another vertical, has no
+`lowValueRule`, or does not give finite bounds (`min` below `max`) and a low
+value for every criterion weighted above 0. The brand criteria have no frozen
+scale: their source gives one.
+
+**Provisional scale.** `provisional: true` marks a scale that does not come from
+a production export. A vertical in version 3 refuses it; only the simulation and
+the tests accept it, and no property does. The key must be present.
+
+## 4. "Not applicable" is not "unknown"
+
+An unknown value is missing where one could exist. A criterion is not applicable
+when the product is of a kind that has no such value: it leaves the total of the
+weights and the coverage.
+
+```yaml
+notApplicable:
+  - {criterion: POWER_CONSUMPTION_TYPICAL, attribute: DUCTEDTYPE, values: [OTHER]}
+```
+
+The rule reads a raw attribute of the product (`attributes.all`, name in upper
+case without accent) and compares its value ignoring case. When the attribute is
+missing, the criterion is unknown. Reading a product without `attributes.all`
+gives the same answer, so a projected list must not decide it.
+
+The case above states what is measured: the hourly consumption of an air
+conditioner is not declared when the EPREL register gives the type `OTHER`
+(mostly split units, for which the register gives a yearly consumption).
+
+Before version 3 the rule does nothing: such a criterion counts as unknown.
+
+## 5. Two revisions
+
+- **`methodologyRevision`**: version, active weights, value tables in force. Same
+  definition in every version, stored on each rated product.
+- **`scaleRevision`** (`ImpactScoreConfig.getScaleRevision()`): the thresholds,
+  the "not applicable" rules and, for each weighted criterion, its bounds, its low
+  value and the attribute settings that turn an indexed value into a note:
+  - `impactBetterIs`, `scoring.transform`, `scoring.scale`;
+  - `filteringType` (numeric or not) and `numericMapping`;
+  - for a derived criterion, `scoreSources` in their order, the
+    `scoreDerivation` method, the aspect ratio of a screen area density, and the
+    `filteringType` and `numericMapping` of each source;
+  - for a criterion with a value table, the `mappings` of the source attribute.
+
+  What decides the indexed value itself (parsers, synonyms, plausible bounds,
+  source order) is the data of the product, not the scale. Neither the date, the
+  counts nor the name of the rule are part of the revision, nor the brand
+  criteria. `null` before version 3. Stored on each rated product, in
+  `scores.ECOSCORE.metadatas.scaleRevision`: between a deployment that changes the
+  scale and the next batch, it tells which scale a score comes from. It is also the
+  `scaleId` of the daily history ([snapshots.md](snapshots.md)).
+
+**A new scale reaches the scores at the next batch.** Alone, it does not change the
+`methodologyRevision`: until that batch, every score still comes from the former
+scale and is shown as current. The batch then scores the products with offers and
+the rated products without offers (`v2-design.md`, 2.5). Without any product with
+offers in the vertical, the latter keep the score of the former scale.
+
+## 6. Stored fields in version 3
+
+The fields are those of version 2. Their meaning:
+
+| Field | In version 3 |
+|---|---|
+| `impactScoreMeta.realCriteria`, `realCriteriaCount` | known criteria that apply to the product, without the brand criteria |
+| `impactScoreMeta.totalCriteriaCount` | criteria weighted above 0 that apply to the product, without the brand criteria |
+| `impactScoreMeta.realWeightCoverage` | weight of the known criteria / weight of the criteria that apply, without the brand criteria |
+| `scores.<KEY>.value` | value of the criterion in its own unit; for a class, its value in `numericMapping`; for a value table, the value of the table |
+| `scores.<KEY>.relativ.value` | the note from 0 to 5 that enters the sum: clamped, direction applied. For a criterion of the matrix only: the scores out of it keep their own normalization, which follows the batch |
+| `scores.<KEY>` missing | the value is unknown, or the criterion does not apply although the product holds a value |
+| `scores.ECOSCORE.value` | score from 0 to 20, stored without rounding |
+| `scores.ECOSCORE.metadatas.scaleRevision` | revision of the scale the score was computed with; absent before version 3 |
+
+- `min` and `max` of a criterion are in the unit of `scores.<KEY>.value`.
+- The weight of a criterion, brand criteria included, is the one of
+  `ImpactScoreConfig.activeCriteriasPonderation()`. When the brand has no score, its
+  weight leaves the sum.
+
+**After a batch in version 3**, `impactScoreMeta.methodologyVersion` is 3 on every
+product with offers that is not excluded, rated or not. Two cases differ:
+
+- an excluded product has no `impactScoreMeta`, no score and no rank: the batch clears
+  them;
+- a product without offers is scored only when it already holds a score, as in version 2
+  (`v2-design.md`, 2.5): same score and same revisions as with offers, without a rank. Its
+  criteria are measured on the frozen scale, even those no product with offers holds. The
+  others keep the assessment of their last batch, so possibly version 2.
+
+## 7. Explaining a stored score
+
+`ImpactScoreBreakdown` (`model`) is the only place that adds up a score from version 2,
+with the status, the note and the weight of each criterion. A criterion gives
+`4 x weight x value / countedWeight` points out of 20. The batch calls `of(product,
+config)` and stores its `score`. A reader calls `ofStored(product, config)`.
+
+`ImpactScoreConfig.relative(attribute, value)` gives the note of a value on the frozen
+scale, clamped and in the direction of the criterion. `value` is in the unit of
+`scores.<KEY>.value`. The batch stores the result in `scores.<KEY>.relativ.value`. A
+brand criterion has its own scale.
+
+`ofStored` is empty unless its breakdown is the one of the stored score. All of this must
+be true:
+
+- version 3 is active, and `impactScoreMeta.status` is `RATED`;
+- `impactScoreMeta.methodologyRevision` is `getMethodologyRevision()`: same version,
+  weights and value tables. The version alone does not show that a weight changed since
+  the batch;
+- `scores.ECOSCORE.metadatas.scaleRevision` is `getScaleRevision()`: same bounds and low
+  values;
+- the sum gives back `scores.ECOSCORE.value` (gap of 1e-9 at most). The two revisions do
+  not cover the attributes of the product: an EPREL completion run outside the batch can
+  change whether a criterion applies, and the score only follows at the next batch;
+- the known criteria are those of `impactScoreMeta.realCriteria`, in any order. The sum
+  alone does not show that a known criterion was not loaded when its value is the low
+  value.
+
+The reader loads the product with `scores`, `impactScoreMeta` and `attributes.all`.
+Without the attributes, "not applicable" reads as "unknown": the sum differs, and the
+result is empty. An empty result means "show the score without its detail", never "not
+rated".

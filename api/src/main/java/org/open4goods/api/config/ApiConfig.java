@@ -23,9 +23,12 @@ import org.open4goods.api.services.metriks.GoogleSearchConsoleService;
 import org.open4goods.api.services.metriks.ProductPageClicks;
 import org.open4goods.api.services.EprelMatchMetrics;
 import org.open4goods.api.services.ImpactScoreBatchGuard;
+import org.open4goods.api.services.ImpactScoreHistoryIndexer;
+import org.open4goods.api.services.ImpactScoreHistoryWriter;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
 import org.open4goods.api.services.FeedPassResumeService;
+import org.open4goods.api.services.FeedLineAbsentOffers;
 import org.open4goods.api.services.FeedLineRegistryService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.FeedRereadService;
@@ -34,6 +37,9 @@ import org.open4goods.api.services.DatasourcePurgeService;
 import org.open4goods.api.services.backfill.BackfillEngine;
 import org.open4goods.api.services.backfill.BackfillService;
 import org.open4goods.api.services.VerticalsGenerationService;
+import org.open4goods.api.services.impactscore.HttpEvidence;
+import org.open4goods.api.services.impactscore.ProposalChecker;
+import org.open4goods.api.services.impactscore.WeightsProposalService;
 import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.api.services.completion.IcecatCompletionService;
 import org.open4goods.api.services.completion.ResourceCompletionService;
@@ -125,6 +131,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.support.ResourcePatternResolver;
+import org.open4goods.services.productrepository.impactscore.ImpactScoreHistoryRepository;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.scheduling.TaskScheduler;
@@ -138,6 +145,7 @@ import io.micrometer.core.aop.TimedAspect;
 import io.micrometer.core.instrument.MeterRegistry;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.GitProperties;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -189,8 +197,15 @@ public class ApiConfig {
 
 	@Bean
 	VerticalsGenerationService verticalsGenerationService(ProductRepository pRepo, SerialisationService serialisationService, GoogleTaxonomyService gTaxoService, VerticalsConfigService verticalsConfigService, ResourcePatternResolver resourceResolver,
-			EvaluationService evaluationService, IcecatFeatureResolver icecatFeatureResolver, PromptService genAiService) throws SAXException {
-		return new VerticalsGenerationService(apiProperties.getVerticalsGenerationConfig(), pRepo, serialisationService, gTaxoService, verticalsConfigService, resourceResolver, evaluationService, icecatFeatureResolver, genAiService);
+			EvaluationService evaluationService, IcecatFeatureResolver icecatFeatureResolver) throws SAXException {
+		return new VerticalsGenerationService(apiProperties.getVerticalsGenerationConfig(), pRepo, serialisationService, gTaxoService, verticalsConfigService, resourceResolver, evaluationService, icecatFeatureResolver);
+	}
+
+	@Bean
+	WeightsProposalService weightsProposalService(PromptService genAiService,
+			VerticalsConfigService verticalsConfigService) {
+		return new WeightsProposalService(apiProperties.getVerticalsGenerationConfig(), genAiService,
+				() -> new ProposalChecker(new HttpEvidence()), verticalsConfigService);
 	}
 
 	@Bean
@@ -266,8 +281,40 @@ public class ApiConfig {
 		return () -> openDataService.setPassHooks(batchRunningMarker::begin, batchRunningMarker::end);
 	}
 
+	/**
+	 * ImpactScore history (GOU-5818): score and scale files of each batch, in {@code impactScoreHistoryFolder}
+	 * (default {@code <rootFolder>/impactscore-history}), never purged. The tag and the commit come from the
+	 * {@code git.properties} of the build, absent when it was built without git.
+	 */
 	@Bean
-	BatchService batchService(BatchRunningMarker batchRunningMarker, ImpactScoreBatchGuard impactScoreBatchGuard, EprelMatchMetrics eprelMatchMetrics, AggregationFacadeService aggregationFacadeService, CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository productRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ImpactScoreSnapshotRepository impactScoreSnapshotRepository,
+	ImpactScoreHistoryWriter impactScoreHistoryWriter(ObjectProvider<GitProperties> gitProperties) {
+		GitProperties git = gitProperties.getIfAvailable();
+		return new ImpactScoreHistoryWriter(java.nio.file.Path.of(apiProperties.getImpactScoreHistoryFolder()),
+				git == null ? null : git.get("closest.tag.name"), git == null ? null : git.getShortCommitId(),
+				java.time.Clock.systemUTC());
+	}
+
+	/** Index of the weekly ImpactScore points of each product, built from the files of the history (GOU-5827). */
+	@Bean
+	ImpactScoreHistoryIndexer impactScoreHistoryIndexer(ElasticsearchOperations elasticsearchOperations) {
+		return new ImpactScoreHistoryIndexer(java.nio.file.Path.of(apiProperties.getImpactScoreHistoryFolder()),
+				new ImpactScoreHistoryRepository(elasticsearchOperations));
+	}
+
+	/**
+	 * Dated copy of the ImpactScore open data after each pass that published its files (GOU-5818).
+	 */
+	@Bean
+	org.springframework.beans.factory.InitializingBean openDataHistoryBinding(
+			org.open4goods.services.opendata.service.OpenDataService openDataService,
+			org.open4goods.services.opendata.config.OpenDataConfig openDataConfig,
+			ImpactScoreHistoryWriter impactScoreHistoryWriter) {
+		return () -> openDataService.setPublishedHook(
+				() -> impactScoreHistoryWriter.copyOpenData(openDataConfig.openDataDirectory()));
+	}
+
+	@Bean
+	BatchService batchService(BatchRunningMarker batchRunningMarker, ImpactScoreBatchGuard impactScoreBatchGuard, EprelMatchMetrics eprelMatchMetrics, AggregationFacadeService aggregationFacadeService, CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository productRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ImpactScoreSnapshotRepository impactScoreSnapshotRepository, ImpactScoreHistoryWriter impactScoreHistoryWriter, ImpactScoreHistoryIndexer impactScoreHistoryIndexer,
 			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget, FeedReadJournalService feedReadJournalService,
 			SameProductSettings sameProductSettings, GoogleSearchConsoleService googleSearchConsoleService) {
 		BatchService batchService = new BatchService(aggregationFacadeService, completionFacadeService, verticalsConfigService, productRepository,  feedIndexingService, feedService, serialisationService, resourceService, apiProperties);
@@ -276,6 +323,8 @@ public class ApiConfig {
 		batchService.setImpactScoreGuard(impactScoreBatchGuard);
 		batchService.setEprelMatchMetrics(eprelMatchMetrics);
 		batchService.setImpactScoreSnapshotRepository(impactScoreSnapshotRepository);
+		batchService.setImpactScoreHistoryWriter(impactScoreHistoryWriter);
+		batchService.setImpactScoreHistoryIndexer(impactScoreHistoryIndexer);
 		batchService.setFrozenForReindex(!reindexTarget.isBlank());
 		batchService.setSameProduct(sameProductSettings);
 		batchService.setPageClicks(new ProductPageClicks(googleSearchConsoleService));
@@ -667,16 +716,33 @@ public class ApiConfig {
 
 	/**
 	 * Registry of the feed lines read (GOU-5704, ADR 0030). Always present, for its reports and its resets; told the
-	 * lines only in {@code feed.indexation.line-registry: measure}. Refuses {@code on} until GOU-5707.
+	 * lines in {@code feed.indexation.line-registry: measure} and {@code on}. In {@code on} (GOU-5707, GOU-5708) it skips
+	 * the unchanged lines and decides for the offers of these lines: {@link OfferExpiryByFeedRead#follow} is called here
+	 * and nowhere else, so that the {@code expiresAt} of an offer counts exactly when lines are skipped.
+	 *
+	 * <p>The batch service, built from the feed reads that hold this registry, is asked for at the check of each minute
+	 * only, in {@code on} only (GOU-5871): no cycle, and nothing asked for in the other modes.
 	 */
 	@Bean
 	FeedLineRegistryService feedLineRegistryService(FeedIndexingProperties feedIndexingProperties,
 			FeedReadJournalService feedReadJournalService, BarcodeValidationService barcodeValidationService,
-			ProductRepository productRepository, VerticalsConfigService verticalsConfigService) {
-		FeedLineRegistryService.requireAvailable(feedIndexingProperties.getLineRegistry());
-		return new FeedLineRegistryService(Path.of(apiProperties.getFeedLineRegistryFolder()), feedReadJournalService,
+			ProductRepository productRepository, VerticalsConfigService verticalsConfigService,
+			DataFragmentStoreService dataFragmentStoreService, DatasourceOfferActivityService datasourceOfferActivityService,
+			OfferExpiryByFeedRead offerExpiryByFeedRead, ObjectProvider<ElasticsearchClient> elasticsearchClient,
+			@Value(Product.INDEX_NAME) String productIndex, ObjectProvider<BatchService> batchService) {
+		Path folder = Path.of(apiProperties.getFeedLineRegistryFolder());
+		boolean skips = feedIndexingProperties.getLineRegistry() == FeedIndexingProperties.LineRegistry.ON;
+		FeedLineRegistryService registry = new FeedLineRegistryService(folder, feedReadJournalService,
 				barcodeValidationService, () -> categoryProductIds(productRepository, verticalsConfigService),
-				Clock.systemUTC());
+				Clock.systemUTC(), skips ? new FeedLineRegistryService.Skipping(dataFragmentStoreService,
+						datasourceOfferActivityService, offerExpiryByFeedRead::verdict, new FeedLineAbsentOffers(folder,
+								productRepository, elasticsearchClient.getObject(), productIndex, offerExpiryByFeedRead,
+								() -> batchService.getObject().runningBatch()))
+						: null);
+		if (skips) {
+			offerExpiryByFeedRead.follow(registry);
+		}
+		return registry;
 	}
 
 	/** Sorted ids of the products in one of our categories, enabled or not: those the registry never skips. */
@@ -794,7 +860,7 @@ public class ApiConfig {
 		// reads cut by the shutdown are written as INTERRUPTED
 		feedIndexingService.setReadListener(feedReadJournalService);
 		// Registry of the feed lines (GOU-5704): off writes nothing and computes no fingerprint
-		if (feedIndexingProperties.getLineRegistry() == FeedIndexingProperties.LineRegistry.MEASURE) {
+		if (feedIndexingProperties.getLineRegistry() != FeedIndexingProperties.LineRegistry.OFF) {
 			feedIndexingService.setLineRegistry(feedLineRegistryService);
 		}
 		return feedIndexingService;

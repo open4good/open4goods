@@ -198,6 +198,8 @@ class VerticalsConfigServiceRegressionTest {
         assertSubCategory("tv", "tv_43_inches", "televiseur-43-pouces", "attributes.indexed.DIAGONALE_POUCES.value", "43");
         assertSubCategory("tv", "tv_65_inches", "televiseur-65-pouces", "attributes.indexed.DIAGONALE_POUCES.value", "65");
         assertSubCategory("oven", "oven_pyrolysis", "four-pyrolyse", "attributes.indexed.OVEN_CLEANING_MODE.value", "PYROLYSIS");
+        // GOU-5909: first widget of the guide "Meilleur four encastrable 2026".
+        assertSubCategory("oven", "oven_builtin", "four-encastrable", "attributes.indexed.OVEN_INSTALLATION_TYPE.value", "BUILT_IN");
         // GOU-4241: widgets of the practical sheet "TV 60 Hz ou 120 Hz".
         assertSubCategory("tv", "tv_60_hz", "televiseur-60-hz", "attributes.indexed.FREQUENCY_RATE.value", "60");
         assertSubCategory("tv", "tv_120_hz", "televiseur-120-hz", "attributes.indexed.FREQUENCY_RATE.value", "120");

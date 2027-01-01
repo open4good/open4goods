@@ -92,7 +92,8 @@ l'état de `main`.
 ## Batch en cours : redémarrage de l'api différé (GOU-2106, prod GOU-2928)
 
 Un déploiement bêta ou une release prod ne coupe plus un batch de l'api, complet
-(plus de 12 h) ou d'une seule verticale (`POST /batch/{vertical}`, GOU-5091) :
+(plus de 12 h) ou d'une seule verticale (`POST /batch/{vertical}`, GOU-5091, du
+202 jusqu'à l'écriture de ses produits, rejeu EPREL compris, GOU-5867) :
 
 - le passage de génération open data (`OpenDataService`, ~3 h, GOU-2298) pose et
   supprime le même marqueur : il diffère aussi le redémarrage. Le fichier, partagé
@@ -140,6 +141,9 @@ Un déploiement bêta ou une release prod ne coupe plus un batch de l'api, compl
   toujours. `serviceSecrets.yml` n'est pas concerné.
 
 Le détail est dans `doc/DEPLOYMENT.md` d'open4goods-config.
+
+`betaBatch.yml` (`🧪 Batch bêta`, dispatch seulement) lance en bêta le batch d'une ou plusieurs verticales et rend son
+résultat : [Batch bêta à la demande](beta-batch.md) (GOU-5868).
 
 ## Contrôle des fiches produit après déploiement (GOU-3083)
 
@@ -368,8 +372,8 @@ décale ou si le fichier est renommé. En local :
   build d'après merge ne passe plus ni lint ni tests (GOU-4807) : `docs/**`
   (Nuxt rend les docs) et `scripts/deploy/**`.
 - `scripts/deploy/**` lance donc trois jobs : `lint-suite.yml` (shellcheck,
-  `scripts/tests/infra-secrets.test.sh`, `push-remote-file.test.sh` et
-  `frontend-assets.test.sh`), le job backend (les
+  `scripts/tests/infra-secrets.test.sh`, `push-remote-file.test.sh`,
+  `frontend-assets.test.sh` et `beta_batch_test.py`), le job backend (les
   `RenderedSecretsConfigTreeTest` des services JVM vérifient les lignes `tree`
   de `render-service-secrets.sh`) et le job frontend
   (`frontend/server/utils/rendered-secrets-env.spec.ts` vérifie ses lignes

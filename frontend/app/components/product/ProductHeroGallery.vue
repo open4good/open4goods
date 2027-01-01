@@ -258,7 +258,8 @@ const FALLBACK_IMAGE_SRC = '/images/no-image.png'
 
 const { galleryItems, heroFallbackImage } = useProductGallery(
   computed(() => props.product),
-  props.title
+  props.title,
+  t
 )
 
 const thumbnailGroupLabel = computed(() =>

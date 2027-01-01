@@ -1,9 +1,13 @@
 package org.open4goods.api.services.aggregation.aggregator;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.AbstractScoreAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -57,9 +61,12 @@ public class ScoringBatchedAggregator extends AbstractAggregator {
 	 *
 	 * @param datas products to score; modified in-place
 	 * @param vConf vertical configuration driving score definitions and weights
+	 * @return the normalization applied to each score, merged over the scoring services (a later service wins);
+	 *         written to the ImpactScore scale file (GOU-5818)
 	 */
-	public void score(final Collection<Product> datas, final VerticalConfig vConf) {
+	public Map<String, AppliedScale> score(final Collection<Product> datas, final VerticalConfig vConf) {
 
+		Map<String, AppliedScale> appliedScales = new HashMap<>();
 		int count = datas.size();
 		for (final AbstractAggregationService service : services) {
 			String name = service.getClass().getSimpleName();
@@ -70,22 +77,52 @@ public class ScoringBatchedAggregator extends AbstractAggregator {
 
 			logger.info("Processing {} products using {} service", count, name);
 
-			for (Product p : datas) {
-				try {
-					service.onProduct(p, vConf);
-				} catch (AggregationSkipException e) {
-					logger.info("Product {} skipped during batch scoring by {}: {}", p.getId(), name, e.getMessage());
-				} catch (RuntimeException e) {
-					// Callers log the stack trace
-					logger.error("Scoring of product {} failed in {}, the scoring run stops: {}",
-							p.getId(), name, e.toString());
-					throw e;
-				}
-			}
+			processProducts(service, name, datas, vConf);
 
 			logger.info("Post computing {} products using {} service", count, name);
 
 			runStep("Post computing", name, vConf, () -> service.done(datas, vConf));
+			if (service instanceof AbstractScoreAggregationService scoreService) {
+				appliedScales.putAll(scoreService.getAppliedScales());
+			}
+		}
+		return appliedScales;
+	}
+
+	/**
+	 * Scores products outside the cohort with the scales {@link #score} has just applied to it: same services, same
+	 * order, but these products enter neither the statistics nor the ranks (GOU-5912). To be called after
+	 * {@link #score}, on the same aggregator: the services hold the statistics of the cohort. The cohort is already
+	 * final, this call changes nothing on it. An exception stops the run, as in {@link #score}.
+	 *
+	 * @param products products outside the cohort; modified in-place
+	 * @param vConf    vertical configuration, the one of the cohort
+	 */
+	public void scoreOutsideCohort(final Collection<Product> products, final VerticalConfig vConf) {
+		for (final AbstractAggregationService service : services) {
+			if (service instanceof AbstractScoreAggregationService scoreService) {
+				String name = service.getClass().getSimpleName();
+				runStep("Initialisation outside the cohort", name, vConf, () -> scoreService.initOutsideCohort(products));
+				processProducts(service, name, products, vConf);
+				runStep("Post computing outside the cohort", name, vConf,
+						() -> scoreService.doneOutsideCohort(products, vConf));
+			}
+		}
+	}
+
+	private static void processProducts(final AbstractAggregationService service, final String name,
+			final Collection<Product> products, final VerticalConfig vConf) {
+		for (Product p : products) {
+			try {
+				service.onProduct(p, vConf);
+			} catch (AggregationSkipException e) {
+				logger.info("Product {} skipped during batch scoring by {}: {}", p.getId(), name, e.getMessage());
+			} catch (RuntimeException e) {
+				// Callers log the stack trace
+				logger.error("Scoring of product {} failed in {}, the scoring run stops: {}",
+						p.getId(), name, e.toString());
+				throw e;
+			}
 		}
 	}
 

@@ -1,0 +1,71 @@
+name: 🧪 Batch bêta
+run-name: 🧪 Batch bêta ${{ inputs.verticals }} ${{ inputs.issue }} by @${{ github.actor }}
+
+# Runs the batch of one or several verticals on beta, on demand (GOU-5868), after an optional projection of a reference
+# source. Beta only: the environment is written here, no input names one. Checks, launch, wait and summary are in
+# scripts/deploy/beta_batch.py. The admin key of the api is read on the host: it is not a secret of this workflow.
+# Procedure: docs/operations/beta-batch.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      verticals:
+        description: "Verticales, séparées par des virgules (wine-cooler,freezer)"
+        required: true
+        type: string
+      reference_source:
+        description: "Source de référence à reprojeter avant (tco-certified), facultatif"
+        required: false
+        type: string
+      eprel_replay:
+        description: "Rejouer EPREL sur toute la verticale avant son batch"
+        required: false
+        default: false
+        type: boolean
+      expected_sha:
+        description: "SHA que l'api bêta en marche doit contenir, facultatif"
+        required: false
+        type: string
+      issue:
+        description: "Carte (GOU-123), facultatif"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# One run at a time. GitHub keeps a single pending run: a newer one cancels it.
+concurrency:
+  group: beta-batch
+  cancel-in-progress: false
+
+jobs:
+  batch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: beta
+    # The script stops by itself after 285 min (RUN_BUDGET), so that its summary is written.
+    timeout-minutes: 300
+    steps:
+      - name: 📥 Checkout the script (this workflow's commit)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: scripts/deploy
+          persist-credentials: false
+
+      - name: 🧪 Check, launch and wait
+        shell: bash
+        env:
+          VERTICALS: ${{ inputs.verticals }}
+          REFERENCE_SOURCE: ${{ inputs.reference_source }}
+          EPREL_REPLAY: ${{ inputs.eprel_replay }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          ISSUE: ${{ inputs.issue }}
+          # Reads the public compare API only.
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_SSH_HOST: ${{ secrets.REMOTE_BETA_HOST }}
+          DEPLOY_SSH_USER: ${{ secrets.REMOTE_BETA_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        # exec: the signal of a cancelled run reaches the script, which writes its summary.
+        run: exec python3 scripts/deploy/beta_batch.py

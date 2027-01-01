@@ -1,5 +1,10 @@
 # Beta profile of the ui: only what differs from application.yml.
 
+# GOU-5922: BRAND_RELIABILITY, wave 1 (GOU-4442). Must equal impactscore.brand-reliability-verticals of the api
+# application-beta.yml (BrandCriteriaVerticalsParityTest of front-api). Prod stays the blank application.yml value.
+impactscore:
+  brand-reliability-verticals: tv,smartphones,dishwasher
+
 # GOU-5765: the exact duplicates of the smartphone lines leave the beta sitemap, as the front-api of beta points their
 # canonical to their variant head (ADR 0031, § 6). Must equal variants.google-verticals of the front-api
 # application-beta.yml. Prod stays the blank application.yml value.

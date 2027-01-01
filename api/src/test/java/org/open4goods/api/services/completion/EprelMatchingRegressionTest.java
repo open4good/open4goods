@@ -388,7 +388,8 @@ class EprelMatchingRegressionTest {
 			p -> p.setSuffixedRecordSearch(false),
 			p -> p.setTitleReferences(false),
 			p -> p.setConflictingCodeGuard(false),
-			p -> p.setSharedCodeGuard(false));
+			p -> p.setSharedCodeGuard(false),
+			p -> p.setPlusSignGuard(false));
 
 	private static EprelMatchingProperties properties(Consumer<EprelMatchingProperties> customizer) {
 		EprelMatchingProperties properties = new EprelMatchingProperties();
@@ -414,6 +415,17 @@ class EprelMatchingRegressionTest {
 			assertThat(complete(regressionCase, properties(p -> p.setGtinReferences(true))).getExternalIds().getEprel())
 					.as(regressionCase.toString())
 					.isEqualTo(complete(regressionCase, new EprelMatchingProperties()).getExternalIds().getEprel());
+		}
+	}
+
+	/** GOU-5914: no frozen case holds two models that only a "+" tells apart. */
+	@Test
+	void plusSignGuardChangesNoFrozenCase() {
+		for (RegressionCase regressionCase : cases) {
+			assertThat(complete(regressionCase, new EprelMatchingProperties()).getExternalIds().getEprel())
+					.as(regressionCase.toString())
+					.isEqualTo(complete(regressionCase, properties(p -> p.setPlusSignGuard(false))).getExternalIds()
+							.getEprel());
 		}
 	}
 

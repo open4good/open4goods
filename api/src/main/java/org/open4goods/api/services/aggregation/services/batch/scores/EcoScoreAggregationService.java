@@ -20,8 +20,10 @@ import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreMissingValuePolicy;
 import org.slf4j.Logger;
@@ -43,37 +45,6 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	/** Tolerance of the V2 coverage threshold: a coverage C is rated when {@code C >= threshold - 1e-9}. */
 	static final double COVERAGE_TOLERANCE = ImpactScoreCoverage.TOLERANCE;
 
-	/**
-	 * Coverage of the active matrix by the real criteria of a product (design GOU-1878, 2.2), over the criteria
-	 * weighted above 0.
-	 *
-	 * @param realWeight          sum of the weights of the real criteria
-	 * @param totalWeight         sum of the weights of every criterion
-	 * @param realCount           number of real criteria
-	 * @param totalCount          number of criteria
-	 * @param weightedRelativeSum sum of {@code weight x relative value} over the real criteria (0-5 scale)
-	 * @param realCriteria        keys of the real criteria, in the order of the matrix
-	 * @param outOfCoverageWeight sum of the weights of the real criteria out of the coverage (brand criteria,
-	 *                            GOU-4406): in {@code weightedRelativeSum} and the score, never in C nor the counts
-	 */
-	record Coverage(double realWeight, double totalWeight, int realCount, int totalCount, double weightedRelativeSum,
-			List<String> realCriteria, double outOfCoverageWeight) {
-
-		Coverage(double realWeight, double totalWeight, int realCount, int totalCount, double weightedRelativeSum,
-				List<String> realCriteria) {
-			this(realWeight, totalWeight, realCount, totalCount, weightedRelativeSum, realCriteria, 0.0);
-		}
-
-		/**
-		 * The coverage C.
-		 *
-		 * @return {@code realWeight / totalWeight}, {@code null} when no criterion is weighted
-		 */
-		Double ratio() {
-			return totalWeight > 0.0 ? realWeight / totalWeight : null;
-		}
-	}
-
 	public EcoScoreAggregationService(final Logger logger) {
 		super(logger);
 	}
@@ -93,22 +64,19 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	}
 
 	/**
-	 * Generates the V2 ImpactScore of a product: the weights are redistributed over the real criteria,
-	 * {@code 4 x sum(w x rel) / sum(w)} over them (0-20), and there is no score below the coverage threshold
-	 * (design GOU-1878, 2.2).
+	 * Generates the ImpactScore of a product from V2: {@code 4 x sum(w x rel) / sum(w)} (0-20), and no score below the
+	 * coverage threshold (design GOU-1878, 2.2). In V2 the sums run over the real criteria: the weights are
+	 * redistributed over them. In V3 they also hold each applicable criterion whose value is unknown, at its published
+	 * low value ({@link ImpactScoreBreakdown}, {@code docs/impactscore/v3-design.md}).
 	 *
 	 * @param product the product holding the sub-scores
-	 * @param vConf   the vertical configuration, in V2
+	 * @param vConf   the vertical configuration, in V2 or V3
 	 * @return the ImpactScore, or {@code null} when the product is not rated
 	 */
 	private Double generateV2EcoScore(Product product, VerticalConfig vConf) {
 		ImpactScoreConfig impactScoreConfig = vConf.getImpactScoreConfig();
-		Coverage coverage = coverage(product, impactScoreConfig);
-		if (v2NotRatedReason(coverage, impactScoreConfig) != null) {
-			return null;
-		}
-		return (ECOSCORE_TARGET_SCALE / StandardiserService.DEFAULT_MAX_RATING) * coverage.weightedRelativeSum()
-				/ (coverage.realWeight() + coverage.outOfCoverageWeight());
+		ImpactScoreBreakdown breakdown = ImpactScoreBreakdown.of(product, impactScoreConfig);
+		return v2NotRatedReason(breakdown, impactScoreConfig) == null ? breakdown.score() : null;
 	}
 
 	/**
@@ -164,8 +132,9 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 * 2. Computes rankings (global position, better/worse alternatives).
 	 * 3. Sets relativized EcoScore values.
 	 *
-	 * <p>In methodology V2 (design GOU-1878, 2.2 and 2.4), missing criteria are not imputed: the weights are
-	 * redistributed over the real criteria, a product below the coverage threshold gets no ImpactScore and a fresh
+	 * <p>From methodology V2 (design GOU-1878, 2.2 and 2.4), missing criteria are not imputed with the batch mean: the
+	 * weights are redistributed over the real criteria (V3: an unknown criterion counts at its published low value), a
+	 * product below the coverage threshold gets no ImpactScore and a fresh
 	 * {@link EcoScoreRanking}, and only rated products are ranked, ties sharing a rank.
 	 * 
 	 * @param datas Collection of products processed
@@ -187,45 +156,15 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 			return;
 		}
 
-		boolean v2 = isMethodologyV2(vConf);
+		boolean v2 = isMethodologyAtLeastV2(vConf);
 		if (!v2) {
 			Set<String> missingScoresInBatch = resolveMissingScoresInBatch(datas, vConf);
 			missingScoresInBatch.forEach(scoreName ->
 					LOGGER.warn("EcoScore criteria '{}' is missing in batch. Applying missing-value policy.", scoreName));
 		}
 
-		// Compute the ecoscore from existing scores
-		for (Product data : datas) {
-			try {
-				Double score = v2 ? generateV2EcoScore(data, vConf) : generateEcoScore(data, vConf, normalizedWeights);
-				if (score == null) {
-					if (v2) {
-						// Not rated: no ImpactScore at all, the real sub-scores stay
-						data.getScores().remove(ECOSCORE_SCORENAME);
-					} else {
-						LOGGER.warn("EcoScore rating skipped for {} due to missing sub-scores", data.getId());
-					}
-					continue;
-				}
+		computeEcoScores(datas, vConf, normalizedWeights);
 
-				// Processing cardinality
-				incrementCardinality(ECOSCORE_SCORENAME, score, vConf);
-
-				// Saving the actual score in the product, it will be relativized after this
-				// batch (see super().done())
-				Score s = new Score(ECOSCORE_SCORENAME, score);
-				s.setAbsolute(new Cardinality());
-				s.getAbsolute().setValue(score);
-				data.getScores().put(s.getName(), s);
-				
-			} catch (ValidationException e) {
-				LOGGER.error("Ecoscore aggregation failed for {} : {}", data.getId(), e.getMessage());
-			} catch (Exception e) {
-				LOGGER.error("CRITICAL: Unexpected error in EcoScore generation loop for {}: {}", data.getId(), e.getMessage(), e);
-				throw e;
-			}
-		}
-		
 		LOGGER.info("EcoScore computed. Calling super.done()");
 		super.done(datas, vConf);
 		LOGGER.info("super.done() finished. Products with real ecoscore calculation...");
@@ -249,19 +188,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 		}
 
 		try {
-			// EcoScore absolute stays on 0-20 scale; relativ is scaled to 0-5
-			// so that Score.on20() and Score.percent() produce correct values.
-			double relativScale = StandardiserService.DEFAULT_MAX_RATING / ECOSCORE_TARGET_SCALE;
-			for (Product product : productsWithRealEcoScore) {
-				Cardinality absolute = product.ecoscore().getAbsolute();
-				Cardinality relativ = new Cardinality(absolute);
-				relativ.setValue(absolute.getValue() * relativScale);
-				relativ.setMin(absolute.getMin() != null ? absolute.getMin() * relativScale : null);
-				relativ.setMax(absolute.getMax() != null ? absolute.getMax() * relativScale : null);
-				relativ.setAvg(absolute.getAvg() != null ? absolute.getAvg() * relativScale : null);
-				product.ecoscore().setRelativ(relativ);
-				product.ecoscore().setValue(absolute.getValue());
-			}
+			productsWithRealEcoScore.forEach(EcoScoreAggregationService::scaleEcoScore);
 	
 			///////////////////////
 			// EcoScore ranking and "best alternativ" reach
@@ -316,6 +243,94 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 		}
 		LOGGER.info("EcoScore done() finished.");
 
+	}
+
+	/**
+	 * Computes the ImpactScore of products outside the cohort from their sub-scores, just normalised on the scales of
+	 * the cohort, and their assessment metadata (GOU-5912). They get no rank and count in no statistics. A product the
+	 * method cannot rate loses its score, by the same rule as in the cohort.
+	 *
+	 * @param products the products outside the cohort
+	 * @param vConf    the vertical configuration
+	 */
+	@Override
+	public void doneOutsideCohort(Collection<Product> products, VerticalConfig vConf) {
+		if (vConf.getImpactScoreConfig() == null) {
+			return;
+		}
+		Map<String, Double> normalizedWeights = normalizeWeights(vConf);
+		if (normalizedWeights.isEmpty()) {
+			return;
+		}
+		computeEcoScores(products, vConf, normalizedWeights);
+		Cardinality cohort = absoluteCardinalities.get(ECOSCORE_SCORENAME);
+		long scoredAt = System.currentTimeMillis();
+		for (Product product : products) {
+			if (hasRealEcoScore(product)) {
+				if (cohort != null) {
+					Cardinality absolute = new Cardinality(cohort);
+					absolute.setValue(product.ecoscore().getValue());
+					product.ecoscore().setAbsolute(absolute);
+				}
+				scaleEcoScore(product);
+			}
+			product.setImpactScoreMeta(assess(product, vConf, scoredAt));
+			product.setRanking(new EcoScoreRanking());
+		}
+	}
+
+	/** Computes the ImpactScore of each product from its normalised sub-scores; a product not rated in V2 loses it. */
+	private void computeEcoScores(Collection<Product> datas, VerticalConfig vConf, Map<String, Double> normalizedWeights) {
+		boolean v2 = isMethodologyAtLeastV2(vConf);
+		for (Product data : datas) {
+			try {
+				Double score = v2 ? generateV2EcoScore(data, vConf) : generateEcoScore(data, vConf, normalizedWeights);
+				if (score == null) {
+					if (v2) {
+						// Not rated: no ImpactScore at all, the real sub-scores stay
+						data.getScores().remove(ECOSCORE_SCORENAME);
+					} else {
+						LOGGER.warn("EcoScore rating skipped for {} due to missing sub-scores", data.getId());
+					}
+					continue;
+				}
+
+				// Processing cardinality
+				incrementCardinality(ECOSCORE_SCORENAME, score, vConf);
+
+				// Saving the actual score in the product, it will be relativized after this
+				// batch (see super().done())
+				Score s = new Score(ECOSCORE_SCORENAME, score);
+				s.setAbsolute(new Cardinality());
+				s.getAbsolute().setValue(score);
+				if (vConf.getImpactScoreConfig().isV3Active()) {
+					s.getMetadatas().put(ImpactScoreScale.REVISION_METADATA, vConf.getImpactScoreConfig().getScaleRevision());
+				}
+				data.getScores().put(s.getName(), s);
+
+			} catch (ValidationException e) {
+				LOGGER.error("Ecoscore aggregation failed for {} : {}", data.getId(), e.getMessage());
+			} catch (Exception e) {
+				LOGGER.error("CRITICAL: Unexpected error in EcoScore generation loop for {}: {}", data.getId(), e.getMessage(), e);
+				throw e;
+			}
+		}
+	}
+
+	/**
+	 * The absolute ImpactScore stays on the 0-20 scale; relativ is scaled to 0-5, so that {@code Score.on20()} and
+	 * {@code Score.percent()} produce correct values.
+	 */
+	private static void scaleEcoScore(Product product) {
+		double relativScale = StandardiserService.DEFAULT_MAX_RATING / ECOSCORE_TARGET_SCALE;
+		Cardinality absolute = product.ecoscore().getAbsolute();
+		Cardinality relativ = new Cardinality(absolute);
+		relativ.setValue(absolute.getValue() * relativScale);
+		relativ.setMin(absolute.getMin() != null ? absolute.getMin() * relativScale : null);
+		relativ.setMax(absolute.getMax() != null ? absolute.getMax() * relativScale : null);
+		relativ.setAvg(absolute.getAvg() != null ? absolute.getAvg() * relativScale : null);
+		product.ecoscore().setRelativ(relativ);
+		product.ecoscore().setValue(absolute.getValue());
 	}
 
 	/**
@@ -413,7 +428,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 * @return the ImpactScore, or {@code null} in V2, when the vertical has no weights or a sub-score cannot be read
 	 */
 	public Score recomputeFromStoredSubScores(Product product, VerticalConfig vConf) {
-		if (vConf == null || vConf.getImpactScoreConfig() == null || isMethodologyV2(vConf)) {
+		if (vConf == null || vConf.getImpactScoreConfig() == null || isMethodologyAtLeastV2(vConf)) {
 			return null;
 		}
 		Map<String, Double> normalizedWeights = normalizeWeights(vConf);
@@ -468,25 +483,25 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 */
 	ImpactScoreMeta assess(Product product, VerticalConfig vConf, long scoredAt) {
 		ImpactScoreConfig impactScoreConfig = vConf.getImpactScoreConfig();
-		Coverage coverage = coverage(product, impactScoreConfig);
+		ImpactScoreBreakdown breakdown = ImpactScoreBreakdown.of(product, impactScoreConfig);
 
 		ImpactScoreMeta meta = new ImpactScoreMeta();
 		meta.setMethodologyVersion(impactScoreConfig.effectiveMethodologyVersion());
 		meta.setMethodologyRevision(impactScoreConfig.getMethodologyRevision());
 		meta.setScoredAt(scoredAt);
-		meta.setRealWeightCoverage(coverage.ratio());
-		meta.setRealCriteriaCount(coverage.realCount());
-		meta.setTotalCriteriaCount(coverage.totalCount());
-		meta.setRealCriteria(coverage.realCriteria());
+		meta.setRealWeightCoverage(breakdown.coverage());
+		meta.setRealCriteriaCount(breakdown.realCount());
+		meta.setTotalCriteriaCount(breakdown.totalCount());
+		meta.setRealCriteria(breakdown.realCriteria());
 		if (hasRealEcoScore(product)) {
 			meta.setStatus(ImpactScoreMeta.Status.RATED.name());
 		} else {
 			meta.setStatus(ImpactScoreMeta.Status.NOT_RATED.name());
 			ImpactScoreMeta.NotRatedReason reason;
-			if (isMethodologyV2(vConf)) {
-				reason = v2NotRatedReason(coverage, impactScoreConfig);
+			if (isMethodologyAtLeastV2(vConf)) {
+				reason = v2NotRatedReason(breakdown, impactScoreConfig);
 			} else {
-				reason = coverage.realCount() == 0 ? ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA : null;
+				reason = breakdown.realCount() == 0 ? ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA : null;
 			}
 			meta.setNotRatedReason(reason == null ? null : reason.name());
 		}
@@ -494,74 +509,18 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	}
 
 	/**
-	 * Coverage of the active matrix by the real criteria of a product: present, not virtual, with a readable
-	 * relative value. Only criteria weighted above 0 count. A real criterion out of the coverage (brand criterion,
-	 * rule R1 of the study GOU-3874) only enters the score: C, the counts and the rated status ignore it.
-	 *
-	 * @param product           the product holding the sub-scores
-	 * @param impactScoreConfig the vertical's ImpactScore configuration
-	 * @return the coverage
-	 */
-	Coverage coverage(Product product, ImpactScoreConfig impactScoreConfig) {
-		double totalWeight = 0.0;
-		double realWeight = 0.0;
-		double weightedRelativeSum = 0.0;
-		int totalCount = 0;
-		int realCount = 0;
-		double outOfCoverageWeight = 0.0;
-		List<String> realCriteria = new ArrayList<>();
-		for (Map.Entry<String, Double> weight : impactScoreConfig.activeCriteriasPonderation().entrySet()) {
-			if (weight.getValue() == null || weight.getValue() <= 0.0) {
-				continue;
-			}
-			Score score = product.getScores().get(weight.getKey());
-			if (impactScoreConfig.isOutOfCoverage(weight.getKey())) {
-				if (isRealScore(weight.getKey(), score)) {
-					outOfCoverageWeight += weight.getValue();
-					weightedRelativeSum += weight.getValue() * resolveRelativeValue(weight.getKey(), score);
-				}
-				continue;
-			}
-			totalWeight += weight.getValue();
-			totalCount++;
-			if (isRealScore(weight.getKey(), score)) {
-				realWeight += weight.getValue();
-				realCount++;
-				realCriteria.add(weight.getKey());
-				weightedRelativeSum += weight.getValue() * resolveRelativeValue(weight.getKey(), score);
-			}
-		}
-		return new Coverage(realWeight, totalWeight, realCount, totalCount, weightedRelativeSum, List.copyOf(realCriteria),
-				outOfCoverageWeight);
-	}
-
-	/**
-	 * Why a product is not rated in V2 (design GOU-1878, 2.2), by the rule the exclusion shares
+	 * Why a product is not rated from V2 (design GOU-1878, 2.2), by the rule the exclusion shares
 	 * ({@link ImpactScoreCoverage#notRatedReason(double, double, int, Double, Integer)}), with the threshold and the
 	 * minimum of the effective version.
 	 *
-	 * @param coverage          the coverage of the product
+	 * @param breakdown         the breakdown of the product
 	 * @param impactScoreConfig the vertical's ImpactScore configuration
 	 * @return the reason, {@code null} when the product is rated
 	 */
-	static ImpactScoreMeta.NotRatedReason v2NotRatedReason(Coverage coverage, ImpactScoreConfig impactScoreConfig) {
-		return v2NotRatedReason(coverage, impactScoreConfig.minRealWeightCoverage(),
-				impactScoreConfig.minRealCriteriaCount());
-	}
-
-	/**
-	 * Why a product is not rated in V2, from explicit bounds. The threshold is inclusive, within
-	 * {@link #COVERAGE_TOLERANCE}.
-	 *
-	 * @param coverage  the coverage of the product
-	 * @param threshold {@code minRealWeightCoverage}, {@code null} for no threshold
-	 * @param minCount  {@code minRealCriteriaCount}, {@code null} for no minimum
-	 * @return {@code NO_REAL_CRITERIA} when C is 0, {@code FEW_CRITERIA} when the real criteria are fewer than the
-	 *         minimum, {@code LOW_COVERAGE} when C is below the threshold, {@code null} when the product is rated
-	 */
-	static ImpactScoreMeta.NotRatedReason v2NotRatedReason(Coverage coverage, Double threshold, Integer minCount) {
-		return ImpactScoreCoverage.notRatedReason(coverage.realWeight(), coverage.totalWeight(), coverage.realCount(),
-				threshold, minCount);
+	private static ImpactScoreMeta.NotRatedReason v2NotRatedReason(ImpactScoreBreakdown breakdown,
+			ImpactScoreConfig impactScoreConfig) {
+		return ImpactScoreCoverage.notRatedReason(breakdown.realWeight(), breakdown.totalWeight(), breakdown.realCount(),
+				impactScoreConfig.minRealWeightCoverage(), impactScoreConfig.minRealCriteriaCount());
 	}
 
 	private Map<String, Double> normalizeWeights(VerticalConfig vConf) {

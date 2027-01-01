@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
@@ -44,7 +45,7 @@ public class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(BrandSiteReferenceProvider.class);
 
-	/** Rejection of a page whose labels give no value. */
+	/** Rejection of a page whose labels give no value, and which has no image to give. */
 	static final String REJECTED_NO_VALUE = "NO_VALUE";
 
 	/** Rejection of a value that the attribute parser cannot read, or outside the bounds of the vertical. */
@@ -61,6 +62,7 @@ public class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 	private final BrandSiteStore store;
 	private final Function<String, VerticalConfig> verticals;
 	private final AttributeRealtimeAggregationService attributes;
+	private final Predicate<String> imageReady;
 
 	/**
 	 * @param brand      brand identifier of {@code brand-sites/<brand>.yml}
@@ -68,19 +70,33 @@ public class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 	 * @param store      the store of the pages read
 	 * @param verticals  vertical configuration by identifier, {@code null} for an unknown one
 	 * @param attributes parser of the attribute values
+	 * @param imageReady tells whether an image address can go to a product: the brand is projected with its images and
+	 *                   the file is in the image cache
 	 */
 	public BrandSiteReferenceProvider(String brand, List<BrandSite> sites, BrandSiteStore store,
-			Function<String, VerticalConfig> verticals, AttributeRealtimeAggregationService attributes) {
+			Function<String, VerticalConfig> verticals, AttributeRealtimeAggregationService attributes,
+			Predicate<String> imageReady) {
 		this.brand = brand;
 		this.sites = sites;
 		this.store = store;
 		this.verticals = verticals;
 		this.attributes = attributes;
+		this.imageReady = imageReady;
+	}
+
+	/** @return the source of a brand, {@code reference-datasets.brand-<brand>} */
+	static String sourceId(String brand) {
+		return "brand-" + brand;
+	}
+
+	/** @return the record of a page, also in the snapshot of the source */
+	static String recordId(String brand, String reference) {
+		return brand + ":" + reference;
 	}
 
 	@Override
 	public String id() {
-		return "brand-" + brand;
+		return sourceId(brand);
 	}
 
 	@Override
@@ -98,6 +114,11 @@ public class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 		return true;
 	}
 
+	@Override
+	public boolean emitsImages() {
+		return true;
+	}
+
 	/** @return nothing: the sites are read by {@link BrandSiteSessionService}, at their own pace */
 	@Override
 	public List<URI> resolveDownloadUrls() {
@@ -106,7 +127,7 @@ public class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 
 	@Override
 	public Stream<ReferenceRecord> read(Path source, ReferenceImportReport report) {
-		return store.pages(brand, reference -> report.unreadable(brand + ":" + reference))
+		return store.pages(brand, reference -> report.unreadable(recordId(brand, reference)))
 				.filter(page -> PROJECTED_OUTCOMES.contains(page.outcome()) && StringUtils.isNotBlank(page.gtin()))
 				.sorted(Comparator.comparing(BrandPageRecord::reference))
 				.map(page -> record(page, report)).filter(Objects::nonNull);
@@ -114,23 +135,25 @@ public class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 
 	private ReferenceRecord record(BrandPageRecord page, ReferenceImportReport report) {
 		report.lineRead();
-		Map<String, String> values = values(page, report);
-		if (values.isEmpty()) {
+		BrandSite site = sites.stream().filter(s -> s.reference(page.url()).isPresent()).findFirst().orElse(null);
+		Map<String, String> values = values(page, site, report);
+		// Only the images already in the cache: the image completion of the batch must find them there
+		List<String> images = site == null ? List.of() : site.images(page.images()).stream().filter(imageReady).toList();
+		if (values.isEmpty() && images.isEmpty()) {
 			report.reject(REJECTED_NO_VALUE);
 			return null;
 		}
 		report.validGtin();
-		return new ReferenceRecord(brand + ":" + page.reference(), Set.of(page.gtin()), brand, Set.of(page.reference()),
-				page.vertical(), values, null, page.url(), null, RecordState.ACTIVE, page.readAt());
+		return new ReferenceRecord(recordId(brand, page.reference()), Set.of(page.gtin()), brand, Set.of(page.reference()),
+				page.vertical(), values, null, page.url(), null, RecordState.ACTIVE, page.readAt(), images);
 	}
 
 	/**
 	 * The values of the listed labels, by catalogue key or display name. Between two labels of one key, the first
 	 * readable one in the YAML order wins; between two rows of one label, the first readable one of the page.
 	 */
-	private Map<String, String> values(BrandPageRecord page, ReferenceImportReport report) {
+	private Map<String, String> values(BrandPageRecord page, BrandSite site, ReferenceImportReport report) {
 		VerticalConfig vertical = page.vertical() == null ? null : verticals.apply(page.vertical());
-		BrandSite site = sites.stream().filter(s -> s.reference(page.url()).isPresent()).findFirst().orElse(null);
 		Map<String, String> values = new LinkedHashMap<>();
 		if (vertical == null || site == null || page.rows() == null) {
 			return values;

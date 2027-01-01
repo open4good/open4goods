@@ -7,7 +7,7 @@ tags:
   - "ESG"
   - "Impact environnemental"
 date: 2026-01-04T07:18:33Z
-updatedAt: 2026-01-04T07:18:33Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/les-differents-types-de-labels-environnementaux/Articles-6-.png
@@ -90,7 +90,7 @@ Ils ne sont pas forcément mensongers, mais ils sont **invérifiables**. Et c'es
 Même les meilleurs labels ont leurs limites.
 Un label : évalue un produit, mais pas l'entreprise dans son ensemble, se concentre sur certains critères et pas d'autres et peut évoluer lentement face à des enjeux nouveaux.
 
-C'est pour cela que de plus en plus d'acteurs, comme **Nudger**, vont au-delà des labels en intégrant les **données ESG** (Environnement, Social, Gouvernance). Par ce biais, on peut analyser non seulement le produit, mais aussi **les pratiques globales de la marque**.
+Un comparateur comme **Nudger** complète les labels d'une autre façon : il compare les produits d'une même catégorie sur plusieurs critères mesurables (énergie, réparabilité, garantie). Il n'intègre pas de données ESG (Environnement, Social, Gouvernance) et n'analyse pas les pratiques de la marque.
 
 Un produit labellisé ne garantit pas toujours une entreprise responsable. Et inversement, une entreprise engagée peut ne pas avoir labellisé tous ses produits.
 

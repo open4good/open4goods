@@ -1,6 +1,8 @@
 package org.open4goods.api.config.yml;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public class VerticalsGenerationConfig {
@@ -41,6 +43,23 @@ public class VerticalsGenerationConfig {
 	 * {@code MARKET}.
 	 */
 	private String market = "FR";
+
+	/**
+	 * Folder of the ImpactScore weights proposals (GOU-5819): one sub-folder per vertical, never the
+	 * {@code impactscores} folder of the method in force.
+	 */
+	private String proposalsFolder = "/opt/open4goods/proposals";
+
+	/**
+	 * Models of the weights vote, as {@code PROVIDER:model}, used when a request names none.
+	 */
+	private List<String> voteModels = new ArrayList<>(List.of("GEMINI:gemini-3.1-pro-preview", "OPEN_AI:gpt-5.2",
+			"CLAUDE_CLI:claude-opus-5-6"));
+
+	/**
+	 * Runs per model of the weights vote, used when a request names none.
+	 */
+	private int voteRuns = 5;
 
 
 	public String getMappingFilePath() {
@@ -99,8 +118,27 @@ public class VerticalsGenerationConfig {
 		this.market = market;
 	}
 
+	public String getProposalsFolder() {
+		return proposalsFolder;
+	}
 
+	public void setProposalsFolder(String proposalsFolder) {
+		this.proposalsFolder = proposalsFolder;
+	}
 
+	public List<String> getVoteModels() {
+		return voteModels;
+	}
 
+	public void setVoteModels(List<String> voteModels) {
+		this.voteModels = voteModels;
+	}
 
+	public int getVoteRuns() {
+		return voteRuns;
+	}
+
+	public void setVoteRuns(int voteRuns) {
+		this.voteRuns = voteRuns;
+	}
 }

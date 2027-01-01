@@ -199,6 +199,10 @@ const itemInitials = (name: string) => {
   width: 100%
   pointer-events: auto
 
+  // It opens over the cards: a press begun on a card button must also be released on it, or its click is lost (GOU-5951).
+  &.expand-transition-enter-active
+    pointer-events: none
+
   &__card
     background: rgb(var(--v-theme-surface-card))
     box-shadow: var(--shadow-3, 0 24px 40px rgba(15, 35, 65, 0.18))

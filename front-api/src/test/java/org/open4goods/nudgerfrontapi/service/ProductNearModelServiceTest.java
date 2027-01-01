@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collection;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,6 +54,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductNearModelDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.yaml.snakeyaml.Yaml;
 
 /** Which page a separate one links, and the difference it shows (GOU-5753). The verdicts are those of the real batch. */
 class ProductNearModelServiceTest {
@@ -218,6 +222,39 @@ class ProductNearModelServiceTest {
                 + "-acme", new ProductNearModelDifferenceDto("MEASURE", key, name, value, otherValue, unit)));
     }
 
+    /** GOU-5890: only the colour differs, else the other difference is shown. */
+    @Test
+    void anotherColourIsShownInTheLanguageOfTheEditionAndOnlyWhenNothingElseDiffers() {
+        vertical.getSameProduct().setColors(Map.of("WHITE", List.of("blanc"), "BLACK", List.of("noir")));
+        Product page = judged(SameProductCorrections.NONE, "Acme WFQP901418VM blanc", "Acme WFQP901418VM noir");
+        stored.get(B).getNames().getUrl().put("de", "acme-de");
+
+        assertThat(map(page).difference())
+                .isEqualTo(new ProductNearModelDifferenceDto("MEASURE", "COLOR", "Couleur", "blanc", "noir", null));
+        assertThat(service.map(page, vertical, Edition.DE_AT).difference())
+                .isEqualTo(new ProductNearModelDifferenceDto("MEASURE", "COLOR", "Farbe", "Weiß", "Schwarz", null));
+
+        page = judged(SameProductCorrections.NONE, "Acme WFQP901418VM blanc 7 kg", "Acme WFQP901418VM noir 9 kg");
+        assertThat(map(page).difference().key()).isEqualTo("KILOGRAMS");
+    }
+
+    /** Every family of the shipped verticals has a text, or its pages would lose the difference. */
+    @Test
+    void everyColourFamilyOfTheVerticalsHasATextInEachLanguage() throws IOException {
+        Set<String> families = new TreeSet<>();
+        for (String id : List.of("dishwasher", "washing-machine", "refrigerator", "oven", "tv")) {
+            try (InputStream yaml = getClass().getResourceAsStream("/verticals/" + id + ".yml")) {
+                Map<String, Object> config = new Yaml().load(yaml);
+                families.addAll(((Map<String, Map<String, ?>>) config.get("sameProduct")).get("colors").keySet());
+            }
+        }
+
+        assertThat(families).contains("WHITE", "GREY", "BLACK").allSatisfy(family -> {
+            assertThat(EditionTexts.text(Edition.FR_FR, "near-model.COLOR." + family)).isNotBlank();
+            assertThat(EditionTexts.text(Edition.DE_AT, "near-model.COLOR." + family)).isNotBlank();
+        });
+    }
+
     @ParameterizedTest
     @CsvSource({ "SPIN, 1400.0, 1200, Vitesse d'essorage, 1400, 1200, tr/min", "CLASS, A, C, Classe énergétique (SDR), A, C,",
             "NOISE, 72, 76, Niveau sonore (essorage), 72, 76, dB",
@@ -295,7 +332,7 @@ class ProductNearModelServiceTest {
 
     @ParameterizedTest
     @CsvSource({ "MEASURE, DECIBELS, 50.0, 60.0", "MEASURE, KILOGRAMS, , 7.0", "MEASURE, KILOGRAMS, 9.0, ' '",
-            "MEASURE, KILOGRAMS, 9.0, 9.0", "MEASURE, , 9.0, 7.0", "LABEL, UNKNOWN, A, B", "LABEL, CLASS, A, ",
+            "MEASURE, KILOGRAMS, 9.0, 9.0", "MEASURE, , 9.0, 7.0", "MEASURE, COLOR, WHITE, UNKNOWN", "LABEL, UNKNOWN, A, B", "LABEL, CLASS, A, ",
             "TITLE, OTHER_MODEL, Acme X, Acme Y", "CORRECTION, SAME, proof, ", ", KILOGRAMS, 9.0, 7.0" })
     void unknownOrIncompleteEvidenceGivesTheLinkWithoutDifference(EvidenceKind kind, String name, String value,
             String otherValue) {

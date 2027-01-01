@@ -19,7 +19,9 @@ import org.open4goods.model.ai.AiFieldScanner;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.services.evaluation.exception.TemplateEvaluationException;
 import org.open4goods.services.evaluation.service.EvaluationService;
+import org.open4goods.services.prompt.config.GenAiServiceType;
 import org.open4goods.services.prompt.config.PromptConfig;
+import org.open4goods.services.prompt.config.PromptOptions;
 import org.open4goods.services.prompt.config.PromptReviewerConfig;
 import org.open4goods.services.prompt.config.PromptServiceConfig;
 import org.open4goods.services.prompt.config.RetrievalMode;
@@ -380,6 +382,40 @@ public class PromptService implements HealthIndicator {
         }
 
         return resolvedConfig;
+    }
+
+    /**
+     * Sends a prompt already resolved by {@link #resolvePrompt} to a provider, as it is: no JSON repair, no
+     * reviewer, no post-processing. A generator that must reject a cut or malformed answer, rather than
+     * publish a repaired one, reads the raw content and the provider metadata itself (GOU-5819).
+     *
+     * @param resolved the resolved prompt (evaluated system and user prompts, JSON schema)
+     * @param service  the provider to call, or null for the prompt's own
+     * @param model    the model to request, or null for the prompt's own
+     * @return the raw provider result, with the model that answered and the truncation flag in its metadata
+     */
+    public ProviderResult executeResolved(PromptConfig resolved, GenAiServiceType service, String model) {
+        GenAiServiceType target = service != null ? service : resolved.getAiService();
+        PromptOptions options = new PromptOptions();
+        if (resolved.getOptions() != null) {
+            org.springframework.beans.BeanUtils.copyProperties(resolved.getOptions(), options);
+        }
+        if (model != null && !model.isBlank()) {
+            options.setModel(model);
+        }
+        String providerName = target != null ? target.name() : "UNKNOWN";
+        meterRegistry.counter("prompt.requests", "prompt", resolved.getKey(), "provider", providerName,
+                "retrievalMode", resolved.getRetrievalMode().name()).increment();
+        ProviderRequest request = new ProviderRequest(resolved.getKey(), resolved.getSystemPrompt(),
+                resolved.getUserPrompt(), options, resolved.getRetrievalMode(), resolved.getJsonSchema(),
+                resolved.getRetrievalMode() == RetrievalMode.MODEL_WEB_SEARCH, resolved.getProviderOptions());
+        try {
+            return providerRegistry.getProvider(target).generateText(request);
+        } catch (RuntimeException e) {
+            meterRegistry.counter("prompt.errors", "prompt", resolved.getKey(), "provider", providerName,
+                    "retrievalMode", resolved.getRetrievalMode().name()).increment();
+            throw e;
+        }
     }
 
     public PromptResponse<String> prompt(String promptKey, Map<String, Object> variables)

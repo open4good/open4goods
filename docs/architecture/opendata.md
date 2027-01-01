@@ -73,6 +73,13 @@ flowchart LR
   `ERROR`, health `openData` DOWN, métriques (voir l'exploitation). L'état n'est pas persisté : un redémarrage le remet
   à `IDLE`.
 
+## Copie datée des jeux impact (GOU-5818)
+
+Après un passage réussi ou partiel, avant la publication sur R2, `OpenDataService` appelle le crochet posé par `api`
+(`setPublishedHook`) : `ImpactScoreHistoryWriter.copyOpenData` copie les fichiers `impact-*` dans
+`<api.impactScoreHistoryFolder>/opendata/<YYYY-MM-DD>/`, sans purge (`docs/impactscore/snapshots.md`). Une exception
+du crochet est journalisée et ne change ni l'issue ni la publication du passage.
+
 ## Publication sur R2 (GOU-2289)
 
 `OpenDataPublisher`, appelé par `api` après un passage réussi, publie les fichiers locaux sur le bucket R2 par son API
@@ -275,6 +282,11 @@ l'identifiant `impact-{vertical}`. La liste des verticales et des critères vien
 (ajoutés en fin, un critère dérivé par ses sources, GOU-3109) : une nouvelle verticale donne un nouveau jeu, sans liste
 en dur. `DATA_QUALITY` est exclu ; une verticale sans autre critère n'a pas de jeu. Une colonne publiée n'est jamais
 retirée ni renommée.
+
+Verticales sans jeu (GOU-5928) : `open-data-config.unpublished-verticals`, `laptop` par défaut, liste celles qui n'ont
+pas de jeu impact même activées : ni zip, ni entrée de manifest, ni part d'`impact-all`, ni lecture de l'index. Les pages
+`/opendata`, le sitemap et les miroirs suivent, car ils lisent le manifest. Les jeux GTIN et ISBN ne lisent pas cette
+liste. N'y mets pas une verticale déjà publiée : ses derniers fichiers resteraient sur le disque et sur R2.
 
 Colonnes d'information (GOU-5583) : une verticale dont la configuration d'attributs déclare
 `ENERGY_CONSUMPTION_ANNUAL` ou `ENERGY_CONSUMPTION_100_CYCLES` sans l'avoir comme critère publie quand même l'attribut,

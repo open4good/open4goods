@@ -47,6 +47,9 @@ import org.slf4j.LoggerFactory;
  * {@code price.offers} alone; the offer of each other feed is only stored, in {@code price.feedOffers}, and nothing
  * expires by feed read. {@link Mode#ON}: the offers of every feed are candidates to the display, and expire by feed
  * read.
+ *
+ * <p>An offer whose feed line the registry may skip ({@link #follow}, GOU-5708, ADR 0030) keeps the date of its last
+ * write: for it the registry tells whether it is gone, not its date.
  */
 public class OfferExpiryByFeedRead {
 
@@ -61,6 +64,41 @@ public class OfferExpiryByFeedRead {
 	private final Mode mode;
 	private final double minVolumeRatio;
 	private final FeedReadJournalService journal;
+
+	/** The feed line registry while it skips unchanged lines, {@code null} otherwise: every offer then goes by its date. */
+	private volatile FollowedOffers followed;
+
+	/**
+	 * What the feed line registry tells of the offers it follows (GOU-5708): those that carry an {@code expiresAt},
+	 * whose unchanged line is skipped, so that their date no longer says when their feed last gave them.
+	 */
+	public interface FollowedOffers {
+
+		/**
+		 * @param datasourceConfigName datasource configuration of the group of the offer
+		 * @param gtin                 id of its product
+		 * @param seenAt               date of the offer, epoch ms
+		 * @return true when the offer was seen before the start of the last pass proven complete that the registry merged
+		 *         for the group, and the registry no longer holds its GTIN there; false in any doubt
+		 */
+		boolean isAbsent(String datasourceConfigName, long gtin, long seenAt);
+
+		/**
+		 * @param datasourceConfigName datasource configuration of a group
+		 * @return true while a run of the group is not merged: the registry does not tell yet what its last pass saw
+		 */
+		boolean isMerging(String datasourceConfigName);
+	}
+
+	/** What the reads of a feed pass prove about its group ({@link #verdict}). */
+	public enum PassVerdict {
+		/** Complete and valid, in mode on: what the pass did not see is gone. */
+		COMPLETE,
+		/** Not complete, not valid, or offers do not expire by feed read: nothing is gone before 48 h. */
+		INCOMPLETE,
+		/** Its reads are not all judged yet. */
+		PENDING
+	}
 
 	/** Expiry date of each group, as of a version of the journal: asked for each offer of each aggregated product. */
 	private final Map<String, GroupExpiry> groupExpiries = new ConcurrentHashMap<>();
@@ -102,15 +140,103 @@ public class OfferExpiryByFeedRead {
 	}
 
 	/**
-	 * @param offer an offer
-	 * @return true in {@link Mode#ON} when the offer is older than {@link #expiredBefore} of its group
+	 * Registers the feed line registry once it skips unchanged lines (GOU-5708): from then on it decides for the offers
+	 * it follows.
+	 *
+	 * @param followed the registry, {@code null} to go by the date of every offer
 	 */
-	public boolean isExpired(AggregatedPrice offer) {
+	public void follow(FollowedOffers followed) {
+		this.followed = followed;
+	}
+
+	/**
+	 * Whether an offer whose {@code expiresAt} is in the future stays valid past 2 days
+	 * ({@link org.open4goods.model.price.OfferValidity}, GOU-5705): only while the feed line registry skips lines. In
+	 * every other mode of {@code feed.indexation.line-registry} the 2 days apply to every offer, in the realtime
+	 * aggregation, the batch and the sweeps alike: one setting, which cannot disagree with the skipping.
+	 *
+	 * @return true while the registry follows offers
+	 */
+	public boolean honoursExpiresAt() {
+		return followed != null;
+	}
+
+	/**
+	 * @param offer an offer
+	 * @return true when the feed line registry decides for the offer instead of its date: the registry skips lines and
+	 *         the offer carries an {@code expiresAt}, which only a line it may skip gives
+	 */
+	public boolean follows(AggregatedPrice offer) {
+		return followed != null && offer.getExpiresAt() != null && offer.getFeedKey() != null
+				&& offer.getTimeStamp() != null;
+	}
+
+	/**
+	 * @param offer     an offer
+	 * @param productId id of its product, {@code null} when unknown
+	 * @return true in {@link Mode#ON} when the offer is older than {@link #expiredBefore} of its group or, for an offer
+	 *         the registry follows ({@link #follows}), when the registry says it is gone
+	 */
+	public boolean isExpired(AggregatedPrice offer, Long productId) {
 		if (mode != Mode.ON || offer.getFeedKey() == null || offer.getTimeStamp() == null) {
 			return false;
 		}
+		if (follows(offer)) {
+			return isAbsent(offer, productId);
+		}
 		OptionalLong expiredBefore = expiredBefore(FeedKeys.datasourceConfigName(offer.getFeedKey()));
 		return expiredBefore.isPresent() && offer.getTimeStamp() < expiredBefore.getAsLong();
+	}
+
+	/**
+	 * The rule of the sweep of a group, in dry run as in on: an offer seen before the start of the pass swept has
+	 * expired, except an offer the registry follows, expired when the registry says it is gone.
+	 *
+	 * @param offer         an offer of the group, with its date
+	 * @param productId     id of its product
+	 * @param expiredBefore start of the pass swept, epoch ms
+	 * @return whether the pass makes the offer expire
+	 */
+	boolean isExpiredBefore(AggregatedPrice offer, Long productId, long expiredBefore) {
+		return follows(offer) ? isAbsent(offer, productId) : offer.getTimeStamp() < expiredBefore;
+	}
+
+	private boolean isAbsent(AggregatedPrice offer, Long productId) {
+		FollowedOffers registry = followed;
+		return registry != null && productId != null && registry.isAbsent(
+				FeedKeys.datasourceConfigName(offer.getFeedKey()), productId, offer.getTimeStamp());
+	}
+
+	/**
+	 * @param datasourceConfigName datasource configuration of a group
+	 * @return true while the feed line registry has not merged a run of the group: its sweep waits
+	 */
+	boolean awaitsRegistry(String datasourceConfigName) {
+		FollowedOffers registry = followed;
+		return registry != null && registry.isMerging(datasourceConfigName);
+	}
+
+	/**
+	 * Judges a pass for the feed line registry (GOU-5708), which removes at once what a pass did not see only when this
+	 * pass is proven complete and valid by the rules above, each of its feeds read by the pass itself, and when offers
+	 * expire by feed read. A removal by absence is thus never faster than the one of the offers the registry does not
+	 * follow.
+	 *
+	 * @param datasourceConfigName datasource configuration of the group
+	 * @param passStartedAt        start of the pass
+	 * @return the verdict; {@link PassVerdict#PENDING} while the pass has no cause of incompleteness but a read not
+	 *         settled or not judged yet
+	 */
+	public PassVerdict verdict(String datasourceConfigName, long passStartedAt) {
+		if (mode != Mode.ON) {
+			return PassVerdict.INCOMPLETE;
+		}
+		if (lastCompletePass(datasourceConfigName).map(CompletePass::passStartedAt)
+				.filter(start -> start == passStartedAt).isPresent()) {
+			return PassVerdict.COMPLETE;
+		}
+		return journal.passes(datasourceConfigName).stream().filter(pass -> pass.startedAt() == passStartedAt)
+				.anyMatch(pass -> pass.incompleteBy() == null) ? PassVerdict.PENDING : PassVerdict.INCOMPLETE;
 	}
 
 	/**
@@ -157,7 +283,8 @@ public class OfferExpiryByFeedRead {
 				Optional<FeedRead> read = lastValidRead(pass.feedKeys().get(0))
 						.filter(valid -> valid.startedAt() >= pass.startedAt());
 				if (read.isPresent()) {
-					return Optional.of(new CompletePass(read.get().startedAt(), read.get().settledAt()));
+					return Optional.of(new CompletePass(read.get().startedAt(), read.get().settledAt(),
+							Objects.equals(read.get().passStartedAt(), pass.startedAt()) ? pass.startedAt() : null));
 				}
 				continue;
 			}
@@ -170,7 +297,7 @@ public class OfferExpiryByFeedRead {
 				settledAt = Math.max(settledAt, read.map(FeedRead::settledAt).orElse(Long.MIN_VALUE));
 			}
 			if (complete) {
-				return Optional.of(new CompletePass(pass.startedAt(), settledAt));
+				return Optional.of(new CompletePass(pass.startedAt(), settledAt, pass.startedAt()));
 			}
 		}
 		return Optional.empty();
@@ -274,8 +401,10 @@ public class OfferExpiryByFeedRead {
 	/**
 	 * @param expiredBefore date before which the offers of the group have expired, epoch ms
 	 * @param settledAt     latest {@link FeedRead#settledAt()} of the reads that complete the pass, epoch ms
+	 * @param passStartedAt start of the pass when each of its feeds was read by the pass itself, {@code null} for a
+	 *                      group of one feed read again by hand
 	 */
-	record CompletePass(long expiredBefore, long settledAt) {
+	record CompletePass(long expiredBefore, long settledAt, Long passStartedAt) {
 	}
 
 	/**

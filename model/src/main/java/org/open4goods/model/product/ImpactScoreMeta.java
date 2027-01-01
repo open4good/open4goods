@@ -29,7 +29,7 @@ public class ImpactScoreMeta {
 		NO_REAL_CRITERIA
 	}
 
-	/** Methodology applied (1 or 2). Missing on a product: legacy score, treated as version 1. */
+	/** Methodology applied (1, 2 or 3). Missing on a product: legacy score, treated as version 1. */
 	private Integer methodologyVersion;
 
 	/** Fingerprint of the active matrix ({@code ImpactScoreConfig.getMethodologyRevision()}). */

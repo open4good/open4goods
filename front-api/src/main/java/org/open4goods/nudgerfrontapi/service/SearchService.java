@@ -157,11 +157,12 @@ public class SearchService {
 	private static final int SUGGEST_RESULT_LIMIT = 5;
 	/**
 	 * Source fields read by {@code mapSuggestHit}: the best price is the cheapest fresh offer, so the offers are read,
-	 * not the precomputed minimal price (GOU-2960).
+	 * not the precomputed minimal price (GOU-2960). The ImpactScore comes with the fields of the rule that shows it.
 	 */
-	static final String[] SUGGEST_SOURCE_INCLUDES = { "attributes.referentielAttributes.MODEL",
-			"attributes.referentielAttributes.BRAND", "attributes.referentielAttributes.GTIN", "coverImagePath",
-			"vertical", "scores.ECOSCORE", "names.displayName" };
+	static final String[] SUGGEST_SOURCE_INCLUDES = StringUtils.concatenateStringArrays(
+			new String[] { "attributes.referentielAttributes.MODEL", "attributes.referentielAttributes.BRAND",
+					"attributes.referentielAttributes.GTIN", "coverImagePath", "vertical", "names.displayName" },
+			ProductIndexability.SHOWN_IMPACT_SCORE_FIELDS.toArray(String[]::new));
 	private static final String DEFAULT_LANGUAGE_KEY = "default";
 	private static final String OFFER_NAMES_DENSITY_SCRIPT = """
 			if (params.tokens == null || params.tokens.isEmpty()) { return _score; }

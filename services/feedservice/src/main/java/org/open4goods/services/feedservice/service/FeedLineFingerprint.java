@@ -34,6 +34,13 @@ public final class FeedLineFingerprint {
 	private static final Set<String> NOT_PARSING = Set.of("importedAt", "networkFeedId", "feedKey", "cronRefresh",
 			"internalCron", "logLevel", "dedicatedLogLevel");
 
+	/**
+	 * Columns left out of the fingerprint: a line that changes by them alone counts as unchanged, so it is skipped in mode
+	 * {@code on}. None: a column enters here only once the measure (GOU-5706) proves that it is noise. Any change here
+	 * makes every line holding the column count as changed once.
+	 */
+	static final Set<String> IGNORED_COLUMNS = Set.of();
+
 	private static final JsonMapper MAPPER = JsonMapper.builder()
 			.enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
 
@@ -113,11 +120,16 @@ public final class FeedLineFingerprint {
 	 * @return the fingerprint
 	 */
 	public static Line of(long seed, Map<String, String> line, FeedLineColumns columns) {
+		return of(seed, line, columns, IGNORED_COLUMNS);
+	}
+
+	static Line of(long seed, Map<String, String> line, FeedLineColumns columns, Set<String> ignored) {
 		String[] names = new String[line.size()];
 		long[] hashes = new long[line.size()];
 		FeedLineColumns.Kind[] kinds = new FeedLineColumns.Kind[line.size()];
 		long[] awinImageHashes = null;
 		long sum = 0;
+		int covered = 0;
 		int i = 0;
 		for (Map.Entry<String, String> column : line.entrySet()) {
 			String value = column.getValue() == null ? "" : column.getValue();
@@ -136,10 +148,13 @@ public final class FeedLineFingerprint {
 				}
 			}
 			// A sum does not depend on the order of the columns
-			sum += hash;
+			if (!ignored.contains(column.getKey())) {
+				sum += hash;
+				covered++;
+			}
 			i++;
 		}
-		return new Line(mix(sum ^ mix(seed + names.length)), names, hashes, kinds, awinImageHashes);
+		return new Line(mix(sum ^ mix(seed + covered)), names, hashes, kinds, awinImageHashes);
 	}
 
 	/** FNV-1a over the UTF-16 characters of a text, from a given state. */

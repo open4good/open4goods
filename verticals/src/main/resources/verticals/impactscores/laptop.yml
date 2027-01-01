@@ -20,8 +20,8 @@ criteriasPonderation:
   DATA_QUALITY: 0.10
 # ImpactScore V2 (docs/impactscore/v2-design.md, sections 1.2 and 2.3): V1 matrix above without DATA_QUALITY,
 # renormalised to 1 pro rata. A product with Icecat only (WEIGHT and RAM_UPGRADEABLE) covers 0.44 of the weight: it needs
-# a registry to be rated. Thresholds provisional and hidden: decided by Goulven with the opening approval, then written
-# in docs/impactscore/decisions.md. Simulation on a beta export: document simulation of GOU-4311.
+# a registry to be rated. Final thresholds, at least 3 real criteria and 50 % of the weight: owner decision of 01/01/2027
+# (docs/impactscore/decisions.md, GOU-5928). Simulation on a beta export: document simulation of GOU-4311.
 methodologyVersion: 2
 v2:
   criteriasPonderation:
@@ -61,3 +61,15 @@ v2:
         params:
           fixedMin: 0.0
           fixedMax: 10.0
+# ImpactScore version 3 (GOU-5820, docs/impactscore/v3-design.md), dormant: read only when the effective version is 3.
+# Weights of the v2 block, provisional. criteriaScoring chooses the bounds of
+# scales/laptop.v3.yml when that file is generated; there is none yet, for want of an export of the laptops.
+v3:
+  criteriasPonderation:
+    REPAIRABILITY_INDEX: 0.3333334
+    TCO_CERTIFIED: 0.2222222
+    RAM_UPGRADEABLE: 0.2222222
+    WEIGHT: 0.2222222
+  criteriaScoring:
+    WEIGHT: {normalization: {method: MINMAX_QUANTILE, params: {quantileLow: 0.02, quantileHigh: 0.98}}}
+    REPAIRABILITY_INDEX: {normalization: {method: MINMAX_FIXED, params: {fixedMin: 0.0, fixedMax: 10.0}}}

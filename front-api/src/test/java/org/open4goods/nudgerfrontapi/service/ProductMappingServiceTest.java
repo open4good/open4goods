@@ -97,6 +97,8 @@ import org.open4goods.nudgerfrontapi.controller.api.ProductController;
 import org.open4goods.nudgerfrontapi.dto.product.PriceTrendState;
 import org.open4goods.nudgerfrontapi.dto.product.ProductAggregatedPriceDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductResourcesDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductImageDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
@@ -1011,6 +1013,24 @@ class ProductMappingServiceTest {
         product.setResources(new HashSet<>(Set.of(image, pdf, video)));
 
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        // GOU-5536: the address of a brand site is in no field, for an image already processed or not
+        Resource brandImage = new Resource("https://media.brand.example/1.webp");
+        brandImage.setDatasourceName(Product.MANUFACTURER_DATASOURCE);
+        Resource processed = new Resource("https://media.brand.example/2.webp");
+        processed.setDatasourceName(Product.MANUFACTURER_DATASOURCE);
+        processed.setResourceType(ResourceType.IMAGE);
+        processed.setFileName("brand");
+        processed.setCacheKey("brand2");
+        processed.setExtension("webp");
+        processed.setImageInfo(imageInfo);
+        processed.setProcessed(true);
+        product.setResources(new HashSet<>(Set.of(brandImage, processed)));
+        ProductResourcesDto fromBrand = service.getProduct(gtin, Set.of("resources"), Edition.FR_FR).resources();
+        assertThat(fromBrand.images()).extracting(ProductImageDto::originalUrl)
+                .containsExactly("https://static.example/images/brand_brand2.webp");
+        assertThat(fromBrand.toString()).doesNotContain("brand.example");
+        product.setResources(new HashSet<>(Set.of(image, pdf, video)));
 
         ProductDto dto = service.getProduct(gtin, Set.of("resources"), Edition.FR_FR);
 
