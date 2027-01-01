@@ -19,7 +19,9 @@ for (const width of [390, 1440]) {
         const sections = page.locator(contents)
         // "Acheter mieux", promises and their three cards, blog, FAQ and the last call to action. The "Vitrine" home
         // page reveals fewer of them.
-        if (project.name !== 'home-vitrine') {
+        if (project.name === 'home-vitrine') {
+          await expect(sections).not.toHaveCount(0)
+        } else {
           await expect(sections).toHaveCount(8)
         }
         for (const section of await sections.all()) {

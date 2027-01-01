@@ -256,6 +256,9 @@ const source = computed(() => {
     list-style: none
     font-size: 16px
     line-height: 1.5
+    // « Energieeffizienzklasse » is wider than half of a small phone.
+    hyphens: auto
+    overflow-wrap: break-word
     color: rgb(var(--v-theme-text-primary))
 
     strong

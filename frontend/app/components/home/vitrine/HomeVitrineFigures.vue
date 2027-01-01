@@ -82,7 +82,7 @@ const airConditioner = homeVitrineObject('air-conditioner')
         alt=""
         loading="lazy"
         decoding="async"
-        data-parallax="-0.07"
+        data-parallax="-0.05"
         data-parallax-drift
       />
     </div>
@@ -122,7 +122,7 @@ const airConditioner = homeVitrineObject('air-conditioner')
         alt=""
         loading="lazy"
         decoding="async"
-        data-parallax="-0.1"
+        data-parallax="-0.05"
         data-parallax-drift
       />
     </div>
@@ -176,6 +176,7 @@ const airConditioner = homeVitrineObject('air-conditioner')
 // background of the text itself, so that its contrast is measured against it; the product overhangs from outside.
 .vitrine-figures
   display: grid
+  grid-template-columns: minmax(0, 1fr)
   margin-top: 30px
 
   &__panel
@@ -246,7 +247,7 @@ const airConditioner = homeVitrineObject('air-conditioner')
     // Words in place of a count. On a phone, they stay beside the product.
     h3.vitrine-figures__words
       padding-inline-end: 110px
-      font-size: 30px
+      font-size: clamp(23px, 7.2vw, 30px)
 
 @media (min-width: 960px)
   .vitrine-figures
@@ -265,7 +266,7 @@ const airConditioner = homeVitrineObject('air-conditioner')
         --shape: polygon(0 12%, 100% 0, calc(100% - 34px) 100%, 0 92%)
 
         img
-          top: -62px
+          top: -72px
           right: 6px
           width: min(176px, 48%)
 
@@ -273,7 +274,7 @@ const airConditioner = homeVitrineObject('air-conditioner')
         --shape: polygon(34px 0, 100% 10%, calc(100% - 34px) 94%, 0 100%)
 
         img
-          top: -92px
+          top: -104px
           right: auto
           left: 70px
           width: min(290px, 72%)

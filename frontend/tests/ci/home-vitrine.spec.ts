@@ -227,7 +227,10 @@ for (const [host, origin] of [
   })
 }
 
-/** Texts that the slanted edge of their panel cuts, that a product covers, or that leave the screen. */
+/**
+ * Texts that the slanted edge of their panel cuts, that a product covers, or that leave the screen or their column (a
+ * long German word).
+ */
 const readCutTexts = (page: Page) =>
   page.evaluate(async selector => {
     const cut: string[] = []
@@ -249,7 +252,13 @@ const readCutTexts = (page: Page) =>
           rects.push(...range.getClientRects())
         }
       }
+      const column = element.closest('ul') ?? element
+      const box = column.getBoundingClientRect()
+      const end = box.right - parseFloat(getComputedStyle(column).paddingRight)
       for (const { left, right, top, bottom } of rects) {
+        if (left < box.left - 1 || right > end + 1) {
+          cut.push(`${element.textContent?.trim().slice(0, 40)} (too wide)`)
+        }
         for (const [x, y] of [
           [left + 1, top + 1],
           [right - 1, top + 1],
@@ -268,12 +277,22 @@ const readCutTexts = (page: Page) =>
     return [...new Set(cut)]
   }, `${VALUES} li, ${PRODUCT} h2, ${PRODUCT} p, ${FIGURES} h3, ${FIGURES} p`)
 
-for (const width of [320, 390, 960, 1100, 1239, 1440, 1920]) {
-  test(`${width} px: no text of the product and the figures is cut nor touches the mint shape`, async ({
+for (const [host, width] of [
+  ...[320, 390, 960, 1100, 1239, 1440, 1920].map(
+    size => ['nudger.fr', size] as const
+  ),
+  ...[320, 390, 960, 1440].map(size => ['nudger.at', size] as const),
+  ['nudger.be', 390],
+] as const) {
+  test(`${host}, ${width} px: no text of the product and the figures is cut nor touches the mint shape`, async ({
     page,
+    baseURL,
   }) => {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/', { waitUntil: 'networkidle' })
+    await page.goto(
+      host === 'nudger.fr' ? '/' : `http://${host}:${new URL(baseURL!).port}/`,
+      { waitUntil: 'networkidle' }
+    )
     expect(await readCutTexts(page)).toEqual([])
 
     // The tip of the shape reached the price in the mockup. Read at several places of the scroll: both may move.
@@ -305,6 +324,71 @@ for (const width of [320, 390, 960, 1100, 1239, 1440, 1920]) {
     expect(room).toBeGreaterThanOrEqual(width < 960 ? 24 : 0)
   })
 }
+
+for (const [width, height] of [
+  [390, 844],
+  [1440, 1300],
+  [2560, 1440],
+] as const) {
+  test(`${width} x ${height}: a product never moves over the text of its panel`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    const covered = await page.evaluate(async selector => {
+      const found = new Set<string>()
+      const section = document.querySelector(selector)!
+      const { top, bottom } = section.getBoundingClientRect()
+      for (let y = top - innerHeight; y < bottom; y += 50) {
+        window.scrollTo(0, y)
+        await new Promise(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve))
+        )
+        for (const image of section.querySelectorAll('img')) {
+          const product = image.getBoundingClientRect()
+          const texts = document.createTreeWalker(
+            image.parentElement!,
+            NodeFilter.SHOW_TEXT
+          )
+          while (texts.nextNode()) {
+            const range = document.createRange()
+            range.selectNodeContents(texts.currentNode)
+            for (const text of range.getClientRects()) {
+              // A line box starts about a fifth above its capitals and figures.
+              const inkTop = text.top + text.height * 0.2
+              if (
+                text.width > 1 &&
+                text.bottom > 0 &&
+                text.top < innerHeight &&
+                text.left < product.right &&
+                text.right > product.left &&
+                inkTop < product.bottom &&
+                text.bottom > product.top
+              ) {
+                found.add(
+                  `${texts.currentNode.textContent?.trim().slice(0, 30)}: ${Math.round(product.bottom - inkTop)} px`
+                )
+              }
+            }
+          }
+        }
+      }
+      return [...found]
+    }, FIGURES)
+    expect(covered).toEqual([])
+  })
+}
+
+test('the browser does not ask for the product again', async ({ page }) => {
+  const calls: string[] = []
+  page.on('request', request => {
+    if (request.url().includes('/api/home/featured-product')) {
+      calls.push(request.url())
+    }
+  })
+  await page.goto('/', { waitUntil: 'networkidle' })
+  expect(calls).toEqual([])
+})
 
 for (const theme of ['light', 'dark']) {
   for (const width of [390, 1440]) {
