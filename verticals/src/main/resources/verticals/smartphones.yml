@@ -50,8 +50,8 @@ eprelRecordModelAsIs: true
 
 # Variants of one phone model (ADR 0031, GOU-5759). The batch reads the commercial name, the capacities and the shade
 # in the offer titles with the words below and stores names, proof and lines in modelGroup, whatever the flags. A word
-# missing here gives no name: the page stays a line of its own. Words ignore case, accents and punctuation. Rule and
-# upkeep: verticals/README.md, "Variants of one model".
+# right after a name that is missing here, in at least half of the titles, leaves the page on a line of its own (UNKNOWN_WORD). Words
+# ignore case, accents and punctuation. Rule and upkeep: verticals/README.md, "Variants of one model".
 variants:
   enabled: false
   google: false
@@ -101,7 +101,30 @@ variants:
       optionalWords: ["zenfone"]
   # Words after the first word with a digit that are part of the name.
   suffixes: ["pro", "plus", "+", "ultra", "fe", "mini", "edge", "lite", "max", "xl", "neo", "fold", "prime", "play",
-    "power", "stylus", "fusion"]
+    "power", "stylus", "fusion", "fs", "f", "smart", "air", "se", "x", "gt", "mecha",
+    "vip", "energy", "nxtpaper"]
+  # Words that may follow a name and do not change the model. Any other word there, in at least half of the titles of a page
+  # that give a name, may be a missing suffix: the page is not proven (UNKNOWN_WORD). Never add a word that names another model.
+  followingWords: ["double", "dual", "single", "sim", "esim", "ds", "nfc", "ai", "ia", "android", "écran", "robuste",
+    "rugged", "incassable", "résistant", "renforcé", "tactile", "pliable", "conçu", "avec", "en", "entreprise",
+    "enterprise", "batterie", "stockage", "ram", "rom", "octa", "processeur", "dimensity", "snapdragon", "qualcomm",
+    "appareil", "caméra", "imagerie", "optique", "leica", "amoled", "poled", "oled", "lte", "version", "global",
+    "online", "édition", "téléphones", "cadeaux", "fin", "gamme", "couleur", "multicolore", "naturel", "pantone",
+    "corning", "gorilla", "wifi", "tablette", "google", "xiaomi", "sm", "z fold", "z flip",
+    "galaxy", "couleurs", "nano", "phone", "e sim", "téléphone"]
+  # Phrases of a title that sells the phone with something else: a page with one in at least half of its titles is never
+  # the same product as another page. "Casque" alone is often the headphone jack, "Chargeur" the charger in the box,
+  # "Cadeaux" a season's word.
+  packWords: ["pack", "bundle", "montre", "smartwatch", "watch", "écouteurs", "écouteur", "earbuds", "buds", "+ casque",
+    "+ enceinte", "mini enceinte", "+ coque", "avec coque", "+ chargeur", "+ batterie externe", "powerbank",
+    "verre trempé", "bracelet", "avec original", "avec xiaomi"]
+  # Words after a "+" that do not make a pack ("nano SIM + eSIM", "+ SD 8 Go"). Any other word after a "+" that does not
+  # touch the word before it makes one, except a network word, a memory, a memory card or a shade.
+  plusWords: ["sim", "esim", "e sim", "nano sim", "micro sim", "double sim", "dual sim", "single sim", "mémoire", "ext",
+    "sd", "carte mémoire"]
+  # Words that name another product wherever they are in a title: a page with one in at least half of its titles is not
+  # proven (OTHER_PRODUCT). The Leica Leitzphone is not the Xiaomi 17 Ultra; "factice" is a dummy phone.
+  otherProductWords: ["leitzphone", "factice"]
   # Part of the name only where both follow the same name in the vertical (Redmi Note 14 4G and 5G).
   networkWords: ["5g", "4g"]
   # A number followed by one of these units is a measure, not a name.
@@ -147,6 +170,10 @@ variants:
     "bleu marine": "BLUE"
     "bleu glacier": "BLUE"
     "bleu océan": "BLUE"
+    "light blue": "BLUE"
+    "dark blue": "BLUE"
+    "deep blue": "BLUE"
+    "glacier blue": "BLUE"
     "navy": "BLUE"
     "vert": "GREEN"
     "verte": "GREEN"
@@ -183,7 +210,16 @@ variants:
     "yellow": "YELLOW"
     "beige": "BEIGE"
     "crème": "BEIGE"
+    "orange": "ORANGE"
     "orange cosmique": "ORANGE"
+    "vert d'eau": "GREEN"
+    "or rose": "PINK"
+    "bordeaux": "RED"
+    "marron": "BROWN"
+    "bronze": "BROWN"
+    "turquoise": "BLUE"
+    # Realme 16: a colour, not the suffix "Air".
+    "air white": "WHITE"
 
 # Realistic physical bounds for a smartphone (vs. 0.001–2000 kg in _default.yml).
 # Smallest ~100 g (Palm/Jelly), largest ~400 g (gaming/rugged phablet);

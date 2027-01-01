@@ -4,7 +4,7 @@ impactBetterIs: "LOWER"
 faIcon: "mdi-molecule"
 name:
   default: "Refrigerant GWP"
-  fr: "PRG du refrigerant"
+  fr: "PRG du réfrigérant"
   de: "GWP des Kältemittels"
 filteringType: "NUMERIC"
 asScore: true
@@ -17,7 +17,7 @@ scoring:
   missingValuePolicy: "NEUTRAL"
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
-  fr: "PRG du refrigerant"
+  fr: "PRG du réfrigérant"
   de: "GWP des Kältemittels"
   en: "Refrigerant GWP"
 # Since the ImpactScore V2 of air conditioners (GOU-3096), the score reads the reference GWP of the refrigerant
@@ -29,7 +29,7 @@ scoreDescription:
     Anhang I), derselbe für alle Geräte, die es verwenden
   en: "Global warming potential of the appliance's refrigerant: the reference value of the refrigerant (F-gas Regulation 517/2014, Annex I), the same for every appliance that uses it"
 scoreUtility:
-  fr: "Les fuites de fluide frigorigene peuvent fortement peser sur l'impact climatique; un PRG plus bas limite ce risque."
+  fr: "Les fuites de fluide frigorigène peuvent fortement peser sur l'impact climatique; un PRG plus bas limite ce risque."
   de: "Kältemittelleckagen können das Klima stark belasten; ein niedrigeres GWP begrenzt dieses Risiko."
   en: "Refrigerant leaks can materially increase climate impact; a lower GWP limits that risk."
 participateInACV:

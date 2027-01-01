@@ -1,0 +1,51 @@
+{
+  "$comment": "Written by hand (GOU-5827): no product has points under two versions of the method yet. Oldest first, one point per week.",
+  "route": "/products/7333394156125/impact-score-history",
+  "body": {
+    "points": [
+      {
+        "date": "2027-01-05",
+        "score": 12.6,
+        "betterThanPercent": 72,
+        "methodologyVersion": 2,
+        "scaleId": "1f0a2b3c"
+      },
+      {
+        "date": "2027-01-12",
+        "score": 12.4,
+        "betterThanPercent": 71,
+        "methodologyVersion": 2,
+        "scaleId": "2f0a2b3c"
+      },
+      {
+        "date": "2027-01-19",
+        "score": 11.8,
+        "betterThanPercent": 71,
+        "methodologyVersion": 3,
+        "scaleId": "3f0a2b3c"
+      },
+      {
+        "date": "2027-01-26",
+        "score": 11.8,
+        "betterThanPercent": 70,
+        "methodologyVersion": 3,
+        "scaleId": "3f0a2b3c"
+      },
+      {
+        "date": "2027-02-02",
+        "score": 11.8,
+        "betterThanPercent": 70,
+        "methodologyVersion": 3,
+        "scaleId": "3f0a2b3c"
+      }
+    ],
+    "noteSince": "2027-01-19",
+    "lastChange": {
+      "date": "2027-01-19",
+      "previousScore": 12.4,
+      "score": 11.8,
+      "cause": "NEW_VERSION",
+      "methodologyVersion": 3
+    }
+  }
+}

@@ -7,19 +7,27 @@ impactscore:
   # GOU-5766: first places reserved (GOU-5744), in beta only. Must equal impactscore.reserved-places-verticals of the api
   # application-beta.yml (BrandCriteriaVerticalsParityTest). The lists keep the order of the scores until the next
   # batch of the api has stored the places. Prod stays the blank application.yml value (GOU-5768).
-  reserved-places-verticals: dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler
+  reserved-places-verticals: dishwasher,freezer,laptop,monitor,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler
 
 # GOU-5504: joined view of the pages of one product (ADR 0027), in beta only. Must equal same-product.enabled-verticals
 # of the api application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value.
 same-product:
   enabled-verticals: washing-machine,dishwasher,tv,refrigerator
+  # GOU-5754: "similar model" card of the product pages the batch left separate (base.nearModel), in beta only. Read by
+  # front-api alone, no key in the api.
+  near-model-verticals: washing-machine,dishwasher,tv,refrigerator
 
+# GOU-5763: the lists and the counts of the smartphones hold one entry per model and capacity in beta (ADR 0031, § 4).
+# Must equal variants.enabled-verticals of the api application-beta.yml (BrandCriteriaVerticalsParityTest), whose pass
+# keeps the summaries of the lines up to date. Prod stays the blank application.yml value.
+#
 # GOU-5765: the variants of the smartphones go to Google in beta (ADR 0031, § 6): ProductGroup in the JSON-LD and
 # canonical of the exact duplicates to their variant head. Must equal variants.google-verticals of the ui
 # application-beta.yml, whose sitemap leaves those duplicates out. The CSS feed does not read this list:
 # item_group_id and NOT_VARIANT_HEAD wait for variants.google of the YAML.
 # Prod stays the blank application.yml value.
 variants:
+  enabled-verticals: smartphones
   google-verticals: smartphones
 
 # GOU-4879: read-only service login of QA (docs/operations/beta-service-login.md). Without the rendered

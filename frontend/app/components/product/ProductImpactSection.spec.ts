@@ -1,5 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import historyFixture from '~~/tests/ci/fixtures/product-dishwasher-impact-score-history.json'
 import ProductImpactSection from './ProductImpactSection.vue'
 
 type Catalogue = {
@@ -58,6 +60,35 @@ describe('ProductImpactSection', () => {
     const wrapper = await mountComponent()
     expect(wrapper.exists()).toBe(true)
   })
+
+  // GOU-5827: under version 2 the scale moves almost every day, the history has nothing true to say.
+  it.each([
+    { methodologyVersion: 2, shown: false },
+    { methodologyVersion: null, shown: false },
+    { methodologyVersion: 3, shown: true },
+  ])(
+    'asks for the history of the score from version 3 only: %o',
+    async ({ methodologyVersion, shown }) => {
+      const fetchMock = vi.fn(async () => historyFixture.body)
+      vi.stubGlobal('$fetch', fetchMock)
+      try {
+        const wrapper = await mountComponent({
+          gtin: `582700${methodologyVersion ?? 0}`,
+          impactStatus: { status: 'RATED', methodologyVersion },
+        })
+        await flushPromises()
+        const calls = fetchMock.mock.calls.filter(([url]: unknown[]) =>
+          String(url).endsWith('/impact-score-history')
+        )
+        expect(calls).toHaveLength(shown ? 1 : 0)
+        expect(wrapper.find('[data-testid="impact-history"]').exists()).toBe(
+          shown
+        )
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+  )
 
   // GOU-5195: the text expected {designation}, the page passed another name, and
   // the sentence lost the product. Rendered with the real catalogues.

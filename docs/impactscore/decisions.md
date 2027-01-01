@@ -455,9 +455,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   produit suit la durée retenue par la note (GOU-5757).
 - **Téléviseurs d'hôtel** : ils gardent leur page, sans note ni rang. Ils sortent des listes et aussi du flux Google
   CSS, qui écarte les fiches exclues (`CssEligibilityService`).
-- **Téléviseurs sans offre** : le calcul ne les renote pas. Les règles de la veille réseau et du support
-  corrigent leur fiche technique, mais ils gardent leur ancienne note jusqu'au retour d'une offre. Un téléviseur d'hôtel
-  sans offre perd la sienne, comme toute fiche exclue.
+- **Téléviseurs sans offre** : à la date de cette décision, le calcul ne les renotait pas et ils gardaient leur ancienne
+  note jusqu'au retour d'une offre. Depuis GOU-5912, le batch les renote sur les échelles du jour, sans rang. Un
+  téléviseur d'hôtel sans offre perd sa note, comme toute fiche exclue.
 - **Effets** (mesure du CTO, export prod du 30/12, valeurs retirées de l'export) : les deux premières règles corrigent 27
   des 2 117 téléviseurs notés. 1 986 notes bougent de plus de 0,05 point, parce que 15 ans servait de maximum à toute la
   catégorie ; 20 bougent de plus de 0,5. Une centaine de téléviseurs d'hôtel perdent leur note, et les autres notes
@@ -543,8 +543,10 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Climatiseurs** : la consommation à l'arrêt n'est pas dans la matrice `v3`. C'est un choix de mise en œuvre, provisoire
   lui aussi. Sur ces données, 3
   climatiseurs sur 111 la donnent ; 111 sont notés avec comme sans elle.
-- **Produits sans offre** : le calcul ne les renote pas. Changer d'échelle sans les renoter laisserait des notes de deux
-  échelles côte à côte ([`v3-design.md`](v3-design.md), § 6).
+- **Produits sans offre** : ceux qui ont déjà une note sont renotés sur la même échelle, sans rang, comme en version 2
+  depuis GOU-5912 ([`v3-design.md`](v3-design.md), § 6). Les autres ne sont pas notés, sauf dans les verticales du réglage
+  `impactscore.score-without-offers-verticals`, vide (§ 9). Un retour en version 2 doit aussi vider ce réglage. La note
+  v2 d'un produit sans offre que la version 3 ne note plus est perdue (§ 8).
 - **Clés** : bloc `v3` de `impactscores/<verticale>.yml` et `impactscores/scales/<verticale>.v3.yml`.
 - **Version de méthode** : `methodologyVersion: 3`, une verticale à la fois.
 - **Retour arrière** : revenir à `methodologyVersion: 2`, puis le calcul suivant.
@@ -579,3 +581,48 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Clés** : `methodologyVersion: 3` de la catégorie. Rien d'autre à activer.
 - **Retour arrière** : revenir à `methodologyVersion: 2`. Au passage suivant, le jeu reprend ses colonnes et son
   `datasetVersion` d'avant.
+
+## Portables : seuils définitifs (01/01/2027)
+
+- **Décision** : Goulven, 01/01/2027 (approbation ad23b6af). Mesure : GOU-5598. Mise en œuvre : GOU-5928. La catégorie
+  ouvre avec les seuls portables notés.
+- **Règle** : un portable est noté à partir de 3 critères réels et de 50 % du poids. Les valeurs ne changent pas : elles
+  étaient provisoires depuis GOU-4311. Sous ces seuils, il est exclu (`missing_eprel_low_coverage`) : ni liste, ni
+  recherche, ni classement.
+- **Ordre** : la règle s'applique pendant que la catégorie est masquée. L'ouverture vient après le calcul de production,
+  pour qu'aucun portable non noté ne soit indexable.
+- **Effet** (production, 31/12/2026) : sur 13 347 portables visibles avec offre, 12 686 ne sont pas notés et sortent.
+  Aucune note ne change.
+- **Données ouvertes** : pas de fichier `impact-laptop`, même après l'ouverture
+  (`open-data-config.unpublished-verticals`).
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
+- **Retour arrière** : `lowCoverageExclusion: false` dans `verticals/laptop.yml`, puis le calcul suivant.
+
+## Moniteurs : note (30/12/2026)
+
+- **Décision** : CTO, 29/12/2026, sur les mesures de GOU-5576 : poids, seuils, catégories EPREL et lancement masqué. La
+  règle TCO Certified vient de Goulven (GOU-5572). Mise en œuvre : GOU-5623. L'ouverture de `monitor`
+  (`enabled: false`) est une décision à part ; les poids sont à revoir après le premier batch. Aucune autre verticale ne
+  change de note.
+- **Critères et poids** : classe énergie SDR 0,20 ; consommation SDR 0,15 ; consommation par surface d'écran 0,10 ;
+  durée de support garantie 0,15 ; garantie 0,15 ; TCO Certified 0,25. L'énergie pèse 0,45 : seule, elle ne note jamais
+  un écran.
+- **Seuils** : fiche EPREL obligatoire, au moins 0,5 du poids et 3 critères réels, libellé de position à partir de
+  100 écrans notés.
+- **TCO Certified** : génération 10 donne 2, génération 9 donne 1, "non certifié" 0. Un certificat expiré s'affiche
+  ("certifié jusqu'au ...") sans entrer dans la note. Règle d'attribution : "Moniteurs : TCO Certified ..." plus haut.
+- **Garantie** : la valeur EPREL passe avant celle des marchands, comme pour les smartphones.
+- **Catégories EPREL exclues** : `TELEVISION`, `SIGNAGE`, `OTHER`. `PROFESSIONAL_DISPLAY` reste admise : des écrans de
+  jeu y sont déclarés.
+- **Affichés, non notés** : pièces détachées, mises à jour, classe HDR, arrêt, veille, diagonale, dalle, fréquence.
+- **Matrice V1** : les poids V2 multipliés par 0,90 et `DATA_QUALITY` à 0,10, demandée par
+  `VerticalYamlValidationTest` ; la verticale démarre en V2 et ne lit pas cette matrice.
+- **Périmètre** : `monitor` ne prend que des produits sans verticale (`unclassifiedProductsOnly`,
+  `verticals/README.md`). Aucun produit de `tv` ne change. Un produit de `monitor` confirmé par EPREL y reste, sauf si
+  sa catégorie EPREL est `TELEVISION` et que ses lignes marchandes donnent `tv`.
+- **Effet sur les fiches prises** : elles étaient sans verticale, donc déjà en `noindex, follow` ; elles passent en
+  `noindex, nofollow` et sortent de la recherche du site et des suggestions tant que `monitor` est masquée. Leur adresse
+  change (préfixe `/ecrans-pc/`), l'ancienne redirige en 301.
+- **Retour arrière** : revert de la PR. Aucun batch ne lit plus ces fiches : chacune perd sa verticale à sa prochaine
+  agrégation complète, pas à une simple mise à jour d'offre. Le nettoyage des notes hors verticale retire leur note.
+  L'index `products-v-monitor` reste à supprimer à la main.

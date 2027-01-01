@@ -5,6 +5,9 @@ sites:
   - id: fr
     hosts:
       - https://www.bosch-home.fr
+    # Checked on 2026-12-30: no robots.txt (404), WebP images of 0.2 to 0.3 MB.
+    image-hosts:
+      - https://media3.bsh-group.com
     sitemaps:
       - https://www.bosch-home.fr/fr/sherpa-sitemap-1.xml
     # /fr/product/<category path>/<REFERENCE>; the category segments are lower case.
@@ -62,10 +65,10 @@ sites:
         key: ENERGY_CONSUMPTION_PER_CYCLE
       - label: Niveau sonore
         key: NOISE_LEVEL
-      - label: Niveau sonore au lavage
-        key: NOISE_LEVEL
+      # Washing machine: NOISE_LEVEL is the noise of the spin, as in EPREL. "Niveau sonore au lavage" is not listed: no
+      # key of the catalogue holds the noise of the wash, about 20 dB lower, and NOISE_LEVEL counts in the score.
       - label: Niveau sonore à l'essorage
-        key: NOISE_LEVEL_SPIN
+        key: NOISE_LEVEL
       - label: Classe de niveau sonore
         key: NOISE_CLASS
       - label: Nombre maximum de couverts

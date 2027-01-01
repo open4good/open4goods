@@ -2,8 +2,10 @@ package org.open4goods.services.productrepository.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -199,5 +201,124 @@ class ProductRepositorySitemapExportIT {
                 .build();
         assertThat(operations.search(sorted, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS))
                 .stream().map(hit -> hit.getContent().getId()).toList()).containsExactly(21L, 24L, 23L, 22L);
+    }
+
+    /**
+     * GOU-5820: the rule "is this score current" is written in Java ({@code isCurrentMethodology}), as a query and as a
+     * sort script. Each reader is compared with the same table, written by hand, over every configured version, stored
+     * version, offer and revision. Version 3 accepts a score of version 2 until the batch, for a product with offers.
+     */
+    @Test
+    void everyReaderOfTheRuleKeepsTheSameScores() {
+        // configuration / stored version ("-": none), with offers on a market of the cohort: whatever the revision
+        Set<String> currentInCohort = Set.of("1/-", "1/1", "2/2", "3/2", "3/3", "3 two markets/2", "3 two markets/3",
+                "3 setting on/2", "3 setting on/3");
+        // without: configuration / stored version / stored revision; "real" is the one of the stored version
+        Set<String> currentOutOfCohort = Set.of("1/1/real", "2/2/real", "3/3/real", "3 two markets/3/real",
+                "3 setting on/2/real", "3 setting on/2/other", "3 setting on/2/none",
+                "3 setting on/3/real", "3 setting on/3/other", "3 setting on/3/none");
+
+        Map<String, ImpactScoreConfig> byName = new java.util.LinkedHashMap<>();
+        for (String name : List.of("1", "2", "3", "3 two markets", "3 setting on")) {
+            ImpactScoreConfig config = new ImpactScoreConfig();
+            config.setMethodologyVersion(Character.getNumericValue(name.charAt(0)));
+            byName.put(name, config);
+        }
+        byName.get("3 two markets").setCohortMarkets(Set.of(Market.FR, Market.AT));
+        // impactscore.score-without-offers-verticals: the batch rescores every product, no revision is asked for
+        byName.get("3 setting on").setScoredWithoutOffers(true);
+
+        Map<String, ImpactScoreConfig> configs = new java.util.HashMap<>();
+        List<Product> products = new ArrayList<>();
+        Map<Long, String> cases = new java.util.TreeMap<>();
+        Set<String> inCohort = new TreeSet<>();
+        Set<String> expected = new TreeSet<>();
+        byName.forEach((configured, config) -> {
+            String vertical = "rule " + configured;
+            configs.put(vertical, config);
+            for (String stored : List.of("-", "1", "2", "3")) {
+                for (String offers : List.of("FR", "AT", "none")) {
+                    for (String revision : stored.equals("-") ? List.of("none") : List.of("real", "other", "none")) {
+                        Product product = product(1_000L + products.size(), vertical, !offers.equals("none"), 5.0, false);
+                        if (offers.equals("AT")) {
+                            product.setOffersCount(0);
+                            product.setOffersCount(Market.AT, 1);
+                        }
+                        if (!stored.equals("-")) {
+                            scoredWith(product, Integer.parseInt(stored), switch (revision) {
+                            case "real" -> byName.get(stored).getMethodologyRevision();
+                            case "other" -> "0123abcd";
+                            default -> null;
+                            });
+                        }
+                        String name = configured + "/" + stored + "/" + revision + "/" + offers;
+                        products.add(product);
+                        cases.put(product.getId(), name);
+                        boolean scoredByTheBatch = offers.equals("FR")
+                                || offers.equals("AT") && configured.equals("3 two markets");
+                        if (scoredByTheBatch) {
+                            inCohort.add(name);
+                        }
+                        if (scoredByTheBatch ? currentInCohort.contains(configured + "/" + stored)
+                                : currentOutOfCohort.contains(configured + "/" + stored + "/" + revision)) {
+                            expected.add(name);
+                        }
+                    }
+                }
+            }
+        });
+        operations.save(products, IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
+
+        Set<String> page = new TreeSet<>();
+        products.stream()
+                .filter(p -> ImpactScoreConfig.isCurrentMethodology(configs.get(p.getVertical()), p))
+                .forEach(p -> page.add(cases.get(p.getId())));
+        assertThat(page).as("the page, the search cards and the sitemap filter").isEqualTo(expected);
+
+        Query ruled = Query.of(q -> q.terms(t -> t.field("vertical").terms(v -> v.value(configs.keySet().stream()
+                .map(co.elastic.clients.elasticsearch._types.FieldValue::of).toList()))));
+        assertThat(names(cases, ruled, ProductRepository.currentImpactScoreQuery(configs)))
+                .as("the filter over several verticals").isEqualTo(expected);
+
+        Set<String> oneByOne = new TreeSet<>();
+        Set<String> sitemap = new TreeSet<>();
+        configs.forEach((vertical, config) -> {
+            Query own = Query.of(q -> q.term(t -> t.field("vertical").value(vertical)));
+            oneByOne.addAll(names(cases, own, ProductRepository.currentImpactScoreQuery(config)));
+            try (var stream = repository.exportVerticalForSitemap(vertical, Market.FR, config.effectiveMethodologyVersion(),
+                    config.requiredRevisionWithoutOffers(), config.getCohortMarkets())) {
+                stream.map(p -> cases.get(p.getId())).forEach(sitemap::add);
+            }
+            // The figures of a vertical only read the products with offers on a market of its cohort
+            var stats = repository.impactScoreVerticalStats(vertical, config.effectiveMethodologyVersion(),
+                    config.getCohortMarkets());
+            List<String> offered = inCohort.stream()
+                    .filter(name -> name.startsWith(vertical.substring("rule ".length()) + "/")).toList();
+            assertThat(stats.outdatedCount()).as("outdated products of %s", vertical)
+                    .isEqualTo(offered.stream().filter(name -> !expected.contains(name)).count());
+        });
+        assertThat(oneByOne).as("the filter of one vertical").isEqualTo(expected);
+        assertThat(sitemap.stream().filter(name -> !name.endsWith("/FR")))
+                .as("the French sitemap, which lists every product with an offer in France")
+                .containsExactlyInAnyOrderElementsOf(expected.stream().filter(name -> !name.endsWith("/FR")).toList());
+
+        var sorted = new NativeQueryBuilder().withQuery(ruled)
+                .withSort(ProductRepository.currentImpactScoreSort(configs))
+                .withPageable(PageRequest.of(0, 200)).build();
+        Set<String> first = new TreeSet<>();
+        operations.search(sorted, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS)).forEach(hit -> {
+            if (((Number) hit.getSortValues().getFirst()).intValue() == 0) {
+                first.add(cases.get(hit.getContent().getId()));
+            }
+        });
+        assertThat(first).as("the sort key").isEqualTo(expected);
+    }
+
+    private static Set<String> names(Map<Long, String> cases, Query scope, Query rule) {
+        var query = new NativeQueryBuilder().withQuery(Query.of(q -> q.bool(b -> b.filter(scope).filter(rule))))
+                .withPageable(PageRequest.of(0, 200)).build();
+        return operations.search(query, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS)).stream()
+                .map(hit -> cases.get(hit.getContent().getId())).collect(Collectors.toCollection(TreeSet::new));
     }
 }

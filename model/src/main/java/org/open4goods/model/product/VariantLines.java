@@ -24,6 +24,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.attribute.IndexedAttribute;
@@ -76,6 +77,12 @@ public final class VariantLines {
 	/** Evidence name of a title that gives the name through the code table. */
 	static final String CODE = "CODE";
 
+	/** Evidence name of a word after the name that the vocabulary does not know: maybe another model. */
+	static final String UNKNOWN_WORD = "UNKNOWN_WORD";
+
+	/** Evidence name of a word that names another product, wherever it is in the title. */
+	static final String OTHER_PRODUCT = "OTHER_PRODUCT";
+
 	private static final Market MASTER_MARKET = Market.FR;
 
 	private static final Comparator<Product> BY_ID = Comparator.comparing(Product::getId,
@@ -96,9 +103,24 @@ public final class VariantLines {
 	 * @param lines        lines of at least two pages
 	 * @param linedPages   pages in those lines
 	 * @param samePages    pages joined as the same product as another one
+	 * @param unknownWords pages by unknown word after their name, the most frequent first
 	 */
 	public record Report(int named, int certain, int unproven, int contradicted, int corrected, int lines,
-			int linedPages, int samePages) {
+			int linedPages, int samePages, Map<String, Integer> unknownWords) {
+
+		private Report(int named, int certain, int unproven, int contradicted, int corrected, int lines,
+				int linedPages, int samePages) {
+			this(named, certain, unproven, contradicted, corrected, lines, linedPages, samePages, Map.of());
+		}
+
+		/** Pages with an unknown word after their name. */
+		public int unknownWordPages() {
+			return unknownWords.values().stream().mapToInt(Integer::intValue).sum();
+		}
+
+		private Report withUnknownWords(Map<String, Integer> words) {
+			return new Report(named, certain, unproven, contradicted, corrected, lines, linedPages, samePages, words);
+		}
 
 		/** Report of a vertical that is not concerned. */
 		public static final Report EMPTY = new Report(0, 0, 0, 0, 0, 0, 0, 0);
@@ -115,9 +137,12 @@ public final class VariantLines {
 	private record Named(String key, String name, boolean disputed, List<Evidence> evidence) {
 	}
 
-	/** One page read: its name and verdict before the lines are known. */
+	/**
+	 * One page read: its name and verdict before the lines are known; {@code pack} when at least half of its titles sell
+	 * the phone with something else.
+	 */
 	private record Page(Product product, String candidateKey, String name, Confidence confidence,
-			List<Evidence> evidence, Double storage, Double memory, String shade) {
+			List<Evidence> evidence, Double storage, Double memory, String shade, boolean pack) {
 	}
 
 	/**
@@ -306,6 +331,60 @@ public final class VariantLines {
 		return variantIds.stream().map(names).filter(StringUtils::isNotBlank).findFirst().orElse(null);
 	}
 
+	/**
+	 * Start of the line keys of the proven pages of a vertical; the key of a page alone on its line is its GTIN.
+	 *
+	 * @param verticalId vertical id
+	 * @return the prefix, to tell in Elasticsearch the lines of the vertical from those a page brought from another one
+	 */
+	public static String lineKeyPrefix(String verticalId) {
+		return verticalId + ProductDuplicateGroups.KEY_SEPARATOR;
+	}
+
+	/**
+	 * Memory that tells the line of a page from another one of the same model and storage: the stored one, else the one
+	 * its titles agree on.
+	 *
+	 * @param group link of the page
+	 * @return the memory of its line key, in the unit of the axis; {@code null} when the key holds none
+	 */
+	public static Double lineMemory(ProductModelGroup group) {
+		String model = group.getCandidateKey() + ProductDuplicateGroups.KEY_SEPARATOR;
+		String key = group.getLineKey();
+		String memory = key == null || !key.startsWith(model) ? ""
+				: StringUtils.substringAfter(key.substring(model.length()), ProductDuplicateGroups.KEY_SEPARATOR);
+		return memory.isEmpty() ? null : Double.valueOf(memory);
+	}
+
+	/**
+	 * Whether a variant stored on a page is a product of the line of that page.
+	 *
+	 * @param group   link of the page
+	 * @param variant one of its {@link ProductModelGroup#getVariants()}
+	 * @return {@code true} for the variants of the same line, or for the page itself when it is alone on its line
+	 */
+	public static boolean isInLine(ProductModelGroup group, VariantList.Variant variant) {
+		String key = group.getLineKey();
+		if (key == null || group.getConfidence() != Confidence.CERTAIN || variant.storage() == null
+				|| !key.startsWith(group.getCandidateKey() + ProductDuplicateGroups.KEY_SEPARATOR)) {
+			// A barcode may have lost its leading zeros on one side only
+			return key != null && variant.gtin() != null
+					&& StringUtils.stripStart(key, "0").equals(StringUtils.stripStart(variant.gtin(), "0"));
+		}
+		String storage = group.getCandidateKey() + ProductDuplicateGroups.KEY_SEPARATOR + format(variant.storage());
+		return key.equals(storage) || variant.memory() != null
+				&& key.equals(storage + ProductDuplicateGroups.KEY_SEPARATOR + format(variant.memory()));
+	}
+
+	/**
+	 * @param vertical vertical, may be {@code null}
+	 * @return the key of the colour attribute that {@link LineSummary#colors()} holds, {@code null} without one
+	 */
+	public static String colourAttribute(VerticalConfig vertical) {
+		Axes axes = axes(vertical);
+		return axes == null ? null : axes.colour();
+	}
+
 	/** The axes of the vertical, {@code null} without a primary axis. */
 	static Axes axes(VerticalConfig vertical) {
 		if (vertical == null || vertical.getAttributesConfig() == null) {
@@ -409,7 +488,19 @@ public final class VariantLines {
 				pages.add(page);
 			}
 		}
-		return lines(pages, vertical, axes, corrections, previous, nowMillis, maxOfferAge, clicks);
+		return lines(pages, vertical, axes, corrections, previous, nowMillis, maxOfferAge, clicks)
+				.withUnknownWords(unknownWords(pages));
+	}
+
+	/** Pages by unknown word after their name, the most frequent first. */
+	private static Map<String, Integer> unknownWords(List<Page> pages) {
+		Map<String, Integer> counts = new HashMap<>();
+		pages.stream().flatMap(page -> page.evidence().stream())
+				.filter(evidence -> UNKNOWN_WORD.equals(evidence.name()))
+				.forEach(evidence -> counts.merge(evidence.otherValue(), 1, Integer::sum));
+		Map<String, Integer> ordered = new LinkedHashMap<>();
+		mostRepeated(counts).forEach(word -> ordered.put(word, counts.get(word)));
+		return ordered;
 	}
 
 	/** Network words of the titles, by brand and name key: two of them split the name (Redmi Note 14 4G and 5G). */
@@ -542,7 +633,54 @@ public final class VariantLines {
 				disputed = true;
 			}
 		}
+		Evidence unknown = unknownWord(titles, rawTitles);
+		if (unknown != null) {
+			evidence.add(unknown);
+			disputed = true;
+		}
+		Evidence otherProduct = otherProduct(titles, rawTitles);
+		if (otherProduct != null) {
+			evidence.add(otherProduct);
+			disputed = true;
+		}
 		return new Named(key, cased.getOrDefault(key, written.getOrDefault(key, key)), disputed, evidence);
+	}
+
+	/**
+	 * A word the vocabulary does not know, after the name in at least half of the titles that give a name: maybe a
+	 * suffix that makes another model ({@code Reno15 FS}). The most repeated one, {@code null} without one.
+	 */
+	private static Evidence unknownWord(List<Reading> titles, List<String> rawTitles) {
+		long naming = titles.stream().filter(title -> title.key() != null).count();
+		Map<String, Integer> counts = new TreeMap<>();
+		titles.stream().map(Reading::unknown).filter(Objects::nonNull).forEach(word -> counts.merge(word, 1, Integer::sum));
+		String word = mostRepeated(counts).stream().findFirst().orElse(null);
+		if (word == null || counts.get(word) * 2 < naming) {
+			return null;
+		}
+		String citing = IntStream.range(0, titles.size()).filter(i -> word.equals(titles.get(i).unknown()))
+				.mapToObj(rawTitles::get).findFirst().orElseThrow();
+		return new Evidence(EvidenceKind.TITLE, UNKNOWN_WORD, citing, word, null);
+	}
+
+	/**
+	 * A word that names another product ({@code Leitzphone}, {@code Factice}) in at least half of the titles of the
+	 * page; {@code null} otherwise.
+	 */
+	private static Evidence otherProduct(List<Reading> titles, List<String> rawTitles) {
+		List<Integer> citing = IntStream.range(0, titles.size()).filter(i -> titles.get(i).other() != null).boxed()
+				.toList();
+		if (citing.isEmpty() || citing.size() * 2 < titles.size()) {
+			return null;
+		}
+		int first = citing.getFirst();
+		return new Evidence(EvidenceKind.TITLE, OTHER_PRODUCT, rawTitles.get(first), titles.get(first).other(), null);
+	}
+
+	/** Words by decreasing count, then in alphabetical order. */
+	private static List<String> mostRepeated(Map<String, Integer> counts) {
+		return counts.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed()
+				.thenComparing(Map.Entry.comparingByKey())).map(Map.Entry::getKey).toList();
 	}
 
 	/** Verdict of one page whose name is known, from the capacities of its titles. */
@@ -585,9 +723,21 @@ public final class VariantLines {
 		}
 		Confidence confidence = contradicted ? Confidence.CONTRADICTED
 				: unproven ? Confidence.UNPROVEN : Confidence.CERTAIN;
+		String shade = axes.colour() == null ? null : shade(shades, vocabulary);
+		if (shade != null && colourContradicts(product, axes.colour(), vocabulary.color(shade))) {
+			shade = null;
+		}
+		boolean pack = titles.stream().filter(Reading::pack).count() * 2 >= Math.max(1, titles.size());
 		return new Page(product, vertical.getId() + ProductDuplicateGroups.KEY_SEPARATOR + brand
 				+ ProductDuplicateGroups.KEY_SEPARATOR + named.key(), named.name(), confidence, evidence, storage, memory,
-				axes.colour() == null ? null : shade(shades, vocabulary));
+				shade, pack);
+	}
+
+	/** Whether the page stores another colour than the one its titles give; {@code false} without a stored colour. */
+	private static boolean colourContradicts(Product product, String key, String colour) {
+		IndexedAttribute stored = product.getAttributes() == null || product.getAttributes().getIndexed() == null ? null
+				: product.getAttributes().getIndexed().get(key);
+		return stored != null && StringUtils.isNotBlank(stored.getValue()) && !stored.getValue().equals(colour);
 	}
 
 	/**
@@ -763,16 +913,16 @@ public final class VariantLines {
 	}
 
 	/**
-	 * Whether a page of a line is the same product as a group of it: same memory and one known, equal shade, or the
-	 * table says {@code SAME} with one of them; never when the table says {@code SEPARATE} with one of them.
+	 * Whether a page of a line is the same product as a group of it: same memory, one known, equal shade and no pack, or
+	 * the table says {@code SAME} with one of them; never when the table says {@code SEPARATE} with one of them.
 	 */
 	private static boolean joins(Page page, List<Page> group, SameProductCorrections corrections) {
 		if (group.stream().anyMatch(other -> correction(page, other, corrections, Decision.SEPARATE) != null)) {
 			return false;
 		}
 		Page first = group.getFirst();
-		boolean equal = page.shade() != null && page.memory() != null && page.shade().equals(first.shade())
-				&& page.memory().equals(first.memory());
+		boolean equal = !page.pack() && !first.pack() && page.shade() != null && page.memory() != null
+				&& page.shade().equals(first.shade()) && page.memory().equals(first.memory());
 		return equal || group.stream().anyMatch(other -> correction(page, other, corrections, Decision.SAME) != null);
 	}
 

@@ -2,11 +2,14 @@ package org.open4goods.model.product;
 
 import java.time.Duration;
 import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.price.MarketPriceFields;
 import org.open4goods.model.price.OfferValidity;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -21,7 +24,7 @@ import org.open4goods.model.vertical.VerticalConfig;
  *       timestamp cannot be proven fresh and is not active;</li>
  *   <li>an ImpactScore is shown when it belongs to the vertical's current methodology (design
  *       {@code docs/impactscore/v2-design.md}, section 4.2): once a vertical switches to V2 (GOU-1889), only a V2
- *       score counts.</li>
+ *       score counts; in version 3, a V2 score counts too until the batch.</li>
  * </ul>
  * <p>That is the rule of the French site ({@link ProductIndexRule#OFFER_OR_SCORE}). Each edition has its own
  * {@link ProductIndexRule}, on the offers of its market (ADR 0025).</p>
@@ -30,6 +33,16 @@ import org.open4goods.model.vertical.VerticalConfig;
  * excluded product) stay with their callers.</p>
  */
 public final class ProductIndexability {
+
+	/**
+	 * Source fields {@link #shownImpactScore} reads, with the offers count of every market. A partial read of a product
+	 * that shows its ImpactScore asks for all of them, and for {@code vertical}: without one, the rule reads a score of
+	 * version 1 or a product without offers, and hides the score (GOU-5874).
+	 */
+	public static final List<String> SHOWN_IMPACT_SCORE_FIELDS = Stream.concat(
+			Stream.of("scores.ECOSCORE", "impactScoreMeta.methodologyVersion", "impactScoreMeta.methodologyRevision"),
+			Stream.of(Market.values()).map(market -> MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT)))
+			.toList();
 
 	private ProductIndexability() {
 	}

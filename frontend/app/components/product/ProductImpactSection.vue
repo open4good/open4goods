@@ -36,6 +36,13 @@
       :methodology-href="whyMethodologyHref"
     />
 
+    <ProductImpactHistory
+      v-if="showHistory"
+      class="mt-6"
+      :gtin="gtin"
+      :items-label="verticalTitle"
+    />
+
     <!-- EPREL Details Table -->
     <EprelDetailsTable
       v-if="hasEprelData"
@@ -49,6 +56,7 @@
 import { computed, toRef } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ProductImpactHistory from './impact/ProductImpactHistory.vue'
 import ProductImpactWhyThisScore from './impact/ProductImpactWhyThisScore.vue'
 import type { ScoreView } from './impact/impact-types'
 import {
@@ -100,6 +108,11 @@ interface ChartSeriesEntry {
 }
 
 const props = defineProps({
+  /** Barcode of the product, for its ImpactScore history. */
+  gtin: {
+    type: String,
+    default: '',
+  },
   /** V2 `scores.impactScore` block; null keeps the V1 rendering. */
   impactStatus: {
     type: Object as PropType<ProductImpactScoreStatusDto | null>,
@@ -208,6 +221,14 @@ const whyMethodologyHref = computed(
   () =>
     resolveEcoscorePath(props.verticalHomeUrl, locale.value) ??
     resolveLocalizedRoutePath('impact-score', locale.value)
+)
+/** First version whose history can be told: before it the scale moves almost every day (GOU-5827). */
+const HISTORY_MIN_VERSION = 3
+const showHistory = computed(
+  () =>
+    !!props.gtin &&
+    props.impactStatus?.status === 'RATED' &&
+    (props.impactStatus.methodologyVersion ?? 0) >= HISTORY_MIN_VERSION
 )
 const detailScores = computed(() =>
   props.scores.filter(score => score.id?.toUpperCase() !== 'ECOSCORE')

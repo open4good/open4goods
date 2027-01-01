@@ -34,6 +34,7 @@ import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
+import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandTopProductDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
@@ -238,7 +239,8 @@ class BrandScoreServiceIT {
                 new ProductSeoMetaService(freshness, new ProductCommercialNameService(new CommercialNameProperties())),
                 new ProductDuplicateGroupService(new MasterCanonicalProperties()));
         brandTopProductsService = new BrandTopProductsService(brandScoreService, repository, indexing, freshness,
-                new MasterCanonicalProperties(), verticalsConfigService, new BrandsProperties(), Ticker.systemTicker());
+                new MasterCanonicalProperties(), verticalsConfigService, new VariantsProperties(), new BrandsProperties(),
+                Ticker.systemTicker());
     }
 
     /**

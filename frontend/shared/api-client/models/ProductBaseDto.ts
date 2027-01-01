@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ProductVariantsDto } from './ProductVariantsDto'
+import {
+  ProductVariantsDtoFromJSON,
+  ProductVariantsDtoFromJSONTyped,
+  ProductVariantsDtoToJSON,
+  ProductVariantsDtoToJSONTyped,
+} from './ProductVariantsDto'
 import type { ProductGroupDto } from './ProductGroupDto'
 import {
   ProductGroupDtoFromJSON,
@@ -123,6 +130,10 @@ export interface ProductBaseDto {
    * The product group of the line of the page, for the ProductGroup of its JSON-LD. Present on the page of a product only, with joinedOffers, in a category whose variants go to Google, on a page whose model and capacity are proven, when its line has two variant heads at least. Absent otherwise.
    */
   productGroup?: ProductGroupDto
+  /**
+   * The variants of the model of the page, for its swatches and its price grid. Present on the page of a product only, with joinedOffers, in a category whose variants are on, on a page whose model and capacity are proven, when its model has another variant. Absent otherwise.
+   */
+  variants?: ProductVariantsDto
 }
 
 /**
@@ -198,6 +209,10 @@ export function ProductBaseDtoFromJSONTyped(
       json['productGroup'] == null
         ? undefined
         : ProductGroupDtoFromJSON(json['productGroup']),
+    variants:
+      json['variants'] == null
+        ? undefined
+        : ProductVariantsDtoFromJSON(json['variants']),
   }
 }
 
@@ -234,5 +249,6 @@ export function ProductBaseDtoToJSONTyped(
     duplicateGroup: ProductDuplicateGroupDtoToJSON(value['duplicateGroup']),
     nearModel: ProductNearModelDtoToJSON(value['nearModel']),
     productGroup: ProductGroupDtoToJSON(value['productGroup']),
+    variants: ProductVariantsDtoToJSON(value['variants']),
   }
 }

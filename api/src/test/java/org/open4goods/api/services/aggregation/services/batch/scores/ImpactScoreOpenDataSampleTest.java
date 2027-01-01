@@ -70,6 +70,7 @@ class ImpactScoreOpenDataSampleTest {
         VerticalsConfigService withoutBrand = version3(Set.of());
         AggregationFacadeService scoring = ImpactScoreRealVerticalsTest.aggregationFacadeService(folder.resolve("logs"),
                 ImpactScoreRealVerticalsTest.barometerBrandService(BRAND_VERTICAL),
+                mock(ProductRepository.class), configs,
                 BrandReliabilityFlag.parse(BRAND_VERTICAL, "PROLINE", id -> true));
         List<VerticalConfig> verticals = new ArrayList<>();
         List<Product> stored = new ArrayList<>();

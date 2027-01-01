@@ -19,6 +19,8 @@ archive extraction.
   Download failures, including those of `downloadToTmpFile`, are rethrown
   without the JDK message, which quotes the URL; only the HTTP status code is
   kept. `loggableUrl(url)` is public for callers that log a URL.
+- `downloadToTmpFile` (feeds, reference datasets) tries a download again when it
+  failed for a passing reason, see [New attempts](#new-attempts-gou-5870).
 - `downloadTo(user, password, url, dest)` sends a POST with basic
   authentication and writes the answer to `dest` as it is received. It refuses
   redirects, so the credentials never leave the requested host, and deletes
@@ -65,9 +67,44 @@ Purged resources are downloaded again on their next request.
 
 ```yaml
 remote-file-caching:
-  connectionTimeout: 30000
-  readTimeout: 30000
+  connection-timeout: 30000
+  read-timeout: 30000
+  download-attempts: 3
+  first-retry-pause: 30s
+  next-retry-pause: 2m
 ```
+
+### New attempts (GOU-5870)
+
+`downloadToTmpFile`, with or without a `DownloadCancellation`, makes at most
+`download-attempts` attempts (at least 1), after a pause of `first-retry-pause`,
+then of `next-retry-pause` before each later one (both positive). Write the
+pauses with their unit: `30` alone is 30 milliseconds. An application that binds
+these keys (api, front-api, ui) does not start with a value out of these bounds.
+
+- Tried again: connection or read timeout, connection refused or cut, unknown
+  host, HTTP 429 and 5xx. A connection cut before the announced
+  `Content-Length` is a failure, although some versions of the JDK (21) give it
+  as the end of the file. The length is ignored with a `Transfer-Encoding`.
+- Not tried again: any other HTTP 4xx, a refused certificate, a file that cannot
+  be written, a cancelled download.
+- After 5 downloads in a row that used up their attempts on one host, each next
+  download from this host gets a single attempt, so that the pauses of a long
+  failure do not add up (one WARN with the host). The host gets its attempts back
+  as soon as it answers (one INFO): a downloaded file, or an HTTP error that is
+  not tried again, such as 404. A cancelled download changes nothing. The count is
+  kept in memory.
+- Each attempt writes a new file. The file of a failed attempt is deleted before
+  the pause.
+- `DownloadCancellation.cancel()` ends the pause at once and deletes the file. An
+  attempt blocked on a silent server ends at its read timeout, without its file
+  and without a new attempt. Interrupting the thread also ends the pause.
+- Each new attempt logs one WARN: name of the feed, host and first characters of
+  the SHA-256 of its URL (`loggableFeedUrl(url)`), number of the attempt, class
+  of the failure and HTTP status.
+
+The call can last several minutes: never make it from an HTTP request thread.
+The other downloads (`getResource`, `refresh`, `downloadTo`) are not tried again.
 
 ## Build & Test
 

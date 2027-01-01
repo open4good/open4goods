@@ -28,10 +28,13 @@ import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
+import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandTopProductDto;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.CacheKey;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -119,6 +122,7 @@ public class BrandTopProductsService {
     private final OfferFreshnessService offerFreshnessService;
     private final MasterCanonicalProperties masterCanonicalProperties;
     private final VerticalsConfigService verticalsConfigService;
+    private final VariantsProperties variantsProperties;
     private final Clock clock;
     private final ExecutorService ownExecutor;
     private final LoadingCache<Key, List<TopProduct>> cache;
@@ -127,9 +131,9 @@ public class BrandTopProductsService {
     public BrandTopProductsService(BrandScoreService brandScoreService, ProductRepository repository,
             EditionIndexingService editionIndexingService, OfferFreshnessService offerFreshnessService,
             MasterCanonicalProperties masterCanonicalProperties, VerticalsConfigService verticalsConfigService,
-            BrandsProperties properties, Ticker ticker) {
+            VariantsProperties variantsProperties, BrandsProperties properties, Ticker ticker) {
         this(brandScoreService, repository, editionIndexingService, offerFreshnessService, masterCanonicalProperties,
-                verticalsConfigService, properties, ticker, Clock.systemUTC(), null);
+                verticalsConfigService, variantsProperties, properties, ticker, Clock.systemUTC(), null);
     }
 
     /**
@@ -139,6 +143,7 @@ public class BrandTopProductsService {
      * @param offerFreshnessService     maximum age of an active offer
      * @param masterCanonicalProperties verticals whose duplicate pages point to their master in this environment
      * @param verticalsConfigService    vertical configurations
+     * @param variantsProperties        verticals whose variants are on in this environment
      * @param properties                cache lifetime and reload interval
      * @param ticker                    time source of the cache
      * @param clock                     time source of the offer freshness
@@ -147,13 +152,14 @@ public class BrandTopProductsService {
     BrandTopProductsService(BrandScoreService brandScoreService, ProductRepository repository,
             EditionIndexingService editionIndexingService, OfferFreshnessService offerFreshnessService,
             MasterCanonicalProperties masterCanonicalProperties, VerticalsConfigService verticalsConfigService,
-            BrandsProperties properties, Ticker ticker, Clock clock, Executor refreshExecutor) {
+            VariantsProperties variantsProperties, BrandsProperties properties, Ticker ticker, Clock clock, Executor refreshExecutor) {
         this.brandScoreService = brandScoreService;
         this.repository = repository;
         this.editionIndexingService = editionIndexingService;
         this.offerFreshnessService = offerFreshnessService;
         this.masterCanonicalProperties = masterCanonicalProperties;
         this.verticalsConfigService = verticalsConfigService;
+        this.variantsProperties = variantsProperties;
         this.clock = clock;
         // A blocking Elasticsearch search must not hold a common pool worker (GOU-3631).
         this.ownExecutor = refreshExecutor == null ? Executors.newSingleThreadExecutor(runnable -> {
@@ -296,10 +302,11 @@ public class BrandTopProductsService {
         candidates.sort((ReservedPlaces.isActive(vertical)
                 ? Comparator.comparing(Candidate::product, ReservedPlaces.FIRST).thenComparing(byScore) : byScore)
                 .thenComparingLong(c -> c.top().gtin()));
+        boolean variants = VariantLines.isEnabled(vertical, variantsProperties.getEnabledVerticals());
         Set<String> models = new HashSet<>();
         List<TopProduct> kept = new ArrayList<>();
         for (Candidate candidate : candidates) {
-            List<String> keys = modelKeys(candidate.product());
+            List<String> keys = modelKeys(candidate.product(), variants);
             boolean known = keys.stream().anyMatch(models::contains);
             models.addAll(keys);
             if (!known && kept.size() < KEPT_PRODUCTS) {
@@ -312,13 +319,15 @@ public class BrandTopProductsService {
     /**
      * Keys of the model of a product: its brand and model once normalized, as the Top 5 of the category hubs
      * ({@code frontend/app/utils/_distinct-models.ts}, GOU-4605), its duplicate group and the head of its joined pages
-     * ({@code modelGroup}, not yet for a variant line of ADR 0031) when it has them, otherwise its own GTIN. Two
+     * ({@code modelGroup}) when it has them, otherwise its own GTIN. In a vertical whose variants are on, a page proven
+     * to be its commercial model (ADR 0031) also has the key of that model, whatever its capacity and colour. Two
      * products sharing one key are the same model.
      *
-     * @param product product
+     * @param product  product
+     * @param variants whether the variants of its vertical are on
      * @return its model keys, at least one
      */
-    static List<String> modelKeys(Product product) {
+    static List<String> modelKeys(Product product, boolean variants) {
         List<String> keys = new ArrayList<>(3);
         String brand = normalizedModelPart(product.brand());
         String model = normalizedModelPart(product.model());
@@ -330,10 +339,14 @@ public class BrandTopProductsService {
             keys.add(StringUtils.isNotBlank(group.getKey()) ? "group:" + group.getKey() : "master:" + group.getMasterId());
         }
         ProductModelGroup joined = product.getModelGroup();
-        // A variant line (ADR 0031) merges nothing until a later lot lets the lists read it
-        if (joined != null && joined.getHeadId() != null && joined.getLineKey() == null
-                && Objects.equals(joined.getVertical(), product.getVertical())) {
-            keys.add("head:" + joined.getHeadId());
+        if (joined != null && Objects.equals(joined.getVertical(), product.getVertical())) {
+            if (joined.getLineKey() == null) {
+                if (joined.getHeadId() != null) {
+                    keys.add("head:" + joined.getHeadId());
+                }
+            } else if (variants && joined.getConfidence() == Confidence.CERTAIN) {
+                keys.add("variants:" + joined.getCandidateKey());
+            }
         }
         if (keys.isEmpty()) {
             keys.add("gtin:" + product.getId());

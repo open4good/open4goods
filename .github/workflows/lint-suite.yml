@@ -67,7 +67,7 @@ jobs:
             scripts/tests/check_beta_product_pages_test.py scripts/tests/translation_parity_test.py \
             scripts/tests/translation_translate_test.py scripts/tests/issue_intake_test.py \
             scripts/tests/check_added_java_todos_test.py scripts/tests/impactscore_convert_history_test.py \
-            scripts/tests/impactscore_recompute_test.py
+            scripts/tests/impactscore_recompute_test.py scripts/tests/beta_batch_test.py
 
       - name: Extended EPREL collect tool tests
         run: |

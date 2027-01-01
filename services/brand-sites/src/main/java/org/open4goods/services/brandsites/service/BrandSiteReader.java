@@ -51,6 +51,8 @@ import crawlercommons.sitemaps.SiteMapURL;
  * the brand for the session on a refusal of the site, and suspends it after three refused sessions in a row or
  * when more than {@value #POOR_LIMIT} of the last {@value #POOR_WINDOW} pages are poor.
  * <p>
+ * Once the pages are read, the session downloads the missing images of the stored pages ({@link BrandImageDownloader}).
+ * <p>
  * Calls are not safe from several threads: the api runs the sessions one by one.
  */
 public class BrandSiteReader {
@@ -75,6 +77,8 @@ public class BrandSiteReader {
     private final HttpClient http;
     private final HostThrottle throttle = new HostThrottle();
     private final Function<String, Set<String>> priorityReferences;
+    private final BrandImageDownloader images;
+    private final Duration answerTimeout;
     private final PageExtractor extractor = new PageExtractor();
 
     /**
@@ -87,12 +91,35 @@ public class BrandSiteReader {
      */
     public BrandSiteReader(BrandSiteCatalog catalog, BrandSiteStore store, BarcodeValidationService barcodes, Clock clock,
             HttpClient http, Function<String, Set<String>> priorityReferences) {
+        this(catalog, store, barcodes, clock, http, priorityReferences, BrandImageTarget.NONE);
+    }
+
+    /**
+     * @param catalog the brand files
+     * @param store the store
+     * @param barcodes the GTIN check of the proof
+     * @param clock the clock of the dates and of the freshness
+     * @param http the JDK client, without redirects ({@link BrandHttpClient#defaultHttpClient()})
+     * @param priorityReferences brand to the references read first (products with an offer)
+     * @param imageTarget the images wanted and where their files go
+     */
+    public BrandSiteReader(BrandSiteCatalog catalog, BrandSiteStore store, BarcodeValidationService barcodes, Clock clock,
+            HttpClient http, Function<String, Set<String>> priorityReferences, BrandImageTarget imageTarget) {
+        this(catalog, store, barcodes, clock, http, priorityReferences, imageTarget, BrandHttpClient.ANSWER_TIMEOUT);
+    }
+
+    /** For the tests: the longest answer accepted is given. */
+    BrandSiteReader(BrandSiteCatalog catalog, BrandSiteStore store, BarcodeValidationService barcodes, Clock clock,
+            HttpClient http, Function<String, Set<String>> priorityReferences, BrandImageTarget imageTarget,
+            Duration answerTimeout) {
         this.catalog = catalog;
         this.store = store;
         this.barcodes = barcodes;
         this.clock = clock;
         this.http = http;
         this.priorityReferences = priorityReferences;
+        this.images = new BrandImageDownloader(store, clock, http, throttle, imageTarget, answerTimeout);
+        this.answerTimeout = answerTimeout;
     }
 
     /**
@@ -121,7 +148,7 @@ public class BrandSiteReader {
         report.setMode(probe ? BrandReadReport.Mode.PROBE : BrandReadReport.Mode.FULL);
         try {
             for (BrandSite site : sites) {
-                BrandHttpClient client = new BrandHttpClient(site, http, throttle);
+                BrandHttpClient client = new BrandHttpClient(site, http, throttle, answerTimeout);
                 client.loadRobots();
                 if (!probe) {
                     readSite(site, client, state, report);
@@ -131,6 +158,7 @@ public class BrandSiteReader {
                 state.setProbePending(false);
             } else {
                 state.setRefusedSessions(0);
+                images.download(sites, state, report);
             }
         } catch (SessionStopException e) {
             report.setStopReason(e.getMessage());
@@ -165,6 +193,8 @@ public class BrandSiteReader {
         state.setSuspendedReason(null);
         state.setSuspendedAt(null);
         state.setRefusedSessions(0);
+        state.setRefusedImageSessions(0);
+        state.setImageProbePending(false);
         state.setRecentPoorReadings(List.of());
         store.save(brand, state);
         LOGGER.warn("Brand site reader of {} enabled again by a person", brand);
@@ -404,7 +434,7 @@ public class BrandSiteReader {
         return barcodes.sanitize(digits).getValue();
     }
 
-    private static boolean isControlPage(BrandSite site, String html) {
+    static boolean isControlPage(BrandSite site, String html) {
         Collection<String> markers = site.definition().controlPageMarkers();
         return markers != null && markers.stream().anyMatch(html::contains);
     }

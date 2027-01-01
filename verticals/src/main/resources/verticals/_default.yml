@@ -14,7 +14,7 @@ parsers:
     minYears: 0.5
     maxYears: 10.0
     # true: a warranty read from EPREL is the only source, merchants are ignored; without one, the longest warranty
-    # of the sources is kept (GOU-3097). On in smartphones only.
+    # of the sources is kept (GOU-3097). On in smartphones and monitor.
     eprelOnlyWhenPresent: false
     # eprelIgnoredFromYearsWhenEqualToSupport (years, absent: rule off): from this duration, an EPREL warranty equal to
     # the support, software update or spare part duration EPREL gives for the product is left out; the other sources
@@ -70,8 +70,10 @@ masterCanonical:
 # duplicate group in every vertical (modelGroup). sameProduct.enabled turns on the joined view: the api computes the
 # offers of the other pages (modelGroup.twins, batch and pass every 10 minutes) and the readers (offers, lists) use them.
 # Off everywhere, a vertical turns it on by its own PR. smartphones and laptop are never concerned. A vertical with an
-# energy label declares in labelAttributes the values that separate two pages registered under different EPREL numbers.
-# See model SameProductGroups.
+# energy label declares in labelAttributes the values that separate two pages registered under different EPREL numbers,
+# and in rescaledLabelAttributes the ones not compared between a class with a + (label before 2021) and one without.
+# sameProduct.colors, by family, lists the colour words of the offer titles that separate two pages (GOU-5890); without
+# it, the colour is not read. See model SameProductGroups.
 # sameProduct.nearModel, a separate flag, links a page that the batch left separate to the other one (front-api
 # base.nearModel, GOU-5753). Off everywhere, a vertical turns it on by its own PR.
 sameProduct:
