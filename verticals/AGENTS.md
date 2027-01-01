@@ -221,7 +221,7 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   a non-official source while EPREL or a registry gave a value. Unlike `parsers.bounds`, nothing is dropped and no
   score changes, and `methodologyRevision` does not hash it.
   Rules: `docs/ImpactScore_Computation.md`, section 6.
-- `parsers.warranty.eprelOnlyWhenPresent: true` (`smartphones` and `monitor`, GOU-3097) makes a readable EPREL warranty the
+- `parsers.warranty.eprelOnlyWhenPresent: true` (`smartphones`, `monitor` and `tablet`, GOU-3097) makes a readable EPREL warranty the
   only source of WARRANTY: every GTIN of a model gets the warranty of the model. Without one, and in the other
   verticals, the longest warranty of the sources wins.
 - `parsers.warranty.eprelIgnoredFromYearsWhenEqualToSupport` (years, 5 in `tv` only, GOU-5122) leaves out an EPREL

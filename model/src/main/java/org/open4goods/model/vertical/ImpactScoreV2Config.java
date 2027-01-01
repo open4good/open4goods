@@ -50,8 +50,9 @@ public class ImpactScoreV2Config {
 	private Boolean eprelRequired = Boolean.TRUE;
 
 	/**
-	 * EPREL categories ({@code eprelDatas.eprelCategory}, compared ignoring case) of products that do not belong to
-	 * the vertical and are excluded, for example monitors in the tv vertical (GOU-2165). Empty by default.
+	 * EPREL categories ({@code eprelDatas.eprelCategory}, else {@code deviceType}, compared ignoring case) of products
+	 * that do not belong to the vertical and are excluded: monitors in the tv vertical (GOU-2165), phones in the tablet
+	 * one (GOU-5916). Empty by default.
 	 */
 	private List<String> excludedEprelCategories = new ArrayList<>();
 

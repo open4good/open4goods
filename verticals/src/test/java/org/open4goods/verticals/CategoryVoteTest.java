@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Random;
@@ -44,6 +45,11 @@ class CategoryVoteTest {
     /** Smartphone rows ({@code matchingCategories.all} of smartphones). */
     private static final String CDISCOUNT_SMARTPHONE = "TELEPHONIE ET MOBILITE / TELEPHONE MOBILE / SMARTPHONE | "
             + "TELEPHONIE ET MOBILITE>TELEPHONE MOBILE>SMARTPHONE | TELEPHONE MOBILE | SMARTPHONE";
+
+    private static final String CARREFOUR_TABLET = "INFORMATIQUE ET BUREAU > TABLETTE ET IPAD > TABLETTE TACTILE";
+
+    private static final String CDISCOUNT_LAPTOP = "INFORMATIQUE / ORDINATEUR PORTABLE / PC PORTABLE | "
+            + "ORDINATEUR PORTABLE | PC PORTABLE";
     private static final String FNAC_MOBILE_PHONES = "348 | MOBILE PHONES | SYSTEME PC & APPAREIL PORTABLE > "
             + "APPAREIL MOBILE > TELEPHONE MOBILE";
 
@@ -356,18 +362,18 @@ class CategoryVoteTest {
     }
 
     /**
-     * GOU-5623: a vertical for unclassified products only changes no other result. Every real product of the fixtures,
-     * with and without the EPREL group of the displays, keeps the vertical it has when monitor claims no category; a
-     * product without vertical may only become a monitor.
+     * GOU-5623, GOU-5916: the verticals for unclassified products only change no other result. Every real product of the
+     * fixtures, with and without the EPREL group of the displays or of the phones and tablets, keeps the vertical it has
+     * when monitor and tablet claim no category; a product without vertical may only become one of them.
      */
     @Test
-    void monitorTakesNoProductFromAnotherVertical() throws Exception {
-        VerticalsConfigService withoutMonitor = new VerticalsConfigService(new SerialisationService(),
+    void aVerticalForUnclassifiedProductsTakesNoProductFromAnother() throws Exception {
+        VerticalsConfigService withoutHidden = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver()) {
             @Override
             VerticalConfig matchingVertical(String datasource, String category) {
                 VerticalConfig matched = super.matchingVertical(datasource, category);
-                return matched != null && "monitor".equals(matched.getId()) ? null : matched;
+                return matched != null && matched.isUnclassifiedProductsOnly() ? null : matched;
             }
         };
         List<Map<String, String>> bags = new ArrayList<>();
@@ -380,28 +386,35 @@ class CategoryVoteTest {
         bags.add(categories("Carrefour", "IMAGE ET SON > TELEVISEURS", "GrosBill FR", "ECRAN PC > DELL"));
         bags.add(categories("RueDuCommerce FR", "ECRAN PC", "cdiscount.com", CDISCOUNT_DISHWASHER,
                 "rakuten.com-csv.yml", RAKUTEN_WASHING_MACHINE));
+        // GOU-5916: one smartphones, laptop or tv row among tablet rows
+        for (String owned : List.of(CDISCOUNT_SMARTPHONE, CDISCOUNT_LAPTOP, CDISCOUNT_TV_LED)) {
+            bags.add(categories("Cdiscount FR", owned, "Carrefour", CARREFOUR_TABLET));
+            bags.add(categories("Cdiscount FR", owned, "Carrefour", CARREFOUR_TABLET, "icecat.biz.yml", "TABLETTE",
+                    "Darty FR", "INFORMATIQUE / TABLETTE / IPAD / IPAD"));
+        }
+        bags.add(categories("Carrefour", CARREFOUR_TABLET, "icecat.biz.yml", "TABLETTE"));
 
-        int monitors = 0;
+        Map<String, Integer> taken = new HashMap<>();
         for (boolean categoryVote : List.of(true, false)) {
             VerticalsConfigService service = categoryVote ? vote : historical;
-            withoutMonitor.getDefaultConfig().setCategoryVoteEnabled(categoryVote);
+            withoutHidden.getDefaultConfig().setCategoryVoteEnabled(categoryVote);
             for (Map<String, String> bag : bags) {
-                for (String eprelGroup : Arrays.asList(null, "electronicdisplays")) {
+                for (String eprelGroup : Arrays.asList(null, "electronicdisplays", "smartphonestablets20231669")) {
                     Set<String> unclassified = new HashSet<>();
                     for (Map<String, String> order : orders(bag)) {
-                        String before = classify(withoutMonitor, order, eprelGroup);
+                        String before = classify(withoutHidden, order, eprelGroup);
                         String after = classify(service, order, eprelGroup);
                         if (before != null) {
                             assertThat(after).as("vote %s, EPREL %s, %s", categoryVote, eprelGroup, order)
                                     .isEqualTo(before);
                         } else {
                             assertThat(after).as("vote %s, EPREL %s, %s", categoryVote, eprelGroup, order)
-                                    .isIn(null, "monitor");
+                                    .isIn(null, "monitor", "tablet");
                             unclassified.add(after);
-                            monitors += after == null ? 0 : 1;
+                            taken.merge(String.valueOf(after), 1, Integer::sum);
                         }
                     }
-                    // The historical rule depends on the order of the map, with or without monitor
+                    // The historical rule depends on the order of the map, with or without them
                     if (categoryVote) {
                         assertThat(unclassified).as("same result in every order, EPREL %s, %s", eprelGroup, bag)
                                 .hasSizeLessThanOrEqualTo(1);
@@ -409,7 +422,7 @@ class CategoryVoteTest {
                 }
             }
         }
-        assertThat(monitors).as("the guard does not empty the monitor vertical").isPositive();
+        assertThat(taken).as("the guard empties no hidden vertical").containsKeys("monitor", "tablet");
     }
 
     /**
@@ -434,6 +447,34 @@ class CategoryVoteTest {
         assertThat(monitor.getMatchingCategories().get("all")).as("no offer dropped as an accessory")
                 .allSatisfy(category -> assertThat(monitor.offerCategoryNature(category)).as(category).isNull());
         assertThat(monitor.offerCategoryNature("INFORMATIQUE > ACCESSOIRES > SUPPORT ECRAN")).isNotNull();
+    }
+
+    /**
+     * GOU-5916: a tablet sold as a tablet, one smartphones row, which leaves the product in smartphones, and the group
+     * shared with the phones, where only a TABLET record confirms the tablet vertical.
+     */
+    @Test
+    void tabletCategoriesClassifyATablet() {
+        for (Map<String, String> phone : orders(categories("Cdiscount FR", CDISCOUNT_SMARTPHONE, "Carrefour",
+                CARREFOUR_TABLET, "icecat.biz.yml", "TABLETTE"))) {
+            assertThat(classify(vote, phone, null)).as("order %s", phone.keySet()).isEqualTo("smartphones");
+        }
+        Map<String, String> tablet = categories("Carrefour", CARREFOUR_TABLET);
+        assertThat(classify(vote, tablet, null)).isEqualTo("tablet");
+        assertThat(classifyDevice(tablet, "TABLET")).isEqualTo("tablet");
+        assertThat(classifyDevice(tablet, "SMARTPHONE")).as("record of a phone").isNull();
+        Map<String, String> marked = categories("Amazon", "TABLETTES TACTILES | TABLETTES & ACCESSOIRES");
+        assertThat(classify(vote, marked, null)).as("marker against, no EPREL record").isNull();
+        assertThat(classifyDevice(marked, "TABLET")).as("confirmed by EPREL").isEqualTo("tablet");
+        VerticalConfig config = vote.getConfigById("tablet");
+        assertThat(config.getMatchingCategories().get("all")).as("no offer dropped as an accessory")
+                .allSatisfy(category -> assertThat(config.offerCategoryNature(category)).as(category).isNull());
+    }
+
+    private static String classifyDevice(Map<String, String> categories, String deviceType) {
+        VerticalConfig vertical = vote.getVerticalForProduct(categories, List.of(), "smartphonestablets20231669",
+                deviceType);
+        return vertical == null ? null : vertical.getId();
     }
 
     /** No generic {@code COMPOSANT} token: the PC component markers name the PC, or the Rakuten computing branch. */

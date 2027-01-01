@@ -2,7 +2,7 @@
 
 Un CSV zippé par verticale activée, sauf celles d'`open-data-config.unpublished-verticals` (`laptop`), `impact-{vertical}.zip`, produit par le passage hebdomadaire de `api` et décrit dans `manifest.json` (lignes, sha256, taux de remplissage par colonne). Licence ODbL-1.0. Les critères publiés sont ceux de l'ImpactScore de la verticale (`impactscores/{verticale}.yml`), pas ceux du YAML de verticale. Ce sont d'abord les critères de `availableImpactScoreCriterias` ; quand la méthode V2 est active (`methodologyVersion: 2`), s'y ajoutent, à la fin et par ordre alphabétique, les critères de `v2.criteriasPonderation` que cette liste ne couvre pas, un critère dérivé (`scoreSources`) étant publié par ses sources, sans les scores de marque `BRAND_*` ni les scores composites (GOU-3109). Deux jeux ont en plus, en fin de fichier, une colonne d'information qui **n'entre pas dans le score** : la consommation de l'étiquette énergie, `energy_consumption_annual_*` pour refrigerator et `energy_consumption_100_cycles_*` pour washing-machine, sans conversion ni calcul (GOU-5583). Leur définition le dit. Une colonne publiée n'est jamais retirée ni renommée : une colonne V1 sortie de la matrice V2 reste publiée (`energy_consumption_100_cycles_*` pour dishwasher, `warranty_*` pour oven). Seule exception : `durability_index_*` de dishwasher, toujours vide (indice de durabilité légal pour tv et washing-machine seulement), retiré avec `DURABILITY_INDEX` de la matrice d'attributs (GOU-4668). `MINAVAILABILITYSPAREPARTSYEARS` (dishwasher) et `OVEN_ENERGY_EFFICIENCY_INDEX` (oven) n'entrent pas dans leur ImpactScore : ils restent exclus. Les critères sont **bruts** : ni score agrégé (/20), ni sous-score normalisé, ni percentile, ni rang (décision du 15/11, publiés après le lot 1 de l'audit Impact Score). `DATA_QUALITY` n'est jamais publié. Une cellule vide signifie " valeur absente " : jamais de valeur par défaut ni d'imputation.
 
-Ce dictionnaire est dérivé des YAML `verticals/` et `attributes/` (ordre des colonnes = ordre du CSV) et un test (`ImpactDictionaryRealVerticalsTest`) le compare aux en-têtes réels des dix verticales ; le manifest reprend l'unité et le libellé de chaque colonne (`unit`, `description`).
+Ce dictionnaire est dérivé des YAML `verticals/` et `attributes/` (ordre des colonnes = ordre du CSV) et un test (`ImpactDictionaryRealVerticalsTest`) le compare aux en-têtes réels de chaque verticale ; le manifest reprend l'unité et le libellé de chaque colonne (`unit`, `description`).
 
 ## Colonnes communes
 
@@ -251,3 +251,20 @@ Verticale masquée (`enabled: false`) : le fichier n'est publié qu'à son ouver
 | `tco_certified_source` | - | Sources qui confirment la valeur publiée de TCO Certified, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `TCO_CERTIFIED` |
 | `diagonale_pouces` | " | Diagonale (en pouces) | Attribut `DIAGONALE_POUCES` (EPREL, Icecat, marchands) |
 | `diagonale_pouces_source` | - | Sources qui confirment la valeur publiée de Diagonale (en pouces), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `DIAGONALE_POUCES` |
+
+## tablet (`impact-tablet.zip`)
+
+Verticale masquée (`enabled: false`) : le fichier n'est publié qu'à son ouverture, la publication ne lisant que les verticales activées (GOU-5916).
+
+| Colonne | Unité | Définition | Source |
+|---|---|---|---|
+| `eu_repairability_index_5` | /5 | Indice de réparabilité européen | Attribut `EU_REPAIRABILITY_INDEX` (EPREL) |
+| `eu_repairability_index_source` | - | Sources qui confirment la valeur publiée de Indice de réparabilité européen, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `EU_REPAIRABILITY_INDEX` |
+| `classe_energy` | - | Classe énergétique | Attribut `CLASSE_ENERGY` (EPREL) |
+| `classe_energy_source` | - | Sources qui confirment la valeur publiée de Classe énergétique, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `CLASSE_ENERGY` |
+| `battery_endurance_cycles_cycle` | cycle(s) | Endurance de la batterie (cycles) | Attribut `BATTERY_ENDURANCE_CYCLES` (EPREL) |
+| `battery_endurance_cycles_source` | - | Sources qui confirment la valeur publiée de Endurance de la batterie (cycles), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `BATTERY_ENDURANCE_CYCLES` |
+| `warranty_year` | Year(s) | Durée de garantie | Attribut `WARRANTY` (EPREL, sinon marchands) |
+| `warranty_source` | - | Sources qui confirment la valeur publiée de Durée de garantie, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `WARRANTY` |
+| `free_fall_reliability_class` | - | Classe de fiabilité aux chutes | Attribut `FREE_FALL_RELIABILITY_CLASS` (EPREL) |
+| `free_fall_reliability_class_source` | - | Sources qui confirment la valeur publiée de Classe de fiabilité aux chutes, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `FREE_FALL_RELIABILITY_CLASS` |
