@@ -7,6 +7,9 @@ import { expect, test, type Page } from '@playwright/test'
  */
 const PRODUCT_PATH = '/smartphones/8806095851143-galaxy-s25-smartphone'
 
+/** Five capacities and prices of four digits (GOU-5979): `WIDE_VARIANTS` of the stub. */
+const WIDE_PATH = '/smartphones/8806095999999-galaxy-s25-smartphone'
+
 const selector = (page: Page) => page.getByTestId('product-variants')
 const grid = (page: Page) => page.getByTestId('product-variant-grid')
 
@@ -154,6 +157,77 @@ for (const width of [360, 1280]) {
       )
     ).toBeLessThanOrEqual(0)
     expect(messages).toEqual([])
+  })
+}
+
+for (const width of [360, 390]) {
+  test(`five capacities scroll in the grid, not the page (${width} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(WIDE_PATH)
+    await waitForHydration(page)
+    await grid(page).scrollIntoViewIfNeeded()
+    await expect(grid(page).locator('thead th')).toHaveCount(6)
+
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth
+      )
+    ).toBeLessThanOrEqual(0)
+
+    const lastPrice = grid(page).locator('tbody tr').first().locator('a').last()
+    await expect(lastPrice).not.toBeInViewport()
+    await grid(page)
+      .locator('.product-variant-grid__scroll')
+      .evaluate(zone => {
+        zone.scrollLeft = zone.scrollWidth
+      })
+    await expect(lastPrice).toBeInViewport({ ratio: 1 })
+  })
+}
+
+for (const width of [960, 1280, 1440]) {
+  test(`a price of four digits is whole and clear of the link icon in the history (${width} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(WIDE_PATH)
+    await waitForHydration(page)
+    const links = page.locator('.product-price__history-cta')
+    await expect(links).toHaveCount(2)
+
+    for (const link of await links.all()) {
+      await link.scrollIntoViewIfNeeded()
+      await expect(link).toContainText(/1\s319,23\s€/)
+      const { lines, isInside, isClear } = await link.evaluate(element => {
+        // The text itself: it overflows its box
+        const range = document.createRange()
+        range.selectNodeContents(
+          element.querySelector('.product-price__history-cta-price')!
+        )
+        const text = range.getBoundingClientRect()
+        const box = element.getBoundingClientRect()
+        const icon = element.lastElementChild!.getBoundingClientRect()
+        return {
+          lines: new Set(
+            [...range.getClientRects()].map(({ top }) => Math.round(top))
+          ).size,
+          isInside: text.left >= box.left && text.right <= box.right,
+          isClear:
+            text.right <= icon.left ||
+            text.top >= icon.bottom ||
+            text.bottom <= icon.top,
+        }
+      })
+      expect({ lines, isInside, isClear }).toEqual({
+        lines: 1,
+        isInside: true,
+        isClear: true,
+      })
+    }
   })
 }
 

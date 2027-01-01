@@ -154,7 +154,9 @@ const cellContext = (choice: VariantChoice, row: number, column: number) => {
     color: rgb(var(--v-theme-text-primary))
 
   // Four capacities or more on a phone: the table scrolls, not the page. Room for the focus ring of the cells.
+  // Positioned, or the absolute `d-sr-only` texts of the cells escape it and widen the page (GOU-5979).
   &__scroll
+    position: relative
     overflow-x: auto
     margin-inline: calc(-1 * var(--space-4))
     padding: var(--space-4)
