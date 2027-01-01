@@ -495,8 +495,13 @@ const mountHomePage = async (stubs: Record<string, boolean> = {}) => {
 
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
 
-describe('Home page', () => {
+// Both home pages keep the same content while `homeVitrineEnabled` exists (GOU-5944).
+describe.each([
+  { vitrine: false, banner: 'HomeBannerSection' },
+  { vitrine: true, banner: 'HomeVitrineBanner' },
+])('Home page (Vitrine: $vitrine)', ({ vitrine, banner: bannerName }) => {
   beforeEach(() => {
+    useRuntimeConfig().public.homeVitrineEnabled = vitrine
     routerPush.mockReset()
     routerReplace.mockReset()
     localePathMock.mockClear()
@@ -509,7 +514,16 @@ describe('Home page', () => {
   })
 
   afterAll(() => {
+    useRuntimeConfig().public.homeVitrineEnabled = false
     vi.unstubAllGlobals()
+  })
+
+  it('renders only the home page of the flag', async () => {
+    const wrapper = await mountHomePage()
+
+    expect(wrapper.find('[data-testid="home-vitrine"]').exists()).toBe(vitrine)
+    expect(wrapper.findComponent({ name: bannerName }).exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid="home-banner"]')).toHaveLength(1)
   })
 
   it.each([false, true])(
@@ -605,11 +619,11 @@ describe('Home page', () => {
     const order = wrapper
       .findAll('#home-essentials, #home-assistant, #home-promises')
       .map(element => element.attributes('id'))
-    expect(order).toEqual([
-      'home-essentials',
-      'home-assistant',
-      'home-promises',
-    ])
+    expect(order).toEqual(
+      vitrine
+        ? ['home-essentials', 'home-promises', 'home-assistant']
+        : ['home-essentials', 'home-assistant', 'home-promises']
+    )
   })
 
   // GOU-5346: neither the section nor its articles in an edition without blog.
@@ -651,7 +665,7 @@ describe('Home page', () => {
 
       const wrapper = await mountHomePage({ SearchSuggestField: false })
       const field = wrapper
-        .findComponent({ name: 'HomeBannerSection' })
+        .findComponent({ name: bannerName })
         .findComponent({ name: 'SearchSuggestField' })
       ;(
         field.vm as unknown as { handleScannerDecode: (code: string) => void }
