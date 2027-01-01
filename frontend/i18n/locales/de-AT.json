@@ -1048,6 +1048,15 @@
         "methodPage": "Methode v{version}. Ein Produkt wird nur bewertet, wenn seine angegebenen Kriterien mindestens {coverage} % der Matrix ausmachen. Ein nicht angegebenes Kriterium bleibt nicht angegeben: Es wird nie durch einen Durchschnittswert ersetzt.",
         "contextAria": "Details zur Note"
       },
+      "history": {
+        "title": "Verlauf",
+        "unchanged": "Note unverändert seit {date}.",
+        "productData": "Note am {date} von {from} auf {to} geändert: Eine Angabe zum Produkt wurde korrigiert.",
+        "newVersion": "Note am {date} von {from} auf {to} geändert: Die Methode ist jetzt Version {version}. Das Produkt hat sich nicht geändert.",
+        "showCurve": "Kurve anzeigen",
+        "hideCurve": "Kurve ausblenden",
+        "versionBreak": "Die Kurve bricht ab, wenn sich die Methode ändert: Zwei Versionen sind nicht vergleichbar."
+      },
       "why": {
         "title": "Warum diese Note?",
         "headline": "{score}/20: Dieses Produkt wurde von Nudger besser eingestuft als {percent} % der bewerteten Produkte in der Kategorie {items}.",
@@ -2585,10 +2594,11 @@
       },
       "nearModel": {
         "title": "Ähnliches Modell",
-        "unproven": "Kein Händler bestätigt das genaue Modell auf dieser Produktseite.",
+        "unproven": "Wir konnten nicht prüfen, ob es sich um dasselbe Gerät handelt.",
         "different": "Ähnliches, aber nicht dasselbe Modell.",
+        "color": "Gleiches Modell, laut Händlern in einer anderen Farbe.",
         "bundle": "Ähnliches Modell, aber anders verkauft: Mindestens eine der beiden Produktseiten ist ein Set mit einem weiteren Gerät.",
-        "separate": "Von unserem Team geprüft: Es handelt sich um zwei verschiedene Modelle.",
+        "separate": "Von unserem Team geprüft: Der Hersteller führt diese als zwei getrennte Modellnummern.",
         "measure": "{name}: {value} hier, {otherValue} auf der anderen Produktseite (Händlertitel).",
         "label": "{name}: {value} hier, {otherValue} auf der anderen Produktseite (Energielabel).",
         "titleHere": "Händlertitel hier: {title}",

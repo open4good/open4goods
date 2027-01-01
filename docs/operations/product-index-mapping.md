@@ -33,9 +33,10 @@ configured vertical, for beta and production alike; the `api` empties it in its
 global index. Not empty:
 
 - a full write of a listed vertical indexes the global index and the vertical
-  alias in the same bulk; the writer first reads `vertical` from the global
-  index (`mget`, 200 ids at most) and deletes the id from the previous vertical
-  alias when it changed;
+  alias in the same bulk, and deletes the id from the previous vertical alias
+  when it changed. The previous vertical comes with the writes of the feeds,
+  which have just read the product (GOU-5711); for the others, the writer first
+  reads `vertical` from the global index (`mget`, 200 ids at most);
 - vertical items carry `require_alias`: a vertical index not created yet
   refuses them instead of being auto-created; those refusals (404
   `no such index [...] and [require_alias] ...`) are counted with the other

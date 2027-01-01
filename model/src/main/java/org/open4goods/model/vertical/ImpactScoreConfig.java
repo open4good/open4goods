@@ -97,7 +97,7 @@ public class ImpactScoreConfig {
 	private boolean reservedPlacesEnabled;
 
 	/**
-	 * Whether the batch also scores the products without offers, in version 3 only: the vertical is listed by
+	 * Whether the batch scores every product without offers, rated or not, in version 3 only: the vertical is listed by
 	 * {@code impactscore.score-without-offers-verticals} (GOU-5820), set at load time. Never read from the file.
 	 */
 	@JsonIgnore
@@ -192,11 +192,10 @@ public class ImpactScoreConfig {
 	 * Whether the ImpactScore of a product may be shown: a score of a version the vertical accepts
 	 * ({@link #currentMethodologyVersions(int)}) and, for a product without offers, of the revision
 	 * {@link #requiredRevisionWithoutOffers()} asks for (GOU-4734). "Offers" are those of a market of the cohort
-	 * ({@link #isInCohort}, GOU-4375). By default the batch only rescores the products with offers: one without offers
-	 * keeps the score of the matrix it was assessed with, so a revision change makes it stale. A product the next batch
-	 * rescores stays current meanwhile, so that a configuration deployed before its batch does not hide a whole
-	 * vertical: a product with offers, and any product when {@link #isScoredWithoutOffers()}. A revision belongs to one
-	 * version: under version 3, a score of version 2 is otherwise never current without offers.
+	 * ({@link #isInCohort}, GOU-4375). The batch rescores both (GOU-5912): between a revision change and that batch, a
+	 * product with offers stays current, so that a configuration deployed before its batch does not hide a whole
+	 * vertical; one without offers is stale, unless {@link #isScoredWithoutOffers()}. A revision belongs to one version:
+	 * under version 3, a score of version 2 is otherwise never current without offers.
 	 *
 	 * <p>{@code ProductRepository.currentImpactScoreQuery} and {@code currentImpactScoreSort} hold the same rule for
 	 * Elasticsearch.
@@ -222,7 +221,7 @@ public class ImpactScoreConfig {
 	 * {@link #isCurrentMethodology(ImpactScoreConfig, Product)} and the Elasticsearch readers.
 	 *
 	 * @return {@link #getMethodologyRevision()}, or {@code null} for any revision when {@link #isScoredWithoutOffers()}:
-	 *         the next batch then replaces the score, as for a product with offers
+	 *         the score then stays shown until the next batch, as for a product with offers
 	 */
 	public String requiredRevisionWithoutOffers() {
 		return isScoredWithoutOffers() ? null : getMethodologyRevision();
@@ -807,8 +806,8 @@ public class ImpactScoreConfig {
 		this.reservedPlacesEnabled = reservedPlacesEnabled;
 	}
 	/**
-	 * Whether the batch also scores the products without offers, out of the ranking. Never before version 3: the score
-	 * would depend on the products of the batch.
+	 * Whether the batch scores every product without offers, out of the ranking, and not only those that hold a score
+	 * (GOU-5912). Never before version 3: a first score would depend on the products of the batch.
 	 *
 	 * @return {@code true} in version 3 when {@code impactscore.score-without-offers-verticals} lists the vertical
 	 */

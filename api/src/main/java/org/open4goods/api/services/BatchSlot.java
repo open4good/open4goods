@@ -56,4 +56,12 @@ final class BatchSlot {
 		running = null;
 		notifyAll();
 	}
+
+	/**
+	 * @return the name of the batch in progress, or of the one about to take the place just released, {@code null}
+	 *         when a {@link #claim} would succeed
+	 */
+	synchronized String running() {
+		return running != null ? running : waiting;
+	}
 }

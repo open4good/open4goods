@@ -31,18 +31,40 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
 
 | Confidence | Rule | Effect |
 |---|---|---|
-| `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept) and its titles agree (GOU-5550), and nothing contradicts the pages already joined | joined |
+| `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept, unless GOU-5887 below) and its titles agree (GOU-5550), and nothing contradicts the pages already joined | joined |
 | `UNPROVEN` | nothing contradicts, no title cites the model, or the titles of the page disagree: another model, a lot for some titles only, measures that differ (GOU-5550) | separate |
-| `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings), a lot against an appliance alone or another lot (GOU-5550) or, between two different EPREL numbers, a label value differs from a joined page | separate |
+| `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings), a lot against an appliance alone or another lot (GOU-5550) or, between two different EPREL numbers, a label value differs from a joined page, or the most frequent colours of the titles differ (GOU-5890, GOU-5894) | separate |
 
 - A shared EPREL number proves nothing: it is often found through the model name.
+- The titles are compared with the model **without its product number** (8 digits or more at the end, written apart)
+  nor its leading article number (6 digits or more): titles write `BDFN26440WC`, not `BDFN26440WC 7650303977`
+  (GOU-5881). The candidate key keeps the number, so two product numbers stay two groups, and a title that cites another
+  number of the same series is a doubt.
+- With such a product number, a **shortened model proves nothing once a title of the group holds the model whole**
+  (GOU-5887): `BM34WFU48411` is the white washer, `BM34WFU48411A` the anthracite one. When every page cites the short
+  model, they name the same appliance and stay joined. Without a product number nothing changes: the end left out is a
+  country or version code (`VTD36026 -01`). Rejected: looking for an EPREL record of the short model, which separates
+  the same pages with one more read.
 - The measures read in the titles feed both comparisons, within a page and between pages (GOU-5550): `9/6 kg` and
   `250/100 L` give both values, and kilograms over 30 are not read (a weight, not a capacity). A washer at `9 kg` and
-  a washer-dryer page at `9/6 kg` therefore share a value and are not contradicted.
+  a washer-dryer page at `9/6 kg` therefore share a value and are not contradicted. Nor are a washer-dryer
+  page and a page that gives one capacity only, `9 kg` and `6 kg`: one may be washing, the other drying (GOU-5856).
 - A lot is read only in a vertical that lists `sameProduct.bundleTerms` (oven: hood, hob). A combined microwave oven
   is one appliance, and a range cooker title that names a hob (`plaque induction`, `plaque de cuisson`, `table de cuisson`) describes its own
   top; a hood or a `+` followed by a model still makes it a lot.
-- The label values compared are declared per vertical, never in code.
+- The label values compared are declared per vertical, never in code. So are the ones left out between a class of the
+  label from before 2021 (`A+++`) and one of the A to G scale: class and consumption (GOU-5856).
+- **Two colours of one model are two articles** (GOU-5890): each has its own price, so the pages do not share their
+  offers. The colour is read in the titles, not in the `COLOR` attribute, which is often wrong (the Bomann `VS7258-Inox`
+  is `BLACK`). Words and families are declared per vertical, never in code; a dark grey (`anthracite`) belongs to grey and
+  to black. A page without a read colour is not contradicted. The most frequent family of each page is compared, several
+  on a tie (GOU-5894): one wrong title kept a white page and a steel one joined, with the price of the other. Separating
+  by mistake leaves each page its own price; joining by mistake shows a wrong one. The verdict stays `CONTRADICTED`
+  with an evidence
+  `MEASURE` named `COLOR`; it comes last, so it is the first cross-page evidence only when nothing else differs: same
+  model, another colour. Televisions only read white and black, since merchants say grey, black or blue of the same one.
+  Rejected: one line of the corrections table per pair (no end to it), and pages kept joined without the offers of the
+  other colour (a second kind of group for every reader).
 - Pages are compared in a stable order: the master page first when it is certain, then by GTIN. The result does not
   depend on the order of the offers.
 - A **corrections table**, a CSV reviewed in a PR like `EprelCuratedMatchTable`, overrides the rule for a pair of
@@ -62,8 +84,9 @@ confidence, evidence, GTINs joined, head page, and what section 3 adds.
 
 ### 3. Offers: each page keeps its own, and carries those of its twins
 
-`price` and `offersCount` stay the offers of the GTIN. A joined page also carries **the fresh offers of its twins**,
-each with its GTIN, and their summary per market (best price, its date and condition, offers count, conditions).
+`price` and `offersCount` stay the offers of the GTIN. A joined page also carries **the fresh offers of its twins that
+are not out of stock**, each with its GTIN, and their summary per market (best price, its date and condition, offers
+count, conditions).
 
 - The best price of the group is the lower of the page's own `price.minPrice` and the summary of the twins. An
   own price changed in real time counts at once.
@@ -72,6 +95,10 @@ each with its GTIN, and their summary per market (best price, its date and condi
   global and vertical indexes. One pass covers every writer of prices (feeds, expiry sweep, purge) without a hook in
   each one. A real-time write that puts back an older copy is repaired by the next pass.
 - Readers still apply `OfferFreshnessService` to each offer: if the pass stops, twin offers expire, they do not stay.
+- An offer of a twin that its source says out of stock (`OUTOFSTOCK`, which a quantity of 0 gives) is not copied
+  (GOU-5853): it would become the best price of a page that has offers in stock. An unknown, presumed or missing stock
+  state is copied. The page's own offers do not change, so a page without offer of its own whose twins are all out of
+  stock shows no price.
 - `NEW` and second-hand offers keep their separate buckets.
 
 Options set aside:

@@ -930,7 +930,7 @@ Sans objet dans cette catégorie.
 | --- | --- | --- | --- |
 | Classe énergétique | `CLASSE_ENERGY` | 39,76159 % | plus haut = mieux |
 | Consommation électrique (en marche) | `POWER_CONSUMPTION_TYPICAL` | 30,11921 % | plus bas = mieux |
-| PRG du refrigerant | `REFRIGERANT_GWP` | 12,05002 % | plus bas = mieux |
+| PRG du réfrigérant | `REFRIGERANT_GWP` | 12,05002 % | plus bas = mieux |
 | Garantie | `WARRANTY` | 8,43852 % | plus haut = mieux |
 | Consommation électrique (arrêt) | `POWER_CONSUMPTION_OFF` | 4,81533 % | plus bas = mieux |
 | Poids de l'objet | `WEIGHT` | 4,81533 % | plus bas = mieux |
@@ -945,7 +945,7 @@ Sans objet dans cette catégorie.
 | --- | --- | --- | --- | --- | --- |
 | Classe énergétique | bornes fixes | 10 à 100 | points | plus haut = mieux | 0 à 5 |
 | Consommation électrique (en marche) | bornes observées | minimum et maximum de la catégorie | W | plus bas = mieux | 0 à 5 |
-| PRG du refrigerant | bornes observées | minimum et maximum de la catégorie |  | plus bas = mieux | 0 à 5 |
+| PRG du réfrigérant | bornes observées | minimum et maximum de la catégorie |  | plus bas = mieux | 0 à 5 |
 | Garantie | écart-type | moyenne ± 2 écarts-types de la catégorie | an(s) | plus haut = mieux | 0 à 5 |
 | Consommation électrique (arrêt) | bornes observées | minimum et maximum de la catégorie | W | plus bas = mieux | 0 à 5 |
 | Poids de l'objet | bornes observées | minimum et maximum de la catégorie | kg | plus bas = mieux | 0 à 5 |
@@ -959,7 +959,7 @@ Sans objet dans cette catégorie.
 | Critère | Donnée lue | Valeur retenue |
 | --- | --- | --- |
 | Classe énergétique | Classe énergétique | A+++ = 100, A++ = 85, A+ = 70, A = 55, B = 40, C = 25, D = 10 |
-| PRG du refrigerant | Fluide refrigerant | R290 = 3, R32 = 675, R410A = 2088 |
+| PRG du réfrigérant | Fluide réfrigérant | R290 = 3, R32 = 675, R410A = 2088 |
 
 <!-- /impactscore -->
 
@@ -988,7 +988,7 @@ Sans objet dans cette catégorie.
 | --- | --- | --- | --- |
 | Classe énergétique | Classe énergétique | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Consommation électrique (en marche) | Consommation électrique (typique/max) | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
-| PRG du refrigerant | Fluide refrigerant | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
+| PRG du réfrigérant | Fluide réfrigérant | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Garantie | Durée de garantie | EPREL, site du fabricant, Icecat, toute autre source | la durée la plus longue l'emporte, quel que soit le rang ; en dernier recours seulement : Icecat, jusqu'à 5 ans |
 | Consommation électrique (arrêt) | Consommation électrique (arrêt/veille) | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; à égalité, le rang décide ; si le site du fabricant donne une valeur, le rang passe en premier |
@@ -1024,6 +1024,6 @@ Sans objet dans cette catégorie.
 
 | Critère | Données lues | Calcul |
 | --- | --- | --- |
-| PRG du refrigerant | Fluide refrigerant | valeur fixée pour chaque donnée lue (table des classes) ; sans correspondance, pas de valeur |
+| PRG du réfrigérant | Fluide réfrigérant | valeur fixée pour chaque donnée lue (table des classes) ; sans correspondance, pas de valeur |
 
 <!-- /impactscore -->

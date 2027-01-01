@@ -121,9 +121,12 @@ public class AppConfig {
 	@Bean
 	VerticalsConfigService verticalConfigsService(ResourcePatternResolver resourceResolver, SerialisationService serialisationService,  GoogleTaxonomyService googleTaxonomyService,
 			@Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides,
+			@Value("${" + VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY + ":}") String brandCriteriaVerticals,
 			@Value("${" + VerticalsConfigService.SCORE_WITHOUT_OFFERS_VERTICALS_PROPERTY + ":}") String scoreWithoutOffersVerticals) throws IOException {
+		// Same flags as the api (GOU-5922): otherwise the sitemap takes the current scores for those of an old revision
 		return new VerticalsConfigService(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
-				Set.of(), Set.of(), ImpactScoreMethodology.parseBrandCriteriaVerticals(scoreWithoutOffersVerticals));
+				ImpactScoreMethodology.parseBrandCriteriaVerticals(brandCriteriaVerticals), Set.of(),
+				ImpactScoreMethodology.parseBrandCriteriaVerticals(scoreWithoutOffersVerticals));
 	}
 
 

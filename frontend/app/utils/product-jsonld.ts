@@ -1,3 +1,4 @@
+import { resolveAttributeValueLabelByKey } from './_product-attributes'
 import { selectPublishableMpn } from './product-mpn'
 
 export type JsonLdValue =
@@ -55,6 +56,7 @@ export interface ProductJsonLdGroup {
   variants?: Array<{
     gtin?: string | null
     fullSlug?: string | null
+    shade?: string | null
     current?: boolean | null
   }> | null
 }
@@ -144,7 +146,11 @@ export interface ProductJsonLdInput {
       referentialAttributes?: Record<string, string> | null
       indexedAttributes?: Record<
         string,
-        { numericValue?: number | null }
+        {
+          value?: string | null
+          label?: string | null
+          numericValue?: number | null
+        }
       > | null
     } | null
   }
@@ -618,6 +624,32 @@ const selectAggregatedOffers = (
 }
 
 /**
+ * Colour of the Product (GOU-5841): the shade of the variant of the page,
+ * written as in the Google CSS feed (`CssProductInputMapper.shadeLabel`:
+ * « BLEU NUIT » gives « Bleu nuit »), else the label of `COLOR` in the page
+ * language. Never the value code (`BLUE`): without a label, no colour.
+ */
+const resolveProductColor = (
+  product: ProductJsonLdInput['product']
+): string | undefined => {
+  const shade = normalizeString(
+    product.base?.productGroup?.variants?.find(variant => variant.current)
+      ?.shade
+  )?.toLocaleLowerCase('fr')
+  if (shade) {
+    return shade.charAt(0).toLocaleUpperCase('fr') + shade.slice(1)
+  }
+
+  return (
+    resolveAttributeValueLabelByKey(
+      product,
+      'COLOR',
+      product.attributes?.indexedAttributes?.COLOR?.value
+    ) ?? undefined
+  )
+}
+
+/**
  * The ProductGroup of a smartphone line (ADR 0031, § 6, GOU-5765), in the
  * multi-page form of Google's product variants: every page of the line
  * repeats the same group, with no `url`; `hasVariant` points at the Product
@@ -1018,11 +1050,7 @@ export const buildProductJsonLdGraph = (
       product.identity?.model
     ),
     sku: normalizeString(normalizeSet(product.base?.externalIds?.sku)[0]),
-    color: resolveAttributeValue(referentialAttributes, indexedAttributes, [
-      'COLOR',
-      'COULEUR GENERIQUE',
-      'NOM DE LA COULEUR',
-    ]),
+    color: resolveProductColor(product),
     additionalProperty,
     weight: weightValue
       ? {

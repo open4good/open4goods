@@ -1,12 +1,15 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -24,6 +27,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ImpactScoreGuardProperties;
 import org.open4goods.commons.services.ResourceService;
@@ -35,12 +39,19 @@ import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Verifies which scores {@link BatchService} is allowed to publish once a scoring run has ended.
@@ -146,8 +157,8 @@ class BatchServiceScoringPersistenceTest {
 	}
 
 	/**
-	 * GOU-1879: in methodology V2, a product without offers is neither recomputed nor cleared, even when its stored
-	 * ImpactScore is the lot 0 composite defect. The front-api hides a score of another version.
+	 * GOU-1879: in methodology V2, {@code clearObsoleteScores} neither recomputes nor clears a product without offers,
+	 * even when its stored ImpactScore is the lot 0 composite defect: the scoring has just rescored it (GOU-5912).
 	 */
 	@Test
 	void v2ProductWithoutOffersIsNeitherRecomputedNorCleared() {
@@ -291,17 +302,24 @@ class BatchServiceScoringPersistenceTest {
 	}
 
 	/**
-	 * GOU-5820: with {@code impactscore.score-without-offers-verticals}, the products of the vertical out of the cohort
-	 * are scored apart, after it, and none keeps a rank; one that gets its first offer during the batch included.
+	 * GOU-5820: with {@code impactscore.score-without-offers-verticals}, the products of the vertical that the cohort and
+	 * the rescoring of GOU-5912 leave out are scored apart, after them, and none keeps a rank: one never rated, and one
+	 * that gets its first offer during the batch.
 	 */
 	@Test
 	void theProductsWithoutOffersAreScoredApartInTheListedVerticals() {
 		VerticalConfig vertical = vertical();
 		vertical.getImpactScoreConfig().setMethodologyVersion(ImpactScoreConfig.METHODOLOGY_V3);
+		ImpactScoreV3Config v3 = new ImpactScoreV3Config();
+		v3.setCriteriasPonderation(Map.of("WARRANTY", 1.0));
+		vertical.getImpactScoreConfig().setV3(v3);
 		vertical.getImpactScoreConfig().setScoredWithoutOffers(true);
 		Product offered = scoredProduct();
 		Product withoutOffers = scoredProduct(9876543210987L);
 		withoutOffers.setOffersCount(0);
+		Product neverRated = scoredProduct(5678901234567L);
+		neverRated.setOffersCount(0);
+		neverRated.getScores().remove("ECOSCORE");
 		Product offeredMeanwhile = scoredProduct(2345678901234L);
 		offeredMeanwhile.setOffersCount(0);
 		Product excluded = scoredProduct(3456789012345L);
@@ -316,22 +334,61 @@ class BatchServiceScoringPersistenceTest {
 			return null;
 		}).when(aggregation).aggregateProducts(eq(vertical), anySet());
 		CompletionFacadeService completion = mock(CompletionFacadeService.class);
-		ProductRepository repository = repository(vertical, offered, withoutOffers, offeredMeanwhile, excluded, moved);
+		ProductRepository repository = repository(vertical, offered, withoutOffers, neverRated,
+				offeredMeanwhile, excluded, moved);
 
 		batchService(aggregation, completion, repository).batch(vertical);
 
 		ArgumentCaptor<Set<Product>> scored = ArgumentCaptor.captor();
-		verify(aggregation, times(2)).score(eq(vertical), scored.capture());
+		ArgumentCaptor<Set<Product>> rescored = ArgumentCaptor.captor();
+		verify(aggregation, times(2)).score(eq(vertical), scored.capture(), rescored.capture());
 		assertThat(ids(scored.getAllValues().getFirst())).containsExactly(offered.getId());
 		assertThat(ids(scored.getAllValues().getLast()))
-				.containsExactlyInAnyOrder(withoutOffers.getId(), offeredMeanwhile.getId());
+				.containsExactlyInAnyOrder(neverRated.getId(), offeredMeanwhile.getId());
+		assertThat(ids(rescored.getAllValues().getFirst())).as("as in any vertical").containsExactly(withoutOffers.getId());
+		assertThat(rescored.getAllValues().getLast()).isEmpty();
 		assertThat(ids(captureCompleted(completion, vertical))).as("no completion for them").containsExactly(offered.getId());
 		assertThat(offered.getRanking().getGlobalPosition()).isEqualTo(3);
 		assertThat(withoutOffers.getRanking().getGlobalPosition()).isZero();
+		assertThat(neverRated.getRanking().getGlobalPosition()).isZero();
 		assertThat(offeredMeanwhile.getRanking().getGlobalPosition()).as("ranked by the next batch").isZero();
 		assertThat(moved.getRanking().getGlobalPosition()).as("left to its new vertical").isEqualTo(3);
 		assertThat(excluded.getScores()).isEmpty();
-		assertThat(ids(captureIndexed(repository))).hasSize(5);
+		assertThat(ids(captureIndexed(repository))).hasSize(6);
+	}
+
+	/** GOU-5912: the rated products without offers are rescored beside the cohort; the others keep their state. */
+	@Test
+	void ratedProductsWithoutOffersAreScoredOutsideTheCohort() {
+		VerticalConfig vertical = v2Vertical();
+		Product offered = scoredProduct(1L);
+		Product withoutOffers = scoredProduct(2L);
+		withoutOffers.setOffersCount(0);
+		Product neverRated = scoredProduct(3L);
+		neverRated.setOffersCount(0);
+		neverRated.getScores().clear();
+		Product excluded = scoredProduct(4L);
+		excluded.setOffersCount(0);
+		excluded.setExcluded(true);
+		Product moved = scoredProduct(5L);
+		moved.setOffersCount(0);
+		moved.setVertical("oven");
+		List<Product> products = List.of(offered, withoutOffers, neverRated, excluded, moved);
+
+		assertThat(BatchService.ratedWithoutOffers(products, List.of(offered), vertical)).containsExactly(withoutOffers);
+	}
+
+	/** GOU-5912: without cohort or weights there is no scale of the day, and the scoring would only erase the scores. */
+	@Test
+	void productsWithoutOffersKeepTheirScoreWhenThereIsNoScale() {
+		Product withoutOffers = scoredProduct();
+		withoutOffers.setOffersCount(0);
+
+		assertThat(BatchService.ratedWithoutOffers(List.of(withoutOffers), List.of(), v2Vertical())).isEmpty();
+		VerticalConfig unweighted = new VerticalConfig();
+		unweighted.setId("tv");
+		assertThat(BatchService.ratedWithoutOffers(List.of(withoutOffers), List.of(scoredProduct(2L)), unweighted))
+				.isEmpty();
 	}
 
 	@Test
@@ -342,7 +399,7 @@ class BatchServiceScoringPersistenceTest {
 		ProductRepository repository = mock(ProductRepository.class);
 		when(repository.getProductsMatchingVerticalId(vertical)).thenReturn(Stream.of(product));
 		AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
-		doThrow(new IllegalStateException("scoring failure")).when(aggregation).score(eq(vertical), anySet());
+		doThrow(new IllegalStateException("scoring failure")).when(aggregation).score(eq(vertical), anySet(), anySet());
 
 		new BatchService(aggregation, mock(CompletionFacadeService.class), mock(VerticalsConfigService.class),
 				repository, mock(FeedIndexingService.class), mock(FeedService.class),
@@ -350,6 +407,100 @@ class BatchServiceScoringPersistenceTest {
 				.batch(vertical);
 
 		verify(repository, never()).addToFullindexationQueue(anyCollection());
+	}
+
+	/** GOU-5867: the state of a batch on demand tells that nothing was indexed, whichever of both causes. */
+	@Test
+	void theStateOfTheBatchOnDemandTellsThatNothingWasIndexed() {
+		VerticalConfig vertical = vertical();
+		AggregationFacadeService failing = mock(AggregationFacadeService.class);
+		doThrow(new IllegalStateException("scoring failure")).when(failing).score(eq(vertical), anySet(), anySet());
+
+		OnDemandBatchStatus scoringFailure = onDemand(
+				batchService(failing, mock(CompletionFacadeService.class), repository(vertical, scoredProduct())), vertical);
+
+		assertThat(scoringFailure.state()).isEqualTo(OnDemandBatchStatus.State.NOT_INDEXED);
+		assertThat(scoringFailure.error()).contains("scoring failure");
+		assertThat(scoringFailure.endLine()).isNull();
+		assertThat(scoringFailure.alerts()).isEmpty();
+
+		Product outOfBounds = scoredProduct();
+		outOfBounds.ecoscore().setValue(42.0);
+		ProductRepository repository = repository(vertical, outOfBounds);
+		BatchService checked = batchService(mock(AggregationFacadeService.class), mock(CompletionFacadeService.class),
+				repository);
+		checked.setImpactScoreGuard(new ImpactScoreBatchGuard(new ImpactScoreGuardProperties(), null));
+
+		OnDemandBatchStatus blocked = onDemand(checked, vertical);
+
+		assertThat(blocked.state()).isEqualTo(OnDemandBatchStatus.State.NOT_INDEXED);
+		assertThat(blocked.error()).isEqualTo("ImpactScore checks failed");
+		assertThat(blocked.alerts()).anySatisfy(alert -> {
+			assertThat(alert.severity()).isEqualTo(ImpactScoreBatchGuard.Severity.BLOCKING);
+			assertThat(alert.rule()).isEqualTo("BOUNDS");
+			assertThat(alert.message()).contains("42.0");
+		});
+		verify(repository, never()).addToFullindexationQueue(anyCollection());
+	}
+
+	/** GOU-5867: the state gives the line of batch-timings.log, unchanged, and the alerts of an indexed batch. */
+	@Test
+	void theStateOfAnIndexedBatchGivesItsEndLineAndItsAlerts() {
+		VerticalConfig vertical = vertical();
+		ImpactScoreBatchGuard guard = mock(ImpactScoreBatchGuard.class);
+		when(guard.verify(eq(vertical), anyCollection())).thenThrow(new IllegalStateException("unreadable"));
+		BatchService service = batchService(mock(AggregationFacadeService.class), mock(CompletionFacadeService.class),
+				repository(vertical, scoredProduct()));
+		service.setImpactScoreGuard(guard);
+		Logger timings = (Logger) LoggerFactory.getLogger(BatchService.TIMINGS_LOGGER);
+		Level level = timings.getLevel();
+		ListAppender<ILoggingEvent> lines = new ListAppender<>();
+		lines.start();
+		timings.setLevel(Level.INFO);
+		timings.addAppender(lines);
+		OnDemandBatchStatus indexed;
+		try {
+			indexed = onDemand(service, vertical);
+		} finally {
+			timings.detachAppender(lines);
+			timings.setLevel(level);
+		}
+
+		assertThat(indexed.state()).isEqualTo(OnDemandBatchStatus.State.COMPLETED);
+		assertThat(indexed.endLine()).matches("Batch of vertical tv : end in \\d+ s \\(1 products, 1 completed\\) ; "
+				+ "load and classification \\d+ s, completion \\d+ s, aggregation \\d+ s, scoring \\d+ s, "
+				+ "indexation queue \\d+ s, rejected=0");
+		assertThat(lines.list).extracting(ILoggingEvent::getFormattedMessage).contains(indexed.endLine());
+		assertThat(indexed.alerts()).as("checks that could not run are not silent").singleElement()
+				.satisfies(alert -> assertThat(alert.rule()).isEqualTo("CHECKS_NOT_RUN"));
+	}
+
+	/**
+	 * GOU-5867: a projection, or the batch of the vertical a product just left, ends with its products queued or not yet
+	 * visible to the searches. The batch writes its products whole: it must not load their former version.
+	 */
+	@Test
+	void aBatchOnDemandLoadsItsProductsOnceThoseQueuedBeforeItAreReadable() throws Exception {
+		VerticalConfig vertical = vertical();
+		vertical.setBatchUnclassifiedStock(true);
+		ProductRepository repository = repository(vertical, scoredProduct());
+		when(repository.getUnclassifiedProductsMatchingCategories(vertical)).thenReturn(Stream.empty());
+
+		onDemand(batchService(mock(AggregationFacadeService.class), mock(CompletionFacadeService.class), repository), vertical);
+
+		InOrder order = inOrder(repository);
+		order.verify(repository).awaitQueuedProductsWritten(any());
+		order.verify(repository).refreshVertical("tv");
+		order.verify(repository).countItemsByVertical("tv");
+		order.verify(repository).getProductsMatchingVerticalId(vertical);
+		order.verify(repository).getUnclassifiedProductsMatchingCategories(vertical);
+		order.verify(repository).addToFullindexationQueue(anyCollection());
+		order.verify(repository).awaitQueuedProductsWritten(any());
+	}
+
+	private static OnDemandBatchStatus onDemand(BatchService service, VerticalConfig vertical) {
+		service.startBatch(vertical, false);
+		return await().until(service::getOnDemandStatus, status -> status.state() != OnDemandBatchStatus.State.RUNNING);
 	}
 
 	private static ProductRepository repository(VerticalConfig vertical, Product... products) {
@@ -380,7 +531,7 @@ class BatchServiceScoringPersistenceTest {
 	@SuppressWarnings("unchecked")
 	private static Set<Product> captureScored(AggregationFacadeService aggregation, VerticalConfig vertical) {
 		ArgumentCaptor<Set<Product>> scored = ArgumentCaptor.forClass(Set.class);
-		verify(aggregation).score(eq(vertical), scored.capture());
+		verify(aggregation).score(eq(vertical), scored.capture(), anySet());
 		return scored.getValue();
 	}
 
