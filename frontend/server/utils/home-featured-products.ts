@@ -92,6 +92,10 @@ export const projectHomeFeaturedProduct = (
   const isFrenchMarket = edition === DEFAULT_EDITION
   const { score, level, betterThanPercent } = resolveImpactScoreNote(product)
   const status = product.scores?.impactScore
+  const firstOf =
+    isFrenchMarket && status?.position === 1
+      ? (status.ratedCount ?? undefined)
+      : undefined
   const name = product.identity?.bestName ?? product.base?.bestName
   const verticalId = product.base?.vertical
   const path = product.fullSlug
@@ -128,11 +132,12 @@ export const projectHomeFeaturedProduct = (
       offer?.importedAt ?? offer?.timeStamp ?? product.base?.lastChange,
     score: Number(score.toFixed(1)),
     level: level ?? undefined,
-    betterThanPercent: betterThanPercent ?? undefined,
-    firstOf:
-      isFrenchMarket && status?.position === 1
-        ? (status.ratedCount ?? undefined)
-        : undefined,
+    // "Ranked better than 100 %" counts the product itself: that place needs its count (GOU-5103).
+    betterThanPercent:
+      betterThanPercent === 100 && !firstOf
+        ? undefined
+        : (betterThanPercent ?? undefined),
+    firstOf,
     energyClass:
       normalizeEnergyClass(attribute('CLASSE_ENERGY')?.value) ??
       normalizeEnergyClass(product.eprel?.energyClass) ??

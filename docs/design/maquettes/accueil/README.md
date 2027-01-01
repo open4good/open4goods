@@ -25,3 +25,5 @@ Les images de `frontend/app/public/homepage/vitrine/` sortent des deux scripts d
 2. `visuels.mjs` recadre chaque produit et écrit trois tailles (`tile`, `medium`, `large`). Une tuile fait 15 Kio au plus.
 
 L'en-tête de chaque script donne ses dépendances et sa commande. Une nouvelle catégorie a ensuite besoin d'une ligne dans `frontend/app/utils/home-vitrine-visuals.ts`. Sans cette ligne, sa tuile montre `imageSmall`, sinon son icône.
+
+Les trois `produit-*` (section « produit décortiqué ») ne passent pas par `visuels.mjs`. Ils partent de la photo du fabricant affichée sur la fiche : fond rempli depuis les coins (seuil 20 pour CECOTEC, 9 pour HISENSE et BOSCH), flou 7, limite 176, puis une seule taille de 1 100 px de haut.

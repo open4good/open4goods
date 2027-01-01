@@ -264,6 +264,14 @@ describe('server/api/home/featured-product.get', () => {
       expect(result).not.toHaveProperty('firstOf')
       // Valid without an offer there.
       expect(await shown({ ...first, offers: undefined }, host)).toEqual(result)
+
+      // Never "ranked better than 100 %" without the count.
+      const alone = { scores: scores({ position: 1, betterThanPercent: 100 }) }
+      expect(await shown(alone, host)).not.toHaveProperty('betterThanPercent')
+      expect(await shown(alone)).toMatchObject({
+        firstOf: 400,
+        betterThanPercent: 100,
+      })
     }
   )
 
