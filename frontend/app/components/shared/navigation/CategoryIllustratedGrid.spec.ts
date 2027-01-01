@@ -4,6 +4,10 @@ import { createI18n } from 'vue-i18n'
 import type { VerticalConfigDto } from '~~/shared/api-client'
 import enUS from '../../../../i18n/locales/en-US.json'
 import frFR from '../../../../i18n/locales/fr-FR.json'
+import {
+  hasHomeVitrineVisual,
+  homeVitrineImage,
+} from '~/utils/home-vitrine-visuals'
 import CategoryIllustratedGrid from './CategoryIllustratedGrid.vue'
 
 const i18n = createI18n<object, string>({
@@ -51,6 +55,7 @@ const mountGrid = (props: {
   verticals: VerticalConfigDto[]
   ariaLabel?: string
   toMethodPages?: boolean
+  cutoutOf?: InstanceType<typeof CategoryIllustratedGrid>['$props']['cutoutOf']
 }) =>
   mountSuspended(CategoryIllustratedGrid, {
     props,
@@ -118,6 +123,60 @@ describe('CategoryIllustratedGrid', () => {
       '/fours/ecoscore',
       '/lave-vaisselle/ecoscore',
     ])
+  })
+
+  it('shows the cut-out products on request, then the usual image or icon (GOU-5944)', async () => {
+    const wrapper = await mountGrid({
+      verticals: [
+        ...verticals,
+        // Without cut-out product: their usual image, their icon.
+        {
+          id: 'vacuum',
+          order: 3,
+          verticalHomeUrl: 'aspirateurs',
+          verticalHomeTitle: 'Aspirateurs',
+          imageSmall: '/images/verticals/vacuum-small.webp',
+        },
+        {
+          id: 'tablet',
+          order: 4,
+          verticalHomeUrl: 'tablettes',
+          verticalHomeTitle: 'Tablettes',
+        },
+      ] as VerticalConfigDto[],
+      cutoutOf: id =>
+        hasHomeVitrineVisual(id) ? homeVitrineImage(id, 'tile') : undefined,
+    })
+
+    expect(
+      wrapper
+        .findAll('a')
+        .map(link => [
+          link.text(),
+          link.find('img').exists() ? link.find('img').attributes('src') : null,
+          link.find('.v-icon').exists(),
+        ])
+    ).toEqual([
+      ['Téléviseurs', '/homepage/vitrine/tv-tile.webp', false],
+      ['Fours', '/homepage/vitrine/oven-tile.webp', false],
+      ['Aspirateurs', '/images/verticals/vacuum-small.webp', false],
+      ['Tablettes', null, true],
+      ['Lave-vaisselle', '/homepage/vitrine/dishwasher-tile.webp', false],
+    ])
+    for (const image of wrapper.findAll('img')) {
+      expect(Number(image.attributes('width'))).toBeGreaterThan(0)
+      expect(Number(image.attributes('height'))).toBeGreaterThan(0)
+      // In the first screen of the home page.
+      expect(image.attributes('loading')).toBeUndefined()
+    }
+    // One row, or two rows of three and two.
+    const style = wrapper.find('nav').attributes('style')
+    expect(style).toContain('--category-count: 5')
+    expect(style).toContain('--category-half: 3')
+
+    const usual = await mountGrid({ verticals })
+    expect(usual.find('nav').attributes('style')).toBeUndefined()
+    expect(usual.html()).not.toContain('/homepage/vitrine/')
   })
 
   it('renders nothing without a rated category', async () => {
