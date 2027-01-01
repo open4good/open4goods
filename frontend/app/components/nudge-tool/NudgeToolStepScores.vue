@@ -96,21 +96,6 @@ const toggle = (score: NudgeToolScoreDto) => {
 
 <style scoped lang="scss">
 .nudge-step-scores {
-  &__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
-  }
-
-  &__title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin: 0;
-  }
-
   &__grid {
     row-gap: 12px;
   }

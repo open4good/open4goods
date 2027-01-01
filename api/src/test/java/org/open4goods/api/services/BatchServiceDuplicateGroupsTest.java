@@ -233,6 +233,28 @@ class BatchServiceDuplicateGroupsTest {
 	}
 
 	/**
+	 * GOU-5878: a vertical may be listed before its version 3, and then stays scored page by page. The start stops on one
+	 * that the same product rule does not judge, or whose criteria may apply to one page of a model and not to another.
+	 */
+	@Test
+	void onlyAVerticalJudgedByTheSameProductRuleCanBeScoredByModel() throws Exception {
+		VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
+				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+		Set<String> planned = Set.of("tv", "oven", "dishwasher", "washing-machine", "refrigerator", "freezer",
+				"wine-cooler");
+		SameProductSettings settings = SameProductSettings.DEFAULT.withModelScores(planned, verticals::getConfigById);
+		assertThat(settings.modelScoreVerticals()).isEqualTo(planned);
+		assertThat(settings.enabledVerticals()).as("its own list").isEmpty();
+		assertThat(planned).noneMatch(id -> settings.isScoredByModel(verticals.getConfigById(id)));
+
+		for (String refused : List.of("laptop", "smartphones", "air-conditioner", "dishwashers")) {
+			assertThatThrownBy(() -> SameProductSettings.DEFAULT.withModelScores(Set.of(refused), verticals::getConfigById))
+					.isInstanceOf(IllegalStateException.class)
+					.hasMessageContaining("impactscore.score-by-model-verticals: ").hasMessageContaining(refused);
+		}
+	}
+
+	/**
 	 * ADR 0031 (GOU-5759): the smartphones get their name, proof and line from the titles, whatever the flags; the
 	 * exact duplicates of a line get the offers of their twins only once the environment list turns the variants on.
 	 */

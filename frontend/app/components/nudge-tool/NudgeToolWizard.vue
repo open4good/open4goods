@@ -1436,10 +1436,6 @@ const cornerIconDimensions = computed(() => {
 </script>
 
 <style scoped lang="scss">
-.nudge-wizard__stepper :deep(.v-stepper-window) {
-  display: none !important;
-}
-
 /* In a dialog, the products are taller than the screen: the whole card scrolls, down to its last controls (GOU-5211). */
 :global(.v-dialog > .v-overlay__content:has(> .nudge-wizard)) {
   overflow-y: auto;
@@ -1518,11 +1514,6 @@ const cornerIconDimensions = computed(() => {
     gap: 8px;
   }
 
-  &__corner-avatar {
-    border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.35);
-    box-shadow: 0 6px 20px rgba(var(--v-theme-shadow-primary-600), 0.12);
-  }
-
   &__corner-icon {
     width: 40px;
     height: 40px;
@@ -1544,11 +1535,6 @@ const cornerIconDimensions = computed(() => {
   &__corner-count {
     font-size: clamp(1.2rem, 3vw, 1.5rem);
     line-height: 1;
-  }
-
-  &__stepper {
-    width: 100%;
-    min-width: 0;
   }
 
   &__progress {
@@ -1640,17 +1626,6 @@ const cornerIconDimensions = computed(() => {
     font-weight: 700;
     font-size: 0.95rem;
     color: currentColor;
-  }
-
-  &__footer-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    flex-wrap: wrap;
-
-    @media (max-width: 960px) {
-      justify-content: space-between;
-    }
   }
 
   &__footer-btn {

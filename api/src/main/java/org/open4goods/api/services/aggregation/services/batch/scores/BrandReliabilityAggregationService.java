@@ -1,9 +1,13 @@
 package org.open4goods.api.services.aggregation.services.batch.scores;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import org.open4goods.api.config.yml.BrandReliabilityFlag;
@@ -55,16 +59,32 @@ public class BrandReliabilityAggregationService extends AbstractScoreAggregation
 	/** Products per outcome in this run, logged by {@link #done}. */
 	private final Map<String, Integer> outcomes = new TreeMap<>();
 
+	/** Pages that share one value (GOU-5878). */
+	private final ImpactScoreModels models;
+	/** Value of each model of the run, by its list of pages. */
+	private final Map<List<Product>, List<ImpactScoreModels.Value>> modelValues = new IdentityHashMap<>();
+
 	public BrandReliabilityAggregationService(Logger logger, BrandService brandService, BrandReliabilityFlag flag) {
+		this(logger, brandService, flag, ImpactScoreModels.NONE);
+	}
+
+	/**
+	 * @param models the models of the run: their pages share one value, although only one of them may hold the attribute
+	 *               that gives its family
+	 */
+	public BrandReliabilityAggregationService(Logger logger, BrandService brandService, BrandReliabilityFlag flag,
+			ImpactScoreModels models) {
 		super(logger);
 		this.brandService = brandService;
 		this.flag = flag;
+		this.models = models;
 	}
 
 	@Override
 	public void init(Collection<Product> datas) {
 		super.init(datas);
 		outcomes.clear();
+		modelValues.clear();
 		resolver = flag.verticals().isEmpty() ? null
 				: new BrandReliabilityResolver(brandService, flag.excludedBrands(), LocalDate.now());
 	}
@@ -74,7 +94,8 @@ public class BrandReliabilityAggregationService extends AbstractScoreAggregation
 		if (resolver == null || vConf == null || !flag.isActive(vConf.getId())) {
 			return;
 		}
-		BrandReliability reliability = resolver.resolve(data, vConf.getId());
+		Product holder = holder(data, vConf.getId());
+		BrandReliability reliability = resolver.resolve(holder, vConf.getId());
 		outcomes.merge(reliability.outcome(), 1, Integer::sum);
 		if (reliability.value() == null) {
 			return;
@@ -97,7 +118,29 @@ public class BrandReliabilityAggregationService extends AbstractScoreAggregation
 			metadatas.put(RETRIEVED_AT, reliability.rating().getRetrievedAt());
 		}
 		score.setMetadatas(metadatas);
+		if (holder != data) {
+			ImpactScoreModels.writeProvenance(score, holder, "");
+		}
 		data.getScores().put(SCORE_NAME, score);
+	}
+
+	/** The page of the model whose value the product takes: the most frequent value, then the lowest; else itself. */
+	private Product holder(Product data, String verticalId) {
+		List<Product> pages = models.pages(data);
+		if (pages.size() == 1) {
+			return data;
+		}
+		List<ImpactScoreModels.Value> retained = modelValues.computeIfAbsent(pages, model -> {
+			List<ImpactScoreModels.Value> values = new ArrayList<>();
+			for (Product page : model) {
+				Double value = resolver.resolve(page, verticalId).value();
+				if (value != null) {
+					values.add(new ImpactScoreModels.Value(page, value, new int[0], Set.of(), SCORE_NAME, "", null));
+				}
+			}
+			return ImpactScoreModels.retained(values, SCORING);
+		});
+		return retained.isEmpty() ? data : ImpactScoreModels.giver(data, retained).page();
 	}
 
 	@Override

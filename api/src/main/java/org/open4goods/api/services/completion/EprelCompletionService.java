@@ -95,6 +95,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private static final Logger MERCHANT_REFERENCE_LOGGER =
 			LoggerFactory.getLogger(EprelMatchMetrics.MERCHANT_REFERENCE_LOGGER);
 
+	/** Matches the final "+" guard refuses or replaces, written to {@code eprel-match.log} (GOU-5954). */
+	private static final Logger PLUS_SIGN_LOGGER = LoggerFactory.getLogger(EprelMatchMetrics.PLUS_SIGN_LOGGER);
+
 	private static final long HOUR_MS = 3600L * 1000;
 	private static final long DAY_MS = 24 * HOUR_MS;
 	/** Zone of the batch day, which gives the refresh day of a matched product. */
@@ -136,7 +139,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private static final Pattern CONFLICTING_CODE = Pattern.compile(
 			"(?=[^\\s]*\\p{L})(?=[^\\s]*\\d)[\\p{L}\\d][\\p{L}\\d./_+-]*");
 
-	/** Shortest compact code read by {@link #hasConflictingCode}. */
+	/** Shortest compact code read by {@link #conflictingRecords}. */
 	private static final int MIN_CONFLICTING_CODE_LENGTH = 6;
 
 	private static final String TITLE_REFERENCES_SIGNATURE = "title-references";
@@ -570,18 +573,19 @@ public class EprelCompletionService extends AbstractCompletionService {
 			selected = selectGtinReference(data, vertical);
 			gtinReferenceMatch = selected.isPresent();
 		}
-		// Another code of the product naming the record of another model leaves no safe match (GOU-4178).
+		// When another code of the product names the record of another model (GOU-4178), the offer titles choose.
 		if (selected.isPresent() && !hasSameGtin(data.gtin(), selected.get())
-				&& apiProperties.getEprelMatching().isConflictingCodeGuard()
-				&& hasConflictingCode(data, selected.get(), vertical)) {
-			// Unless the titles name the model of one of its codes, and no other model (GOU-4964): as a match by that
-			// code, it gives its model to the product, in place of the one of the other record.
-			selected = selectTitledCode(data, vertical);
-			numericMatch = false;
-			suffixMatch = false;
-			titleMatch = false;
-			smartphoneMatch = false;
-			gtinReferenceMatch = false;
+				&& apiProperties.getEprelMatching().isConflictingCodeGuard()) {
+			EprelProduct found = selected.get();
+			selected = settleConflictingCodes(data, found, vertical);
+			if (selected.isEmpty() || selected.get() != found) {
+				// As a match by that code, the other record gives its model to the product.
+				numericMatch = false;
+				suffixMatch = false;
+				titleMatch = false;
+				smartphoneMatch = false;
+				gtinReferenceMatch = false;
+			}
 		}
 		// No rule above reads the "+" of a name: the record of Tab A9+ is equal to the one of Tab A9 (GOU-5914).
 		if (selected.isPresent() && !gtinReferenceMatch && !hasSameGtin(data.gtin(), selected.get())
@@ -1376,7 +1380,7 @@ public class EprelCompletionService extends AbstractCompletionService {
      * (A3459 beside the code of A3460). The record must be in the groups of the vertical, of the catalogue brand, name
      * no other GTIN, have no other screen size ({@link #hasOtherScreenSize}) and not be the other "+" model
      * ({@link #isOtherPlusSignModel}); a set is left out for a unit sold alone, and so is a record another code of the
-     * product contradicts ({@link #hasConflictingCode}). Records of several models give no match, and the model number
+     * product contradicts ({@link #settleConflictingCodes}). Records of several models give no match, and the model number
      * does not settle several codes.
      *
      * @param product product being completed
@@ -1407,7 +1411,10 @@ public class EprelCompletionService extends AbstractCompletionService {
                     references.models(), registrationNumbers(records));
             return Optional.empty();
         }
-        if (apiProperties.getEprelMatching().isConflictingCodeGuard() && hasConflictingCode(product, selected, vertical))
+        // The merchant names this record only: the titles can confirm it, not replace it.
+        if (apiProperties.getEprelMatching().isConflictingCodeGuard()
+                && settleConflictingCodes(product, selected, vertical)
+                        .filter(settled -> isSameEprelModel(selected, settled)).isEmpty())
         {
             return Optional.empty();
         }
@@ -1989,9 +1996,10 @@ public class EprelCompletionService extends AbstractCompletionService {
             }
             other = Optional.empty();
         }
-        logger.info("EPREL {} ({}) not kept for {}: its labels read {}, {}", selected.getEprelRegistrationNumber(),
-                selected.getModelIdentifier(), product, reading,
-                other.map(record -> "replaced by " + record.getEprelRegistrationNumber()).orElse("no match"));
+        PLUS_SIGN_LOGGER.info("EPREL {} ({}) not kept for {}: its labels read {}, {}, vertical {}",
+                selected.getEprelRegistrationNumber(), selected.getModelIdentifier(), product, reading,
+                other.map(record -> "replaced by " + record.getEprelRegistrationNumber()).orElse("no match"),
+                vertical == null ? null : vertical.getId());
         return other;
     }
 
@@ -2136,7 +2144,7 @@ public class EprelCompletionService extends AbstractCompletionService {
     }
 
     /**
-     * Checks whether another code of the product is the exact model of an EPREL record of another model (GOU-4178).
+     * Returns the EPREL records of another model whose exact model is another code of the product (GOU-4178).
      * A merchant code of the previous generation ({@code 24115RA8EG}, Redmi Note 14 Pro+) beside the code of the
      * product ({@code 2510ERA8BG}, Note 15 Pro+) must not give whichever record the search finds first. A record
      * whose model starts with the selected model, or the other way round ({@code /DS}, {@code -FR}), or of the same
@@ -2147,15 +2155,16 @@ public class EprelCompletionService extends AbstractCompletionService {
      * @param product product being completed
      * @param selected record found by a model reference
      * @param vertical vertical giving the EPREL groups
-     * @return true when another code of the product names a record of another model
+     * @return the records of other models the codes of the product name, empty without conflict
      */
-    private boolean hasConflictingCode(Product product, EprelProduct selected, VerticalConfig vertical)
+    private List<EprelProduct> conflictingRecords(Product product, EprelProduct selected, VerticalConfig vertical)
     {
         String selectedModel = ProductModelCandidateHelper.compactModel(selected.getModelIdentifier());
         if (selectedModel == null)
         {
-            return false;
+            return List.of();
         }
+        List<EprelProduct> conflicting = new ArrayList<>();
         List<String> selectedUnits = selectedUnits(selected);
         String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
         for (String code : productCodes(product))
@@ -2174,32 +2183,92 @@ public class EprelCompletionService extends AbstractCompletionService {
                 if (otherModel != null && !isSameModel(otherModel, selectedModel) && !sameCore
                         && hasCompatibleBrand(brand, other, List.of(code), vertical))
                 {
-                    logger.warn("Rejecting EPREL {} ({}) for {}: its code {} is the model of EPREL {} ({})",
-                            selected.getEprelRegistrationNumber(), selected.getModelIdentifier(), product, code,
-                            other.getEprelRegistrationNumber(), other.getModelIdentifier());
-                    return true;
+                    conflicting.add(other);
                 }
             }
         }
-        return false;
+        return conflicting;
     }
 
     /**
-     * Settles a conflict between the codes of the product (GOU-4964): the record of the only model its titles name,
-     * see {@link #selectTitleReference}, when that model is one of its codes ({@code ELF814-4b} beside
-     * {@code ELF814-2b 7158448000}, learned from an earlier match). The catalogue model is one of the codes in conflict:
-     * it is no evidence here.
+     * Settles a conflict between the codes of the product by its offer titles (GOU-5939): the record found stays when
+     * more titles name its model than any model in conflict ({@code F84B15WHS}), the record of another code replaces it
+     * when its model is the most named ({@code RB440N4BWE} beside {@code RB440N4BCE}). A tie, or no model named,
+     * leaves no match.
+     *
+     * @param product product being completed
+     * @param selected record found by a model reference
+     * @param vertical vertical giving the EPREL groups
+     * @return {@code selected} itself without conflict or when the titles confirm it, another record, or empty
      */
-    private Optional<EprelProduct> selectTitledCode(Product product, VerticalConfig vertical)
+    private Optional<EprelProduct> settleConflictingCodes(Product product, EprelProduct selected,
+            VerticalConfig vertical)
     {
-        if (!apiProperties.getEprelMatching().isTitleReferences())
+        List<EprelProduct> conflicting = conflictingRecords(product, selected, vertical);
+        if (conflicting.isEmpty())
         {
-            return Optional.empty();
+            return Optional.of(selected);
         }
-        Set<String> codes = productCodes(product).stream().map(ProductModelCandidateHelper::compactModel)
-                .collect(Collectors.toSet());
-        return selectTitleReference(product, null, vertical)
-                .filter(named -> codes.contains(ProductModelCandidateHelper.compactModel(named.getModelIdentifier())));
+        String selectedModel = ProductModelCandidateHelper.compactModel(selected.getModelIdentifier());
+        Map<String, Set<String>> formsByModel = new LinkedHashMap<>();
+        formsByModel.put(selectedModel, new HashSet<>(selectedUnits(selected)));
+        Stream.concat(Stream.of(selected), conflicting.stream()).map(EprelProduct::getModelIdentifier)
+                .forEach(model -> formsByModel
+                        .computeIfAbsent(ProductModelCandidateHelper.compactModel(model), key -> new HashSet<>())
+                        .add(ProductModelCandidateHelper.compactModel(SharedModelCodes.withoutArticleNumber(model))));
+        Map<String, Integer> titles = titlesByModel(product.getOfferNames(), formsByModel);
+        Optional<String> mostNamed = mostNamed(titles);
+        logger.info("EPREL {} ({}) of {} in conflict with the codes of EPREL {}, offer titles by model {}: {} kept",
+                selected.getEprelRegistrationNumber(), selected.getModelIdentifier(), product,
+                registrationNumbers(conflicting), titles, mostNamed.orElse("none"));
+        if (mostNamed.isEmpty() || mostNamed.get().equals(selectedModel))
+        {
+            return mostNamed.map(model -> selected);
+        }
+        ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
+        Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
+        boolean unitSoldAlone = isUnitSoldAlone(product.getOfferNames());
+        return conflicting.stream()
+                .filter(record -> mostNamed.get().equals(
+                        ProductModelCandidateHelper.compactModel(record.getModelIdentifier())))
+                .filter(record -> !ReferenceMatcher.hasConflictingGtin(productGtin, record, view))
+                .filter(record -> !(unitSoldAlone && isInSplitSystemGroup(record)))
+                .max(candidatePreference(vertical));
+    }
+
+    /**
+     * Counts the offer titles that name each model, by one of its compact forms. A form inside a longer one the title
+     * also holds is not named by it: "CI 3E7L0W2" names {@code CI3E7L0W2}, not {@code CI3E7L0W}.
+     */
+    private static Map<String, Integer> titlesByModel(Collection<String> offerNames,
+            Map<String, Set<String>> formsByModel)
+    {
+        Map<String, Integer> titles = new LinkedHashMap<>();
+        formsByModel.keySet().forEach(model -> titles.put(model, 0));
+        Stream<String> compactTitles = offerNames == null ? Stream.empty()
+                : offerNames.stream().map(ProductModelCandidateHelper::compactModel).filter(Objects::nonNull);
+        compactTitles.forEach(title ->
+        {
+            List<String> named = formsByModel.values().stream().flatMap(Set::stream).filter(title::contains).toList();
+            formsByModel.forEach((model, forms) ->
+            {
+                if (forms.stream().anyMatch(form -> named.contains(form) && named.stream()
+                        .noneMatch(other -> other.length() > form.length() && other.contains(form))))
+                {
+                    titles.merge(model, 1, Integer::sum);
+                }
+            });
+        });
+        return titles;
+    }
+
+    /** The model named by strictly more titles than each other one, empty on a tie or when none is named. */
+    private static Optional<String> mostNamed(Map<String, Integer> titlesByModel)
+    {
+        int most = titlesByModel.values().stream().max(Integer::compare).orElse(0);
+        List<String> models = titlesByModel.entrySet().stream().filter(entry -> entry.getValue() == most)
+                .map(Map.Entry::getKey).toList();
+        return most > 0 && models.size() == 1 ? Optional.of(models.getFirst()) : Optional.empty();
     }
 
     /**

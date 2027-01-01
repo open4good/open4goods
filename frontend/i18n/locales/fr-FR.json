@@ -149,6 +149,41 @@
       "subtitle": "Le comparateur qui note l'impact environnemental de l'électroménager et de la tech.",
       "categoriesTitle": "Les catégories notées"
     },
+    "vitrine": {
+      "product": {
+        "energyClass": "Classe énergie",
+        "waterValue": "{value} L",
+        "waterLabel": "d'eau par cycle",
+        "priceLabel": "neuf, chez le moins cher",
+        "priceLowest": "au plus bas",
+        "priceHighest": "au plus haut",
+        "warrantyLabel": "de garantie",
+        "noiseValue": "{value} dB",
+        "noiseLabel": "de niveau sonore",
+        "source": "{name}, relevé du {date}.",
+        "link": "Voir la fiche"
+      },
+      "figures": {
+        "impact": {
+          "label": "produits notés sur 20",
+          "coverage": "{link} publiée pour {categories}.",
+          "categories": "{count} catégories",
+          "coverageWithoutCount": "{link} publiée pour chaque catégorie notée."
+        },
+        "price": {
+          "label": "marchands partenaires",
+          "history": "Repérez le bon moment pour acheter avec l'historique du meilleur prix, neuf et occasion, pour {count} produits."
+        },
+        "ethics": {
+          "count": "{count} M",
+          "label": "de produits en {link}",
+          "openData": "données ouvertes",
+          "code": "Le code de Nudger est {link}.",
+          "openSource": "open source",
+          "ranking": "Classement sans lien avec l'affiliation."
+        }
+      }
+    },
     "assistant": {
       "title": "Pas sûr de ce qu'il vous faut ?",
       "subtitle": "L'assistant vous pose quelques questions, puis propose les produits les mieux classés qui y répondent."

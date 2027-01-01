@@ -136,6 +136,27 @@ indexed (ADR 0026). The published keys are the `availableImpactScoreCriterias` o
 active matrix that this list does not hold. The product page aggregates every key of the active matrix, and one refused
 key makes the whole request a 400 (GOU-3803): keep both lists in `SearchService.impactScoreCriteriaKeys`.
 
+## ImpactScore, methodology version 3 (GOU-5825)
+
+Rules in `docs/impactscore/v3-design.md`. A vertical is in version 3 when `ImpactScoreConfig.isV3Active()` says so.
+Before that, nothing below exists: no field, and the JSON of a category is the same, character
+for character, with or without the `v3` block of the vertical
+(`CategoryMappingServiceFullDtoTest#dormantVersionThreeBlockChangesNoCharacterOfACategory`). Every field below is absent, not null, when it
+does not apply.
+
+**Category** (`GET /category/{id}`, `impactScoreConfig`):
+
+| Field | Content |
+| --- | --- |
+| `scaleRevision`, `scaleDate`, `lowValueRule` | The frozen scale of the category: its fingerprint, the day its bounds were read, the rule of the low values |
+| `criteria[]` | One entry per criterion weighted above 0, heaviest first: `criterion`, `weight`, then its scale (`scaleType` `bounds` with `worstValue` worth 0 and `bestValue` worth 5, or `grades` with the number (`value`, what `criteria[].value` of a product carries) and the note of each class) and `lowValue`, the note counted for an unknown value. A criterion read in a value table is served as `grades` when its numbers are codes (its attribute names them in `numericMapping`: panel family of a TV, one grade per value of the table, labelled in the language of the edition; several values worth the same number have the same note), and as `bounds` when they are measures (GWP of a refrigerant) |
+| `criteria[].reason`, `criteria[].sources[]` | Why the criterion has this weight, in the language of the edition, and its sources (`title`, `url`): the `v3.criteriaRationales` of the vertical. Absent when the vertical gives none |
+| `criteria[].type` | `brand` for a brand criterion: weight only, it has no scale |
+
+In version 3 the scale of the catalogue of the day is no longer published: `attributesConfig.configs[].scoring`,
+`popularAttributes[].scoring` and the same field of the category summary are absent for the criteria of the list above
+(the other attributes keep theirs), and `impactScoreConfig.audit`, the audit of version 1, is null.
+
 ## Listing cards
 
 `POST /products/cards` (GOU-2710) runs the same search as `POST /products`

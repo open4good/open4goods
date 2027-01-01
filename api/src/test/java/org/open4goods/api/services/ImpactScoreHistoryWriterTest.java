@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
+import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreModels;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
@@ -37,8 +38,8 @@ class ImpactScoreHistoryWriterTest {
 	void aSecondRunTheSameDayReplacesTheFilesOfTheDay(@TempDir Path folder) throws Exception {
 		ImpactScoreHistoryWriter writer = new ImpactScoreHistoryWriter(folder, null, null, DAY);
 
-		writer.write(vertical(), List.of(new Product(1L), new Product(2L)), Map.of());
-		writer.write(vertical(), List.of(new Product(3L)), Map.of());
+		writer.write(vertical(), List.of(new Product(1L), new Product(2L)), Map.of(), ImpactScoreModels.NONE);
+		writer.write(vertical(), List.of(new Product(3L)), Map.of(), ImpactScoreModels.NONE);
 
 		try (InputStream in = new GZIPInputStream(Files.newInputStream(folder.resolve("tv/2026-12-30.csv.gz")))) {
 			List<String> lines = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
@@ -75,7 +76,7 @@ class ImpactScoreHistoryWriterTest {
 		Files.writeString(openData.resolve("impact-tv.zip"), "zip");
 		ImpactScoreHistoryWriter writer = new ImpactScoreHistoryWriter(folder, null, null, DAY);
 
-		writer.write(vertical(), List.of(new Product(1L)), Map.of());
+		writer.write(vertical(), List.of(new Product(1L)), Map.of(), ImpactScoreModels.NONE);
 		writer.copyOpenData(openData);
 
 		for (String name : List.of("tv/2026-12-30.csv.gz", "tv/2026-12-30.scale.json",

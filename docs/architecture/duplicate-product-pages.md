@@ -126,8 +126,9 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
 ADR [0027](../adr/0027-same-product-link-and-proof.md) (GOU-5502). A duplicate group is a list of candidates, not a
 proof. `BatchService.assignSameProductGroups` runs right after `assignDuplicateGroups` and judges its pages one by one
 (`SameProductGroups`, model). The verdict is stored in `modelGroup` (`ProductModelGroup`). It never changes
-`duplicateGroup`, the canonical, the sitemap or a score. The pages and the lists read it only in a vertical whose flag
-is on.
+`duplicateGroup`, the canonical or the sitemap, nor a score, except in a vertical that shares one ImpactScore per model
+([v3-design, section 10](../impactscore/v3-design.md#10-one-score-per-model), none today). The pages and the lists read it
+only in a vertical whose flag is on.
 Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
 [their values for the attributes the page lacks](#attributes-of-the-twins).
 
