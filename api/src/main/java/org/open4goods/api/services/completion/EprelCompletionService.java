@@ -1450,7 +1450,8 @@ public class EprelCompletionService extends AbstractCompletionService {
                         ProductModelCandidateHelper.compactModel(record.getSupplierOrTrademark()))
                         || hasCompatibleBrand(brand, record))
                 .filter(record -> !ReferenceMatcher.hasConflictingGtin(productGtin, record, view))
-                .filter(record -> !hasOtherScreenSize(product, record) && !isOtherPlusSignModel(product, record))
+                .filter(record -> !hasOtherScreenSize(product, record)
+                        && !isOtherPlusSignModel(product, record, vertical))
                 .toList();
         return apiProperties.getEprelMatching().isSplitSystemReferences()
                 ? narrowSplitSystems(kept, product, modelCandidates(product))
@@ -1965,7 +1966,8 @@ public class EprelCompletionService extends AbstractCompletionService {
      * Keeps a record only when the product is, or is not, the "+" model as the record is (GOU-5914), see
      * {@link PlusSignMatcher}. A product read the other way takes the record of the other model, same name and same
      * supplier, when there is one. A product that says nothing keeps a record without "+" unless the supplier also
-     * registers the "+" model. Split systems are left out: their "+" joins two units.
+     * registers the "+" model; so does a "+" record whose name no label holds, unless the supplier also registers the
+     * model without "+" (GOU-5957). Records without a "+" to read are left out, see {@link #hasNoPlusSign}.
      *
      * @param selected record found by a model, a title or a smartphone reference
      * @param product  product being completed
@@ -1976,24 +1978,27 @@ public class EprelCompletionService extends AbstractCompletionService {
     {
         String supplier = selected.getSupplierOrTrademark();
         String name = PlusSignMatcher.name(selected.getModelIdentifier(), supplier);
-        if (name == null || isInSplitSystemGroup(selected))
+        if (name == null || hasNoPlusSign(selected))
         {
             return Optional.of(selected);
         }
         boolean plusRecord = PlusSignMatcher.isPlus(selected.getModelIdentifier());
-        PlusSignMatcher.Reading reading = plusSignReading(name, supplier, product);
+        PlusSignMatcher.Reading reading = plusSignReading(name, selected, product, vertical);
         if (reading == (plusRecord ? PlusSignMatcher.Reading.PLUS : PlusSignMatcher.Reading.PLAIN))
         {
             return Optional.of(selected);
         }
-        Optional<EprelProduct> other = plusRecord && reading == PlusSignMatcher.Reading.UNKNOWN ? Optional.empty()
+        boolean unknown = reading == PlusSignMatcher.Reading.UNKNOWN;
+        boolean nothingAgainst = unknown && !(plusRecord && PlusSignMatcher.isNamed(name, supplier,
+                product.getOfferNames(), plusSignReferences(product)));
+        Optional<EprelProduct> other = unknown && !nothingAgainst ? Optional.empty()
                 : otherPlusSignRecord(name, !plusRecord, supplier, product, vertical);
-        if (reading == PlusSignMatcher.Reading.UNKNOWN)
+        if (nothingAgainst && other.isEmpty())
         {
-            if (!plusRecord && other.isEmpty())
-            {
-                return Optional.of(selected);
-            }
+            return Optional.of(selected);
+        }
+        if (unknown)
+        {
             other = Optional.empty();
         }
         PLUS_SIGN_LOGGER.info("EPREL {} ({}) not kept for {}: its labels read {}, {}, vertical {}",
@@ -2003,26 +2008,44 @@ public class EprelCompletionService extends AbstractCompletionService {
         return other;
     }
 
-    private PlusSignMatcher.Reading plusSignReading(String name, String supplier, Product product)
+    /**
+     * Tells whether the "+" of a record is no part of a name: it joins the two units of a split system, or belongs to
+     * the energy class that ends the model ({@code CUBECV40A++}), which no smartphone or tablet label ever had.
+     */
+    private boolean hasNoPlusSign(EprelProduct record)
     {
-        return PlusSignMatcher.read(name, supplier, product.getOfferNames(),
-                Stream.of(Stream.ofNullable(product.provenModel()), product.getAkaModels().stream(),
-                        product.getExternalIds().getMpn().stream()).flatMap(references -> references).toList());
+        String smartphones = apiProperties.getEprelMatching().getSmartphoneReferenceGroup();
+        return isInSplitSystemGroup(record) || !Objects.equals(record.getProductGroup(), smartphones)
+                && PlusSignMatcher.endsWithFormerEnergyClass(record.getModelIdentifier());
+    }
+
+    private PlusSignMatcher.Reading plusSignReading(String name, EprelProduct record, Product product,
+            VerticalConfig vertical)
+    {
+        String supplier = record.getSupplierOrTrademark();
+        return PlusSignMatcher.read(name, supplier, product.getOfferNames(), plusSignReferences(product),
+                () -> PlusSignMatcher.endsWithPlusWord(record.getModelIdentifier())
+                        || plusSignModels(name, true, supplier, vertical).anyMatch(PlusSignMatcher::endsWithPlusWord));
+    }
+
+    private static List<String> plusSignReferences(Product product)
+    {
+        return Stream.of(Stream.ofNullable(product.provenModel()), product.getAkaModels().stream(),
+                product.getExternalIds().getMpn().stream()).flatMap(references -> references).toList();
     }
 
     /**
      * Tells whether the product reads as the other model of the record, with or without its final "+": a merchant
      * reference does not bring back a record {@link #settlePlusSign} refuses.
      */
-    private boolean isOtherPlusSignModel(Product product, EprelProduct record)
+    private boolean isOtherPlusSignModel(Product product, EprelProduct record, VerticalConfig vertical)
     {
-        String supplier = record.getSupplierOrTrademark();
-        String name = PlusSignMatcher.name(record.getModelIdentifier(), supplier);
-        if (name == null || !apiProperties.getEprelMatching().isPlusSignGuard() || isInSplitSystemGroup(record))
+        String name = PlusSignMatcher.name(record.getModelIdentifier(), record.getSupplierOrTrademark());
+        if (name == null || !apiProperties.getEprelMatching().isPlusSignGuard() || hasNoPlusSign(record))
         {
             return false;
         }
-        return plusSignReading(name, supplier, product) == (PlusSignMatcher.isPlus(record.getModelIdentifier())
+        return plusSignReading(name, record, product, vertical) == (PlusSignMatcher.isPlus(record.getModelIdentifier())
                 ? PlusSignMatcher.Reading.PLAIN : PlusSignMatcher.Reading.PLUS);
     }
 
@@ -2037,14 +2060,22 @@ public class EprelCompletionService extends AbstractCompletionService {
         }
         ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
         Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
-        return brandModels(supplier, compactSupplier, vertical.getEprelGroupNames()).stream()
-                .filter(model -> PlusSignMatcher.isPlus(model) == plus
-                        && name.equals(PlusSignMatcher.name(model, supplier)))
+        return plusSignModels(name, plus, supplier, vertical)
                 .flatMap(model -> eprelSearchService.searchByExactModel(model, vertical.getEprelGroupNames()).stream())
                 .filter(record -> compactSupplier.equals(
                         ProductModelCandidateHelper.compactModel(record.getSupplierOrTrademark())))
                 .filter(record -> !ReferenceMatcher.hasConflictingGtin(productGtin, record, view))
                 .max(candidatePreference(vertical));
+    }
+
+    /** The EPREL models of the supplier with this name, with or without a final "+". */
+    private Stream<String> plusSignModels(String name, boolean plus, String supplier, VerticalConfig vertical)
+    {
+        String compactSupplier = ProductModelCandidateHelper.compactModel(supplier);
+        return compactSupplier == null ? Stream.empty()
+                : brandModels(supplier, compactSupplier, vertical.getEprelGroupNames()).stream()
+                        .filter(model -> PlusSignMatcher.isPlus(model) == plus
+                                && name.equals(PlusSignMatcher.name(model, supplier)));
     }
 
     /** The names of {@code eprel-matching.brand-suppliers} of a brand given in compact form. */

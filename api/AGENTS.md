@@ -1888,7 +1888,11 @@ jusqu'à la preuve bêta) : `compactModel` retire le `+`, donc `Tab A9` et `Tab 
 Une fiche EPREL qui ne vient pas du GTIN est gardée seulement si la majorité stricte des titres, sinon une référence
 écrite avec `+`, la lit avec (ou sans) le `+` ou `Plus` final ; sinon la fiche sœur du même fournisseur est prise,
 et si rien ne tranche entre deux modèles enregistrés, aucune. `8+256 Go` et `+ étui` ne comptent pas. Le MODEL stocké
-a perdu son `+` final : son absence n'est pas une preuve.
+a perdu son `+` final : son absence n'est pas une preuve. Trois limites (GOU-5957) : un `A+` à `A+++` qui finit le modèle
+EPREL, collé à un chiffre ou séparé (`CUBECV40A++`), est une classe énergie et la fiche est gardée, sauf dans
+`smartphone-reference-group` ; `Active P` se lit `Active Plus` si le fournisseur enregistre ce nom avec `Plus` en
+toutes lettres ; une fiche `+` dont aucun titre ni aucune référence ne porte le nom est gardée, sauf si le fournisseur
+enregistre aussi le modèle sans `+`.
 Référence écrite dans le GTIN (GOU-5071, `gtin-references`, `false` par défaut Java, `true` en prod et en bêta depuis
 GOU-5134) : dernier repli avant la garde `conflicting-code-guard` et la table curée ; les chiffres entre un préfixe de `gtin-reference-prefixes` et la clé
 (Cecotec `8435484 02142 5`) sont le modèle EPREL exact de la marque catalogue, sauf si le modèle, le MPN ou un titre
