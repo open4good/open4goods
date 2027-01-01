@@ -560,6 +560,11 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Règle** : les fiches prouvées du même produit (ADR 0027, `SAME_PRODUCT` et `CERTAIN`) ont une seule valeur par critère,
   une seule note et une seule position. Une fiche sans offre donne ses valeurs, une fiche exclue n'en donne pas, une
   fiche incertaine est notée seule.
+- **Couleurs** (GOU-5976, livré éteint) : deux fiches que seule la couleur sépare comptent comme un seul modèle pour la
+  note. Elles restent deux articles : offres, listes et encart "Modèle proche" inchangés. Une autre différence, une paire
+  `SEPARATE` de la table des corrections ou une fiche non prouvée les laisse à part.
+- **Historique public** (GOU-5976) : une fiche qui entre dans un modèle ou en sort change de note sans que ses données
+  aient changé. La cause est alors `UNKNOWN`, jamais "une donnée du produit a été corrigée".
 - **Choix de la valeur** : ordre des sources de la matrice, garantie comprise, puis la valeur la plus fréquente, puis celle
   qui a le plus de sources, puis la moins favorable au produit. Détail : [`v3-design.md`](v3-design.md), § 10.
 - **Valeur d'une jumelle** : elle passe avant la valeur basse. Elle sert à la note seulement, aucun attribut ne change.
@@ -647,3 +652,30 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Retour arrière** : revert de la PR. Aucun batch ne lit plus ces fiches : chacune perd sa verticale à sa prochaine
   agrégation complète, pas à une simple mise à jour d'offre. Le nettoyage des notes hors verticale retire leur note.
   L'index `products-v-monitor` reste à supprimer à la main.
+
+## Tablettes : note (01/01/2027)
+
+- **Décision** : CTO, 01/01/2027, sur les mesures de GOU-5902 et la fiche de GOU-2618 : poids, seuils, tri des
+  appareils et lancement masqué. Mise en œuvre : GOU-5916. L'ouverture de `tablet` (`enabled: false`) est une décision
+  à part ; les poids sont à revoir après le premier batch. Aucune autre verticale ne change de note.
+- **Critères et poids** : indice de réparabilité européen 0,35 ; classe énergie 0,25 ; endurance de la batterie en
+  cycles 0,15 ; garantie 0,15 ; résistance aux chutes 0,10. L'indice européen compte déjà la durée des mises à jour :
+  elle s'affiche, sans être notée une deuxième fois.
+- **Seuils** : fiche EPREL obligatoire, au moins 0,5 du poids et 3 critères réels, libellé de position à partir de
+  100 tablettes notées.
+- **Garantie** : mêmes règles que les smartphones. La valeur EPREL, en mois, passe avant celle des marchands ; une
+  valeur sous 12 est écartée.
+- **Type d'appareil** : le groupe EPREL `smartphonestablets20231669` contient aussi les téléphones, et ses fiches n'ont
+  pas de catégorie. Seule une fiche `deviceType = TABLET` confirme `tablet`. Deux tablettes déclarées `SMARTPHONE` par
+  leur fabricant (Doogee T40 Pro, Tab G6 Pro) ne sont donc pas notées : accepté.
+- **Affichés, non notés** : mises à jour, autonomie par cycle, batterie remplaçable, indice IP, système, diagonale,
+  stockage, mémoire vive, réseau mobile, couleur, poids et dimensions.
+- **Matrice V1** : les poids V2 multipliés par 0,90 et `DATA_QUALITY` à 0,10, demandée par
+  `VerticalYamlValidationTest` ; la verticale démarre en V2 et ne lit pas cette matrice.
+- **Périmètre** : `tablet` ne prend que des produits sans verticale (`unclassifiedProductsOnly`,
+  `verticals/README.md`). Aucun produit de `smartphones`, `laptop` ou `tv` ne change.
+- **Effet sur les fiches prises** : comme `monitor`, elles passent de `noindex, follow` à `noindex, nofollow` et sortent
+  de la recherche du site et des suggestions tant que `tablet` est masquée. Leur adresse change (préfixe
+  `/tablettes/`), l'ancienne redirige en 301.
+- **Retour arrière** : revert de la PR, avec les mêmes suites que pour `monitor`. L'index `products-v-tablet` reste à
+  supprimer à la main.

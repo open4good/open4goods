@@ -245,6 +245,23 @@ class ExclusionRulesTest {
 		}
 	}
 
+	/** GOU-5916: the phones and the tablets have no EPREL category, their device type stands in for it. */
+	@Test
+	void theDeviceTypeStandsInForABlankEprelCategory() {
+		VerticalConfig tablet = vertical(2, true, List.of("SMARTPHONE"));
+		assertThat(ExclusionRules.evaluate(withDeviceType(null, "smartphone"), tablet).excludedCauses())
+				.containsExactly("eprel_category_SMARTPHONE");
+		assertThat(ExclusionRules.evaluate(withDeviceType(null, "TABLET"), tablet).excluded()).isFalse();
+		assertThat(ExclusionRules.evaluate(withDeviceType("TABLET", "SMARTPHONE"), tablet).excluded())
+				.as("the category wins").isFalse();
+	}
+
+	private static Product withDeviceType(String category, String deviceType) {
+		Product product = withCategory(category);
+		product.getEprelDatas().getCategorySpecificAttributes().put("deviceType", deviceType);
+		return product;
+	}
+
 	/** GOU-3490: the EPREL categories are a scope rule of the vertical, applied in V1 too. */
 	@Test
 	void v1ExcludesTheConfiguredEprelCategories() {

@@ -25,6 +25,7 @@ public class ImpactScoreHistoryBuilder {
 
 	private Point last;
 	private String lastRevision;
+	private String lastModel;
 	private String noteSince;
 	private Change lastChange;
 
@@ -40,9 +41,12 @@ public class ImpactScoreHistoryBuilder {
 	 *
 	 * @param day                 the day
 	 * @param methodologyRevision fingerprint of the matrix, may be {@code null}
+	 * @param modelGroup          lowest GTIN of the pages that shared the score that day (GOU-5878), {@code null} or
+	 *                            empty when the product was scored alone
 	 * @return this builder
 	 */
-	public ImpactScoreHistoryBuilder add(Point day, String methodologyRevision) {
+	public ImpactScoreHistoryBuilder add(Point day, String methodologyRevision, String modelGroup) {
+		String model = modelGroup == null ? "" : modelGroup;
 		if (last != null && day.date().compareTo(last.date()) <= 0) {
 			throw new IllegalArgumentException("Day " + day.date() + " of " + gtin + " is not after " + last.date());
 		}
@@ -52,7 +56,7 @@ public class ImpactScoreHistoryBuilder {
 		} else if (!sameNote || last.methodologyVersion() != day.methodologyVersion()) {
 			noteSince = day.date();
 			lastChange = sameNote ? null
-					: new Change(day.date(), last.score(), day.score(), cause(day, methodologyRevision),
+					: new Change(day.date(), last.score(), day.score(), cause(day, methodologyRevision, model),
 							day.methodologyVersion());
 		}
 		if (last != null && week(last.date()).equals(week(day.date()))) {
@@ -61,6 +65,7 @@ public class ImpactScoreHistoryBuilder {
 		points.add(day);
 		last = day;
 		lastRevision = methodologyRevision;
+		lastModel = model;
 		return this;
 	}
 
@@ -75,13 +80,14 @@ public class ImpactScoreHistoryBuilder {
 		return new ImpactScoreHistory(gtin, verticalId, List.copyOf(points), noteSince, lastChange);
 	}
 
-	private Cause cause(Point day, String methodologyRevision) {
+	private Cause cause(Point day, String methodologyRevision, String model) {
 		if (last.methodologyVersion() != day.methodologyVersion()) {
 			return Cause.NEW_VERSION;
 		}
 		boolean sameScale = day.scaleId() != null && day.scaleId().equals(last.scaleId())
 				&& Objects.equals(lastRevision, methodologyRevision);
-		return sameScale ? Cause.PRODUCT_DATA : Cause.UNKNOWN;
+		// A page that enters or leaves a model takes other values, its own data unchanged (GOU-5976)
+		return sameScale && model.equals(lastModel) ? Cause.PRODUCT_DATA : Cause.UNKNOWN;
 	}
 
 	private static BigDecimal displayed(double score) {

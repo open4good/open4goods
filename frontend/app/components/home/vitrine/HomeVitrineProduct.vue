@@ -16,6 +16,23 @@ const { data: product } = useNuxtData<HomeFeaturedProduct | null>(
   'home-featured-product'
 )
 
+// On a tall phone and on a tablet, the image is in the first screen and is the LCP element. Lazy, it would wait for the
+// style sheets; eager everywhere, it would compete with them where it is under the first screen.
+useHead({
+  link: computed(() =>
+    product.value
+      ? [
+          {
+            rel: 'preload',
+            as: 'image',
+            href: product.value.image.src,
+            media: '(max-width: 959.98px) and (min-height: 860px)',
+          },
+        ]
+      : []
+  ),
+})
+
 const theme = useTheme()
 const captureUrl = computed(
   () =>
@@ -81,7 +98,6 @@ const source = computed(() => {
           data-parallax="0.12"
           aria-hidden="true"
         />
-        <!-- Under the first screen: the largest image of the page stays in the banner. -->
         <img
           v-if="product"
           v-bind="product.image"

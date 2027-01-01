@@ -179,6 +179,20 @@ class TaxonomyRealTimeAggregationServiceTest {
 		assertEquals("refrigerator", p.getVertical());
 	}
 
+	/** GOU-5916: the phones and the tablets have a {@code deviceType} instead of an appliance type. */
+	@Test
+	void readsTheEprelDeviceTypeWithoutApplianceType() {
+		final Product p = new Product();
+		assertNull(TaxonomyRealTimeAggregationService.eprelApplianceType(p));
+		p.setEprelDatas(eprel("smartphonestablets20231669"));
+		assertNull(TaxonomyRealTimeAggregationService.eprelApplianceType(p));
+
+		p.getEprelDatas().getCategorySpecificAttributes().put("deviceType", " TABLET ");
+		assertEquals("TABLET", TaxonomyRealTimeAggregationService.eprelApplianceType(p));
+		p.getEprelDatas().getCategorySpecificAttributes().put("applianceType", "COMBI");
+		assertEquals("COMBI", TaxonomyRealTimeAggregationService.eprelApplianceType(p));
+	}
+
 	@Test
 	void pantryCompartmentDoesNotKeepWineCoolerVertical() throws Exception {
 		// GOU-3569, MESTIC MCC-25 (8712757465941): a cool box in the wine-cooler vertical

@@ -13,8 +13,8 @@ public record ProductVariantsDto(
         @Schema(description = "Variants of the model", example = "18")
         int count,
         @Schema(description = "Whether the model has too many variants for the grid, which then shows one price per "
-                + "capacity. The list then holds the first variants only: its lowest price may not be that of the "
-                + "capacity.", example = "false")
+                + "capacity. The list then lacks some colours, but holds the cheapest variant of each capacity.",
+                example = "false")
         boolean linesOnly,
         @Schema(description = "Capacities of the model, by storage then memory")
         List<ProductVariantLineDto> lines

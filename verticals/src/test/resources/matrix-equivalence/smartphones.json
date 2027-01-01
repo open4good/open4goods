@@ -1500,6 +1500,10 @@
         "en" : "Free-fall reliability class",
         "fr" : "Classe de fiabilité aux chutes"
       },
+      "scoreUtility" : {
+        "en" : "Uses the class declared by the manufacturer in the EU EPREL database, from A to E: it tells how many repeated falls the device withstands. A device that survives falls is replaced less often, which cuts manufacturing impacts.",
+        "fr" : "Reprend la classe déclarée par le fabricant dans la base européenne EPREL, de A à E : elle dit combien de chutes répétées l'appareil supporte. Un appareil qui résiste aux chutes se remplace moins souvent, ce qui réduit les impacts de fabrication."
+      },
       "scoring" : {
         "degenerateDistributionPolicy" : "FALLBACK",
         "missingValuePolicy" : "NEUTRAL",
@@ -1574,6 +1578,10 @@
       "scoreTitle" : {
         "en" : "Battery endurance (cycles)",
         "fr" : "Endurance de la batterie (cycles)"
+      },
+      "scoreUtility" : {
+        "en" : "Uses the number of charge cycles declared by the manufacturer in the EU EPREL database: after them, the battery still holds at least 80% of its capacity. A battery that wears out more slowly delays the replacement of the device and cuts manufacturing impacts.",
+        "fr" : "Reprend le nombre de cycles de charge déclaré par le fabricant dans la base européenne EPREL : après ce nombre, la batterie garde au moins 80 % de sa capacité. Une batterie qui s'use moins vite retarde le remplacement de l'appareil et réduit les impacts de fabrication."
       },
       "scoring" : {
         "degenerateDistributionPolicy" : "FALLBACK",

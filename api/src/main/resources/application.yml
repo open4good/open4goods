@@ -207,7 +207,7 @@ variants:
 # global index, then writes it with every product of the vertical. The front-api and ui application.yml hold the same
 # list (BrandCriteriaVerticalsParityTest of front-api); a new vertical is added to the three files in its own PR.
 product-index:
-  vertical-indexes: tv,smartphones,laptop,monitor,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
+  vertical-indexes: tv,smartphones,laptop,monitor,tablet,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
 
 # EPREL matching precision rules (GOU-3278); set a switch to false to turn its rule off without a revert.
 eprel-matching:
@@ -268,8 +268,9 @@ eprel-matching:
   shared-code-guard: true
   # A record not given by the GTIN is kept only when the product is, or is not, its "+" model: Tab A9 and Tab A9+ are
   # equal for the rules above. The offer titles decide, else a reference written with "+"; the record of the other model
-  # is taken when they name it, none when nothing tells two registered models apart (GOU-5914). Off in prod until its
-  # beta proof.
+  # is taken when they name it, none when nothing tells two registered models apart (GOU-5914). A final A+ to A+++ is an
+  # energy class, but for smartphones and tablets, and a name no label holds refuses no record (GOU-5957). Off in prod
+  # until its beta proof.
   plus-sign-guard: true
   # A product left without match is matched by the manufacturer reference written in its GTIN, after a company prefix
   # listed for its catalogue brand: Cecotec 8435484 02142 5 gives the EPREL model 02142 (GOU-5071). Same brand, exact

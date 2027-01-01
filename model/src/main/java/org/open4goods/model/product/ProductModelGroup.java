@@ -3,6 +3,7 @@ package org.open4goods.model.product;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.open4goods.model.localization.Market;
 
@@ -176,6 +177,23 @@ public class ProductModelGroup {
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	private VariantList variants;
+
+	/**
+	 * The page this one is the same model of, in another colour (GOU-5976): a {@link Confidence#CONTRADICTED} page whose
+	 * first evidence against another page is its colour. {@link SameProductGroups} gives the colour last, so nothing
+	 * else separates the two pages, and one title of this page cites the model. They stay two articles: neither their
+	 * offers nor their place in the lists are shared.
+	 *
+	 * @return the GTIN of the other page, itself {@link Confidence#CERTAIN}; empty for any other page
+	 */
+	public Optional<String> sameModelInAnotherColor() {
+		if (confidence != Confidence.CONTRADICTED || evidence == null) {
+			return Optional.empty();
+		}
+		return evidence.stream().filter(item -> item.otherGtin() != null).findFirst()
+				.filter(item -> item.kind() == EvidenceKind.MEASURE && SameProductColors.COLOR.equals(item.name()))
+				.map(Evidence::otherGtin);
+	}
 
 	public String getCandidateKey() {
 		return candidateKey;

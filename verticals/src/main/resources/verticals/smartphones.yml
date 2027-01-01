@@ -55,9 +55,16 @@ eprelRecordModelAsIs: true
 variants:
   enabled: false
   google: false
-  # Words skipped before a name and never part of it (operators included).
+  # Words skipped before a name and never part of it (operators included). Like the shades, one of four letters or more
+  # is also read when it is glued after a name ("17ULTRANOIR", "10Android").
   genericWords:
     - "smartphone"
+    - "smartphones"
+    - "série"
+    - "pas cher"
+    - "robuste"
+    - "incassable"
+    - "résistant"
     - "téléphone mobile"
     - "téléphone portable"
     - "téléphone"
@@ -138,6 +145,8 @@ variants:
   plausibleStorage: [8, 16, 32, 64, 128, 256, 512, 1024]
   # Largest memory, in GB: the first value of "8 + 256 Go" or "8/256 Go" is a memory up to it.
   maxMemory: 24
+  # Largest memory with its virtual part, in GB ("36 Go", "12+24 Go"). A larger value that is no storage step says nothing.
+  maxExtendedMemory: 72
   memoryWords: ["ram", "mémoire vive"]
   # Capacity after these words: a memory card limit, not read ("jusqu'à 2 To", "microSD 1 To").
   memoryCardWords: ["jusqu'à", "extensible", "microsd", "micro sd", "carte sd", "up to", "expandable"]

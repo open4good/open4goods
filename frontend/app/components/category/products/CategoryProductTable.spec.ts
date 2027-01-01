@@ -72,7 +72,10 @@ const CompareToggleStub: Component = {
   },
 }
 
-const mountTable = async (props?: Record<string, unknown>) => {
+const mountTable = async (
+  props?: Record<string, unknown>,
+  { realTable = false } = {}
+) => {
   const module = await import('./CategoryProductTable.vue')
   const CategoryProductTable = module.default
 
@@ -128,7 +131,7 @@ const mountTable = async (props?: Record<string, unknown>) => {
     global: {
       plugins: [i18n, vuetify],
       stubs: {
-        VDataTable: VDataTableStub,
+        ...(realTable ? {} : { VDataTableServer: VDataTableStub }),
         CompareToggleButton: CompareToggleStub,
       },
     },
@@ -317,6 +320,45 @@ describe('CategoryProductTable', () => {
     })
     expect(lineRow!.bestPrice).toContain('424')
   })
+
+  // GOU-5963: the table sorted the page again, on the displayed texts ("5 001 €" before "49 999 €").
+  it.each(['asc', 'desc'] as const)(
+    'keeps the order of the server under a price sort (%s)',
+    async sortOrder => {
+      const prices = [49999, 24999, 5001, 4999, 899]
+      if (sortOrder === 'asc') {
+        prices.reverse()
+      }
+      const wrapper = await mountTable(
+        {
+          products: prices.map((price, index) =>
+            buildProduct({
+              gtin: index + 1,
+              offers: {
+                offersCount: 1,
+                bestPrice: { price, currency: 'EUR' },
+              },
+            })
+          ),
+          // Fewer than the rows: the page is cut by the server, never by the table.
+          itemsPerPage: 3,
+          sortField: 'price.minPrice.price',
+          sortOrder,
+        },
+        { realTable: true }
+      )
+
+      const shown = wrapper.findAll('tbody tr').map(row =>
+        Number(
+          row
+            .text()
+            .match(/([\d\s]+),\d\d/)?.[1]
+            ?.replace(/\s/g, '')
+        )
+      )
+      expect(shown).toEqual(prices)
+    }
+  )
 
   it('hides the internal Vuetify footer for external pagination', async () => {
     const wrapper = await mountTable()

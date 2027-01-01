@@ -354,11 +354,12 @@
     },
     "faq": {
       "title": "FAQ",
+      "vitrineTitle": "Vos questions",
       "subtitle": "Les réponses rapides aux questions fréquentes.",
       "items": {
         "free": {
           "question": "Quelle place pour l'IA dans Nudger ?",
-          "answer": "L'IA rédige la synthèse des fiches produits. Elle consomme des ressources : nous limitons volontairement les appels et utilisons des modèles plus légers. Une seule génération IA par fiche produit, mise en cache."
+          "answer": "L'IA rédige la synthèse des fiches produits. Elle consomme des ressources : nous limitons volontairement les appels et utilisons des modèles plus légers. Une seule génération IA par fiche produit, mise en cache."
         },
         "account": {
           "question": "La vraie frugalité, c'est pas le réemploi ?",
@@ -1011,13 +1012,11 @@
         "sortAscending": "Trier les produits du plus bas au plus haut",
         "sortDescending": "Trier les produits du plus haut au plus bas",
         "sortField": "Modifier le critère de tri des produits",
-        "viewCards": "Afficher les produits sous forme de cartes",
         "viewList": "Afficher les produits sous forme de liste",
         "viewTable": "Afficher les produits sous forme de tableau"
       },
       "unknownBrand": "Marque inconnue",
       "untitledProduct": "Produit sans nom",
-      "viewCards": "Vue cartes",
       "viewList": "Vue liste",
       "viewTable": "Vue tableau",
       "listCard": {
@@ -1242,6 +1241,12 @@
           "rated": "notés",
           "first": "Le mieux classé",
           "tiedFirst": "Premier ex æquo"
+        },
+        "tablet": {
+          "name": "tablettes",
+          "rated": "notées",
+          "first": "La mieux classée",
+          "tiedFirst": "Première ex æquo"
         },
         "tv": {
           "name": "téléviseurs",
@@ -2213,6 +2218,7 @@
         "oven": "Fours",
         "refrigerator": "Réfrigérateurs",
         "smartphones": "Smartphones",
+        "tablet": "Tablettes",
         "tv": "Téléviseurs",
         "washing-machine": "Lave-linge",
         "wine-cooler": "Caves à vin"

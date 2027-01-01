@@ -152,6 +152,10 @@ value of each criterion is then chosen for the model by a rule of its own, not r
 [ImpactScore version 3, section 10](../impactscore/v3-design.md#10-one-score-per-model). Elsewhere, each page keeps the
 score of its own attributes.
 
+**Amended (GOU-5976).** There, a page that differs from another one by its colour alone (section 1) shares that score
+and that position too. `modelGroup` does not change and the two pages stay two articles, each with its own offers: only
+the scoring reads the `COLOR` evidence as "same model".
+
 ### 6. Flags
 
 - `sameProduct.enabled` in the vertical YAML, `false` in `_default.yml`. A vertical is turned on by its own PR.

@@ -430,7 +430,10 @@ const collectPlainText = (value: unknown): string => {
 
 .buying-guide__layout {
   display: grid;
-  grid-template-columns: minmax(11rem, 15rem) minmax(0, 74ch);
+  grid-template-columns: minmax(11rem, 15rem) minmax(
+      0,
+      var(--layout-reading-max-width)
+    );
   gap: clamp(2rem, 4vw, 4rem);
   align-items: start;
   justify-content: center;
@@ -453,7 +456,7 @@ const collectPlainText = (value: unknown): string => {
 }
 
 .buying-guide__content {
-  max-width: 74ch;
+  max-width: var(--layout-reading-max-width);
 }
 
 .buying-guide__content :deep(.buying-guide__markdown-title--duplicate) {
@@ -465,7 +468,7 @@ const collectPlainText = (value: unknown): string => {
 }
 
 .buying-guide__empty {
-  max-width: 76ch;
+  max-width: var(--layout-reading-max-width);
 }
 
 @media (max-width: 959px) {

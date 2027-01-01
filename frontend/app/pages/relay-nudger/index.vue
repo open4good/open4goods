@@ -200,10 +200,12 @@ useHead(() => ({
   font-size: 1.375rem
 
 .relay-page__paragraph
+  max-width: var(--layout-reading-max-width)
   margin-bottom: 12px
   line-height: 1.6
 
 .relay-page__list
+  max-width: var(--layout-reading-max-width)
   padding-left: 1.25rem
   line-height: 1.6
 

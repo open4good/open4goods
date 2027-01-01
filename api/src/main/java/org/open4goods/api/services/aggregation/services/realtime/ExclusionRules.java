@@ -170,13 +170,17 @@ public final class ExclusionRules {
 	}
 
 	/**
-	 * The EPREL category of a product when the vertical excludes it, compared ignoring case.
+	 * The EPREL category of a product when the vertical excludes it, compared ignoring case. The phones and tablets have
+	 * no category: their {@code deviceType} stands in for it (GOU-5916).
 	 *
 	 * @return the category, upper case, {@code null} when it is blank or not excluded
 	 */
 	@SuppressWarnings("deprecation")
 	static String excludedEprelCategory(EprelProduct eprel, ImpactScoreConfig impactScoreConfig) {
 		String category = StringUtils.trimToNull(eprel.getEprelCategory());
+		if (category == null) {
+			category = TaxonomyRealTimeAggregationService.eprelDeviceType(eprel);
+		}
 		if (category == null) {
 			return null;
 		}

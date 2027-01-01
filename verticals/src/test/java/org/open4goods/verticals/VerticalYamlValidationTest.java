@@ -353,7 +353,7 @@ class VerticalYamlValidationTest {
      * {@code TITLE_AI} has no datasource yet, and no brand site of ADR 0028 covers the laptops.
      */
     @ParameterizedTest
-    @ValueSource(strings = { "laptop", "monitor" })
+    @ValueSource(strings = { "laptop", "monitor", "tablet" })
     void everyWeightedCriterionOfAGovernedMatrixHasAnAdmittedSourceReachingItsMinimumConfidence(String id)
             throws IOException {
         AttributeMatrix matrix;
@@ -412,29 +412,58 @@ class VerticalYamlValidationTest {
         }
         assertThat(verticalsConfigService.getConfigsWithoutDefault())
             .filteredOn(VerticalConfig::isUnclassifiedProductsOnly).extracting(VerticalConfig::getId)
-            .as("the other verticals take part in the vote as before").containsExactly("monitor");
+            .as("the other verticals take part in the vote as before").containsExactlyInAnyOrder("monitor", "tablet");
     }
 
     /**
-     * GOU-5623: no merchant category of monitor is claimed by another vertical, under the same datasource, {@code all}
-     * or, for a monitor category under {@code all}, any datasource. The loader itself only refuses it for two merchants.
+     * GOU-5916: tablet is hidden, governed (ADR 0024) and rated on the weights and thresholds of its card. It shares the
+     * EPREL group of the smartphones, sorted by {@code deviceType}, and their warranty rules.
      */
     @Test
-    void noMerchantCategoryOfMonitorIsClaimedByAnotherVertical() {
-        VerticalConfig monitor = verticalsConfigService.getConfigById("monitor");
+    void tabletIsHiddenGovernedAndRatedOnTheWeightsOfItsCard() throws IOException {
+        VerticalConfig tablet = verticalsConfigService.getConfigById("tablet");
+        assertThat(tablet.isEnabled()).isFalse();
+        assertThat(tablet.isUnclassifiedProductsOnly()).isTrue();
+        assertThat(tablet.getEprelGroupNames()).containsExactly("smartphonestablets20231669");
+        assertThat(tablet.getEprelExcludedApplianceTypes()).containsExactly("SMARTPHONE");
+        ImpactScoreConfig impactScore = tablet.getImpactScoreConfig();
+        assertThat(impactScore.getMethodologyVersion()).isEqualTo(2);
+        assertThat(impactScore.getV2().getCriteriasPonderation()).containsExactlyInAnyOrderEntriesOf(Map.of(
+            "EU_REPAIRABILITY_INDEX", 0.35, "CLASSE_ENERGY", 0.25, "BATTERY_ENDURANCE_CYCLES", 0.15,
+            "WARRANTY", 0.15, "FREE_FALL_RELIABILITY_CLASS", 0.10));
+        assertThat(tablet.getAttributesConfig().getConfigs()).extracting(AttributeConfig::getKey)
+            .as("displayed, not rated").contains("MINAVAILABILITYSOFTWAREUPDATESYEARS", "BATTERY_ENDURANCE_PER_CYCLE",
+                "BATTERY_USER_REPLACEABLE", "IP_RATING", "OPERATING_SYSTEM", "DIAGONALE_POUCES", "STORAGE_CAPACITY",
+                "RAM_CAPACITY", "MOBILE_NETWORK_GENERATION");
+        try (InputStream inputStream = new PathMatchingResourcePatternResolver()
+            .getResource("classpath:/matrices/tablet.yml").getInputStream()) {
+            assertThat(new SerialisationService().getYamlMapper().readValue(inputStream, AttributeMatrix.class)
+                .getStatus()).isEqualTo(MatrixStatus.GOVERNED);
+        }
+    }
+
+    /**
+     * GOU-5623, GOU-5916: no merchant category of a vertical for unclassified products is claimed by another vertical,
+     * under the same datasource, {@code all} or, for a category of the hidden vertical under {@code all}, any datasource.
+     * The loader itself only refuses it for two merchants.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "monitor", "tablet" })
+    void noMerchantCategoryOfAHiddenVerticalIsClaimedByAnotherVertical(String id) {
+        VerticalConfig hidden = verticalsConfigService.getConfigById(id);
         for (VerticalConfig other : verticalsConfigService.getConfigsWithoutDefault()) {
-            if (other == monitor) {
+            if (other == hidden) {
                 continue;
             }
             other.getMatchingCategories().forEach((datasource, categories) -> {
                 Set<String> claimed = categories.stream()
                     .map(category -> VerticalsConfigService.matchingKey(datasource, category))
                     .collect(Collectors.toSet());
-                monitor.getMatchingCategories().forEach((monitorDatasource, monitorCategories) -> {
-                    if (datasource.equals(monitorDatasource) || "all".equals(datasource)
-                            || "all".equals(monitorDatasource)) {
-                        String format = "all".equals(monitorDatasource) ? datasource : monitorDatasource;
-                        assertThat(monitorCategories).extracting(c -> VerticalsConfigService.matchingKey(format, c))
+                hidden.getMatchingCategories().forEach((hiddenDatasource, hiddenCategories) -> {
+                    if (datasource.equals(hiddenDatasource) || "all".equals(datasource)
+                            || "all".equals(hiddenDatasource)) {
+                        String format = "all".equals(hiddenDatasource) ? datasource : hiddenDatasource;
+                        assertThat(hiddenCategories).extracting(c -> VerticalsConfigService.matchingKey(format, c))
                             .as("%s categories of %s", datasource, other.getId()).filteredOn(claimed::contains).isEmpty();
                     }
                 });
@@ -470,6 +499,8 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/oven.yml", "e77753c5838866b648d56007024991600054f32e499d44c4ba8d205c24b4d593"),
         Map.entry("verticals/impactscores/refrigerator.yml", "8ec9d134a21df2772162215af5c822aa906af592a8f1772e86e890a40cf74099"),
         Map.entry("verticals/impactscores/smartphones.yml", "e0e9ac16aaf59d14a2a3a52504ea9325a6bfd59a1676a2f2c1bc5c5be2ac70a7"),
+        // GOU-5916 creation of the tablet vertical, hidden
+        Map.entry("verticals/impactscores/tablet.yml", "b9b5c2fdb40c4ea4ad06b60e16f9c2c0adf3a2cc1153cdbec8f209f5c040882e"),
         // GOU-5744 v2.excludedModels, the hotel televisions (decision of 30/12)
         Map.entry("verticals/impactscores/tv.yml", "bfdf32f1e648517a62d4e7faacad4f78adb08d20a6dc0f3401b68e556680ee03"),
         // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
@@ -569,6 +600,7 @@ class VerticalYamlValidationTest {
         Set<String> everywhere = Set.of("COLOR", "COULEUR_EXTERIEURE", "YEAR", "WARRANTY", "DATA_QUALITY");
         Map<String, Set<String>> others = Map.of(
             "smartphones", Set.of("STORAGE_CAPACITY", "RAM_CAPACITY", "SIM_SLOTS"),
+            "tablet", Set.of("STORAGE_CAPACITY", "RAM_CAPACITY", "MOBILE_NETWORK_GENERATION"),
             "laptop", Set.of("CPU_BRAND", "CPU_FAMILY", "CPU_MODEL", "CPU_CORES", "RAM_CAPACITY", "RAM_TYPE",
                 "STORAGE_CAPACITY", "STORAGE_TYPE", "GPU_DEDICATED", "GPU_MODEL", "OPERATING_SYSTEM",
                 "DISPLAY_RESOLUTION", "TOUCHSCREEN", "FREQUENCY_RATE", "BATTERY_CAPACITY_WH", "CHARGER_POWER_W",
@@ -982,12 +1014,12 @@ class VerticalYamlValidationTest {
         // GOU-1889 wave 1: refrigerators and dishwashers; wave 2 (GOU-2605): washing machines, ovens, smartphones;
         // wine-cooler (GOU-2632) and freezer (GOU-2631) are V2 from their creation; air conditioners by the decision of
         // 29/11/2026 (GOU-3096); wave 3 (GOU-3799): TVs; laptop is V2 from its scoring layer (GOU-4311, hidden) and
-        // monitor from its creation (GOU-5623, hidden); any other vertical stays in V1
+        // monitor and tablet from their creation (GOU-5623, GOU-5916, hidden); any other vertical stays in V1
         assertThat(verticalsConfigService.getConfigsWithoutDefault())
             .allSatisfy(config -> assertThat(config.getImpactScoreConfig().effectiveMethodologyVersion())
                 .as("methodology version of %s", config.getId())
                 .isEqualTo(java.util.Set.of("refrigerator", "dishwasher", "washing-machine", "oven", "smartphones", "wine-cooler", "freezer",
-                    "air-conditioner", "tv", "laptop", "monitor").contains(config.getId()) ? 2
+                    "air-conditioner", "tv", "laptop", "monitor", "tablet").contains(config.getId()) ? 2
                     : ImpactScoreConfig.METHODOLOGY_V1));
     }
 
@@ -1082,14 +1114,16 @@ class VerticalYamlValidationTest {
         Map.entry("air-conditioner", new Object[] { true, 0.50 }),
         Map.entry("wine-cooler", new Object[] { true, 0.50 }),
         Map.entry("laptop", new Object[] { false, 0.50 }),
-        // GOU-5623: thresholds of the card
-        Map.entry("monitor", new Object[] { true, 0.50 }));
+        // GOU-5623, GOU-5916: thresholds of the cards
+        Map.entry("monitor", new Object[] { true, 0.50 }),
+        Map.entry("tablet", new Object[] { true, 0.50 }));
 
     /**
      * {@code minRealCriteriaCount} by vertical: 2 (GOU-3467), but laptop, 3 like its opening threshold, provisional while
-     * it is hidden (plan of GOU-4297, section 3), and monitor, 3 (GOU-5623).
+     * it is hidden (plan of GOU-4297, section 3), monitor (GOU-5623) and tablet (GOU-5916), 3.
      */
-    private static final Map<String, Integer> MIN_REAL_CRITERIA_COUNT = Map.of("laptop", 3, "monitor", 3);
+    private static final Map<String, Integer> MIN_REAL_CRITERIA_COUNT = Map.of("laptop", 3, "monitor", 3,
+        "tablet", 3);
 
     /** Gate 2 fixed bounds, by vertical: criterion to upper bound in W (lower bound 0). */
     private static final Map<String, Map<String, Double>> GATE_TWO_FIXED_BOUNDS = Map.of(
@@ -1604,16 +1638,19 @@ class VerticalYamlValidationTest {
     /**
      * GOU-2165: the tv vertical excludes the monitors and professional displays EPREL files apart from televisions;
      * OTHER holds no consumer television (GOU-3536). GOU-5623: monitor excludes televisions and signage, not
-     * PROFESSIONAL_DISPLAY, where EPREL files gaming monitors. No other vertical excludes a category.
+     * PROFESSIONAL_DISPLAY, where EPREL files gaming monitors. GOU-5916: tablet excludes the phones of the group they
+     * share. No other vertical excludes a category.
      */
     @Test
-    void onlyTvAndMonitorExcludeEprelCategories() {
+    void onlyTvMonitorAndTabletExcludeEprelCategories() {
         assertThat(scoredVerticals()).allSatisfy(config -> {
             List<String> excluded = config.getImpactScoreConfig().getV2().getExcludedEprelCategories();
             if ("tv".equals(config.getId())) {
                 assertThat(excluded).containsExactly("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE", "OTHER");
             } else if ("monitor".equals(config.getId())) {
                 assertThat(excluded).containsExactly("TELEVISION", "SIGNAGE", "OTHER");
+            } else if ("tablet".equals(config.getId())) {
+                assertThat(excluded).containsExactly("SMARTPHONE");
             } else {
                 assertThat(excluded).as("excludedEprelCategories of %s", config.getId()).isEmpty();
             }

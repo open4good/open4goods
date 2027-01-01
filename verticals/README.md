@@ -602,10 +602,12 @@ mvn --offline -pl verticals -am test -Dtest=TitleExclusionReplayTest -Dsurefire.
 
 ## Vertical for unclassified products only (GOU-5623)
 
-`unclassifiedProductsOnly: true` in a vertical YAML (`monitor` only, `false` by default) makes its `matchingCategories`
-count only for a product that no other vertical takes. A monitor and a television share one EPREL group
+`unclassifiedProductsOnly: true` in a vertical YAML (`monitor` and `tablet`, `false` by default) makes its
+`matchingCategories` count only for a product that no other vertical takes. A monitor and a television share one EPREL group
 (`electronicdisplays`), and some merchant categories mix both: without this rule, a television with one row in a monitor
-category could leave `tv`, on EPREL or on a tie of votes.
+category could leave `tv`, on EPREL or on a tie of votes. A tablet and a phone share one group too
+(`smartphonestablets20231669`), and some tablet categories hold products of `smartphones`, `laptop` and `tv` (GOU-5916).
+The rules below name `monitor` and `tv`; they hold for `tablet` and its neighbours.
 
 - **Two passes** (`VerticalsConfigService`, vote and historical rule). The first one ignores the vertical, as if its YAML
   did not exist: its rows abstain. The second one reads it, only when the first gives no vertical.
@@ -620,13 +622,18 @@ category could leave `tv`, on EPREL or on a tie of votes.
     Without EPREL record, the rows alone decide at each aggregation.
 - **Invariant**: a product that has a vertical without `monitor`, from its rows or kept by EPREL, is never taken by
   `monitor`. Proof:
-  `CategoryVoteTest#monitorTakesNoProductFromAnotherVertical`, on every fixture of `category-vote`, in both rules and
-  several orders of the categories (every one up to six rows, a sample beyond), and
+  `CategoryVoteTest#aVerticalForUnclassifiedProductsTakesNoProductFromAnother`, on every fixture of `category-vote`,
+  in both rules and several orders of the categories (every one up to six rows, a sample beyond), and
   `TaxonomyRealTimeAggregationServiceCategoryVoteTest#aMonitorStaysAMonitorOnceItsEprelRecordIsFound`.
 - **Consequence**: a real monitor already in `tv` stays there, where the EPREL category rule leaves it unrated, as
   before.
 - A merchant category still belongs to one vertical only
-  (`VerticalYamlValidationTest#noMerchantCategoryOfMonitorIsClaimedByAnotherVertical`).
+  (`VerticalYamlValidationTest#noMerchantCategoryOfAHiddenVerticalIsClaimedByAnotherVertical`).
+- **Type of device** (`tablet`, GOU-5916): the group is shared and its records have no category, so `deviceType` sorts
+  them. `eprelExcludedApplianceTypes: [SMARTPHONE]` reads `applianceType`, else `deviceType`: a product
+  of `tablet` whose record is a phone loses the vertical at its next aggregation, because the group then belongs to
+  `smartphones` only. `excludedEprelCategories: [SMARTPHONE]` of its ImpactScore reads `eprelCategory`, else
+  `deviceType`: until then the product is not rated. `smartphones` reads no type: it keeps its products.
 
 ## Refine your choice (GOU-5126)
 
@@ -807,7 +814,7 @@ names another model, to `followingWords` when it does not, to `shades` when it i
   `hasVariant` = the variant heads of the line). A page joined as `SAME_PRODUCT` that is not its variant head points
   its canonical to it (`base.duplicateGroup`, `master: false`) and leaves the sitemap, when that head is indexable in
   the edition (the rule of the sitemap); otherwise, or when the head has no address in the edition or is missing from
-  a list cut at 60 variants (`WARN` with the model), it keeps its own canonical (GOU-5783). Two colours or two
+  a cut list (`WARN` with the model), it keeps its own canonical (GOU-5783). Two colours or two
   capacities keep their own. Every page of a line publishes the name of its line head (`VariantLines.lineName`). The
   CSS feed sends `item_group_id` and `color`, leaves out the non-head pages (`NOT_VARIANT_HEAD`) and sends their
   head with their offers, by the YAML flag only.

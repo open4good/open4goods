@@ -78,6 +78,7 @@ VERTICAL_LABELS = {
     "oven": "fours",
     "refrigerator": "réfrigérateurs",
     "smartphones": "smartphones",
+    "tablet": "tablettes",
     "tv": "téléviseurs",
     "washing-machine": "lave-linge",
     "wine-cooler": "caves à vin",

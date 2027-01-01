@@ -60,6 +60,7 @@ defineProps<{
   color: rgba(var(--v-theme-text-neutral-strong), 1)
 
 .opendata-oss__description
+  max-width: var(--layout-reading-max-width)
   margin: 0
   font-size: 1rem
   color: rgba(var(--v-theme-text-neutral-secondary), 0.95)

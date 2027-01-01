@@ -107,6 +107,7 @@ const mirrors: {
   color: rgba(var(--v-theme-text-neutral-strong), 1)
 
 .opendata-mirrors__subtitle
+  max-width: var(--layout-reading-max-width)
   margin: 0 0 1.5rem
   color: rgba(var(--v-theme-text-neutral-secondary), 1)
 

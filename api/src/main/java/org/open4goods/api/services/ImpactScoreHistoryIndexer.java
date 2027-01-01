@@ -179,7 +179,8 @@ public class ImpactScoreHistoryIndexer {
 		for (Row row : rated) {
 			if (done.add(row.gtin())) {
 				builders.computeIfAbsent(row.gtin(), ImpactScoreHistoryBuilder::new)
-						.add(row.point(day, positions), row.text("methodologyRevision"));
+						.add(row.point(day, positions), row.text("methodologyRevision"),
+								row.text("modelGroup"));
 			}
 		}
 		return gtins;

@@ -1,0 +1,182 @@
+# Attribute matrix of tablet (ADR 0024), version 1 (GOU-5916, measures of GOU-5902). The rated criteria come from EPREL;
+# WARRANTY also reads the merchants, after EPREL (parsers.warranty.eprelOnlyWhenPresent). The Icecat feature ids are those
+# of matrices/laptop.yml and matrices/smartphones.yml. No icecatCategoryId: the Icecat category of tablets has not been read in Icecat yet. Increment
+# matrixVersion on every change of this file.
+vertical: tablet
+matrixVersion: 1
+status: governed
+attributes:
+  # --- Noté (impactscores/tablet.yml) ---
+  - key: EU_REPAIRABILITY_INDEX
+    definition: { fr: "Indice de réparabilité de l'étiquette européenne, de 1 à 5, déclaré dans EPREL.", de: "Reparierbarkeitsindex des EU-Energielabels, von 1 bis 5, laut EPREL." }
+    type: NUMERIC
+    unit: "/5"
+    range: { min: 1, max: 5 }
+    uses: [DISPLAY, FILTER, SCORE]
+    scoreMinConfidence: VERIFIED
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: CLASSE_ENERGY
+    definition: { fr: "Classe énergétique de l'étiquette européenne, de A à G.", de: "Energieeffizienzklasse des EU-Energielabels, von A bis G." }
+    type: ENUM
+    allowedValues: [A, B, C, D, E, F, G]
+    uses: [DISPLAY, FILTER, SCORE]
+    scoreMinConfidence: VERIFIED
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: BATTERY_ENDURANCE_CYCLES
+    definition: { fr: "Nombre de cycles de charge après lesquels la batterie garde au moins 80 % de sa capacité, déclaré dans EPREL.", de: "Anzahl der Ladezyklen, nach denen der Akku noch mindestens 80 % seiner Kapazität hat, laut EPREL." }
+    type: NUMERIC
+    unit: cycles
+    range: { min: 100, max: 5000 }
+    uses: [DISPLAY, SCORE]
+    scoreMinConfidence: VERIFIED
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: WARRANTY
+    scope: VARIANT
+    definition: { fr: "Durée de la garantie commerciale, en années : celle déclarée dans EPREL, sinon celle des marchands.", de: "Dauer der kommerziellen Garantie in Jahren: die Angabe aus EPREL, sonst die der Händler." }
+    type: NUMERIC
+    unit: years
+    range: { min: 0.5, max: 10 }
+    uses: [DISPLAY, FILTER, SCORE]
+    scoreMinConfidence: MEDIUM
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+      - { source: MERCHANT, confidence: MEDIUM }
+  - key: FREE_FALL_RELIABILITY_CLASS
+    definition: { fr: "Classe de résistance aux chutes répétées de l'étiquette européenne, de A à E.", de: "Klasse der Zuverlässigkeit bei wiederholten Stürzen des EU-Energielabels, von A bis E." }
+    type: ENUM
+    allowedValues: [A, B, C, D, E]
+    uses: [DISPLAY, SCORE]
+    scoreMinConfidence: VERIFIED
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+
+  # --- Affiché, non noté ---
+  - key: MINAVAILABILITYSOFTWAREUPDATESYEARS
+    definition: { fr: "Durée minimale, en années, de disponibilité des mises à jour logicielles, déclarée dans EPREL. Déjà comptée dans l'indice de réparabilité européen.", de: "Mindestdauer der Verfügbarkeit von Software-Updates in Jahren, laut EPREL. Bereits im europäischen Reparierbarkeitsindex enthalten." }
+    type: NUMERIC
+    unit: years
+    range: { min: 0, max: 20 }
+    uses: [DISPLAY]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: BATTERY_ENDURANCE_PER_CYCLE
+    definition: { fr: "Autonomie par cycle de charge, en heures, déclarée dans EPREL.", de: "Akkulaufzeit pro Ladezyklus in Stunden, laut EPREL." }
+    type: NUMERIC
+    unit: h
+    range: { min: 1, max: 300 }
+    uses: [DISPLAY]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: BATTERY_USER_REPLACEABLE
+    definition: { fr: "La batterie est remplaçable par l'utilisateur, selon EPREL.", de: "Der Akku kann laut EPREL vom Nutzer ausgetauscht werden." }
+    type: ENUM
+    allowedValues: ["YES", "NO"]
+    uses: [DISPLAY]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: IP_RATING
+    definition: { fr: "Indice de protection contre la poussière et l'eau, déclaré dans EPREL.", de: "Schutzart gegen Staub und Wasser, laut EPREL." }
+    type: TEXT
+    uses: [DISPLAY]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: OPERATING_SYSTEM
+    definition: { fr: "Système d'exploitation installé à la vente.", de: "Bei Verkauf installiertes Betriebssystem." }
+    type: TEXT
+    uses: [DISPLAY, FILTER]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+      - { source: ICECAT, icecatFeatureId: 3233, confidence: MEDIUM }
+      - { source: MERCHANT, confidence: MEDIUM }
+  - key: DIAGONALE_POUCES
+    definition: { fr: "Diagonale de la zone d'affichage, en pouces.", de: "Diagonale der Anzeigefläche in Zoll." }
+    type: NUMERIC
+    unit: in
+    range: { min: 6, max: 20 }
+    uses: [DISPLAY, FILTER]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+      - { source: ICECAT, icecatFeatureId: 944, confidence: MEDIUM }
+      - { source: MERCHANT, confidence: MEDIUM }
+      - { source: TITLE_RULES, confidence: MEDIUM }
+  - key: STORAGE_CAPACITY
+    scope: VARIANT
+    definition: { fr: "Capacité de stockage interne.", de: "Interne Speicherkapazität." }
+    type: NUMERIC
+    unit: GB
+    range: { min: 2, max: 4096 }
+    uses: [DISPLAY, FILTER]
+    sources:
+      - { source: ICECAT, icecatFeatureId: 3318, confidence: MEDIUM }
+      - { source: MERCHANT, confidence: MEDIUM }
+      - { source: TITLE_RULES, confidence: MEDIUM }
+  - key: RAM_CAPACITY
+    scope: VARIANT
+    definition: { fr: "Mémoire vive installée.", de: "Installierter Arbeitsspeicher." }
+    type: NUMERIC
+    unit: GB
+    range: { min: 0.5, max: 64 }
+    uses: [DISPLAY, FILTER]
+    sources:
+      - { source: ICECAT, icecatFeatureId: 11381, confidence: MEDIUM }
+      - { source: MERCHANT, confidence: MEDIUM }
+      - { source: TITLE_RULES, confidence: MEDIUM }
+  - key: MOBILE_NETWORK_GENERATION
+    scope: VARIANT
+    definition: { fr: "Génération du réseau mobile, pour une tablette à carte SIM.", de: "Generation des Mobilfunknetzes, bei einem Tablet mit SIM-Karte." }
+    type: TEXT
+    uses: [DISPLAY]
+    sources:
+      - { source: MERCHANT, confidence: MEDIUM }
+  - key: COLOR
+    scope: VARIANT
+    definition: { fr: "Couleur principale de la tablette.", de: "Hauptfarbe des Tablets." }
+    type: TEXT
+    uses: [DISPLAY]
+    sources:
+      - { source: ICECAT, icecatFeatureId: 1766, confidence: MEDIUM }
+      - { source: MERCHANT, confidence: MEDIUM }
+  - key: WEIGHT
+    definition: { fr: "Masse de la tablette seule, batterie incluse.", de: "Gewicht des Tablets allein, einschließlich Akku." }
+    type: NUMERIC
+    unit: kg
+    range: { min: 0.2, max: 2.5 }
+    uses: [DISPLAY]
+    sources:
+      - { source: ICECAT, icecatFeatureId: 94, confidence: MEDIUM }
+      - { source: MERCHANT, confidence: MEDIUM }
+  - key: WIDTH
+    definition: { fr: "Largeur de la tablette.", de: "Breite des Tablets." }
+    type: NUMERIC
+    unit: cm
+    range: { min: 8, max: 45 }
+    uses: [DISPLAY]
+    sources:
+      - { source: ICECAT, icecatFeatureId: 1649, confidence: MEDIUM }
+  - key: HEIGHT
+    definition: { fr: "Hauteur de la tablette.", de: "Höhe des Tablets." }
+    type: NUMERIC
+    unit: cm
+    range: { min: 8, max: 45 }
+    uses: [DISPLAY]
+    sources:
+      - { source: ICECAT, icecatFeatureId: 1464, confidence: MEDIUM }
+  - key: DEPTH
+    definition: { fr: "Épaisseur de la tablette.", de: "Dicke des Tablets." }
+    type: NUMERIC
+    unit: cm
+    range: { min: 0.4, max: 4 }
+    uses: [DISPLAY]
+    sources:
+      - { source: ICECAT, icecatFeatureId: 1650, confidence: MEDIUM }
+  - key: DATA_QUALITY
+    scope: VARIANT
+    definition: { fr: "Indicateur calculé de complétude de la fiche.", de: "Berechnete Kennzahl für die Vollständigkeit des Datenblatts." }
+    type: NUMERIC
+    unit: criteria
+    uses: [DISPLAY]
+    sources:
+      - { source: COMPUTED, confidence: MEDIUM }

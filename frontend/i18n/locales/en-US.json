@@ -354,6 +354,7 @@
     },
     "faq": {
       "title": "FAQ",
+      "vitrineTitle": "Your questions",
       "subtitle": "Quick answers to the most common questions.",
       "items": {
         "free": {
@@ -1011,13 +1012,11 @@
         "sortAscending": "Sort products from lowest to highest",
         "sortDescending": "Sort products from highest to lowest",
         "sortField": "Change the field used to sort products",
-        "viewCards": "Show products as cards",
         "viewList": "Show products as a list",
         "viewTable": "Show products in a table view"
       },
       "unknownBrand": "Unknown brand",
       "untitledProduct": "Unnamed product",
-      "viewCards": "Card view",
       "viewList": "List view",
       "viewTable": "Table view",
       "listCard": {
@@ -1239,6 +1238,12 @@
         },
         "smartphones": {
           "name": "smartphones",
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
+        },
+        "tablet": {
+          "name": "tablets",
           "rated": "rated",
           "first": "Ranked first",
           "tiedFirst": "Tied for first"
@@ -2213,6 +2218,7 @@
         "oven": "Ovens",
         "refrigerator": "Refrigerators",
         "smartphones": "Smartphones",
+        "tablet": "Tablets",
         "tv": "TVs",
         "washing-machine": "Washing machines",
         "wine-cooler": "Wine coolers"

@@ -52,6 +52,7 @@ terms:
     - {fr: "Caves à vin", de: "Weinkühlschränke", id: wine-cooler, status: valide}
     - {fr: "Ordinateurs portables", de: "Laptops", id: laptop, status: valide, note: "Vertical masquée à ce jour (enabled: false) : terme préparé, non publié."}
     - {fr: "Écrans PC", de: "Monitore", id: monitor, status: a_valider, note: "Vertical masquée à ce jour (enabled: false) : terme préparé, non publié. Pas Bildschirme, qui couvre aussi les téléviseurs."}
+    - {fr: "Tablettes", de: "Tablets", id: tablet, status: a_valider, note: "Vertical masquée à ce jour (enabled: false) : terme préparé, non publié."}
   subcategories:
     - {fr: "Moins bien classés", de: "Schlechter bewertet", status: a_valider, note: "Dernier tiers de la catégorie à l'ImpactScore."}
     - {fr: "Milieu de classement", de: "Mittelfeld", status: valide}

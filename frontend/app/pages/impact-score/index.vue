@@ -354,6 +354,30 @@ useHead(() => ({
   gap: var(--space-16);
 }
 
+/* Title beside its text: at the reading width, the right half of the page stayed empty (GOU-5963).
+   From 1280 px: below, the container is 668 px wide and leaves no room for the title. */
+@media (min-width: 1280px) {
+  .impact-score-page__block {
+    grid-template-columns: minmax(0, 1fr) minmax(
+        0,
+        var(--layout-reading-max-width)
+      );
+    column-gap: var(--space-32);
+  }
+
+  .impact-score-page__block > * {
+    grid-column: 2;
+  }
+
+  .impact-score-page__block > h2 {
+    grid-area: 1 / 1 / span 2;
+  }
+
+  .impact-score-page__block > .category-illustrated-grid {
+    grid-column: 1 / -1;
+  }
+}
+
 .impact-score-page__list {
   display: grid;
   gap: var(--space-12);
@@ -377,7 +401,7 @@ useHead(() => ({
 }
 
 .impact-score-page :is(p, .impact-score-page__list) {
-  max-width: 72ch;
+  max-width: var(--layout-reading-max-width);
   margin-block: 0;
 }
 

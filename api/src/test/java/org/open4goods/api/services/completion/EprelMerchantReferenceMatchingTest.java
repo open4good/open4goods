@@ -224,6 +224,28 @@ class EprelMerchantReferenceMatchingTest {
 		assertMatched(disagreeing, "2391869");
 	}
 
+	/**
+	 * The titles name two models and the code chooses. The final class of CUBECV40A++ is no "+" of its name (GOU-5957):
+	 * a title with "A+" does not refuse its record. TOP92A is synthetic.
+	 */
+	@Test
+	void theEnergyClassThatEndsAModelDoesNotRefuseTheCode() {
+		EprelMatchingProperties on = matching(p -> {
+			p.setMerchantReferences(true);
+			p.setPlusSignGuard(true);
+		});
+		List<EprelProduct> records = List.of(
+				record("375198", "FRIGELUX", "CUBECV40A++", "refrigeratingappliances2019", 15L),
+				record("900040", "FRIGELUX", "TOP92A", "refrigeratingappliances2019", 16L));
+		Product product = with(product("3541361311123", "Frigelux", "CONGELATEUR CUBE",
+				"Frigelux - Congélateur Armoire Cubecv40a+", "Frigelux TOP92A - Blanc"), CODE, "375198");
+
+		service(on, new FrozenEprelSearchService(records))
+				.processProduct(vertical("refrigeratingappliances2019"), product);
+
+		assertMatched(product, "375198");
+	}
+
 	@Test
 	void aProductWithoutBrandGetsNoMatch() {
 		Product product = with(ipadAir(), CODE, "2400001");

@@ -1,0 +1,210 @@
+# Tablets (tablettes). Hidden vertical (GOU-5916, qualification GOU-2618), governed attribute matrix (ADR 0024). Inherits
+# _default.yml. ImpactScore: impactscores/tablet.yml. Decisions: docs/impactscore/decisions.md.
+id: tablet
+
+# Hidden (enabled: false): out of the menu, the sitemap, the suggestions, the brand pages, the ImpactScore open data files,
+# Google CSS and the MCP server; category page and products in noindex. The batch loads the products without vertical whose merchant
+# category is listed below (GOU-3413). The opening is a separate decision.
+enabled: false
+
+# Same EPREL group as smartphones, and laptop, smartphones and tv already hold products of the categories below: these
+# are only read for a product that no other vertical takes. Rule: verticals/README.md, "Vertical for unclassified
+# products only".
+unclassifiedProductsOnly: true
+
+# Google product taxonomy 4745 (Electronics > Computers > Tablet Computers), to set as googleTaxonomyId with the opening.
+# Source: https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt, read on 2027-01-01.
+referentials:
+  googleTaxonomy:
+    - id: 4745
+      name: "Electronics > Computers > Tablet Computers"
+  eprel:
+    - group: "smartphonestablets20231669"
+
+# Source: docs/eprel_codes.md (SMARTPHONE_TABLET_2023_1669). Phones and tablets share the group, and the record says which
+# one it is in deviceType: TABLET or SMARTPHONE. A SMARTPHONE record does not confirm this vertical, and impactscores/tablet.yml
+# does not rate it. The records without deviceType (12 of 2 935 on 2027-01-01) hold a registration number and nothing else:
+# no product can be attached to them.
+eprelGroupNames:
+  - smartphonestablets20231669
+eprelExcludedApplianceTypes:
+  - SMARTPHONE
+
+# The modelIdentifier of the attached EPREL record is taken as is when the model rules reject it, as in smartphones.
+# Rule and limits: verticals/README.md, "Model of the attached EPREL record".
+eprelRecordModelAsIs: true
+
+parsers:
+  # Unit inference range of the weight parser, kept equal to bounds.WEIGHT.
+  weight:
+    minKg: 0.2
+    maxKg: 2.5
+  # Same rules as smartphones: a readable EPREL warranty is the only source (GOU-3097), and a raw value below 12, which
+  # may be months or years, is left out (GOU-5666).
+  warranty:
+    eprelOnlyWhenPresent: true
+    eprelIgnoredBelowRawValue: 12.0
+  # Plausible ranges, in the stored unit (kg, cm), equal to the ranges of matrices/tablet.yml.
+  bounds:
+    WEIGHT:
+      min: 0.2
+      max: 2.5
+    WIDTH:
+      min: 8.0
+      max: 45.0
+    HEIGHT:
+      min: 8.0
+      max: 45.0
+    DEPTH:
+      min: 0.4
+      max: 4.0
+
+# Criteria of impactscores/tablet.yml (DATA_QUALITY comes from _default.yml).
+availableImpactScoreCriterias:
+  - EU_REPAIRABILITY_INDEX
+  - CLASSE_ENERGY
+  - BATTERY_ENDURANCE_CYCLES
+  - WARRANTY
+  - FREE_FALL_RELIABILITY_CLASS
+
+# Free order (the displayed verticals use 1 to 10, laptop 11, monitor 12).
+order: 13
+
+# No image yet (frontend/app/public/images/verticals/): the icon stands in for it.
+mdiIcon: mdi-tablet
+
+i18n:
+  fr:
+    productType: "tablette"
+    url:
+      prefix: "|| tablette | tablette-tactile ||"
+      attrs:
+        - BRAND
+        - MODEL
+        - STORAGE_CAPACITY
+    designation:
+      - "de la tablette"
+      - "de cette tablette"
+      - "de cet appareil"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "tablettes"
+    verticalHomeTitle: "Tablettes"
+    verticalMetaTitle: "Comparatif tablettes : prix, réparabilité et Impact Score | Nudger"
+    verticalMetaDescription: "Comparez les tablettes tactiles par prix, réparabilité, endurance de la batterie, garantie et Impact Score noté sur 20."
+    verticalHomeDescription: "Comparez les tablettes tactiles selon leurs données vérifiées : indice de réparabilité européen, classe énergétique, endurance de la batterie, résistance aux chutes, garantie, diagonale, stockage et prix, avec un Impact Score noté sur 20."
+  de:
+    productType: "Tablet"
+    url:
+      prefix: "|| tablet | tablet-pc ||"
+      attrs:
+        - BRAND
+        - MODEL
+        - STORAGE_CAPACITY
+    designation:
+      - "des Tablets"
+      - "dieses Tablets"
+      - "dieses Geräts"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "tablets"
+    verticalHomeTitle: "Tablets"
+    verticalMetaTitle: "Tablets im Vergleich: Preis, Reparierbarkeit und ImpactScore | Nudger"
+    verticalMetaDescription: "Vergleichen Sie Tablets nach Preis, Reparierbarkeit, Akkulebensdauer, Garantie und ImpactScore (Note von 20)."
+    verticalHomeDescription: >-
+      Vergleichen Sie Tablets nach ihren geprüften Daten: europäischer Reparierbarkeitsindex, Energieeffizienzklasse,
+      Akkulebensdauer, Fallzuverlässigkeit, Garantie, Bildschirmdiagonale, Speicher und Preis.
+  en:
+    url:
+      prefix: "|| tablet | touch tablet ||"
+      attrs:
+        - BRAND
+        - MODEL
+        - STORAGE_CAPACITY
+    designation:
+      - "of the tablet"
+      - "of this tablet"
+      - "of this device"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "tablets"
+    verticalHomeTitle: "Tablets"
+    verticalMetaTitle: "Tablet comparison: price, repairability and Impact Score | Nudger"
+    verticalMetaDescription: "Compare tablets by price, repairability, battery endurance, warranty and Impact Score out of 20."
+    verticalHomeDescription: "Compare tablets on their verified data: EU repairability index, energy class, battery endurance, free-fall reliability, warranty, screen size, storage and price, with an Impact Score out of 20."
+
+popularAttributes:
+  - DIAGONALE_POUCES
+  - STORAGE_CAPACITY
+  - OPERATING_SYSTEM
+
+commonAttributes:
+  - DIAGONALE_POUCES
+  - STORAGE_CAPACITY
+  - RAM_CAPACITY
+  - EU_REPAIRABILITY_INDEX
+  - CLASSE_ENERGY
+  - WARRANTY
+
+ecoFilters:
+  - "EU_REPAIRABILITY_INDEX"
+  - "CLASSE_ENERGY"
+  - "WARRANTY"
+
+technicalFilters:
+  - "DIAGONALE_POUCES"
+  - "STORAGE_CAPACITY"
+  - "RAM_CAPACITY"
+  - "OPERATING_SYSTEM"
+
+# The merchants file most of their cases, screen protectors, styluses and docking stations under the tablet categories
+# below: 8 842 of the 13 134 unclassified products with offers read on 2027-01-01 leave by these patterns. A product leaves when
+# more than half of its titles match (titles upper case, without accents); an EPREL record of a tablet overrides them.
+# \d GO: a storage size proves a device, no accessory has one.
+excludingPatternsFromTitles:
+  # Title that starts with an accessory, or with "compatible" or "pour".
+  - '^\W*(COQUES?|ETUIS?|HOUSSES?|POCHETTES?|SACOCHES?|SAC|FOLIO|CASE|COVER|VERRES? TREMPES?|PROTECTIONS?|PROTEGE[ -]ECRAN|PROTECTEURS?|FILMS?|FILTRES?|STYLETS?|STYLUS|STYLO|CLAVIERS?|KEYBOARD|SUPPORTS?|SOCLE|DOCK|STATIONS?|CHARGEURS?|CABLES?|ADAPTATEURS?|BATTERIES?|HUB|BOITIER|COMPATIBLE|POUR|PRE REF|ACCESSOIRES?|LOT DE|GANT|SANGLE|VITRE|ROUTEUR|SOURIS|CASQUE|ECOUTEURS?|TAPIS|CHAISE|CONNECTEUR|CONNECTIQUE|ENCEINTE|LICENCE|SYSTEME DE CHARGE|BASE)\b'
+  # Accessory named before any "avec", "+" or "pack", without a storage size: a tablet sold with its stylus stays.
+  - '^(?!.*\d ?(GO|GB|TO|TB)\b)(?:(?!\+|&|\b(AVEC|WITH|INCLU\w*|PACK|OFFERTE?|ET)\b).)*?\b(COQUES?|ETUIS?|HOUSSES?|POCHETTES?|SACOCHES?|SAC|VERRES? TREMPES?|PROTEGE[ -]ECRAN|PROTECTIONS? (D.)?ECRAN|FILM|STYLET|STYLUS|PENCIL|PEN|STATIONS? (D.ACCUEIL|DE CHARGE)|DOCK|DOCKING|BOITIER|FOLIO|CASE|COVER|CLAVIER|KEYBOARD|CHARGEUR|SUPPORT|CABLE|ADAPTATEUR|CASQUE|SOURIS|DOCKINGSTATION|SHARECRADLE|HOMEBASE|CRADLE|SCREEN PROTECTOR)\b'
+  # "... pour iPad", "... pour Galaxy Tab", without a storage size.
+  - '^(?!.*\d ?(GO|GB|TO|TB)\b).*\bPOUR ((UNE?|LES?|VOTRE) )?(TABLETTES?|IPADS?|APPLE|SAMSUNG|GALAXY|LENOVO|XIAOMI|HUAWEI|MICROSOFT|SURFACE|HONOR|PC|ORDINATEURS?|SMARTPHONES?)\b'
+  # Drawing tablets, LCD writing tablets and e-readers.
+  - '\bTABLETTES? (GRAPHIQUE|(A|DE) DESSIN|LCD|D.ECRITURE|MAGIQUE|D.EVEIL)|\b(XP-?PEN|WACOM|HUION|GAOMON|UGEE|VEIKK)\b|\bLISEUSE|\bE[ -]?(READER|BOOK|PAPIER|PAPER|INK)\b|\b(KOBO|KINDLE|POCKETBOOK|VIVLIO)\b'
+  # Toys and children's computers.
+  - '\b(LEXIBOOK|VTECH|KURIO|LEAPFROG|LEAPPAD|STORIO)\b|\bARDOISE (A|DE|MAGIQUE|MAGNETIQUE)\b|\bJOUET\b|^(?!.*\d ?(GO|GB|TO|TB)\b).*\bTABLETTES? EDUCATIVE'
+
+# Merchant categories: the 29 exact terms of the measure of GOU-5902 (31/12/2026). The matching and the nightly load
+# compare whole strings, not prefixes: a new category of these merchants is added here. The one that contains ACCESSOIRE
+# votes against the vertical, as anywhere else: it only files a product that EPREL confirms as a tablet.
+matchingCategories:
+  all:
+    - "65 | INPUT DEVICES | INFORMATIQUE | INFORMATIQUE > TABLETTE > TABLETTE TACTILE | TABLETTE | TABLETTE TACTILE"
+    - "INFORMATIQUE | TABLETTE"
+    - "TABLETTE"
+    - "63 | HANDHELDS | INFORMATIQUE TABLETTE - IPAD | APPAREILS ELECTRONIQUES > ORDINATEURS > TABLETTES MULTIMEDIA"
+    - "63 | HANDHELDS | INFORMATIQUE - TABLETTE - IPAD | APPAREILS ELECTRONIQUES > ORDINATEURS > TABLETTES MULTIMEDIA"
+    - "63 | HANDHELDS | INFORMATIQUE - TABLETTE - IPAD | APPAREILS ELECTRONIQUES > ORDINATEURS > TABLETTES MULTIMEDIA | APPAREILS ELECTRONIQUES > ORDINATEURS > TABLETTES MULTIMEDIA"
+    - "INFORMATIQUE TABLETTE - IPAD | APPAREILS ELECTRONIQUES > ORDINATEURS > TABLETTES MULTIMEDIA"
+    - "INFORMATIQUE - TABLETTE - IPAD | APPAREILS ELECTRONIQUES > ORDINATEURS > TABLETTES MULTIMEDIA"
+    - "INFORMATIQUE - TABLETTE - IPAD | APPAREILS ELECTRONIQUES > ORDINATEURS > TABLETTES MULTIMEDIA | APPAREILS ELECTRONIQUES > ORDINATEURS > TABLETTES MULTIMEDIA"
+    - "INFORMATIQUE ET BUREAU > TABLETTE ET IPAD > TABLETTE TACTILE"
+    - "INFORMATIQUE ET BUREAU > TABLETTE ET IPAD > IPAD"
+    - "INFORMATIQUE / TABLETTE / IPAD / TABLETTE TACTILE | INFORMATIQUE>TABLETTE / IPAD>TABLETTE TACTILE | TABLETTE / IPAD | TABLETTE TACTILE"
+    - "INFORMATIQUE / TABLETTE / IPAD / TABLETTE TACTILE | TABLETTE / IPAD | TABLETTE TACTILE"
+    - "INFORMATIQUE / TABLETTE / IPAD / IPAD | TABLETTE / IPAD | IPAD"
+    - "INFORMATIQUE / TABLETTE / IPAD / IPAD | INFORMATIQUE>TABLETTE / IPAD>IPAD | TABLETTE / IPAD | IPAD"
+    - "INFORMATIQUE | TABLETTE / IPAD"
+    - "ELECTRONICS > COMPUTERS & ACCESSORIES > TABLET COMPUTERS"
+    - "IPAD"
+    - "IT | PC PORTABLE | TABLETTE TACTILE"
+    - "INFORMATIQUE - TABLETTE | TABLETTE | IPAD | IPAD"
+    - "82 | PDAS & ACCESSORIES | SYSTEME PC & APPAREIL PORTABLE > APPAREIL MOBILE > TABLETTE"
+    - "HIGH TECH | HIGH-TECH > INFORMATIQUE - TABLETTE > TABLETTE TACTILE > TABLETTE ANDROID | INFORMATIQUE - TABLETTE | TABLETTE TACTILE"
+    - "HIGH-TECH | HIGH-TECH>INFORMATIQUE - TABLETTE>TABLETTE TACTILE>TABLETTE ANDROID | INFORMATIQUE - TABLETTE | TABLETTE TACTILE"
+    - "INFORMATIQUE > TABLETTES > TABLETTE"
+    - "INFORMATIQUE - TABLETTE>TABLETTE>IPAD | IPAD"
+    - "INFORMATIQUE - TABLETTE | TABLETTE | TABLETTE ANDROID | TABLETTE ANDROID"
+    - "TABLETTES TACTILES | TABLETTES & ACCESSOIRES"
+    - "INFORMATIQUE & GAMING/TABLETTE/TABLETTE TACTILE"
+    - "TABLETTE TACTILE"
+  # Chains compared after VerticalsConfigService#matchingKey: every format of the feed matches them.
+  Darty FR:
+    - "INFORMATIQUE / TABLETTE / IPAD / TABLETTE TACTILE"
+    - "INFORMATIQUE / TABLETTE / IPAD / IPAD"

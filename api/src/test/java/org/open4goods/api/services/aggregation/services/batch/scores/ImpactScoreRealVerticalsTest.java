@@ -51,8 +51,11 @@ import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.ImpactScoreBatchGuard;
 import org.open4goods.api.services.ImpactScoreHistoryIndexer;
 import org.open4goods.api.services.ImpactScoreHistoryWriter;
+import org.open4goods.api.services.completion.SameProductCorrectionTable;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
+import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
+import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.model.Company;
 import org.open4goods.brand.model.CompanyScore;
@@ -70,6 +73,8 @@ import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
+import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.impactscore.ImpactScoreHistory;
 import org.open4goods.model.impactscore.ImpactScoreSnapshot;
 import org.open4goods.model.price.AggregatedPrice;
@@ -89,6 +94,7 @@ import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
+import org.open4goods.services.eprelservice.service.EprelSearchService;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreHistoryRepository;
@@ -101,9 +107,11 @@ import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -1901,6 +1909,114 @@ class ImpactScoreRealVerticalsTest {
     }
 
     /**
+     * GOU-5976: a white page and two steel ones, one of them without offers, share their values, one score and one
+     * position, and count once; they stay separate pages. Another volume, an unproven title, an excluded page and a pair
+     * of the corrections table stay out. The history does not blame the product for the day it enters or leaves.
+     */
+    @Test
+    void twoColoursOfOneModelShareOneScoreAndOnePosition(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = modelScoreVerticals().filter(v -> "refrigerator".equals(v.getId())).findFirst().orElseThrow();
+        Set<String> all = vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet();
+        Set<String> noWarranty = without(all, "WARRANTY");
+        List<Product> pages = new ArrayList<>(v3Products(vertical));
+        Product white = titled(modelPage(vertical, 1, 0, "WFQP901418VM", true, without(noWarranty, "NOISE_LEVEL")), "blanc");
+        Product steel = titled(modelPage(vertical, 1, 1, "WFQP901418VM", true, noWarranty), "inox");
+        Product steelTwin = titled(sourced(modelPage(vertical, 1, 2, "WFQP901418VM", false, Set.of()), "WARRANTY", "5",
+                "shop-a"), "inox");
+        // Judged first, hence the page the other colours are compared with
+        AggregatedPrice offer = new AggregatedPrice();
+        offer.setDatasourceName("second-shop");
+        offer.setPrice(410.0);
+        offer.setTimeStamp(System.currentTimeMillis());
+        white.getPrice().getOffers().add(offer);
+        white.setOffersCount(2);
+        pages.addAll(List.of(white, steel, steelTwin));
+        // Each second page knows the warranty the first one lacks, and must not give it
+        List<Product> apart = new ArrayList<>();
+        apart.add(titled(modelPage(vertical, 2, 0, "KDX4100AXB", true, noWarranty), "blanc 300 L"));
+        pages.add(titled(modelPage(vertical, 2, 1, "KDX4100AXB", true, all), "inox 250 L"));
+        apart.add(titled(modelPage(vertical, 3, 0, "RTZ7300GLU", true, noWarranty), "blanc"));
+        Product unproven = modelPage(vertical, 3, 1, "RTZ7300GLU", true, all);
+        unproven.setOfferNames(new LinkedHashSet<>(List.of("Réfrigérateur Hisense inox")));
+        pages.add(unproven);
+        apart.add(titled(modelPage(vertical, 4, 0, "MNP5200HQS", true, noWarranty), "blanc"));
+        Product excluded = titled(modelPage(vertical, 4, 1, "MNP5200HQS", true, all), "inox");
+        excluded.setExcluded(true);
+        excluded.setExcludedCauses(new java.util.HashSet<>(Set.of("REFURBISHED")));
+        pages.add(excluded);
+        // Amica: the model and the two GTINs of the shipped table
+        Product amica = titled(modelPage(vertical, 5, 0, "FK2695.2FT", true, noWarranty), "blanc");
+        amica.setId(5906006943370L);
+        apart.add(amica);
+        Product amicaSteel = titled(modelPage(vertical, 5, 1, "FK2695.2FT", true, all), "inox");
+        amicaSteel.setId(5906006943363L);
+        pages.add(amicaSteel);
+        pages.addAll(apart);
+
+        Map<String, ImpactScoreHistory> documents = new TreeMap<>();
+        ImpactScoreHistoryRepository index = mock(ImpactScoreHistoryRepository.class);
+        doAnswer(call -> {
+            List<ImpactScoreHistory> saved = call.getArgument(0);
+            saved.forEach(document -> documents.put(document.gtin(), document));
+            return null;
+        }).when(index).saveAll(any());
+        Path files = folder.resolve("history");
+        SameProductCorrections table = SameProductCorrectionTable.load(SameProductCorrectionTable.DEFAULT_LOCATION,
+                "smartphones"::equals);
+        List<String> proofs = null;
+        for (String day : List.of("2027-02-01", "2027-02-02", "2027-02-03")) {
+            boolean byModel = "2027-02-02".equals(day);
+            List<String> lines = batchModels(vertical, folder.resolve(day), pages, Set.of(), Set.of(), batch -> {
+                batch.setSameProduct(new SameProductSettings(Set.of(), table, Set.of(),
+                        byModel ? Set.of(vertical.getId()) : Set.of()));
+                batch.setImpactScoreHistoryWriter(new ImpactScoreHistoryWriter(files, null, null,
+                        Clock.fixed(Instant.parse(day + "T12:00:00Z"), ZoneOffset.UTC)));
+                batch.setImpactScoreHistoryIndexer(new ImpactScoreHistoryIndexer(files, index));
+            });
+
+            assertThat(white.getModelGroup().getConfidence()).isEqualTo(ProductModelGroup.Confidence.CERTAIN);
+            assertThat(List.of(steel, steelTwin)).as("three pages, each with its own offers").allSatisfy(page -> {
+                assertThat(page.getModelGroup().sameModelInAnotherColor()).hasValue(white.gtin());
+                assertThat(page.getModelGroup().getGtins()).containsExactly(page.gtin());
+                assertThat(page.getModelGroup().isHead()).isTrue();
+            });
+            List<String> proof = pages.stream().map(ImpactScoreRealVerticalsTest::proof).toList();
+            assertThat(proofs == null ? proof : proofs).as(day).isEqualTo(proof);
+            proofs = proof;
+            assertThat(apart).as(day).allSatisfy(page -> {
+                assertThat(page.ecoscore()).isNotNull();
+                assertThat(page.getScores()).doesNotContainKey("WARRANTY");
+            });
+            long offered = pages.stream().filter(page -> page.getOffersCount() > 0 && page.ecoscore() != null).count();
+            assertThat(white.getRanking().getGlobalCount()).as(day).isEqualTo(byModel ? offered - 1 : offered);
+            if (!byModel) {
+                assertThat(white.ecoscore().getValue()).as(day).isNotEqualTo(steel.ecoscore().getValue());
+                continue;
+            }
+            assertThat(lines).contains("Batch of vertical refrigerator : scored again with one value per model, "
+                    + "1 models of 3 pages, 0 groups where another order of the pages would join others");
+            assertThat(white.ecoscore().getValue()).isEqualTo(steel.ecoscore().getValue());
+            assertThat(stored(white.getRanking())).isEqualTo(stored(steel.getRanking()));
+            assertThat(white.getScores().get("NOISE_LEVEL").getMetadatas())
+                    .containsEntry(Score.TWIN_GTIN_METADATA, steel.gtin());
+            assertThat(List.of(white, steel)).allSatisfy(page -> assertThat(page.getScores().get("WARRANTY").getMetadatas())
+                    .containsEntry(Score.TWIN_GTIN_METADATA, steelTwin.gtin()));
+        }
+
+        // Entered on the second day, left on the third when the setting was emptied: the data never changed
+        for (Product page : List.of(white, steel)) {
+            ImpactScoreHistory.Change change = documents.get(page.gtin()).lastChange();
+            assertThat(change.date()).isEqualTo("2027-02-03");
+            assertThat(change.cause()).isEqualTo(ImpactScoreHistory.Cause.UNKNOWN);
+        }
+    }
+
+    private static Product titled(Product page, String words) {
+        page.setOfferNames(new LinkedHashSet<>(List.of(page.getOfferNames().iterator().next() + " " + words)));
+        return page;
+    }
+
+    /**
      * GOU-5878: EPREL says one year and a merchant two, then two merchants disagree: one value, one score, and the
      * sources of each page unchanged.
      */
@@ -2223,6 +2339,95 @@ class ImpactScoreRealVerticalsTest {
                     + json.toJson(product.getImpactScoreMeta()));
         }
         return scored;
+    }
+
+    /**
+     * GOU-5916: from the raw EPREL record to the note, with the shipped matrix. A tablet is rated on its five criteria;
+     * one without EPREL record, or with a phone one, is excluded and keeps no score.
+     */
+    @Test
+    void tabletsAreRatedOnTheFiveCriteriaOfTheirEprelRecord(@TempDir Path logs) throws Exception {
+        VerticalConfig vertical = realVertical("tablet");
+        vertical.getImpactScoreConfig().setMethodologyVersionOverride(null);
+        Set<String> criteria = Set.of("EU_REPAIRABILITY_INDEX", "CLASSE_ENERGY", "BATTERY_ENDURANCE_CYCLES", "WARRANTY",
+                "FREE_FALL_RELIABILITY_CLASS");
+
+        List<Product> tablets = new ArrayList<>();
+        List<String> classes = List.of("A", "B", "C", "D", "E");
+        for (int i = 0; i < 5; i++) {
+            tablets.add(tablet(vertical, 1L + i, "TABLET", Map.of("repairabilityIndex", 4.5 - i * 0.6,
+                    "batteryEnduranceInCycles", 20 - i * 3, "repeatedFreeFallReliabilityClass", classes.get(i),
+                    "guaranteeDuration", i < 3 ? 24 : 12), classes.get(i), "5 ans"));
+        }
+        Product yearsInsteadOfMonths = tablet(vertical, 6L, "TABLET", Map.of("repairabilityIndex", 3.23,
+                "batteryEnduranceInCycles", 10, "repeatedFreeFallReliabilityClass", "B", "guaranteeDuration", 2), "B", null);
+        Product withoutEprel = tablet(vertical, 7L, null, Map.of(), null, "2 ans");
+        Product phone = tablet(vertical, 8L, "SMARTPHONE", Map.of("repairabilityIndex", 3.23,
+                "batteryEnduranceInCycles", 10, "repeatedFreeFallReliabilityClass", "B", "guaranteeDuration", 24), "B", null);
+
+        assertThat(withoutEprel.getExcludedCauses()).containsExactly("missing_eprel");
+        assertThat(phone.getExcludedCauses()).containsExactly("eprel_category_SMARTPHONE");
+        // The EPREL warranty, in months, wins over the 5 years of the merchant; below 12 it is not a number of months
+        assertThat(tablets).extracting(p -> p.getAttributes().getIndexed().get("WARRANTY").getNumericValue())
+                .containsExactly(2.0, 2.0, 2.0, 1.0, 1.0);
+        assertThat(yearsInsteadOfMonths.getAttributes().getIndexed()).doesNotContainKey("WARRANTY");
+        assertThat(tablets.get(0).getAttributes().getIndexed().get("BATTERY_ENDURANCE_CYCLES").getNumericValue())
+                .isEqualTo(2000.0);
+
+        List<Product> cohort = new ArrayList<>(tablets);
+        cohort.add(yearsInsteadOfMonths);
+        assertThat(cohort).noneMatch(Product::isExcluded);
+        aggregationFacadeService(logs).getScoringAggregator().score(cohort, vertical);
+
+        assertThat(tablets).allSatisfy(p -> {
+            assertThat(p.getImpactScoreMeta().getStatus()).isEqualTo(ImpactScoreMeta.Status.RATED.name());
+            assertThat(p.getImpactScoreMeta().getRealCriteria()).containsExactlyInAnyOrderElementsOf(criteria);
+            assertThat(p.getImpactScoreMeta().getRealCriteriaCount()).isEqualTo(5);
+            assertThat(p.ecoscore()).isNotNull();
+        });
+        assertThat(yearsInsteadOfMonths.getImpactScoreMeta().getRealCriteriaCount()).isEqualTo(4);
+        assertThat(tablets).extracting(p -> p.ecoscore().getValue()).as("from the best record to the worst")
+                .isSortedAccordingTo(Comparator.reverseOrder()).doesNotHaveDuplicates();
+        assertThat(List.of(withoutEprel, phone)).extracting(Product::ecoscore).containsOnlyNulls();
+    }
+
+    /** A tablet aggregated from its raw EPREL record (none when {@code deviceType} is null) and a merchant warranty. */
+    private static Product tablet(VerticalConfig vertical, long gtin, String deviceType, Map<String, Object> record,
+            String energyClass, String merchantWarranty) throws Exception {
+        Product product = new Product(gtin);
+        product.setVertical(vertical.getId());
+        product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "SAMSUNG");
+        product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "SM-X" + gtin);
+        BrandService brands = mock(BrandService.class);
+        when(brands.resolve(anyString(), any())).thenAnswer(call -> new Brand(call.getArgument(0)));
+        AttributeRealtimeAggregationService attributes = new AttributeRealtimeAggregationService(brands,
+                LoggerFactory.getLogger(ImpactScoreRealVerticalsTest.class), mock(IcecatFeatureResolver.class),
+                ShippedSourceClasses.RESOLVER, new SimpleMeterRegistry());
+        if (merchantWarranty != null) {
+            DataFragment merchant = new DataFragment();
+            merchant.setDatasourceName("amazon.fr");
+            merchant.addAttribute("GARANTIE", merchantWarranty, "fr", null);
+            attributes.onDataFragment(merchant, product, vertical);
+        }
+        if (deviceType != null) {
+            EprelProduct eprel = new EprelProduct();
+            eprel.setProductGroup("smartphonestablets20231669");
+            eprel.setEnergyClass(energyClass);
+            eprel.getCategorySpecificAttributes().putAll(record);
+            eprel.getCategorySpecificAttributes().put("deviceType", deviceType);
+            product.setEprelDatas(eprel);
+            ApiProperties properties = new ApiProperties();
+            EprelCompletionService completion = new EprelCompletionService(mock(VerticalsConfigService.class),
+                    mock(ProductRepository.class), properties, mock(EprelSearchService.class),
+                    mock(AggregationFacadeService.class), Clock.systemUTC());
+            Set<DataFragment> fragments = ReflectionTestUtils.invokeMethod(completion, "getEprelAttributesFragments",
+                    product, vertical);
+            for (DataFragment fragment : fragments) {
+                attributes.onDataFragment(fragment, product, vertical);
+            }
+        }
+        attributes.onProduct(product, vertical);
+        return product;
     }
 
     private static String gunzip(Path file) throws Exception {

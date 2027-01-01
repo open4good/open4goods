@@ -18,12 +18,10 @@ for (const width of [390, 1440]) {
         await page.goto('/', { waitUntil: 'networkidle' })
         const sections = page.locator(contents)
         // "Acheter mieux", promises and their three cards, blog, FAQ and the last call to action. The "Vitrine" home
-        // page reveals fewer of them.
-        if (project.name === 'home-vitrine') {
-          await expect(sections).not.toHaveCount(0)
-        } else {
-          await expect(sections).toHaveCount(8)
-        }
+        // page: blog, questions and search.
+        await expect(sections).toHaveCount(
+          project.name === 'home-vitrine' ? 3 : 8
+        )
         for (const section of await sections.all()) {
           await expect(section).toHaveCSS('opacity', '1')
           await expect(section).toHaveCSS('transform', 'none')

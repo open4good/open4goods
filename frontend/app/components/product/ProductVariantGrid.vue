@@ -92,7 +92,7 @@ import ProductVariantOtherPage from '~/components/product/ProductVariantOtherPag
 
 /**
  * Price of every capacity and colour of a phone, in the price section (ADR 0031, § 5, GOU-5764). Only for a model with
- * both axes; beyond 60 variants, one price per capacity.
+ * both axes; beyond 120 variants needed by its cells, one price per capacity.
  */
 const props = defineProps<{ product: ProductDto }>()
 
@@ -111,7 +111,7 @@ const title = computed(() =>
       : 'product.variants.gridTitle'
   )
 )
-/** Beyond 60 variants, the "from" price of a capacity may be the one of the other page. */
+/** Without the detail of the colours, the "from" price of a capacity may be the one of the other page. */
 const isOtherPageInGrid = computed(() =>
   view.value?.grid
     ?.flat()

@@ -65,6 +65,9 @@ public final class VariantLines {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(VariantLines.class);
 
+	/** Most virtual memory a maker adds to a memory, in times of it: {@code 12 + 36 Go}. */
+	private static final int MAX_VIRTUAL_RATIO = 3;
+
 	/**
 	 * Comma-separated vertical ids whose variants are enabled in one environment whatever their YAML flag. Read by the
 	 * api and front-api, which must receive the same value.
@@ -139,10 +142,16 @@ public final class VariantLines {
 
 	/**
 	 * One page read: its name and verdict before the lines are known; {@code pack} when at least half of its titles sell
-	 * the phone with something else.
+	 * the phone with something else; {@code extended} when its titles only give a memory with its virtual part
+	 * ({@code 36 Go}).
 	 */
 	private record Page(Product product, String candidateKey, String name, Confidence confidence,
-			List<Evidence> evidence, Double storage, Double memory, String shade, boolean pack) {
+			List<Evidence> evidence, Double storage, Double memory, Double extended, String shade, boolean pack) {
+
+		/** The page with the memory that tells its line. */
+		Page withMemory(Double value) {
+			return new Page(product, candidateKey, name, confidence, evidence, storage, value, extended, shade, pack);
+		}
 	}
 
 	/**
@@ -226,8 +235,8 @@ public final class VariantLines {
 	 * stored on the page give the slugs of the head. Whatever the indexability of the head: the CSS feed reads this
 	 * rule, the canonical {@link #canonicalHead}.
 	 *
-	 * <p>The batch keeps the head of a page in its list when it cuts the list at {@link VariantSummaries#MAX_VARIANTS}
-	 * (the variant of the page is its head). A head missing from a cut list is logged at {@code WARN} with the
+	 * <p>The batch keeps the head of a page in its list when it cuts the list ({@link VariantSummaries#LISTED_VARIANTS};
+	 * the variant of the page is its head). A head missing from a cut list is logged at {@code WARN} with the
 	 * model.</p>
 	 *
 	 * @param product              page, may be {@code null}
@@ -253,7 +262,7 @@ public final class VariantLines {
 				.findFirst().orElse(null);
 		if (head == null && group.getVariants().count() > group.getVariants().pages().size()) {
 			LOGGER.warn("Variant head {} of page {} is not in its list cut at {} variants, model {}: the page keeps "
-					+ "its own canonical", headId, product.getId(), VariantSummaries.MAX_VARIANTS,
+					+ "its own canonical", headId, product.getId(), group.getVariants().pages().size(),
 					group.getCandidateKey());
 		}
 		return head;
@@ -692,12 +701,18 @@ public final class VariantLines {
 
 		Set<Double> storages = new TreeSet<>();
 		Set<Double> memories = new TreeSet<>();
+		Set<Double> extended = new TreeSet<>();
 		Set<String> shades = new TreeSet<>();
 		titles.forEach(title -> {
 			storages.addAll(title.storages());
 			memories.addAll(title.memories());
+			extended.addAll(title.extended());
 			shades.addAll(title.shades());
 		});
+		// "24 Go (12+12)": the memory with its virtual part is not a second memory
+		if (!extended.containsAll(memories)) {
+			memories.removeAll(extended);
+		}
 		Double storage = stored(product, axes.storage());
 		if (storage == null) {
 			unproven = true;
@@ -709,11 +724,16 @@ public final class VariantLines {
 		contradicted |= differs(storages, storage, axes.storage(), evidence);
 		unproven |= storages.size() != 1;
 		Double memory = axes.memory() == null ? null : stored(product, axes.memory());
+		Double extendedOnly = null;
 		if (axes.memory() != null) {
 			contradicted |= differs(memories, memory, axes.memory(), evidence);
 			unproven |= memories.size() > 1;
 			if (memory == null && memories.size() == 1) {
 				memory = memories.iterator().next();
+			}
+			if (memory == null && memories.isEmpty()) {
+				unproven |= extended.size() > 1;
+				extendedOnly = extended.size() == 1 ? extended.iterator().next() : null;
 			}
 		}
 		if (storages.size() > 1) {
@@ -730,7 +750,7 @@ public final class VariantLines {
 		boolean pack = titles.stream().filter(Reading::pack).count() * 2 >= Math.max(1, titles.size());
 		return new Page(product, vertical.getId() + ProductDuplicateGroups.KEY_SEPARATOR + brand
 				+ ProductDuplicateGroups.KEY_SEPARATOR + named.key(), named.name(), confidence, evidence, storage, memory,
-				shade, pack);
+				extendedOnly, shade, pack);
 	}
 
 	/** Whether the page stores another colour than the one its titles give; {@code false} without a stored colour. */
@@ -828,9 +848,10 @@ public final class VariantLines {
 	}
 
 	/** Group the pages in lines, then in same products, and store their link. */
-	private static Report lines(List<Page> pages, VerticalConfig vertical, Axes axes,
+	private static Report lines(List<Page> read, VerticalConfig vertical, Axes axes,
 			SameProductCorrections corrections, Map<Long, ProductModelGroup> previous, long nowMillis,
 			Duration maxOfferAge, Map<Long, Long> clicks) {
+		List<Page> pages = withExtendedMemory(read);
 		// Several memories for one model and storage: memory joins the key, a page without one goes apart
 		Map<String, Set<Double>> memories = new HashMap<>();
 		for (Page page : pages) {
@@ -858,6 +879,27 @@ public final class VariantLines {
 					maxOfferAge, clicks));
 		}
 		return report;
+	}
+
+	/**
+	 * Give a page that only names an extended memory ("36 Go") the one memory of its model and storage it can come from:
+	 * a whole part of it, with at most {@link #MAX_VIRTUAL_RATIO} times as much virtual memory. Without exactly one, the
+	 * extended memory itself tells the line: 36 GB and 48 GB of one storage may be two phones.
+	 */
+	private static List<Page> withExtendedMemory(List<Page> pages) {
+		Map<String, Set<Double>> memories = new HashMap<>();
+		pages.stream().filter(page -> page.confidence() == Confidence.CERTAIN && page.memory() != null)
+				.forEach(page -> memories.computeIfAbsent(modelStorage(page), key -> new HashSet<>()).add(page.memory()));
+		return pages.stream().map(page -> {
+			if (page.extended() == null || page.storage() == null) {
+				return page;
+			}
+			List<Double> sources = memories.getOrDefault(modelStorage(page), Set.of()).stream()
+					.filter(memory -> page.extended() % memory == 0
+							&& page.extended() <= memory * (1 + MAX_VIRTUAL_RATIO))
+					.toList();
+			return page.withMemory(sources.size() == 1 ? sources.getFirst() : page.extended());
+		}).toList();
 	}
 
 	private static String modelStorage(Page page) {
@@ -913,8 +955,9 @@ public final class VariantLines {
 	}
 
 	/**
-	 * Whether a page of a line is the same product as a group of it: same memory, one known, equal shade and no pack, or
-	 * the table says {@code SAME} with one of them; never when the table says {@code SEPARATE} with one of them.
+	 * Whether a page of a line is the same product as a group of it: same memory, written the same way ("36 Go" is not
+	 * proof of a "12 Go" phone), one known, equal shade and no pack, or the table says {@code SAME} with one of them;
+	 * never when the table says {@code SEPARATE} with one of them.
 	 */
 	private static boolean joins(Page page, List<Page> group, SameProductCorrections corrections) {
 		if (group.stream().anyMatch(other -> correction(page, other, corrections, Decision.SEPARATE) != null)) {
@@ -922,7 +965,8 @@ public final class VariantLines {
 		}
 		Page first = group.getFirst();
 		boolean equal = !page.pack() && !first.pack() && page.shade() != null && page.memory() != null
-				&& page.shade().equals(first.shade()) && page.memory().equals(first.memory());
+				&& page.shade().equals(first.shade()) && page.memory().equals(first.memory())
+				&& Objects.equals(page.extended(), first.extended());
 		return equal || group.stream().anyMatch(other -> correction(page, other, corrections, Decision.SAME) != null);
 	}
 

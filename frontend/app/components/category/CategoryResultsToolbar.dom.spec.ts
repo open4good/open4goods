@@ -154,7 +154,7 @@ describe('CategoryResultsToolbar', () => {
       slots,
       props: {
         resultsCount: 12,
-        viewMode: 'cards',
+        viewMode: 'list',
         sortItems: [
           { title: 'Price', value: 'price.minPrice.price' },
           { title: 'Offers', value: 'offersCount' },

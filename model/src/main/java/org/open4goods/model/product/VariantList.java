@@ -12,10 +12,27 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * (ADR 0031 section 5, GOU-5760): the page draws its swatches and its grid from it and reads nothing more. Computed by
  * {@link VariantSummaries}, not searchable.
  *
- * @param count products of the model; more than {@code pages} when {@link VariantSummaries#MAX_VARIANTS} cut the list
- * @param pages the products, by storage, memory, colour, shade and GTIN
+ * @param count     products of the model; more than {@code pages} when the list is cut
+ *                  ({@link VariantSummaries#LISTED_VARIANTS})
+ * @param pages     the products, by storage, memory, colour, shade and GTIN
+ * @param linesOnly on a cut list, whether it lacks a cell of the grid or the lowest price of one (GOU-5978); {@code null}
+ *                  on a whole list and on a list stored before this field: read {@link #showsLinesOnly()}
  */
-public record VariantList(int count, List<Variant> pages) {
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record VariantList(int count, List<Variant> pages, Boolean linesOnly) {
+
+	/** A whole list, or one stored before {@code linesOnly}. */
+	public VariantList(int count, List<Variant> pages) {
+		this(count, pages, null);
+	}
+
+	/**
+	 * @return whether the page shows one price per capacity instead of the grid by colour; a cut list stored before
+	 *         {@code linesOnly} does
+	 */
+	public boolean showsLinesOnly() {
+		return linesOnly != null ? linesOnly : pages != null && count > pages.size();
+	}
 
 	/**
 	 * One product of the model: a page, or the head of the pages joined as the same product.

@@ -1,7 +1,10 @@
 <template>
-  <v-data-table
+  <!-- front-api sorts and cuts the pages. The client table (`v-data-table`) sorted the page again on the displayed
+       texts: "49 999 €" came after "5 001 €" (GOU-5963). -->
+  <v-data-table-server
     :headers="headers"
     :items="rows"
+    :items-length="rows.length"
     :items-per-page="itemsPerPage"
     class="category-product-table"
     density="comfortable"
@@ -68,7 +71,7 @@
       <span v-if="value">{{ value }}</span>
       <span v-else class="category-product-table__empty">—</span>
     </template>
-  </v-data-table>
+  </v-data-table-server>
 </template>
 
 <script setup lang="ts">

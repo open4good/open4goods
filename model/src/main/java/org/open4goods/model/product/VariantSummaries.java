@@ -6,12 +6,15 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
@@ -39,8 +42,14 @@ import org.open4goods.model.vertical.VerticalConfig;
  */
 public final class VariantSummaries {
 
-	/** Variants stored at most on a page; beyond, the page shows the lines only (ADR 0031 section 5). */
-	public static final int MAX_VARIANTS = 60;
+	/**
+	 * Variants a page lists when its model has more, unless its cells need more: the list always holds the cheapest
+	 * variants of each cell (ADR 0031 section 5, GOU-5978).
+	 */
+	public static final int LISTED_VARIANTS = 60;
+
+	/** Variants stored at most on a page; when the cells need more, the page shows the lines only. */
+	public static final int MAX_VARIANTS = 120;
 
 	private static final Comparator<Product> BY_ID = Comparator.comparing(Product::getId);
 
@@ -235,16 +244,67 @@ public final class VariantSummaries {
 				prices(pages, window));
 	}
 
-	/** The list of a page: all of them, or the page's own and those with an offer first when there are too many. */
-	private static VariantList list(List<Variant> variants, String own) {
-		List<Variant> kept = new ArrayList<>(variants);
-		if (kept.size() > MAX_VARIANTS) {
-			kept.sort(Comparator.comparing((Variant variant) -> !Objects.equals(variant.gtin(), own))
-					.thenComparing(variant -> !variant.hasOffer()).thenComparing(ORDER));
-			kept = new ArrayList<>(kept.subList(0, MAX_VARIANTS));
+	/** Capacity of a variant: a column of the grid. */
+	private record Capacity(Double storage, Double memory) {
+	}
+
+	/** What the grid tells apart. */
+	private record Cell(Capacity capacity, String color, String shade) {
+
+		static Cell of(Variant variant) {
+			return new Cell(capacityOf(variant), variant.color(), variant.shade());
 		}
-		kept.sort(ORDER);
-		return new VariantList(variants.size(), kept);
+	}
+
+	private static Capacity capacityOf(Variant variant) {
+		return new Capacity(variant.storage(), variant.memory());
+	}
+
+	/**
+	 * The list of a page: all the variants up to {@link #LISTED_VARIANTS}. Beyond, the page's own and the cheapest of
+	 * each cell, by market and condition, then the others, those with an offer first. The cheapest of each capacity, then
+	 * one variant of each cell, come before the rest: they are the last ones {@link #MAX_VARIANTS} cuts.
+	 */
+	private static VariantList list(List<Variant> variants, String own) {
+		List<Variant> ordered = new ArrayList<>(variants);
+		ordered.sort(ORDER);
+		if (ordered.size() <= LISTED_VARIANTS) {
+			return new VariantList(ordered.size(), ordered);
+		}
+		ordered.sort(Comparator.comparing((Variant variant) -> !Objects.equals(variant.gtin(), own))
+				.thenComparing(variant -> !variant.hasOffer()).thenComparing(ORDER));
+		Map<Cell, Set<Variant>> cells = new LinkedHashMap<>();
+		ordered.stream().collect(Collectors.groupingBy(Cell::of, LinkedHashMap::new, Collectors.toList()))
+				.forEach((cell, named) -> cells.put(cell, cheapest(named)));
+		Set<Variant> needed = new LinkedHashSet<>();
+		needed.add(ordered.getFirst());
+		ordered.stream().collect(Collectors.groupingBy(VariantSummaries::capacityOf, LinkedHashMap::new,
+				Collectors.toList())).values().forEach(line -> needed.addAll(cheapest(line)));
+		cells.values().forEach(cell -> needed.add(cell.iterator().next()));
+		cells.values().forEach(needed::addAll);
+		boolean linesOnly = needed.size() > MAX_VARIANTS;
+		int size = Math.clamp(needed.size(), LISTED_VARIANTS, MAX_VARIANTS);
+		needed.addAll(ordered);
+		return new VariantList(ordered.size(), needed.stream().limit(size).sorted(ORDER).toList(), linesOnly);
+	}
+
+	/** The cheapest variant of each market and condition, the first of the order given on a tie or without any offer. */
+	private static Set<Variant> cheapest(List<Variant> variants) {
+		Set<Variant> cheapest = new LinkedHashSet<>();
+		for (Market market : Market.values()) {
+			for (ProductCondition condition : List.of(ProductCondition.NEW, ProductCondition.OCCASION)) {
+				variants.stream().filter(variant -> price(variant, market, condition) != null)
+						.min(Comparator.comparing(variant -> price(variant, market, condition)))
+						.ifPresent(cheapest::add);
+			}
+		}
+		return cheapest.isEmpty() ? Set.of(variants.getFirst()) : cheapest;
+	}
+
+	private static Double price(Variant variant, Market market, ProductCondition condition) {
+		VariantPrices prices = variant.prices() == null ? null : variant.prices().get(market);
+		BestPrice best = prices == null ? null : prices.of(condition);
+		return best == null ? null : best.price();
 	}
 
 	/** By market, the best active offer of each bucket over the offers of the pages; {@code null} without any. */
@@ -307,7 +367,8 @@ public final class VariantSummaries {
 								.map(variant -> new Variant(variant.gtin(), variant.storage(), variant.memory(),
 										variant.color(), variant.shade(), variant.url(),
 										map(variant.prices(), operator)))
-								.toList());
+								.toList(),
+						summary.variants().linesOnly());
 		return new Summary(line, variants);
 	}
 

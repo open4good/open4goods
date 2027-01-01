@@ -8,6 +8,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -25,6 +28,7 @@ import org.open4goods.model.product.TwinOffers.Difference;
 import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.VariantList;
 import org.open4goods.model.product.VariantList.Variant;
+import org.open4goods.model.product.VariantPrices.BestPrice;
 import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.product.VariantSummaries.Summary;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -174,12 +178,12 @@ class SmartphoneVariantSummariesTest {
 		assertThat(computed.get(black).variants().count()).isEqualTo(1);
 	}
 
-	/** Beyond 60 products, the page keeps its own and those with an offer first, in the order of the grid. */
+	/** Beyond 60 products in a few cells, the page keeps its own and those with an offer first, up to 60. */
 	@Test
-	void atMostSixtyVariants() {
+	void sixtyVariantsWhenTheCellsNeedLess() {
 		List<Product> pages = new ArrayList<>();
 		for (int i = 0; i < 65; i++) {
-			Product page = linked(8806095900000L + i, "Couleur " + (100 + i));
+			Product page = linked(8806095900000L + i, 512, "Couleur " + i % 5);
 			if (i >= 60) {
 				page.getPrice().getOffers().add(offer("shop-a", 799.0, ProductCondition.NEW, 3));
 			}
@@ -190,11 +194,66 @@ class SmartphoneVariantSummariesTest {
 
 		VariantList first = summaries.get(pages.getFirst()).variants();
 		assertThat(first.count()).isEqualTo(65);
-		assertThat(first.pages()).hasSize(VariantSummaries.MAX_VARIANTS);
+		assertThat(first.showsLinesOnly()).isFalse();
+		assertThat(first.pages()).hasSize(VariantSummaries.LISTED_VARIANTS);
 		assertThat(first.pages()).extracting(Variant::gtin).contains(pages.getFirst().gtin(), pages.get(64).gtin())
 				.doesNotContain(pages.get(59).gtin());
 		assertThat(summaries.get(pages.get(59)).variants().pages()).extracting(Variant::gtin)
-				.contains(pages.get(59).gtin()).doesNotContain(pages.get(58).gtin());
+				.contains(pages.get(59).gtin()).doesNotContain(pages.get(54).gtin());
+	}
+
+	/**
+	 * The Galaxy S25 of the acceptance (GOU-5978): 94 products, 3 capacities, 10 colours. Every page lists every cell,
+	 * the lowest new and used price of each, and the grid keeps its colours.
+	 */
+	@Test
+	void everyCellAndItsLowestPricesBeyondSixtyVariants() {
+		List<Product> pages = modelOf(94, 10);
+
+		Map<Product, Summary> summaries = VariantSummaries.compute(pages, smartphones, NOW, MAX_OFFER_AGE);
+
+		VariantList all = new VariantList(94, pages.stream().map(page -> own(page, summaries.get(page))).toList());
+		assertThat(cells(all)).as("3 capacities, 10 colours").hasSize(30);
+		for (Product page : pages) {
+			VariantList variants = summaries.get(page).variants();
+			assertThat(variants.count()).isEqualTo(94);
+			assertThat(variants.pages()).hasSizeBetween(60, 62).contains(own(page, summaries.get(page)));
+			assertThat(variants.linesOnly()).as("stored").isFalse();
+			assertThat(variants.showsLinesOnly()).isFalse();
+			assertThat(cells(variants)).isEqualTo(cells(all));
+			assertThat(capacities(variants)).isEqualTo(capacities(all)).hasSize(3);
+		}
+	}
+
+	/** 150 cells: 120 variants, the lines only, and still the cheapest variant of each capacity, new and used. */
+	@Test
+	void theLinesOnlyWhenTheCellsNeedMoreThanTheMaximum() {
+		List<Product> pages = modelOf(150, 50);
+
+		Map<Product, Summary> summaries = VariantSummaries.compute(pages, smartphones, NOW, MAX_OFFER_AGE);
+
+		VariantList all = new VariantList(150, pages.stream().map(page -> own(page, summaries.get(page))).toList());
+		for (Product page : pages) {
+			VariantList variants = summaries.get(page).variants();
+			assertThat(variants.count()).isEqualTo(150);
+			assertThat(variants.pages()).hasSize(VariantSummaries.MAX_VARIANTS)
+					.contains(own(page, summaries.get(page)));
+			assertThat(variants.showsLinesOnly()).isTrue();
+			assertThat(capacities(variants)).isEqualTo(capacities(all)).hasSize(3);
+		}
+	}
+
+	/** A cut list stored before {@code linesOnly} shows the lines, and the next pass writes it again, once. */
+	@Test
+	void aCutListStoredBeforeLinesOnlyIsWrittenAgain() {
+		List<Product> pages = modelOf(94, 10);
+		Summary computed = VariantSummaries.compute(pages, smartphones, NOW, MAX_OFFER_AGE).get(pages.getFirst());
+		Summary before = new Summary(computed.line(),
+				new VariantList(computed.variants().count(), computed.variants().pages()));
+
+		assertThat(before.variants().showsLinesOnly()).isTrue();
+		assertThat(VariantSummaries.difference(before, computed, NOW)).isEqualTo(Difference.CHANGED);
+		assertThat(VariantSummaries.difference(computed, computed, NOW)).isEqualTo(Difference.NONE);
 	}
 
 	/**
@@ -205,7 +264,7 @@ class SmartphoneVariantSummariesTest {
 	void sizeOfTheVariantsOfTheLargestModel() throws Exception {
 		List<Product> pages = new ArrayList<>();
 		for (int i = 0; i < 57; i++) {
-			Product page = linked(8806095900000L + i, "Titane gris " + i);
+			Product page = linked(8806095900000L + i, 512, "Titane gris " + i);
 			page.getNames().getUrl().put("fr", page.getId() + "-samsung-galaxy-s25-ultra-512-go-titane-gris-sm-s938b");
 			page.getPrice().getOffers().add(offer("shop-a", 1299.0, ProductCondition.NEW, 3));
 			page.getPrice().getOffers().add(offer("used", 899.0, ProductCondition.OCCASION, 3));
@@ -232,13 +291,59 @@ class SmartphoneVariantSummariesTest {
 		VariantSummaries.assign(pages, smartphones, NOW, MAX_OFFER_AGE);
 	}
 
-	/** A certain page of the S25 Ultra 512 GB linked by hand, its own product. */
-	private static Product linked(long id, String colour) {
-		Product page = phone(id, 512, colour);
+	/**
+	 * Products over 3 capacities and some colours. One in six has no offer; the others are new, used or both, dearer as
+	 * the capacity and the GTIN grow smaller: the cheapest of a cell is never the first one in the order of the grid.
+	 */
+	private static List<Product> modelOf(int size, int colours) {
+		List<Product> pages = new ArrayList<>();
+		for (int i = 0; i < size; i++) {
+			Product page = linked(8806095900000L + i, 128 << i % 3, "Couleur " + (100 + i / 3 % colours));
+			if (i % 6 != 5) {
+				if (i % 4 != 1) {
+					page.getPrice().getOffers().add(offer("shop-a", 1500.0 - i, ProductCondition.NEW, 3));
+				}
+				if (i % 4 != 2) {
+					page.getPrice().getOffers().add(offer("used", 900.0 - i, ProductCondition.OCCASION, 3));
+				}
+			}
+			pages.add(page);
+		}
+		return pages;
+	}
+
+	private static Variant own(Product page, Summary summary) {
+		return summary.variants().pages().stream().filter(variant -> variant.gtin().equals(page.gtin())).findFirst()
+				.orElseThrow();
+	}
+
+	/** Lowest new and used price by capacity and colour, infinite without any. */
+	private static Map<List<Object>, List<Double>> cells(VariantList variants) {
+		return lowest(variants, variant -> List.of(variant.storage(), variant.color()));
+	}
+
+	private static Map<List<Object>, List<Double>> capacities(VariantList variants) {
+		return lowest(variants, variant -> List.of(variant.storage()));
+	}
+
+	private static Map<List<Object>, List<Double>> lowest(VariantList variants, Function<Variant, List<Object>> key) {
+		return variants.pages().stream().collect(Collectors.groupingBy(key,
+				Collectors.collectingAndThen(Collectors.toList(), named -> List.of(
+						lowest(named, ProductCondition.NEW), lowest(named, ProductCondition.OCCASION)))));
+	}
+
+	private static double lowest(List<Variant> variants, ProductCondition condition) {
+		return variants.stream().filter(Variant::hasOffer).map(variant -> variant.prices().get(Market.FR).of(condition))
+				.filter(Objects::nonNull).mapToDouble(BestPrice::price).min().orElse(Double.POSITIVE_INFINITY);
+	}
+
+	/** A certain page of the S25 Ultra linked by hand, its own product. */
+	private static Product linked(long id, int storage, String colour) {
+		Product page = phone(id, storage, colour);
 		ProductModelGroup group = new ProductModelGroup();
 		group.setVertical("smartphones");
 		group.setCandidateKey("smartphones|SAMSUNG|S25ULTRA");
-		group.setLineKey("smartphones|SAMSUNG|S25ULTRA|512");
+		group.setLineKey("smartphones|SAMSUNG|S25ULTRA|" + storage);
 		group.setConfidence(Confidence.CERTAIN);
 		group.setHeadId(id);
 		page.setModelGroup(group);
