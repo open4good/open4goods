@@ -528,4 +528,10 @@ units. The search signature does not change: a matched product gets the rule at 
 (`api.eprel-refresh-days`, 2), a product without match at its next miss refresh (7).
 
 Measured offline on the matched prod tablets of 01/01/2027: 582 matches before and after, none gained, none lost, 14
-changed (Doogee Tab A9, A9+, A9 Pro, A9 Pro+, Tab E3+ and Tab G6+), all read and right.
+changed (Doogee Tab A9, A9+, A9 Pro, A9 Pro+, Tab E3+ and Tab G6+), all read and right. On the 14,265 prod smartphones
+with offers: 5,114 matches become 5,105, none gained, none changed, 9 lost (Ulefone Armor 34 Plus, 34 Pro Plus and 27T
+Plus, Logicom Orion E2 Plus, Brondi Amico Vero 4G+, none registered under that name; and three Blackview BV6200 whose
+model `BV6200 PLUS` came from the record itself).
+
+Out of scope: a "+" inside the identifier, as in `The Fairphone (Gen.6+) Model: FP6`. The six Fairphone products matched
+to the Gen.6 and Gen.6+ records are right without this rule.
