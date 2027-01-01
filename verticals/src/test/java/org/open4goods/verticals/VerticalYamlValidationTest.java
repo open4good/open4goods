@@ -850,6 +850,26 @@ class VerticalYamlValidationTest {
     }
 
     /**
+     * GOU-5910: only the ovens exclude their bundles. Every term of the same product proof is read here too, and a
+     * combined microwave oven stays one appliance.
+     */
+    @Test
+    void onlyTheOvensExcludeTheirBundles() {
+        Map<String, List<String>> declared = new TreeMap<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            if (!vertical.getBundleExclusionTerms().isEmpty()) {
+                declared.put(vertical.getId(), vertical.getBundleExclusionTerms());
+            }
+        }
+
+        assertThat(declared).containsOnlyKeys("oven");
+        assertThat(declared.get("oven"))
+            .containsAll(verticalsConfigService.getConfigById("oven").getSameProduct().getBundleTerms())
+            .doesNotContain("micro-ondes")
+            .allSatisfy(term -> assertThat(term).isNotBlank());
+    }
+
+    /**
      * The "read more" block of a sub-category shows its short text: languages indented beside {@code shortText} instead
      * of under it load as an empty text, without error (GOU-5217).
      */
