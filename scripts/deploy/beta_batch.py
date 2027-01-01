@@ -337,13 +337,22 @@ class BetaBatch:
     # Checks
 
     def check(self, needed: timedelta) -> tuple[dict, datetime]:
-        """The three checks before a launch: code that runs, free place, end before the next limit."""
+        """The four checks before a launch: code that runs, free place, no projection, end before the next limit."""
         status, at = self.status()
         self.check_commit()
         if status.get("running"):
             raise Refusal(f"un batch tourne déjà en bêta : {clean(status['running'])}")
+        self.check_projections()
         self.check_time(needed)
         return status, at
+
+    def check_projections(self) -> None:
+        """No pass of any reference source: it writes whole products, like a batch, so that one can erase the other. The
+        api only waits for what was queued before the batch (GOU-5867)."""
+        busy = [clean(f"{source.get('id')} ({source.get('state')})") for source in self.get("/reference-datasets").json()
+                if source.get("state") != "IDLE"]
+        if busy:
+            raise Refusal(f"projection en cours en bêta : {', '.join(busy)}")
 
     def check_commit(self) -> None:
         expected = self.inputs.expected_sha
@@ -384,8 +393,8 @@ class BetaBatch:
     # Launches
 
     def post(self, path: str, started, needed: timedelta) -> dict:
-        """Launches once. After a cut, `started` reads from the api what the POST launched, None for nothing: the code and
-        the time are then checked again, since these reads can last."""
+        """Launches once. After a cut, `started` reads from the api what the POST launched, None for nothing: the code, the
+        projections and the time are then checked again, since these reads can last."""
         for attempt in range(3):
             try:
                 answer = self.host.call("POST", path)
@@ -397,6 +406,7 @@ class BetaBatch:
                     self.launched = True
                     return found
                 self.check_commit()
+                self.check_projections()
                 self.check_time(needed)
                 continue
             if answer.status == 202:
