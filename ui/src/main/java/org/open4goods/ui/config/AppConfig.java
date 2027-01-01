@@ -4,7 +4,6 @@ package org.open4goods.ui.config;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import org.open4goods.brand.service.BrandService;
@@ -121,12 +120,10 @@ public class AppConfig {
 	@Bean
 	VerticalsConfigService verticalConfigsService(ResourcePatternResolver resourceResolver, SerialisationService serialisationService,  GoogleTaxonomyService googleTaxonomyService,
 			@Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides,
-			@Value("${" + VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY + ":}") String brandCriteriaVerticals,
-			@Value("${" + VerticalsConfigService.SCORE_WITHOUT_OFFERS_VERTICALS_PROPERTY + ":}") String scoreWithoutOffersVerticals) throws IOException {
-		// Same flags as the api (GOU-5922): otherwise the sitemap takes the current scores for those of an old revision
+			@Value("${" + VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY + ":}") String brandCriteriaVerticals) throws IOException {
+		// Same flag as the api (GOU-5922): otherwise the sitemap takes the current scores for those of an old revision
 		return new VerticalsConfigService(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
-				ImpactScoreMethodology.parseBrandCriteriaVerticals(brandCriteriaVerticals), Set.of(),
-				ImpactScoreMethodology.parseBrandCriteriaVerticals(scoreWithoutOffersVerticals));
+				ImpactScoreMethodology.parseBrandCriteriaVerticals(brandCriteriaVerticals));
 	}
 
 

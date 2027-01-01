@@ -246,18 +246,20 @@ accepts a version 2 score:
 
 | Stored assessment | Shown in version 3 |
 |---|---|
-| version 3 | as in version 2: with offers whatever the revision, without offers when the revision is the current one |
+| version 3 | yes, whatever its revision, with offers or not |
 | version 2, product with offers | yes, with its rank or its "Not rated" reason, until the batch rescores it |
-| version 2, product without offers | no, from the deployment until the batch rescores it: its revision is not the current one |
-| version 2, product without offers, in a vertical that the setting of section 9 lists | yes, whatever its revision, without a rank, until the batch rescores it |
+| version 2, product without offers | yes, whatever its revision, without a rank, until the batch rescores it (GOU-5967) |
 | version 1 or none | no |
 
 "With offers" means on a market of the cohort (`ImpactScoreConfig.isInCohort`), the test
-the batch uses to choose what it scores. Versions 1 and 2 accept only themselves.
+the batch uses to choose what it scores. Versions 1 and 2 accept only themselves, and ask a
+product without offers for the current revision. Version 3 does not: the batch rescores that
+product like the others (GOU-5912), so hiding it for a few hours protects nothing. The setting
+of section 9 changes none of this.
 
 `ImpactScoreConfig.currentMethodologyVersions(int)` lists the accepted versions.
 `requiredRevisionWithoutOffers()` gives the revision asked of a product without offers,
-`null` when any will do. `isCurrentMethodology`, `ProductRepository.currentImpactScoreQuery`
+`null` when any will do, as in version 3. `isCurrentMethodology`, `ProductRepository.currentImpactScoreQuery`
 and `currentImpactScoreSort` read both; `ProductRepositorySitemapExportIT` compares the
 three with one table.
 
@@ -273,9 +275,10 @@ Limits:
 - a product without offers that gets one back before the end of the batch shows its version
   2 score, without a rank, until a batch rescores it; after that, its version 3 score,
   without a rank until the next batch;
-- in a vertical that the setting of section 9 lists, a product without offers whose version
-  2 score comes from an older matrix is hidden in version 2. It shows that score between the
-  deployment and the batch;
+- a product without offers whose version 2 score comes from an older matrix is hidden in
+  version 2. It shows that score between the deployment and the batch;
+- after a change of weights in version 3, a product without offers shows its former score
+  until the next batch, as a product with offers does;
 - the statistics of a vertical and the brand scores are cached: they can show version 2
   figures for one cache period after the batch.
 
@@ -321,7 +324,7 @@ On the day, a weekday: the batch must run before the weekly open data export, on
 
 1. In one change, set `methodologyVersion: 3` in `impactscores/<vertical>.yml` and, if its
    products without offers nor score must be scored too (section 9), add the vertical to
-   `impactscore.score-without-offers-verticals` in `api`, `front-api` and `ui`.
+   `impactscore.score-without-offers-verticals` in `api`.
 2. Deploy the three services together, then run `POST /batch/{vertical}` at once.
 3. Check that the batch indexed the vertical: a line "not indexed" in the timings log means
    that the version 2 scores are still the ones shown. Then check on a product page that
@@ -331,10 +334,9 @@ On the day, a weekday: the batch must run before the weekly open data export, on
 To go back, revert the version and the setting in one change, deploy the three services, then
 run the batch at once (table above).
 
-Without the setting of section 9, the rated pages without offers leave the sitemap at the
-deployment, and come back after the batch when version 3 rates them. When many leave at once,
-`ui` logs an `ERROR` and keeps the previous state of the vertical for its `lastmod`: it is
-expected.
+The rated pages without offers stay in the sitemap at the deployment. Those that version 3 does
+not rate leave it after the batch. When many leave at once, `ui` logs an `ERROR` and keeps the
+previous state of the vertical for its `lastmod`: it is expected.
 
 ## 9. Scoring the products without offers
 
@@ -345,15 +347,12 @@ do it without any product with offers. `impactscore.score-without-offers-vertica
 verticals, comma-separated, whose batch does it. It is empty by default: no product and no
 answer changes.
 
-In a listed vertical, a version 2 score of a product without offers also stays shown between
-the deployment and the batch (section 8).
-
-- **Same value in `api`, `front-api` and `ui`**, profile by profile
-  (`BrandCriteriaVerticalsParityTest`): `api` scores, the two others tell which stored
-  scores are current.
-- **Version 3 only.** A listed vertical that is not in version 3 stops the start of the
-  three services. So a return to version 2 empties the list in the same change; an
-  override of the version alone (`impactscore.methodology-version-overrides`) is refused.
+- **Read by `api` alone** (GOU-5967): its batch, and the check of its open data export, which
+  then also counts the products without offers. Whether a stored score is shown does not depend
+  on it (section 8): `front-api` and `ui` do not declare it.
+- **Version 3 only.** A listed vertical that is not in version 3 stops the start of `api`.
+  So a return to version 2 empties the list in the same change; an override of the version
+  alone (`impactscore.methodology-version-overrides`) is refused.
 
 After the cohort and the rated products without offers, the batch scores every other product of
 the vertical that is not excluded (`BatchService.scoreWithoutOffers`):

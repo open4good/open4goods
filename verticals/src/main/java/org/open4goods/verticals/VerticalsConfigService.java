@@ -97,9 +97,8 @@ public class VerticalsConfigService {
 
 	/**
 	 * Property listing the verticals in ImpactScore version 3 whose products without offers nor score are scored too, out
-	 * of the ranking (GOU-5820), comma-separated; blank or {@code none}: none. api, which scores them, front-api and ui, which
-	 * tell the current scores ({@link ImpactScoreConfig#requiredRevisionWithoutOffers()}), must receive the same value
-	 * ({@code BrandCriteriaVerticalsParityTest} of front-api).
+	 * of the ranking (GOU-5820), comma-separated; blank or {@code none}: none. Read by the api alone, which scores them and
+	 * exports the open data: whether a stored score is shown does not depend on it (GOU-5967).
 	 */
 	public static final String SCORE_WITHOUT_OFFERS_VERTICALS_PROPERTY = "impactscore.score-without-offers-verticals";
 

@@ -92,7 +92,7 @@ methodology only" rule (`docs/impactscore/v2-design.md`, 4.2): a score counts wh
 `impactScoreMeta.methodologyVersion` is one the vertical's version accepts (`ImpactScoreConfig.currentMethodologyVersions(int)`:
 itself, and 2 in version 3) and, for a product without offers (`offersCount` 0 or missing), when its
 `impactScoreMeta.methodologyRevision` is the vertical's `ImpactScoreConfig.requiredRevisionWithoutOffers()`
-(GOU-4734; `null`: any revision). The search filters, sort and histogram, the brand scores and `exportVerticalForSitemap` use them, so they
+(GOU-4734; `null`, in version 3: any revision). The search filters, sort and histogram, the brand scores and `exportVerticalForSitemap` use them, so they
 agree with `ImpactScoreConfig.isCurrentMethodology(ImpactScoreConfig, Product)` on the product page.
 `ProductRepositorySitemapExportIT` checks the rule against a real Elasticsearch.
 

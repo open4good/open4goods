@@ -517,11 +517,11 @@ public class SitemapGenerationService {
 
 	/**
 	 * The vertical's matrix fingerprint: without offers, the sitemap keeps the impact scores of that revision only
-	 * (GOU-4734).
+	 * (GOU-4734), in versions 1 and 2.
 	 *
 	 * @param vertical enabled vertical
-	 * @return the revision, {@code null} for no revision rule: without ImpactScore configuration, or when the batch scores
-	 *         every product without offers ({@link ImpactScoreConfig#requiredRevisionWithoutOffers()})
+	 * @return the revision, {@code null} for no revision rule: without ImpactScore configuration, or in version 3
+	 *         ({@link ImpactScoreConfig#requiredRevisionWithoutOffers()})
 	 */
 	static String currentMethodologyRevision(VerticalConfig vertical) {
 		ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();

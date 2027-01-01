@@ -1509,8 +1509,8 @@ class ImpactScoreRealVerticalsTest {
     /**
      * GOU-5912 and GOU-5820: a vertical goes from version 2 to version 3 and back, with a batch after each switch. A rated
      * product without offers gets the score of its twin with offers each time, without a rank; the batch gives nothing to
-     * one that holds no score, except with {@code impactscore.score-without-offers-verticals}. Before the batch, only the
-     * twin keeps its score of version 2, and only under version 3.
+     * one that holds no score, except with {@code impactscore.score-without-offers-verticals}. Before the batch,
+     * both keep their score of version 2 under version 3, and neither keeps its score of version 3 under version 2.
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("version3Verticals")
@@ -1531,7 +1531,8 @@ class ImpactScoreRealVerticalsTest {
             config.setMethodologyVersionOverride(version);
             if (!firstRun) {
                 assertThat(ImpactScoreConfig.isCurrentMethodology(config, offered.getFirst())).isEqualTo(version == 3);
-                assertThat(ImpactScoreConfig.isCurrentMethodology(config, withoutOffers.getFirst())).isFalse();
+                assertThat(ImpactScoreConfig.isCurrentMethodology(config, withoutOffers.getFirst()))
+                        .isEqualTo(version == 3);
             }
 
             batch.batch(vertical);

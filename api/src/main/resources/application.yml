@@ -176,7 +176,7 @@ impactscore:
   reserved-places-verticals: ""
   # Verticals in ImpactScore version 3 whose products without offers nor score are scored too, out of the ranking
   # (docs/impactscore/v3-design.md, 9). Blank: none. A vertical that is not in version 3 stops the start: list it in the
-  # profile where it is. front-api and ui declare the same value, profile by profile (BrandCriteriaVerticalsParityTest).
+  # profile where it is. Read by the api alone (GOU-5967).
   score-without-offers-verticals: ""
   # Verticals whose pages of one proven model (modelGroup, ADR 0027) share one value per criterion, one ImpactScore and
   # one position (GOU-5878, docs/impactscore/v3-design.md, 10), whatever same-product.enabled-verticals. Blank: none.

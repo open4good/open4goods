@@ -284,9 +284,9 @@ class ImpactScoreConfigTest {
     }
 
     /**
-     * GOU-5820: between the deployment of version 3 and its batch, a score of version 2 stays current for a product the
-     * batch will rescore, never for a product without offers. No other pair of versions. Once the batch scores the
-     * products without offers too, they follow the rule of the others, in version 3 only.
+     * GOU-5820 and GOU-5967: between the deployment of version 3 and its batch, a score of version 2 stays current, with
+     * offers or not, whether or not the batch also scores the products without offers that hold none. No other pair of
+     * versions. In version 3 no revision is asked for, in versions 1 and 2 the current one is without offers.
      */
     @Test
     void versionThreeKeepsAScoreOfVersionTwoUntilTheBatch() {
@@ -310,13 +310,18 @@ class ImpactScoreConfigTest {
                 product.setOffersCount(0);
                 assertThat(ImpactScoreConfig.isCurrentMethodology(config, product))
                         .as("version %s, score of version %s, without offers", configured, stored)
-                        .isEqualTo(configured == stored);
+                        .isEqualTo(accepted.get(configured).contains(stored));
+                meta.setMethodologyRevision("0123abcd");
+                assertThat(ImpactScoreConfig.isCurrentMethodology(config, product))
+                        .as("version %s, score of version %s of an older matrix, without offers", configured, stored)
+                        .isEqualTo(configured == 3 && stored >= 2);
+                meta.setMethodologyRevision(former.getMethodologyRevision());
 
                 config.setScoredWithoutOffers(true);
                 assertThat(config.isScoredWithoutOffers()).isEqualTo(configured == 3);
                 assertThat(ImpactScoreConfig.isCurrentMethodology(config, product))
                         .as("version %s, score of version %s, without offers but scored", configured, stored)
-                        .isEqualTo(configured == 3 ? stored >= 2 : configured == stored);
+                        .isEqualTo(accepted.get(configured).contains(stored));
                 config.setScoredWithoutOffers(false);
             }
         }

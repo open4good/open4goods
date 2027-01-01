@@ -120,7 +120,7 @@ When the ImpactScore leads the sort, a script key
 their vertical's current methodology, then stale scores and unrated products,
 in both directions (GOU-4588). A product without offers needs the vertical's
 current revision of the matrix too (GOU-4734, `docs/impactscore/v2-design.md`
-4.2), unless `impactscore.score-without-offers-verticals` lists the vertical.
+4.2), except in version 3 (GOU-5967, `docs/impactscore/v3-design.md`, 8).
 The requested score order and the GTIN
 tie-break follow.
 

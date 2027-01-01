@@ -722,9 +722,8 @@ every client:
 - shown when the product's effective version equals the vertical's current
   version; otherwise `scores.ECOSCORE`, `ecoscore` and `ranking` are not
   exposed and `impactScore.status = NOT_RATED` (`OUTDATED_METHOD`). One
-  exception: in version 3, a version 2 score is shown until the batch when the
-  product has offers, or is in a vertical that scores the products without
-  offers too ([`v3-design.md`](v3-design.md), sections 8 and 9);
+  exception: in version 3, a version 2 score is shown until the batch
+  ([`v3-design.md`](v3-design.md), section 8);
 - in V1 a score without version is still shown, so nothing changes before the
   switch. In V2 a score without version (a product without offers never
   rescored) is "Not rated", as decided. After a rollback to V1, a V2 score is
@@ -741,9 +740,9 @@ every client:
   new configuration and its batch. A
   product **with offers** stays current whatever its revision: the next batch
   rescores it, and a configuration deployed before its batch (or a batch
-  stopped by `ImpactScoreBatchGuard`) must not hide a whole vertical. The same
-  holds without offers in a vertical of `impactscore.score-without-offers-verticals`
-  (version 3, [`v3-design.md`](v3-design.md), section 9). Until
+  stopped by `ImpactScoreBatchGuard`) must not hide a whole vertical. In version
+  3 the same holds without offers (GOU-5967, [`v3-design.md`](v3-design.md),
+  section 8). Until
   that batch the stale score is kept in the index (decision GOU-4667, option A),
   it is only not shown as current.
 
@@ -784,8 +783,8 @@ currentVersion)` replaces `exists scores.ECOSCORE.value` with:
 - with the vertical's revision (`exportVerticalForSitemap(vertical,
   currentVersion, currentRevision)`, `currentImpactScoreQuery(int, String)`,
   GOU-4734): AND (`offersCount > 0` OR `impactScoreMeta.methodologyRevision`
-  equals the revision); a `null` revision (`requiredRevisionWithoutOffers()`)
-  removes that clause. `currentImpactScoreQuery(Map)` and
+  equals the revision); a `null` revision (`requiredRevisionWithoutOffers()`
+  in version 3) removes that clause. `currentImpactScoreQuery(Map)` and
   `currentImpactScoreSort` take each vertical's `ImpactScoreConfig`, so the
   sort, the filters, the histogram, the brand scores and the sitemap apply
   the same rule.

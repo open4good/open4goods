@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -2636,24 +2637,25 @@ class ProductMappingServiceTest {
     }
 
     @Test
-    void v3VerticalHidesAV2ScoreWithoutOffersAndAV1Score() throws Exception {
-        ProductDto withoutOffers = mapScoredProduct(scoredProduct(2), verticalWithMethodology(3));
-        assertNotRated(withoutOffers, "OUTDATED_METHOD");
-        assertThat(withoutOffers.base().indexable()).isFalse();
-
-        Product v1 = scoredProduct(1);
-        v1.setOffersCount(2);
-        assertNotRated(mapScoredProduct(v1, verticalWithMethodology(3)), "OUTDATED_METHOD");
+    void v3VerticalHidesAV1ScoreAndALegacyOne() throws Exception {
+        for (Integer stored : Arrays.asList(1, null)) {
+            for (int offers : List.of(0, 2)) {
+                Product product = scoredProduct(stored);
+                product.setOffersCount(offers);
+                ProductDto dto = mapScoredProduct(product, verticalWithMethodology(3));
+                assertNotRated(dto, "OUTDATED_METHOD");
+                assertThat(dto.base().indexable()).as("version %s, %s offers", stored, offers).isFalse();
+            }
+        }
     }
 
     /**
-     * GOU-5820: when the batch also scores the products without offers, their score of version 2 stays shown until it,
-     * then the page has a score of version 3 without position.
+     * GOU-5967: without offers too, the score of version 2 stays shown and indexable until the batch, then the page has a
+     * score of version 3. Neither has a position.
      */
     @Test
-    void aProductScoredWithoutOffersIsShownWithoutPosition() throws Exception {
+    void v3VerticalShowsAScoreWithoutOffersWithoutPosition() throws Exception {
         VerticalConfig vertical = verticalWithMethodology(3);
-        vertical.getImpactScoreConfig().setScoredWithoutOffers(true);
         for (int stored : List.of(2, 3)) {
             Product product = scoredProduct(stored);
             product.setRanking(new EcoScoreRanking());
@@ -3520,7 +3522,7 @@ class ProductMappingServiceTest {
      * Between the deployment of version 3 and its batch, a product may still hold the score of version 2. Whether it is
      * shown is the rule of {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)} alone; shown or
      * not, the version served is the one of the product, the score has no detail of version 3, and no calculation file.
-     * With offers the score stays shown until the batch, without offers it is not.
+     * The score of version 2 stays shown until the batch, with offers or not (GOU-5967); a score of version 1 is not.
      */
     @Test
     void inVersionThreeAScoreOfVersionTwoKeepsItsVersionAndHasNoDetailNorFile() throws Exception {
@@ -3541,14 +3543,18 @@ class ProductMappingServiceTest {
             product.getScores().put(key, score);
         });
 
-        for (boolean shown : new boolean[] { false, true }) {
-            product.setOffersCount(shown ? 2 : 0);
+        record Stored(int version, int offers) {
+        }
+        for (Stored stored : List.of(new Stored(1, 0), new Stored(1, 2), new Stored(2, 0), new Stored(2, 2))) {
+            boolean shown = stored.version() == 2;
+            product.getImpactScoreMeta().setMethodologyVersion(stored.version());
+            product.setOffersCount(stored.offers());
             ProductDto dto = pageOfProduct(product, tv);
             ProductImpactScoreStatusDto page = dto.scores().impactScore();
 
-            assertThat(page.methodologyVersion()).as("the version of the product").isEqualTo(2);
+            assertThat(page.methodologyVersion()).as("the version of the product").isEqualTo(stored.version());
             assertThat(page.currentMethodologyVersion()).as("the version of the category").isEqualTo(3);
-            assertThat(page.status()).isEqualTo(shown ? "RATED" : "NOT_RATED");
+            assertThat(page.status()).as("%s", stored).isEqualTo(shown ? "RATED" : "NOT_RATED");
             assertThat(page.notRatedReason()).isEqualTo(shown ? null : "OUTDATED_METHOD");
             if (shown) {
                 assertThat(dto.scores().ecoscore().value()).as("the score alone").isEqualTo(12.0);
@@ -3556,11 +3562,11 @@ class ProductMappingServiceTest {
             } else {
                 assertThat(dto.scores().ecoscore()).isNull();
             }
-            assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(dto.scores())).as("shown: %s", shown)
+            assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(dto.scores())).as("%s", stored)
                     .doesNotContain("\"criteria\"", "possibleMin", "possibleMax", "scaleRevision",
                             "effectiveWeight");
             assertThatThrownBy(() -> service.getImpactScoreCalculation(product.getId(), Edition.FR_FR))
-                    .as("no calculation file, shown: %s", shown).isInstanceOf(ResourceNotFoundException.class);
+                    .as("no calculation file, %s", stored).isInstanceOf(ResourceNotFoundException.class);
         }
     }
 
