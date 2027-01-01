@@ -318,6 +318,7 @@
     },
     "faq": {
       "title": "FAQ",
+      "vitrineTitle": "Vos questions",
       "subtitle": "Les réponses rapides aux questions fréquentes.",
       "items": {
         "free": {

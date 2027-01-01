@@ -156,6 +156,8 @@
   `app/utils/home-vitrine-visuals.ts`; a category without one shows `imageSmall`, then its icon. The LCP element is a
   product of the banner: never `lazy` nor inside a `SectionReveal`. The `home-vitrine` project of
   `playwright.ci.config.ts` runs the checks of `/` again with the flag on (port 4101).
+  Questions and search (`HomeVitrineQuestions`, GOU-5948): the answers are in native `<details>`, hence in the server
+  HTML. The wine cooler overhangs the footer by 65 px at most, movement included: the footer's texts start there.
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
   categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key

@@ -3,13 +3,12 @@
 // shell only places the sections. Each one is replaced in its own lot; until then the section of the former page stays.
 import { useTemplateRef, type DeepReadonly } from 'vue'
 import HomeAssistantSection from '~/components/home/sections/HomeAssistantSection.vue'
-import HomeBlogSection from '~/components/home/sections/HomeBlogSection.vue'
 import HomeCrawlLinksSection from '~/components/home/sections/HomeCrawlLinksSection.vue'
-import HomeCtaSection from '~/components/home/sections/HomeCtaSection.vue'
-import HomeFaqSection from '~/components/home/sections/HomeFaqSection.vue'
 import HomeHeroHighlights from '~/components/home/sections/HomeHeroHighlights.vue'
 import HomeSolutionSection from '~/components/home/sections/HomeSolutionSection.vue'
 import HomeVitrineBanner from '~/components/home/vitrine/HomeVitrineBanner.vue'
+import HomeVitrineBlog from '~/components/home/vitrine/HomeVitrineBlog.vue'
+import HomeVitrineQuestions from '~/components/home/vitrine/HomeVitrineQuestions.vue'
 import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
 import { useHomeParallax } from '~/composables/useHomeParallax'
 import type {
@@ -29,8 +28,8 @@ defineProps<{
   impactScoreCategoriesCount?: number
   hasBlog: boolean
   blogLoading: boolean
-  blogItems: InstanceType<typeof HomeBlogSection>['$props']['items']
-  faqItems: InstanceType<typeof HomeFaqSection>['$props']['items']
+  blogItems: InstanceType<typeof HomeVitrineBlog>['$props']['items']
+  faqItems: InstanceType<typeof HomeVitrineQuestions>['$props']['items']
   categoriesLandingUrl: string
 }>()
 
@@ -87,45 +86,22 @@ useHomeParallax(useTemplateRef<HTMLElement>('root'))
 
       <HomeCrawlLinksSection />
 
-      <section v-if="hasBlog" id="home-knowledge-blog">
-        <SectionReveal transition="slide-x">
-          <template #default="{ reveal }">
-            <HomeBlogSection
-              :loading="blogLoading"
-              :items="blogItems"
-              :reveal="reveal"
-            />
-          </template>
-        </SectionReveal>
-      </section>
+      <HomeVitrineBlog
+        v-if="hasBlog"
+        id="home-knowledge-blog"
+        :loading="blogLoading"
+        :items="blogItems"
+      />
 
-      <v-container fluid class="max_large mx-auto px-4">
-        <v-row>
-          <v-col cols="12" md="6">
-            <SectionReveal transition="fade">
-              <template #default="{ reveal }">
-                <HomeFaqSection :items="faqItems" :reveal="reveal" />
-              </template>
-            </SectionReveal>
-          </v-col>
-
-          <v-col cols="12" md="6" class="text-center">
-            <SectionReveal transition="slide-y">
-              <template #default="{ reveal }">
-                <HomeCtaSection
-                  v-model:search-query="searchQuery"
-                  :categories-landing-url="categoriesLandingUrl"
-                  :min-suggestion-query-length="minSuggestionQueryLength"
-                  :reveal="reveal"
-                  @submit="emit('submit')"
-                  @select-category="emit('select-category', $event)"
-                  @select-product="emit('select-product', $event)"
-                />
-              </template>
-            </SectionReveal>
-          </v-col>
-        </v-row>
-      </v-container>
+      <HomeVitrineQuestions
+        v-model:search-query="searchQuery"
+        :items="faqItems"
+        :categories-landing-url="categoriesLandingUrl"
+        :min-suggestion-query-length="minSuggestionQueryLength"
+        @submit="emit('submit')"
+        @select-category="emit('select-category', $event)"
+        @select-product="emit('select-product', $event)"
+      />
     </div>
   </div>
 </template>
