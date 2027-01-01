@@ -2011,7 +2011,8 @@ score sur les produits des verticales du drapeau.
   note d'un produit déjà noté, avec la répartition V2 : `S' = ((1 - w) C S + w R) / ((1 - w) C + w)`, soit
   `(1 - w) S + w R` à C = 1. Sans valeur : note inchangée. front-api ne lit pas encore le drapeau (GOU-4408).
 - Journal `score.log` : une ligne par verticale active, `BRAND_RELIABILITY of vertical <id>: {...}`, nombre de
-  produits par `outcome`.
+  produits par `outcome`. Une seconde ligne compte les produits sans offre ni note que le batch note dans les
+  verticales de `impactscore.score-without-offers-verticals` (GOU-5820, `docs/impactscore/v3-design.md`, 9).
 
 - **Marque** : `referentielAttributes.BRAND` cherchée dans l'index des noms revus et des synonymes de `BrandService`
   (`reviewedCanonicalName`, l'index de `resolve`, sans compter d'absence). Marque inconnue : pas de valeur.

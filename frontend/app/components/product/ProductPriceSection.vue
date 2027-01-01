@@ -205,6 +205,12 @@
         </v-row>
       </div>
 
+      <ProductVariantGrid
+        v-if="product?.base?.variants"
+        :product="product"
+        class="product-price__section mt-10"
+      />
+
       <!-- History Section -->
       <div class="product-price__section product-price__history-section mt-10">
         <h3 class="product-price__subtitle-h3 mb-4">
@@ -715,6 +721,11 @@ import ProductOfferMentions from '~/components/product/ProductOfferMentions.vue'
 import ProductOfferReportLink from '~/components/product/ProductOfferReportLink.vue'
 import ProductAmazonSearchLink from '~/components/product/ProductAmazonSearchLink.vue'
 import PriceTaxNotice from '~/components/shared/ui/PriceTaxNotice.vue'
+
+// Phones only: the pages of the other categories do not load it
+const ProductVariantGrid = defineAsyncComponent(
+  () => import('~/components/product/ProductVariantGrid.vue')
+)
 
 let echartsRegistered = false
 

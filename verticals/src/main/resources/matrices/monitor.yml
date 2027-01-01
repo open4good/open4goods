@@ -1,0 +1,155 @@
+# Attribute matrix of monitor (ADR 0024), version 1 (GOU-5623, measures of GOU-5576). The rated criteria come from EPREL
+# and from the TCO registry; WARRANTY also reads the merchants, after EPREL (parsers.warranty.eprelOnlyWhenPresent). The
+# Icecat feature ids are those of matrices/tv.yml and matrices/laptop.yml. No icecatCategoryId: the Icecat category of
+# monitors has not been read in Icecat yet. Increment matrixVersion on every change of this file.
+vertical: monitor
+matrixVersion: 1
+status: governed
+attributes:
+  # --- Noté (impactscores/monitor.yml) ---
+  - key: CLASSE_ENERGY_SDR
+    definition: { fr: "Classe énergétique de l'étiquette européenne en plage dynamique standard (SDR), de A à G.", de: "Energieeffizienzklasse des EU-Energielabels im Standard-Dynamikumfang (SDR), von A bis G." }
+    type: ENUM
+    allowedValues: [A, B, C, D, E, F, G]
+    uses: [DISPLAY, FILTER, SCORE]
+    scoreMinConfidence: VERIFIED
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: POWER_CONSUMPTION_SDR
+    definition: { fr: "Puissance en marche en plage dynamique standard (SDR), déclarée dans EPREL.", de: "Leistungsaufnahme im Betrieb im Standard-Dynamikumfang (SDR), laut EPREL." }
+    type: NUMERIC
+    unit: W
+    range: { min: 1, max: 600 }
+    uses: [DISPLAY, SCORE]
+    scoreMinConfidence: VERIFIED
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: POWER_DENSITY_SDR
+    definition: { fr: "Puissance en marche SDR divisée par la surface de l'écran, calculée depuis la diagonale au format 16:9.", de: "Leistungsaufnahme im SDR-Betrieb geteilt durch die Bildschirmfläche, aus der Diagonale im Format 16:9 berechnet." }
+    type: NUMERIC
+    unit: W/dm2
+    uses: [DISPLAY, SCORE]
+    scoreMinConfidence: MEDIUM
+    sources:
+      - { source: COMPUTED, confidence: MEDIUM }
+  - key: MINGUARANTEEDSUPPORTYEARS
+    definition: { fr: "Durée minimale, en années, de l'assistance garantie par le fournisseur, déclarée dans EPREL.", de: "Vom Lieferanten garantierte Mindestdauer des Supports in Jahren, laut EPREL." }
+    type: NUMERIC
+    unit: years
+    range: { min: 0, max: 20 }
+    uses: [DISPLAY, SCORE]
+    scoreMinConfidence: VERIFIED
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: WARRANTY
+    scope: VARIANT
+    definition: { fr: "Durée de la garantie commerciale, en années : celle déclarée dans EPREL, sinon celle des marchands.", de: "Dauer der kommerziellen Garantie in Jahren: die Angabe aus EPREL, sonst die der Händler." }
+    type: NUMERIC
+    unit: years
+    range: { min: 0.5, max: 10 }
+    uses: [DISPLAY, FILTER, SCORE]
+    scoreMinConfidence: MEDIUM
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+      - { source: MERCHANT, confidence: MEDIUM }
+  - key: TCO_CERTIFIED
+    definition: { fr: "Génération (9 ou 10) du certificat TCO Certified actif au nom exact du modèle EPREL ; 0 quand le modèle, vendu depuis 2022, est absent du registre.", de: "Generation (9 oder 10) des aktiven TCO-Certified-Zertifikats mit dem genauen Namen des EPREL-Modells; 0, wenn das seit 2022 verkaufte Modell nicht im Register steht." }
+    type: ENUM
+    allowedValues: ["0", "9", "10"]
+    uses: [DISPLAY, FILTER, SCORE]
+    scoreMinConfidence: VERIFIED
+    sources:
+      - { source: "REGISTRY:tco-certified", confidence: VERIFIED }   # exact EPREL model, never the family (GOU-5621)
+
+  # --- Affiché, non noté ---
+  - key: TCO_CERTIFIED_VALID_UNTIL
+    definition: { fr: "Date de fin du certificat TCO Certified du modèle. Seule, sans génération, elle signale un certificat expiré.", de: "Ablaufdatum des TCO-Certified-Zertifikats des Modells. Allein, ohne Generation, weist es auf ein abgelaufenes Zertifikat hin." }
+    type: TEXT
+    uses: [DISPLAY]
+    sources:
+      - { source: "REGISTRY:tco-certified", confidence: VERIFIED }
+  - key: MINAVAILABILITYSPAREPARTSYEARS
+    definition: { fr: "Durée minimale, en années, de disponibilité des pièces détachées, déclarée dans EPREL.", de: "Mindestdauer der Verfügbarkeit von Ersatzteilen in Jahren, laut EPREL." }
+    type: NUMERIC
+    unit: years
+    range: { min: 0, max: 20 }
+    uses: [DISPLAY]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: MINAVAILABILITYSOFTWAREUPDATESYEARS
+    definition: { fr: "Durée minimale, en années, de disponibilité des mises à jour logicielles, déclarée dans EPREL.", de: "Mindestdauer der Verfügbarkeit von Software-Updates in Jahren, laut EPREL." }
+    type: NUMERIC
+    unit: years
+    range: { min: 0, max: 20 }
+    uses: [DISPLAY]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: CLASSE_ENERGY_HDR
+    definition: { fr: "Classe énergétique de l'étiquette européenne en plage dynamique étendue (HDR), de A à G ; absente sans HDR.", de: "Energieeffizienzklasse des EU-Energielabels im hohen Dynamikumfang (HDR), von A bis G; ohne HDR nicht vorhanden." }
+    type: ENUM
+    allowedValues: [A, B, C, D, E, F, G]
+    uses: [DISPLAY]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: POWER_CONSUMPTION_OFF
+    definition: { fr: "Puissance à l'arrêt, déclarée dans EPREL.", de: "Leistungsaufnahme im ausgeschalteten Zustand, laut EPREL." }
+    type: NUMERIC
+    unit: W
+    range: { min: 0, max: 3 }
+    uses: [DISPLAY]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: POWER_CONSUMPTION_STANDBY
+    definition: { fr: "Puissance en veille, déclarée dans EPREL.", de: "Leistungsaufnahme im Standby, laut EPREL." }
+    type: NUMERIC
+    unit: W
+    range: { min: 0, max: 10 }
+    uses: [DISPLAY]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+  - key: DIAGONALE_POUCES
+    definition: { fr: "Diagonale de la zone d'affichage, en pouces.", de: "Diagonale der Anzeigefläche in Zoll." }
+    type: NUMERIC
+    unit: in
+    range: { min: 10, max: 110 }
+    uses: [DISPLAY, FILTER]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+      - { source: ICECAT, icecatFeatureId: 944, confidence: MEDIUM }
+      - { source: MERCHANT, confidence: MEDIUM }
+      - { source: TITLE_RULES, confidence: MEDIUM }
+  - key: DISPLAY_TECHNOLOGY
+    definition: { fr: "Technologie de la dalle.", de: "Technologie des Panels." }
+    type: ENUM
+    allowedValues: [LCD, LED, MINI_LED, MICRO_LED, QLED, NEO_QLED, QD_OLED, OLED]
+    uses: [DISPLAY, FILTER]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+      - { source: ICECAT, icecatFeatureId: 9713, icecatFeatureName: "Display technology", confidence: MEDIUM }
+      - { source: MERCHANT, confidence: MEDIUM }
+  - key: FREQUENCY_RATE
+    definition: { fr: "Fréquence de rafraîchissement maximale de l'écran.", de: "Maximale Bildwiederholfrequenz des Bildschirms." }
+    type: NUMERIC
+    unit: Hz
+    range: { min: 24, max: 1000 }
+    uses: [DISPLAY, FILTER]
+    sources:
+      - { source: EPREL, confidence: VERIFIED }
+      - { source: ICECAT, icecatFeatureId: 7450, confidence: MEDIUM }
+      - { source: MERCHANT, confidence: MEDIUM }
+  - key: COLOR
+    scope: VARIANT
+    definition: { fr: "Couleur principale de l'écran.", de: "Hauptfarbe des Monitors." }
+    type: TEXT
+    uses: [DISPLAY]
+    sources:
+      - { source: ICECAT, icecatFeatureId: 1766, confidence: MEDIUM }
+      - { source: MERCHANT, confidence: MEDIUM }
+  - key: DATA_QUALITY
+    scope: VARIANT
+    definition: { fr: "Indicateur calculé de complétude de la fiche.", de: "Berechnete Kennzahl für die Vollständigkeit des Datenblatts." }
+    type: NUMERIC
+    unit: criteria
+    uses: [DISPLAY]
+    sources:
+      - { source: COMPUTED, confidence: MEDIUM }

@@ -106,8 +106,13 @@ public class ProductController {
 
     private static final String JOINED_OFFERS = "Add the offers of the same product sold under other barcodes, each with "
             + "its twinGtin, and on the page of a product the values they have for the attributes it lacks "
-            + "(twinAttributes). Where the category keeps one page per product, its lists show that page only. No effect "
-            + "in a category where this view is off.";
+            + "(twinAttributes). Where the category keeps one page per product, its lists show that page only. In a "
+            + "category whose variants are on, whatever this view, the page of a product and the searches with a text add "
+            + "the offers of its exact duplicates, and the page has base.variants. No other effect in a category where "
+            + "both are off.";
+    private static final String CARDS_JOINED_OFFERS = JOINED_OFFERS + " In a category that enables them, a list or a "
+            + "count without query holds one entry per line, that is per model and capacity, instead of one per page: "
+            + "offers.line has its price, its number of offers and its colours, and the sort and the filters read them.";
     private static final String PAGE_JOINED_OFFERS = JOINED_OFFERS + " In a category that enables it, whatever this view, "
             + "a page left separate from another one of the same model also gets base.nearModel.";
     private static final String VALUE_TYPE_NUMERIC = "numeric";
@@ -369,7 +374,7 @@ public class ProductController {
                 page, include, verticalId, query, edition, searchPayload != null);
 
         ProductSearchExecution execution = executeProductSearch(page, include, verticalId, query, edition,
-                searchPayload, joinedOffers);
+                searchPayload, joinedOffers, false);
         if (execution.error() != null) {
             return castError(execution.error());
         }
@@ -445,7 +450,7 @@ public class ProductController {
             @RequestParam(required = false) String verticalId,
             @RequestParam(required = false) String query,
             @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
-            @Parameter(description = JOINED_OFFERS)
+            @Parameter(description = CARDS_JOINED_OFFERS)
             @RequestParam(name = "joinedOffers", defaultValue = "false") boolean joinedOffers,
             @RequestBody(required = false) ProductSearchRequestDto searchPayload) {
 
@@ -454,7 +459,7 @@ public class ProductController {
                 page, verticalId, query, edition, searchPayload != null);
 
         ProductSearchExecution execution = executeProductSearch(page, ProductCardMappingService.CARD_COMPONENTS,
-                verticalId, query, edition, searchPayload, joinedOffers);
+                verticalId, query, edition, searchPayload, joinedOffers, true);
         if (execution.error() != null) {
             return castError(execution.error());
         }
@@ -514,7 +519,7 @@ public class ProductController {
     public ResponseEntity<Map<String, Long>> productCounts(
             @RequestParam String verticalId,
             @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
-            @Parameter(description = JOINED_OFFERS)
+            @Parameter(description = CARDS_JOINED_OFFERS)
             @RequestParam(name = "joinedOffers", defaultValue = "false") boolean joinedOffers,
             @RequestBody(required = false) ProductCountsRequestDto request) {
 
@@ -550,7 +555,7 @@ public class ProductController {
         }
         return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
                 .body(searchService.countProducts(vertical, edition, filtersByKey,
-                        sameProductViewService.applies(joinedOffers, vertical)));
+                        sameProductViewService.appliesToCards(joinedOffers, vertical)));
     }
 
     /**
@@ -601,10 +606,12 @@ public class ProductController {
      * @param edition language driving localisation
      * @param searchPayload  optional sort, aggregation and filter definitions
      * @param joinedOffers   whether to add the offers of the joined pages of each product
+     * @param cards          whether the products are mapped to cards, which stand for their line where lines are on
      * @return the validation error (400, 404) or the search response and its effective sort
      */
     private ProductSearchExecution executeProductSearch(Pageable page, Set<String> include, String verticalId,
-            String query, Edition edition, ProductSearchRequestDto searchPayload, boolean joinedOffers) {
+            String query, Edition edition, ProductSearchRequestDto searchPayload, boolean joinedOffers,
+            boolean cards) {
 
         ResponseEntity<?> windowError = checkResultWindow(page.getPageNumber(), page.getPageSize());
         if (windowError != null) {
@@ -669,7 +676,8 @@ public class ProductController {
 
         ProductSearchResponseDto body = searchService.searchProducts(effectivePageable, requestedComponents, aggDto,
                 edition, normalizedVerticalId, normalizedQuery, filterDto,
-                sameProductViewService.applies(joinedOffers, normalizedVerticalId));
+                cards ? sameProductViewService.appliesToCards(joinedOffers, normalizedVerticalId)
+                        : sameProductViewService.applies(joinedOffers, normalizedVerticalId));
 
         return new ProductSearchExecution(null, body, effectivePageable.getSort());
     }

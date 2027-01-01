@@ -148,6 +148,37 @@ class ImpactScoreMethodologyOverrideTest {
         }
     }
 
+    @Test
+    void productsWithoutOffersAreScoredOnlyInTheListedVerticalsInVersionThree() {
+        // GOU-5820: impactscore.score-without-offers-verticals; empty, no vertical scores them
+        assertThat(load(null).getConfigsWithoutDefault()).allSatisfy(vertical ->
+                assertThat(vertical.getImpactScoreConfig().isScoredWithoutOffers()).as(vertical.getId()).isFalse());
+
+        VerticalsConfigService on = loadScoringWithoutOffers("tv:3,oven:3", Set.of("tv"));
+        var tv = on.getConfigById("tv").getImpactScoreConfig();
+        assertThat(tv.isScoredWithoutOffers()).isTrue();
+        assertThat(tv.requiredRevisionWithoutOffers()).isNull();
+        var oven = on.getConfigById("oven").getImpactScoreConfig();
+        assertThat(oven.isScoredWithoutOffers()).isFalse();
+        assertThat(oven.requiredRevisionWithoutOffers()).isEqualTo(oven.getMethodologyRevision());
+        // Neither the matrix nor the scale changes
+        var off = loadScoringWithoutOffers("tv:3", Set.of()).getConfigById("tv").getImpactScoreConfig();
+        assertThat(tv.getMethodologyRevision()).isEqualTo(off.getMethodologyRevision());
+        assertThat(tv.getScaleRevision()).isEqualTo(off.getScaleRevision());
+
+        // In version 2 the score would depend on the products of the batch: refused, as an unknown id
+        for (String refused : List.of("oven", "not-a-vertical")) {
+            assertThatThrownBy(() -> loadScoringWithoutOffers("tv:3", Set.of("tv", refused)))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("score-without-offers-verticals")
+                    .hasMessageContaining(refused);
+        }
+    }
+
+    private static VerticalsConfigService loadScoringWithoutOffers(String overrides, Set<String> verticals) {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver(), overrides, Set.of(), Set.of(), verticals, true);
+    }
+
     private static VerticalsConfigService loadReserving(String overrides, Set<String> verticals) {
         return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
                 new PathMatchingResourcePatternResolver(), overrides, Set.of(), verticals);
@@ -169,7 +200,7 @@ class ImpactScoreMethodologyOverrideTest {
     void versionThreeStartsOnlyWithAScaleGeneratedFromProduction() {
         // GOU-5820: the shipped scales come from the open data, so no environment can switch a vertical on them
         List<String> rated = load(null).getConfigsWithoutDefault().stream().map(VerticalConfig::getId)
-                .filter(id -> !"laptop".equals(id)).sorted().toList();
+                .filter(id -> !Set.of("laptop", "monitor").contains(id)).sorted().toList();
         assertThat(rated).hasSize(9);
         for (String id : rated) {
             assertThatThrownBy(() -> load(id + ":3")).as(id).isInstanceOf(IllegalStateException.class)
@@ -177,6 +208,9 @@ class ImpactScoreMethodologyOverrideTest {
         }
         assertThatThrownBy(() -> load("laptop:3")).as("not enough known values for a scale")
                 .hasMessageContaining("requires the scale file scales/laptop.v3.yml");
+        // GOU-5623: no rated monitor yet, so neither a v3 matrix nor a scale
+        assertThatThrownBy(() -> load("monitor:3")).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("monitor");
 
         // A simulation or a test accepts them: each file is complete for its matrix
         VerticalsConfigService simulation = new VerticalsConfigService(new SerialisationService(),

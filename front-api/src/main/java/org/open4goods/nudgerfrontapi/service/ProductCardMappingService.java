@@ -271,7 +271,8 @@ public class ProductCardMappingService {
                 toCardOffer(offers.bestOccasionOffer()),
                 byCondition,
                 offers.newTrend(),
-                offers.occasionTrend());
+                offers.occasionTrend(),
+                offers.line());
     }
 
     private static ProductCardOfferDto toCardOffer(ProductAggregatedPriceDto offer) {

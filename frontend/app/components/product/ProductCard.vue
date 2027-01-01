@@ -63,6 +63,12 @@
         :title-tag="titleTag"
         title-class="product-card__title"
       />
+      <ProductLineColors
+        class="product-card__colors"
+        :product="product"
+        :name="resolveCardProductName(product)"
+        :nofollow-links="nofollowLinks"
+      />
       <!-- DA v1: the note sits under the title, before the price (note-et-score.md § 2). -->
       <ImpactScoreNote class="product-card__note" size="card" v-bind="note" />
     </div>
@@ -112,7 +118,7 @@
 
     <!-- Microtable Pricing Layout -->
     <div class="product-card__pricing-table">
-      <ProductPriceRows :product="product" />
+      <ProductPriceRows :product="product" :nofollow-links="nofollowLinks" />
     </div>
   </div>
 </template>
@@ -132,6 +138,7 @@ import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
 import ProductDesignation from '~/components/product/ProductDesignation.vue'
+import ProductLineColors from '~/components/product/ProductLineColors.vue'
 import ProductPriceRows from '~/components/product/ProductPriceRows.vue'
 import {
   formatAttributeValue,
@@ -391,6 +398,9 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
 
     &__note
         margin-top: 6px
+
+    &__colors
+        margin-top: 4px
 
     &__title
         font-size: 0.85rem

@@ -19,20 +19,20 @@ import org.springframework.data.domain.Sort;
  * ({@code price.minPrice.price}, {@code offersCount}…), and the fields of the market of the edition in the index
  * ({@link MarketPriceFields#path}, ADR 0025 section 4). The site keeps the same names on every edition.
  *
- * In the joined view of the same product, the sort and the aggregations read the runtime fields of
- * {@link JoinedOffersQuery}; the filters keep the indexed fields, which it turns into clauses.
+ * With an {@link OffersView}, the sort and the aggregations read its runtime fields; the filters keep the indexed
+ * fields, which it turns into clauses.
  *
  * @param market market of the edition
- * @param joined whether the list is joined; France without joined view leaves every request and response as is
+ * @param view   view of the list, {@code null} without one; France without view leaves every request and response as is
  */
-record MarketFieldConversion(Market market, boolean joined) {
+record MarketFieldConversion(Market market, OffersView view) {
 
     MarketFieldConversion(Market market) {
-        this(market, false);
+        this(market, null);
     }
 
     private boolean unchanged() {
-        return market == Market.FR && !joined;
+        return market == Market.FR && view == null;
     }
 
     FilterRequestDto toIndexed(FilterRequestDto request) {
@@ -89,7 +89,7 @@ record MarketFieldConversion(Market market, boolean joined) {
 
     /** Field of a sort or of an aggregation. */
     private String computedPath(String field) {
-        return joined ? JoinedOffersQuery.runtimeName(market, path(field)) : path(field);
+        return view == null || field == null ? path(field) : view.computedName(path(field));
     }
 
     private String path(String field) {

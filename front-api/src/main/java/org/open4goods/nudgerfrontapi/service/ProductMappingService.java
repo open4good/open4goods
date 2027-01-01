@@ -40,6 +40,7 @@ import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ExternalIds;
 import org.open4goods.model.product.GtinInfo;
 import org.open4goods.model.product.ImpactScoreMeta;
+import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
@@ -83,7 +84,11 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductIndexedAttributeDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductGroupDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductVariantDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductVariantLineDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductVariantsDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductGroupVariantDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductLineDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPdfDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPriceHistoryDto;
@@ -259,7 +264,31 @@ public class ProductMappingService {
      */
     public ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
             boolean resolveProductReferences, boolean joinedOffers) {
-        boolean joined = joinedOffers && sameProductViewService.isEnabled(product.getVertical());
+        return mapProduct(product, includes, edition, resolveProductReferences, joinedOffers, false, null);
+    }
+
+    /**
+     * {@link #mapProduct(Product, Set, Edition, boolean)} for an entry of a list with one entry per line (ADR 0031,
+     * GOU-5763): the offers also hold the line that the product heads, and its names leave the colour out, even without
+     * offer of the line on the market of the edition.
+     *
+     * @param product  line head, or page alone on its line
+     * @param includes requested components
+     * @param edition  edition of the site
+     * @param bucket   {@link ProductCondition#NEW} or {@link ProductCondition#OCCASION} when the filters of the list
+     *                 ask for one, {@code null} for both
+     * @return the product
+     */
+    public ProductDto mapLine(Product product, Set<String> includes, Edition edition, ProductCondition bucket) {
+        return mapProduct(product, includes, edition, false, false, true, productVariantsService.card(product,
+                resolveVerticalConfig(product.getVertical()), edition, bucket));
+    }
+
+    private ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
+            boolean resolveProductReferences, boolean joinedOffers, boolean lineEntry, ProductLineDto line) {
+        // The page of a variant shows the offers its price counts, those of its joined pages (ADR 0031), and so does its
+        // entry in a search with a text; the entry of a line has them in its summary and never asks for them
+        boolean joined = joinedOffers && sameProductViewService.joinsDuplicates(product.getVertical());
 
     	io.micrometer.core.instrument.Timer.Sample sample = io.micrometer.core.instrument.Timer.start(io.micrometer.core.instrument.Metrics.globalRegistry);
 
@@ -276,7 +305,7 @@ public class ProductMappingService {
                 ? mapIdentity(product, edition)
                 : null;
         ProductNamesDto names = components.contains(ProductDtoComponent.names)
-                ? mapNames(product, edition, vConfig, joined)
+                ? mapNames(product, edition, vConfig, joined, lineEntry)
                 : null;
         ProductAttributesDto attributes = components.contains(ProductDtoComponent.attributes)
                 // Only the page of a product resolves its references: the lists never carry the values of the twins
@@ -298,7 +327,7 @@ public class ProductMappingService {
                 ? mapEprel(product)
                 : null;
         ProductOffersDto offers = components.contains(ProductDtoComponent.offers)
-                ? mapOffers(product, edition, joined)
+                ? mapOffers(product, edition, joined, line)
                 : null;
         ProductTimelineDto timeline = components.contains(ProductDtoComponent.timeline)
                 ? productTimelineService.mapTimeline(product, edition.market(), vConfig)
@@ -517,13 +546,16 @@ public class ProductMappingService {
      * vertical etc.).
      *
      * @param nearModels whether the caller asks for the near model of the page, in a vertical where it is on
-     * @param productPage whether the caller is the page of the product, the only one that reads its product group
+     * @param productPage whether the caller is the page of the product, the only one that reads its variants
      */
     private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, Edition edition,
             boolean nearModels, boolean productPage) {
         ProductDuplicateGroupDto duplicateGroup = productDuplicateGroupService.map(product, vConfig, edition);
         VerticalConfig methodologyVertical = methodologyVertical(product, vConfig);
         Score ecoscore = currentEcoscore(product, methodologyVertical);
+        ProductVariantsService.PageVariants variants = productPage
+                ? productVariantsService.page(product, vConfig, edition)
+                : null;
         String preferredName = resolvePreferredName(product, edition);
         return new ProductBaseDto(
                 product.getId(),
@@ -543,7 +575,26 @@ public class ProductMappingService {
                 editionIndexingService.productAlternates(product, vConfig, edition),
                 nearModels ? withProvenGtins(duplicateGroup, product) : duplicateGroup,
                 nearModels ? productNearModelService.map(product, vConfig, edition) : null,
-                productPage ? mapProductGroup(productVariantsService.group(product, vConfig, edition)) : null);
+                variants == null ? null : mapProductGroup(variants.group()),
+                variants == null ? null : mapVariants(variants.model()));
+    }
+
+    /** The swatches and the grid of a page (GOU-5764), {@code null} without any. */
+    private static ProductVariantsDto mapVariants(ProductVariantsService.Model model) {
+        return model == null ? null
+                : new ProductVariantsDto(model.count(), model.linesOnly(), model.lines().stream()
+                        .map(line -> new ProductVariantLineDto(line.storage(), line.memory(), line.variants().stream()
+                                .map(ProductMappingService::mapVariant).toList()))
+                        .toList());
+    }
+
+    private static ProductVariantDto mapVariant(ProductVariantsService.ModelVariant shown) {
+        ProductVariantsService.Variant variant = shown.variant();
+        VariantPrices prices = variant.prices();
+        return new ProductVariantDto(variant.gtin(), variant.url(), shown.color(), shown.shade(),
+                shown.colorLabel(),
+                prices == null || prices.newPrice() == null ? null : prices.newPrice().price(),
+                prices == null || prices.usedPrice() == null ? null : prices.usedPrice().price(), variant.current());
     }
 
     /** The Google product group of the line of a page (GOU-5765), {@code null} without any. */
@@ -625,9 +676,11 @@ public class ProductMappingService {
      * @param edition edition of the site
      * @param vConfig        resolved vertical configuration
      * @param joined         whether the page also shows the offers of its twins
+     * @param line           whether the product stands for its line in a list
      * @return localised names or {@code null} when the product has no names
      */
-    private ProductNamesDto mapNames(Product product, Edition edition, VerticalConfig vConfig, boolean joined) {
+    private ProductNamesDto mapNames(Product product, Edition edition, VerticalConfig vConfig, boolean joined,
+            boolean line) {
         if (product.getNames() == null) {
             return null;
         }
@@ -635,7 +688,9 @@ public class ProductMappingService {
         String metaDescription = productSeoMetaService.buildMetaDescription(product, seoName, vConfig, edition,
                 joined);
         // A model that does not name the product (APPLE A3094, SAMSUNG SM-A175F/DSB) gives way to the commercial name
-        String commercialLabel = productSeoMetaService.commercialLabel(product, seoName, vConfig, edition);
+        String lineLabel = line ? productSeoMetaService.lineLabel(product, edition) : null;
+        String commercialLabel = lineLabel != null ? lineLabel
+                : productSeoMetaService.commercialLabel(product, seoName, vConfig, edition);
         String pageTitleLabel = commercialLabel == null ? null
                 : productSeoMetaService.pageTitleLabel(product, seoName, vConfig, edition);
         return new ProductNamesDto(
@@ -1232,7 +1287,7 @@ public class ProductMappingService {
      * In the joined view, the offers of the twins are mapped with those of the page. The histories stay those of the
      * page, and its trends compare them with its own best offer.
      */
-    private ProductOffersDto mapOffers(Product product, Edition edition, boolean joined) {
+    private ProductOffersDto mapOffers(Product product, Edition edition, boolean joined, ProductLineDto line) {
         Market market = edition.market();
         AggregatedPrices own = offerFreshnessService.freshPrices(product, market);
         AggregatedPrices aggregatedPrices = joined ? offerFreshnessService.freshPrices(product, market, true) : own;
@@ -1305,7 +1360,8 @@ public class ProductMappingService {
                 amazonSearchLink,
                 offerFreshnessService.lastOfferSeen(product, market, ProductCondition.NEW),
                 offerFreshnessService.lastOfferSeen(product, market, ProductCondition.OCCASION),
-                headlineOffer);
+                headlineOffer,
+                line);
     }
 
     /**

@@ -120,7 +120,8 @@ Activation en prod : GOU-5598, même clé dans `application-prod.yml`, accord de
 Projection des sources de référence. La matrice `laptop` (version 3) porte
 `TCO_CERTIFIED` (ENUM `9`, `10`, source `REGISTRY:tco-certified` seule, Icecat 42513 exclu) ;
 le catalogue `attributes/TCO_CERTIFIED.yml` lit `TCO_CERTIFIED_GENERATION` de la source
-`tco-certified`. `TCO_CERTIFIED_VALID_UNTIL` n'a pas de clé au catalogue : non indexée. Preuve :
+`tco-certified`. `TCO_CERTIFIED_VALID_UNTIL` a une clé au catalogue depuis GOU-5623, déclarée par la
+seule matrice `monitor` : `laptop` ne l'indexe pas. Preuve :
 `LaptopTcoCertifiedTest`. Contrôle QA de 30 liens : document `controle-liens` de GOU-4170.
 
 Premier passage en bêta (13/12, GOU-4212) : 3 728 fiches, dont 1 314 avec offre, 81 conflits
@@ -152,8 +153,9 @@ Décision de Goulven du 29/12/2026 (GOU-5572, n° 11), règle complète dans
 - Simulation prod (connecteur), 29/12 : 9 000 écrans EPREL mis sur le marché depuis 2022 ; environ 6 900 sans nom
   égal ni proche, 1 080 proches (sans valeur), 630 certificats actifs, 390 expirés seulement (avant le retrait de la
   marque en tête du nom).
-- Activation : la verticale `monitor` (GOU-5623) doit déclarer `TCO_CERTIFIED` dans sa matrice avec la valeur `0`
-  ("Non certifié") dans son `numericMapping` : le catalogue partagé ne connaît que `9` et `10`.
+- Verticale `monitor` (GOU-5623, masquée) : sa matrice admet `0`, `9` et `10`, et
+  `numericMappingByVertical.monitor` de `attributes/TCO_CERTIFIED.yml` donne 0 à `0` ("Non certifié"). Les autres
+  verticales gardent `9` et `10`. `TCO_CERTIFIED_VALID_UNTIL` s'affiche sans être noté. Preuve : `LaptopTcoCertifiedTest`.
 - Preuve : `TcoCertifiedProviderTest`, `ReferenceProjectionEprelModelTest` (chaque ligne de la règle, iiyama certifié,
   `GW2790`/`GW2790TC`), `ReferenceProjectionServiceIT` (lecture des champs EPREL sur un vrai Elasticsearch).
 
