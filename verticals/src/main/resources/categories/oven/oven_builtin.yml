@@ -1,0 +1,119 @@
+# Search-intent subcategory for the oven vertical.
+# Maintained: 2027-01-01 for the guide "Meilleur four encastrable 2026" (GOU-5906, Growth).
+# Intent: comparison of built-in ovens.
+# Evidence:
+#   - GSC (sc-domain:nudger.fr, 2026-10-03 -> 2026-12-31): "meilleur four encastrable 2026" 86 impr (pos 10.8),
+#     "comparatif four encastrable" 48 impr, 1 click (pos 10.9), "meilleur four encastrable 2026 comparatif" 39 impr
+#     (pos 6.6), "comparatif four encastrable 2026" 19 impr, 1 click (pos 7.8), "four encastrable" 8 impr (pos 4.6).
+#   - Google Autocomplete: not measured.
+# Feasibility:
+#   - Matching products: 1,149 with an active offer, excluded = false, 54 brands (Elasticsearch products-verticals,
+#     prod, 2027-01-01, OVEN_INSTALLATION_TYPE.value term "BUILT_IN" and offersCount >= 1).
+# Known limits:
+#   - 256 ovens with an offer carry "FULLY_INTEGRATED" and are not listed: one filter holds one value, and two
+#     EQUALS filters on one field are combined with AND.
+#   - About 250 of the 1,149 are bundles (oven + hob or hood), the first one at rank 89 by Impact Score.
+# Rationale:
+#   - Main intent of the vertical; the guide answers "which one", this page lists and filters the models.
+id: "oven_builtin"
+slug:
+  en: "built-in-oven"
+  fr: "four-encastrable"
+  de: "einbaubackofen"
+h1Title:
+  en: "Built-in ovens"
+  fr: "Fours encastrables"
+  de: "Einbaubacköfen"
+description:
+  en: |-
+    Compare **built-in ovens** for fitted kitchens, with energy use per cycle,
+    capacity, cleaning mode and Impact Score data.
+  fr: |-
+    Comparez les **fours encastrables** pour cuisine équipée, avec la
+    consommation par cuisson, le volume, le nettoyage et l'Impact Score.
+  de: >-
+    Vergleichen Sie **Einbaubacköfen** für Einbauküchen nach Verbrauch pro Garvorgang, Volumen, Reinigungsart und
+    ImpactScore.
+metaTitle:
+  en: "Built-in ovens: compare models | Nudger"
+  fr: "Four encastrable : comparer les modèles | Nudger"
+  de: "Einbaubackofen: Modelle vergleichen | Nudger"
+metaDescription:
+  en: "Compare built-in ovens by energy class, use per cycle, capacity, cleaning mode and price before choosing."
+  fr: >-
+    Comparez les fours encastrables selon la classe énergie, la consommation
+    par cuisson, le volume, le nettoyage et le prix avant de choisir.
+  de: >-
+    Vergleichen Sie Einbaubacköfen nach Energieeffizienzklasse, Verbrauch pro Garvorgang, Volumen, Reinigungsart
+    und Preis, bevor Sie sich entscheiden.
+metaOpenGraphTitle:
+  en: "Compare built-in ovens"
+  fr: "Comparer les fours encastrables"
+  de: "Einbaubacköfen vergleichen"
+metaOpenGraphDescription:
+  en: "A focused selection of built-in ovens with practical comparison data."
+  fr: "Une sélection ciblée de fours encastrables avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Einbaubacköfen mit den Daten, die für den Vergleich nützlich sind."
+heroBlock:
+  mdiIcon: "mdi-stove"
+  title:
+    en: "Start with the niche"
+    fr: "Commencez par la niche"
+    de: "Beginnen Sie mit der Nische"
+  body:
+    en: |-
+      Most built-in ovens are about 60 cm wide. The height of the niche decides:
+      about 60 cm for a standard oven, 45 cm for a compact one.
+    fr: |-
+      La plupart des fours encastrables font environ 60 cm de large. La hauteur
+      de la niche décide : environ 60 cm pour un four standard, 45 cm pour un
+      compact.
+    de: >-
+      Die meisten Einbaubacköfen sind etwa 60 cm breit. Die Höhe der Nische entscheidet: etwa 60 cm für einen
+      Standardbackofen, 45 cm für ein Kompaktgerät.
+readMore:
+  title:
+    en: "Built-in oven: what should you compare?"
+    fr: "Four encastrable : que faut-il comparer ?"
+    de: "Einbaubackofen: was sollten Sie vergleichen?"
+  shortText:
+    en: |-
+      Check the niche first, then the energy class: it separates ovens of the
+      same size better than the capacity does. The cleaning mode depends on
+      what you cook.
+    fr: |-
+      Vérifiez d'abord la niche, puis la classe énergie : elle départage mieux
+      les fours d'un même format que le volume. Le mode de nettoyage dépend de
+      ce que vous cuisinez.
+    de: >-
+      Prüfen Sie zuerst die Nische, dann die Energieeffizienzklasse: Sie unterscheidet Backöfen gleicher Größe
+      besser als das Volumen. Die Reinigungsart hängt davon ab, was Sie zubereiten.
+  longText:
+    en: |-
+      On 1 January 2027, the median class A++ built-in oven of the Nudger
+      catalogue used 0.52 kWh per cycle, against 0.80 kWh in class A. Pyrolysis
+      suits frequent roasts and gratins, catalysis a lighter use.
+
+      Read the dimensions of the niche in the manual of the model before you
+      buy: height, width, depth and ventilation.
+    fr: |-
+      Au 01/01/2027, le four encastrable médian de classe A++ du catalogue
+      Nudger consommait 0,52 kWh par cuisson, contre 0,80 kWh en classe A. La
+      pyrolyse convient aux rôtis et gratins fréquents, la catalyse à un usage
+      plus léger.
+
+      Lisez les cotes de la niche dans la notice du modèle avant d'acheter :
+      hauteur, largeur, profondeur et aération. Pour choisir, suivez notre guide
+      [du meilleur four encastrable](/fours/meilleur-four-encastrable).
+    de: >-
+      Am 01.01.2027 verbrauchte der mittlere Einbaubackofen der Klasse A++ im Nudger-Katalog 0,52 kWh pro Garvorgang,
+      in Klasse A waren es 0,80 kWh. Pyrolyse eignet sich für häufige Braten und Aufläufe, Katalyse für eine
+      leichtere Nutzung.
+
+
+      Lesen Sie vor dem Kauf die Maße der Nische in der Anleitung des Modells nach: Höhe, Breite, Tiefe und
+      Belüftung.
+activatedFilters:
+  - field: "attributes.indexed.OVEN_INSTALLATION_TYPE.value"
+    operator: "EQUALS"
+    value: "BUILT_IN"
