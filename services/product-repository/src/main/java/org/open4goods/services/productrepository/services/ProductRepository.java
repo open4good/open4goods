@@ -883,8 +883,8 @@ public class ProductRepository implements DisposableBean {
 
 	/**
 	 * {@link #currentImpactScoreQuery(int)}, and for a product without offers on a market of the cohort
-	 * ({@code offersCount} 0 or missing) a score of the given revision of the matrix (GOU-4734): the batch only
-	 * rescores the products with offers, so one without offers keeps the score of an older matrix. Same rule as
+	 * ({@code offersCount} 0 or missing) a score of the given revision of the matrix (GOU-4734): until the batch
+	 * rescores it (GOU-5912), it keeps the score of an older matrix. Same rule as
 	 * {@code ImpactScoreConfig.isCurrentMethodology(ImpactScoreConfig, Product)}.
 	 *
 	 * @param methodologyVersion  the vertical's effective ImpactScore methodology version

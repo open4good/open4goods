@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -63,6 +64,12 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 
         private final Set<String> legacyScoringLogged = ConcurrentHashMap.newKeySet();
 
+        /** True once {@link #initOutsideCohort} is called: the statistics of the cohort no longer move. */
+        private boolean cohortFrozen;
+
+        /** Scores met outside the cohort that no product of the cohort holds: the day has no scale for them. */
+        private final Set<String> unscaledScores = new HashSet<>();
+
         public AbstractScoreAggregationService(Logger logger) {
                 super(logger);
         }
@@ -76,6 +83,35 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
                 valueFrequencies.clear();
                 appliedScales.clear();
                 legacyScoringLogged.clear();
+                cohortFrozen = false;
+                unscaledScores.clear();
+        }
+
+        /**
+         * Prepares the scoring of products outside the cohort (rated, without offers), once {@link #done} has run on the
+         * cohort: from now on {@link #incrementCardinality} leaves the statistics of the cohort as they are, so these
+         * products are measured against the scales of the day without moving them (GOU-5912).
+         *
+         * @param products the products outside the cohort
+         */
+        public void initOutsideCohort(Collection<Product> products) {
+                cohortFrozen = true;
+                unscaledScores.clear();
+        }
+
+        /**
+         * Normalises the scores of products outside the cohort with the statistics of the cohort, like {@link #done}
+         * but without ranking. A score no product of the cohort holds is removed: it has no scale this day.
+         *
+         * @param products the products outside the cohort, after {@code onProduct}
+         * @param vConf    the vertical configuration
+         */
+        public void doneOutsideCohort(Collection<Product> products, VerticalConfig vConf) {
+                for (Product product : products) {
+                        product.getScores().keySet().removeAll(unscaledScores);
+                }
+                attachAbsolutes(products, vConf);
+                relativizeScores(products, vConf);
         }
 
 
@@ -85,55 +121,8 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 
                 dedicatedLogger.info("{} -> Scores relativisation for {} products", this.getClass().getSimpleName(), datas.size());
 
-                //////////////////////////
-                // Virtual scores computing
-                // Operated on absolute values
-                // In methodology V2 a missing score stays absent: no imputation (design GOU-1878, 2.1)
-                //////////////////////////
-                boolean imputeMissingScores = imputesMissingScores(vConf);
-                for (Product p : datas) {
-                        for (String scoreName : absoluteCardinalities.keySet()) {
-                                Score s = p.getScores().get(scoreName);
-                                Cardinality source = absoluteCardinalities.get(scoreName);
-                                Cardinality virtual = new Cardinality(source);
-                                if (s == null) {
-                                        if (!imputeMissingScores) {
-                                                continue;
-                                        }
-
-                                        // Need a virtual score
-                                        s = new Score(scoreName, source.getAvg());
-                                        s.setName(scoreName);
-                                        s.setVirtual(true);
-
-                                }
-                                virtual.setValue(resolveAbsoluteValue(p, scoreName, s));
-                                s.setAbsolute(virtual);
-                                p.getScores().put(scoreName, s);
-                        }
-                }
-
-		
-		
-                ////////////////////////
-                // Scores relativisation
-                // Create a relativized cardinality in each product
-                ////////////////////////
-                for (Product p : datas) {
-                        for (String scoreName : batchDatas.keySet()) {
-                                Score s = p.getScores().get(scoreName);
-				if (s != null) {
-					try {
-						relativize(s, vConf);
-					} catch (ValidationException e) {
-						String msg = String.format("%s -> Relativization of score %s failed for product %s. Abort.", this.getClass().getSimpleName(), scoreName, p.getId());
-						dedicatedLogger.error(msg, e);
-						throw new RuntimeException(msg, e);
-					}
-				}
-			}
-		}
-
+                attachAbsolutes(datas, vConf);
+                relativizeScores(datas, vConf);
 
 		for (String scoreName : batchDatas.keySet()) {
 			appliedScales.put(scoreName, appliedScale(scoreName, vConf));
@@ -164,7 +153,7 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 
 			Long worseGtin = sorted.getFirst().getId();
 			Long bestGtin = sorted.getLast().getId();
-			
+
 			for (int i = 0 ; i < sorted.size(); i ++ ) {
 				Product d = sorted.get(i);
 				d.getScores().get(scoreName).setRanking(i);
@@ -172,8 +161,60 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 				d.getScores().get(scoreName).setHighestScoreId(bestGtin);
 			}
 		}
-		
-		
+        }
+
+        /** Gives each score the absolute statistics of the cohort, and a virtual score to the products without one in V1. */
+        private void attachAbsolutes(Collection<Product> datas, VerticalConfig vConf) {
+                //////////////////////////
+                // Virtual scores computing
+                // Operated on absolute values
+                // In methodology V2 a missing score stays absent: no imputation (design GOU-1878, 2.1)
+                //////////////////////////
+                boolean imputeMissingScores = imputesMissingScores(vConf);
+                for (Product p : datas) {
+                        for (String scoreName : absoluteCardinalities.keySet()) {
+                                Score s = p.getScores().get(scoreName);
+                                Cardinality source = absoluteCardinalities.get(scoreName);
+                                Cardinality virtual = new Cardinality(source);
+                                if (s == null) {
+                                        if (!imputeMissingScores) {
+                                                continue;
+                                        }
+
+                                        // Need a virtual score
+                                        s = new Score(scoreName, source.getAvg());
+                                        s.setName(scoreName);
+                                        s.setVirtual(true);
+
+                                }
+                                virtual.setValue(resolveAbsoluteValue(p, scoreName, s));
+                                s.setAbsolute(virtual);
+                                p.getScores().put(scoreName, s);
+                        }
+                }
+        }
+
+        /** Normalises each score of the service with the statistics of the cohort. */
+        private void relativizeScores(Collection<Product> datas, VerticalConfig vConf) {
+                ////////////////////////
+                // Scores relativisation
+                // Create a relativized cardinality in each product
+                ////////////////////////
+                for (Product p : datas) {
+                        for (String scoreName : batchDatas.keySet()) {
+                                Score s = p.getScores().get(scoreName);
+				if (s != null) {
+					try {
+						relativize(s, vConf);
+					} catch (ValidationException e) {
+						String msg = String.format("%s -> Relativization of score %s failed for product %s. Abort.", this.getClass().getSimpleName(), scoreName, p.getId());
+						dedicatedLogger.error(msg, e);
+						throw new RuntimeException(msg, e);
+					}
+				}
+			}
+		}
+
 	}
 	
 	/**
@@ -470,7 +511,8 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
     }
 	
         /**
-         * Computes and maintains cardinality for both absolute and relative views.
+         * Computes and maintains cardinality for both absolute and relative views. Does nothing for a product outside
+         * the cohort ({@link #initOutsideCohort}).
          * @param scoreName the score identifier
          * @param value the value to register
          */
@@ -479,6 +521,13 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 
                 if (value == null) {
                         throw new ValidationException("Empty value for Score " + scoreName + " ! Consider normalizing in a future export/import phase");
+                }
+
+                if (cohortFrozen) {
+                        if (!batchDatas.containsKey(scoreName)) {
+                                unscaledScores.add(scoreName);
+                        }
+                        return;
                 }
 
                 Cardinality absolute = absoluteCardinalities.get(scoreName);

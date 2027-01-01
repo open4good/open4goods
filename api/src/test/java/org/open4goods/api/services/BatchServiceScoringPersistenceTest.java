@@ -155,8 +155,8 @@ class BatchServiceScoringPersistenceTest {
 	}
 
 	/**
-	 * GOU-1879: in methodology V2, a product without offers is neither recomputed nor cleared, even when its stored
-	 * ImpactScore is the lot 0 composite defect. The front-api hides a score of another version.
+	 * GOU-1879: in methodology V2, {@code clearObsoleteScores} neither recomputes nor clears a product without offers,
+	 * even when its stored ImpactScore is the lot 0 composite defect: the scoring has just rescored it (GOU-5912).
 	 */
 	@Test
 	void v2ProductWithoutOffersIsNeitherRecomputedNorCleared() {
@@ -299,6 +299,40 @@ class BatchServiceScoringPersistenceTest {
 		assertThat(ids(captureScored(opened, withAustria))).containsExactlyInAnyOrder(french.getId(), austrian.getId());
 	}
 
+	/** GOU-5912: the rated products without offers are rescored beside the cohort; the others keep their state. */
+	@Test
+	void ratedProductsWithoutOffersAreScoredOutsideTheCohort() {
+		VerticalConfig vertical = v2Vertical();
+		Product offered = scoredProduct(1L);
+		Product withoutOffers = scoredProduct(2L);
+		withoutOffers.setOffersCount(0);
+		Product neverRated = scoredProduct(3L);
+		neverRated.setOffersCount(0);
+		neverRated.getScores().clear();
+		Product excluded = scoredProduct(4L);
+		excluded.setOffersCount(0);
+		excluded.setExcluded(true);
+		Product moved = scoredProduct(5L);
+		moved.setOffersCount(0);
+		moved.setVertical("oven");
+		List<Product> products = List.of(offered, withoutOffers, neverRated, excluded, moved);
+
+		assertThat(BatchService.ratedWithoutOffers(products, List.of(offered), vertical)).containsExactly(withoutOffers);
+	}
+
+	/** GOU-5912: without cohort or weights there is no scale of the day, and the scoring would only erase the scores. */
+	@Test
+	void productsWithoutOffersKeepTheirScoreWhenThereIsNoScale() {
+		Product withoutOffers = scoredProduct();
+		withoutOffers.setOffersCount(0);
+
+		assertThat(BatchService.ratedWithoutOffers(List.of(withoutOffers), List.of(), v2Vertical())).isEmpty();
+		VerticalConfig unweighted = new VerticalConfig();
+		unweighted.setId("tv");
+		assertThat(BatchService.ratedWithoutOffers(List.of(withoutOffers), List.of(scoredProduct(2L)), unweighted))
+				.isEmpty();
+	}
+
 	@Test
 	void nothingIsIndexedWhenScoringFails() {
 		VerticalConfig vertical = vertical();
@@ -307,7 +341,7 @@ class BatchServiceScoringPersistenceTest {
 		ProductRepository repository = mock(ProductRepository.class);
 		when(repository.getProductsMatchingVerticalId(vertical)).thenReturn(Stream.of(product));
 		AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
-		doThrow(new IllegalStateException("scoring failure")).when(aggregation).score(eq(vertical), anySet());
+		doThrow(new IllegalStateException("scoring failure")).when(aggregation).score(eq(vertical), anySet(), anySet());
 
 		new BatchService(aggregation, mock(CompletionFacadeService.class), mock(VerticalsConfigService.class),
 				repository, mock(FeedIndexingService.class), mock(FeedService.class),
@@ -322,7 +356,7 @@ class BatchServiceScoringPersistenceTest {
 	void theStateOfTheBatchOnDemandTellsThatNothingWasIndexed() {
 		VerticalConfig vertical = vertical();
 		AggregationFacadeService failing = mock(AggregationFacadeService.class);
-		doThrow(new IllegalStateException("scoring failure")).when(failing).score(eq(vertical), anySet());
+		doThrow(new IllegalStateException("scoring failure")).when(failing).score(eq(vertical), anySet(), anySet());
 
 		OnDemandBatchStatus scoringFailure = onDemand(
 				batchService(failing, mock(CompletionFacadeService.class), repository(vertical, scoredProduct())), vertical);
@@ -439,7 +473,7 @@ class BatchServiceScoringPersistenceTest {
 	@SuppressWarnings("unchecked")
 	private static Set<Product> captureScored(AggregationFacadeService aggregation, VerticalConfig vertical) {
 		ArgumentCaptor<Set<Product>> scored = ArgumentCaptor.forClass(Set.class);
-		verify(aggregation).score(eq(vertical), scored.capture());
+		verify(aggregation).score(eq(vertical), scored.capture(), anySet());
 		return scored.getValue();
 	}
 

@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -66,6 +67,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.product.TwinAttribute;
+import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
@@ -939,6 +941,145 @@ class ImpactScoreRealVerticalsTest {
         });
     }
 
+    /**
+     * GOU-5912: products without offers, rated by an older method, leave the scoring with the score, status and revision
+     * of their twins of the cohort, which carry the same attributes, and without any rank.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("realVerticals")
+    void productsOutsideTheCohortGetTheScoreOfTheirTwinsWithoutRank(VerticalConfig vertical, @TempDir Path logs)
+            throws Exception {
+        withV2(vertical, threshold -> {
+            List<Product> cohort = branded(v2Products(vertical, threshold, new TreeMap<>()));
+            List<Product> outside = branded(ratedByAnOlderMethod(v2Products(vertical, threshold, new TreeMap<>())));
+            ScoringBatchedAggregator aggregator =
+                    aggregationFacadeService(logs, brandServiceWithTwoScores()).getScoringAggregator();
+
+            aggregator.score(cohort, vertical);
+            aggregator.scoreOutsideCohort(outside, vertical);
+
+            for (int i = 0; i < cohort.size(); i++) {
+                Product twin = cohort.get(i);
+                Product product = outside.get(i);
+                assertThat(values(product)).as("scores of %s", product.getId()).isEqualTo(values(twin));
+                assertThat(product.getScores().values()).as("ranks of %s", product.getId())
+                        .allSatisfy(score -> assertThat(score.getRanking()).isNull());
+                assertThat(product.getRanking().getGlobalPosition()).isZero();
+                assertThat(product.getRanking().getGlobalCount()).isZero();
+
+                ImpactScoreMeta meta = product.getImpactScoreMeta();
+                assertThat(meta.getMethodologyRevision())
+                        .isEqualTo(vertical.getImpactScoreConfig().getMethodologyRevision()).isNotEqualTo("old");
+                assertThat(meta.getStatus()).isEqualTo(twin.getImpactScoreMeta().getStatus());
+                assertThat(meta.getNotRatedReason()).isEqualTo(twin.getImpactScoreMeta().getNotRatedReason());
+                assertThat(meta.getRealWeightCoverage()).isEqualTo(twin.getImpactScoreMeta().getRealWeightCoverage());
+            }
+            assertThat(outside).extracting(product -> product.ecoscore() != null).contains(true, false);
+        });
+    }
+
+    /**
+     * GOU-5912: whatever the products without offers rescored afterwards, extreme values included, every product of the
+     * cohort is written the same (scores, bounds, means, ranks) and the scales of the day are the same.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("realVerticals")
+    void productsOutsideTheCohortChangeNothingInTheCohort(VerticalConfig vertical, @TempDir Path logs) throws Exception {
+        assertOutsideChangesNoCohort(vertical, products(vertical), products(vertical), logs);
+        withV2(vertical, threshold -> assertOutsideChangesNoCohort(vertical,
+                v2Products(vertical, threshold, new TreeMap<>()), v2Products(vertical, threshold, new TreeMap<>()), logs));
+    }
+
+    private static void assertOutsideChangesNoCohort(VerticalConfig vertical, List<Product> alone, List<Product> cohort,
+            Path logs) throws Exception {
+        List<Product> outside = ratedByAnOlderMethod(products(vertical));
+        outside.forEach(product -> product.getAttributes().getIndexed().replaceAll((key, attribute) -> {
+            AttributeConfig config = vertical.getAttributesConfig().getAttributeConfigByKey(key);
+            return config != null && AttributeType.NUMERIC.equals(config.getFilteringType())
+                    ? new IndexedAttribute(key, value(config, 400 + product.getId().intValue() % 10)) : attribute;
+        }));
+        VerticalsConfigService configs = mock(VerticalsConfigService.class);
+        when(configs.getConfigByIdOrDefault(vertical.getId())).thenReturn(vertical);
+        AggregationFacadeService facade = aggregationFacadeService(logs, mock(BrandService.class),
+                mock(ProductRepository.class), configs);
+
+        Map<String, AppliedScale> scalesAlone = facade.score(vertical, new LinkedHashSet<>(alone), Set.of());
+        Map<String, AppliedScale> scales = facade.score(vertical, new LinkedHashSet<>(cohort),
+                new LinkedHashSet<>(outside));
+
+        assertThat(scales).isEqualTo(scalesAlone);
+        SerialisationService json = new SerialisationService();
+        for (int i = 0; i < cohort.size(); i++) {
+            alone.get(i).getImpactScoreMeta().setScoredAt(0);
+            cohort.get(i).getImpactScoreMeta().setScoredAt(0);
+            assertThat(json.jsonMapper().readTree(json.toJson(cohort.get(i)))).as("product %s", cohort.get(i).getId())
+                    .isEqualTo(json.jsonMapper().readTree(json.toJson(alone.get(i))));
+        }
+    }
+
+    /** GOU-5912: a whole batch indexes the product without offers with the current revision, score and no rank. */
+    @Test
+    void batchRescoresTheRatedProductWithoutOffers(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = realVerticals().filter(v -> "oven".equals(v.getId())).findFirst().orElseThrow();
+        withV2(vertical, threshold -> {
+            List<Product> products = batchProducts(vertical);
+            Product twin = products.getFirst();
+            Product withoutOffers = ratedByAnOlderMethod(products(vertical)).getFirst();
+            withoutOffers.setVertical(vertical.getId());
+            withoutOffers.setOffersCount(0);
+            products.add(withoutOffers);
+            ProductRepository repository = mock(ProductRepository.class);
+            when(repository.getProductsMatchingVerticalId(vertical)).thenReturn(products.stream());
+
+            batchService(vertical, folder.resolve("logs"), repository).batch(vertical);
+
+            verify(repository, atLeastOnce()).addToFullindexationQueue(anyCollection());
+            assertThat(withoutOffers.ecoscore().getValue()).isEqualTo(twin.ecoscore().getValue()).isNotEqualTo(18.4);
+            assertThat(withoutOffers.ecoscore().getRanking()).isNull();
+            assertThat(withoutOffers.getRanking().getGlobalPosition()).isZero();
+            assertThat(withoutOffers.getImpactScoreMeta().getMethodologyRevision())
+                    .isEqualTo(vertical.getImpactScoreConfig().getMethodologyRevision());
+            assertThat(twin.getRanking().getGlobalCount()).isEqualTo(PRODUCT_COUNT);
+        });
+    }
+
+    /** The products with other ids, and the score, rank and assessment an older method left on them. */
+    private static List<Product> ratedByAnOlderMethod(List<Product> products) {
+        products.forEach(product -> {
+            product.setId(product.getId() + 10_000L);
+            Score impactScore = new Score("ECOSCORE", 18.4);
+            impactScore.setRanking(3);
+            product.getScores().put("ECOSCORE", impactScore);
+            Score retired = new Score("RETIRED_CRITERION", 2.0);
+            product.getScores().put(retired.getName(), retired);
+            ImpactScoreMeta meta = new ImpactScoreMeta();
+            meta.setStatus(ImpactScoreMeta.Status.RATED.name());
+            meta.setMethodologyRevision("old");
+            product.setImpactScoreMeta(meta);
+            product.getRanking().setGlobalPosition(7);
+            product.getRanking().setGlobalCount(50);
+        });
+        return products;
+    }
+
+    private static List<Product> branded(List<Product> products) {
+        products.forEach(product -> product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "ACME"));
+        return products;
+    }
+
+    /** The value, normalised value and cohort statistics of each score. */
+    private static Map<String, String> values(Product product) {
+        Map<String, String> values = new TreeMap<>();
+        product.getScores().forEach((name, score) -> values.put(name, score.getValue() + " " + score.getVirtual() + " "
+                + statistics(score.getAbsolute()) + " " + statistics(score.getRelativ())));
+        return values;
+    }
+
+    private static String statistics(Cardinality cardinality) {
+        return cardinality == null ? "none" : "%s [%s, %s] avg %s".formatted(cardinality.getValue(),
+                cardinality.getMin(), cardinality.getMax(), cardinality.getAvg());
+    }
+
     /** GOU-5818: a history folder that cannot be written is logged and the batch still indexes the vertical. */
     @Test
     void anUnwritableHistoryFolderNeverStopsTheBatch(@TempDir Path folder) throws Exception {
@@ -981,10 +1122,13 @@ class ImpactScoreRealVerticalsTest {
      * not the subject); the other services are mocks.
      */
     private static BatchService batchService(VerticalConfig vertical, Path logs, ProductRepository repository) {
-        AggregationFacadeService scoring = aggregationFacadeService(logs);
+        VerticalsConfigService configs = mock(VerticalsConfigService.class);
+        when(configs.getConfigByIdOrDefault(vertical.getId())).thenReturn(vertical);
+        AggregationFacadeService scoring = aggregationFacadeService(logs, mock(BrandService.class),
+                mock(ProductRepository.class), configs);
         AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
-        when(aggregation.score(eq(vertical), anySet()))
-                .thenAnswer(call -> scoring.getScoringAggregator().score(call.getArgument(1), vertical));
+        when(aggregation.score(eq(vertical), anySet(), anySet()))
+                .thenAnswer(call -> scoring.score(vertical, call.getArgument(1), call.getArgument(2)));
         BatchService batch = new BatchService(aggregation, mock(CompletionFacadeService.class),
                 mock(VerticalsConfigService.class), repository, mock(FeedIndexingService.class), mock(FeedService.class),
                 mock(SerialisationService.class), mock(ResourceService.class), mock(ApiProperties.class));
@@ -1223,9 +1367,7 @@ class ImpactScoreRealVerticalsTest {
 
     /** {@link #products(VerticalConfig)} with a brand, resolved to a company carrying two scores (CDP, Good On You). */
     private static List<Product> brandedProducts(VerticalConfig vertical) {
-        List<Product> products = products(vertical);
-        products.forEach(product -> product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "ACME"));
-        return products;
+        return branded(products(vertical));
     }
 
     private static BrandService brandServiceWithTwoScores() {

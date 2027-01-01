@@ -455,9 +455,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   produit suit la durée retenue par la note (GOU-5757).
 - **Téléviseurs d'hôtel** : ils gardent leur page, sans note ni rang. Ils sortent des listes et aussi du flux Google
   CSS, qui écarte les fiches exclues (`CssEligibilityService`).
-- **Téléviseurs sans offre** : le calcul ne les renote pas. Les règles de la veille réseau et du support
-  corrigent leur fiche technique, mais ils gardent leur ancienne note jusqu'au retour d'une offre. Un téléviseur d'hôtel
-  sans offre perd la sienne, comme toute fiche exclue.
+- **Téléviseurs sans offre** : à la date de cette décision, le calcul ne les renotait pas et ils gardaient leur ancienne
+  note jusqu'au retour d'une offre. Depuis GOU-5912, le batch les renote sur les échelles du jour, sans rang. Un
+  téléviseur d'hôtel sans offre perd sa note, comme toute fiche exclue.
 - **Effets** (mesure du CTO, export prod du 30/12, valeurs retirées de l'export) : les deux premières règles corrigent 27
   des 2 117 téléviseurs notés. 1 986 notes bougent de plus de 0,05 point, parce que 15 ans servait de maximum à toute la
   catégorie ; 20 bougent de plus de 0,5. Une centaine de téléviseurs d'hôtel perdent leur note, et les autres notes
