@@ -199,33 +199,26 @@ test.describe('product and figures, without script', () => {
       ].sort()
     )
   })
-})
 
-for (const [host, origin] of [
-  ['nudger.be', 'Comparateur indépendant, hébergé en Europe.'],
-  ['nudger.at', 'Unabhängiges Vergleichsportal'],
-] as const) {
-  test(`${host} shows neither price nor count of the French market`, async ({
-    page,
-    request,
-  }) => {
-    const response = await request.get('/', {
-      headers: { host, 'x-forwarded-host': host, 'x-forwarded-proto': 'https' },
-      maxRedirects: 0,
+  for (const [host, origin] of [
+    ['nudger.be', 'Comparateur indépendant, hébergé en Europe.'],
+    ['nudger.at', 'Unabhängiges Vergleichsportal'],
+  ] as const) {
+    test(`${host} shows neither price nor count of the French market`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.goto(`http://${host}:${new URL(baseURL!).port}/`)
+      await expect(page.locator(`${VALUES} li`)).toHaveCount(5)
+      await expect(page.locator(PRODUCT)).not.toContainText('€')
+      await expect(page.locator(FIGURES)).not.toContainText(
+        /\d{2,} ?(M|produits|Produkte)/
+      )
+      await expect(page.locator(`${FIGURES} h3 strong`)).toHaveCount(0)
+      await expect(page.locator(FIGURES)).toContainText(origin)
     })
-    expect(response.status()).toBe(200)
-    await page.setContent(
-      (await response.text()).replace(/<script[\s\S]*?<\/script>/g, '')
-    )
-    await expect(page.locator(`${VALUES} li`)).toHaveCount(5)
-    await expect(page.locator(PRODUCT)).not.toContainText('€')
-    await expect(page.locator(FIGURES)).not.toContainText(
-      /\d{2,} ?(M|produits|Produkte)/
-    )
-    await expect(page.locator(`${FIGURES} h3 strong`)).toHaveCount(0)
-    await expect(page.locator(FIGURES)).toContainText(origin)
-  })
-}
+  }
+})
 
 /**
  * Texts that the slanted edge of their panel cuts, that a product covers, or that leave the screen or their column (a
