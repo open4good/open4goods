@@ -1,0 +1,12 @@
+gtin,brand,model,name,vertical,nudger_url,eprel_registration_number,offers_count,last_updated,classe_energy,classe_energy_source,power_consumption_typical_w,power_consumption_typical_source,power_consumption_off_w,power_consumption_off_source,refrigerant_gwp,refrigerant_gwp_source,repairability_index,repairability_index_source,warranty_year,warranty_source,weight_kg,weight_source,impact_score,impact_score_position,impact_score_rated_count,impact_score_coverage,impact_score_status,impact_score_reason,impact_score_not_applicable,methodology_version,methodology_revision,scale_revision,scored_at,classe_energy_score,power_consumption_typical_score,refrigerant_gwp_score,warranty_score,weight_score
+3000,ACME,,,air-conditioner,,,1,2027-01-15T10:00:00Z,A,,1.0,,,,,,,,1.0,,1.0,,13.5882,6,9,1,RATED,,,3,3ca94d46,3c0c1c24,2027-01-15T10:00:00Z,2.5,5,3.388489,1,5
+3001,ACME,,,air-conditioner,,,1,2027-01-15T10:00:00Z,A+,,3.5,,,,,,,,3.5,,3.5,,16.6832,2,9,1,RATED,,,3,3ca94d46,3c0c1c24,2027-01-15T10:00:00Z,3.333333,5,5,3.5,5
+3002,OTHER,,,air-conditioner,,,1,2027-01-15T10:00:00Z,A++,,6.0,,,,,,,,6.0,,6.0,,16.0756,3,9,1,RATED,,,3,3ca94d46,3c0c1c24,2027-01-15T10:00:00Z,4.166667,5,0,5,5
+3100,ACME,,,air-conditioner,,,1,2027-01-15T10:00:00Z,,,8.5,,,,,,,,8.5,,8.5,,15.7029,4,9,0.5823,RATED,,,3,3ca94d46,3c0c1c24,2027-01-15T10:00:00Z,,5,3.388489,5,5
+3101,ACME,,,air-conditioner,,,1,2027-01-15T10:00:00Z,B,,,,,,,,,,11.0,,11.0,,10.814,8,9,0.6836,RATED,,,3,3ca94d46,3c0c1c24,2027-01-15T10:00:00Z,1.666667,,5,5,5
+3102,OTHER,,,air-conditioner,,,1,2027-01-15T10:00:00Z,C,,13.5,,,,,,,,13.5,,13.5,,12.2218,7,9,0.8734,RATED,,,3,3ca94d46,3c0c1c24,2027-01-15T10:00:00Z,0.833333,5,,5,5
+3103,ACME,,,air-conditioner,,,1,2027-01-15T10:00:00Z,D,,16.0,,,,,,,,,,16.0,,9.7655,9,9,0.9113,RATED,,,3,3ca94d46,3c0c1c24,2027-01-15T10:00:00Z,0,5,3.388489,,5
+3104,ACME,,,air-conditioner,,,1,2027-01-15T10:00:00Z,A,,18.5,,,,,,,,18.5,,,,15.415,5,9,0.9494,RATED,,,3,3ca94d46,3c0c1c24,2027-01-15T10:00:00Z,2.5,5,5,5,
+3200,OTHER,,,air-conditioner,,,1,2027-01-15T10:00:00Z,A+,,,,,,,,,,,,,,,,,0.4177,NOT_RATED,FEW_CRITERIA,,3,3ca94d46,,2027-01-15T10:00:00Z,,,,,
+3201,ACME,,,air-conditioner,,,1,2027-01-15T10:00:00Z,A++,,23.5,,,,,,,,23.5,,23.5,,,,,,,,,,,,,,,,,
+3202,ACME,,,air-conditioner,,,1,2027-01-15T10:00:00Z,A+++,,26.0,,,,,,,,26.0,,26.0,,19.8012,1,9,1,RATED,,POWER_CONSUMPTION_TYPICAL,3,3ca94d46,3c0c1c24,2027-01-15T10:00:00Z,5,,5,5,4.328358

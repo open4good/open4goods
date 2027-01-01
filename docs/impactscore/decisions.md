@@ -568,8 +568,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
     statut et sa raison, les critères sans objet, la version et les deux révisions du calcul, sa date, et la note de 0 à
     5 de chaque critère. Les colonnes existantes gardent nom et place ; celles de la note ferment le fichier, avec un
     `datasetVersion` de plus.
-  - **Échelles** : poids, bornes, valeurs basses, règles "sans objet" et seuils, dans un fichier par catégorie. Ce
-    fichier n'est pas encore livré.
+  - **Échelles** : poids, bornes, valeurs basses, règles "sans objet" et seuils, dans un fichier par catégorie
+    (`impact-<catégorie>-scale.json`), publié avec le jeu et seulement en version 3. Un script public
+    (`scripts/opendata/impactscore_recompute.py`) refait chaque note depuis ces deux fichiers.
   - **Ce qui est publié est ce qui est enregistré** : l'export recopie l'évaluation du dernier calcul, il ne calcule
     aucune note. Une évaluation qui n'est pas de la révision de méthode en vigueur, notée ou non, n'est pas publiée, ni
     une note que l'échelle en vigueur ne redonne pas, ni celle d'un produit exclu depuis : la ligne reste vide.

@@ -2,6 +2,7 @@ package org.open4goods.services.opendata.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -822,7 +823,7 @@ class OpenDataServiceTest {
 
         DatasetManifest manifest = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
         assertThat(manifest.impactScore()).isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(),
-                config.getScaleRevision(), 2, 3));
+                config.getScaleRevision(), 2, 3, "impact-oven-scale.json"));
         assertThat(manifest.datasetVersion()).isEqualTo(OpenDataService.DEFAULT_DATASET_VERSION + 1);
         assertThat(manifest.columns()).extracting(ColumnManifest::name).containsExactly(lines.get(0).split(","));
         assertThat(manifest.columns()).filteredOn(column -> column.name().equals("impact_score")).singleElement()
@@ -835,6 +836,26 @@ class OpenDataServiceTest {
                         .startsWith("Note de 0 à 5 du critère Durée de garantie dans l'ImpactScore"));
         assertThat(manifestStore.readAll(openDataConfig.manifestFile()).orElseThrow().datasets().get(2).impactScore())
                 .isEqualTo(manifest.impactScore());
+
+        // The scale file: what the rows above need to give each score again, read in the configuration
+        // (the direction of a criterion comes from its attribute: this vertical only declares the warranty)
+        assertThat(PRODUCT_JSON.readTree(scaleFile("oven"))).isEqualTo(PRODUCT_JSON.readTree("""
+                { "vertical": "oven", "methodologyVersion": 3, "methodologyRevision": "%s", "scaleRevision": "%s",
+                  "lowValueRule": "P25", "thresholds": { "minRealCriteriaCount": 2 },
+                  "criteria": {
+                    "ANNUAL_ENERGY": { "weight": %s, "scoreColumn": "annual_energy_score", "unknown": "LOW_VALUE",
+                      "lowValue": 1.5, "min": 0.0, "max": 10.0 },
+                    "BRAND_RELIABILITY": { "weight": 0.2, "scoreColumn": "brand_reliability_score", "unknown": "OUT_OF_TOTAL" },
+                    "CLASSE_ENERGY": { "weight": %s, "scoreColumn": "classe_energy_score", "unknown": "LOW_VALUE",
+                      "lowValue": 2.0, "min": 0.0, "max": 10.0 },
+                    "WARRANTY": { "weight": %s, "scoreColumn": "warranty_score", "unknown": "LOW_VALUE",
+                      "lowValue": 1.0, "betterIs": "GREATER", "min": 0.0, "max": 10.0 } },
+                  "notApplicable": [ { "criterion": "ANNUAL_ENERGY", "attribute": "TYPE", "values": ["OTHER"] } ] }
+                """.formatted(config.getMethodologyRevision(), config.getScaleRevision(),
+                        config.activeCriteriasPonderation().get("ANNUAL_ENERGY"),
+                        config.activeCriteriasPonderation().get("CLASSE_ENERGY"),
+                        config.activeCriteriasPonderation().get("WARRANTY"))));
+        assertThat(config.activeCriteriasPonderation().get("CLASSE_ENERGY")).isCloseTo(0.4, within(1e-12));
 
         ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
         verify(productRepository).exportAllInVerticalsAdaptive(anyCollection(), fields.capture(), anyInt(), any(ExportReadReport.class));
@@ -899,7 +920,7 @@ class OpenDataServiceTest {
 
         DatasetManifest after = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
         assertThat(after.impactScore()).isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(),
-                config.getScaleRevision(), 9, 0));
+                config.getScaleRevision(), 9, 0, "impact-oven-scale.json"));
         assertThat(after.datasetVersion()).isEqualTo(OpenDataService.DEFAULT_DATASET_VERSION + 1);
         assertThat(sha256(openDataConfig.impactZipFile("oven"))).isNotEqualTo(zipBefore).isEqualTo(after.sha256());
         List<String> lines = readZipLines(openDataConfig.impactZipFile("oven"), "impact-oven.csv");
@@ -943,7 +964,7 @@ class OpenDataServiceTest {
         DatasetManifest manifest = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
         assertThat(manifest.rows()).isEqualTo(22);
         assertThat(manifest.impactScore()).isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(),
-                config.getScaleRevision(), 9, 1));
+                config.getScaleRevision(), 9, 1, "impact-oven-scale.json"));
         assertThat(service.status().state()).isEqualTo(State.SUCCEEDED);
         ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
         verify(productRepository).exportAllInVerticalsAdaptive(anyCollection(), fields.capture(), anyInt(), any(ExportReadReport.class));
@@ -980,6 +1001,48 @@ class OpenDataServiceTest {
     }
 
     /**
+     * GOU-5828: the scale file goes with its zip. A refused dataset keeps the scale file of the zip still published,
+     * and a vertical back in version 2 has none.
+     */
+    @Test
+    void version3ScaleFileShouldFollowItsZip() throws Exception {
+        VerticalConfig oven = ovenWithVersion3Block(3);
+        ImpactScoreConfig config = oven.getImpactScoreConfig();
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(oven));
+        when(productRepository.countItemsByVertical("oven")).thenReturn(3L);
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        Product[] stored = IntStream.range(0, 3).mapToObj(i -> ratedOven("123456789012" + i, config)).toArray(Product[]::new);
+        exportReturnsAsRead(stored);
+        assertThat(service.generateOpendata()).isTrue();
+        DatasetManifest published = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
+        assertThat(scaleFile("oven")).hasName(published.impactScore().scaleFile());
+        String scale = Files.readString(scaleFile("oven").toPath());
+        assertThat(scale).contains("\"scaleRevision\" : \"" + config.getScaleRevision() + "\"");
+
+        // Another low value: another scale revision, which the stored scores are not computed with
+        VerticalConfig rescaled = ovenWithVersion3Block(3);
+        rescaled.getImpactScoreConfig().getScale().getCriteria().get("WARRANTY").setLowValue(1.75);
+        rescaled.getImpactScoreConfig().refreshScaleRevision(null);
+        assertThat(rescaled.getImpactScoreConfig().getScaleRevision()).isNotEqualTo(config.getScaleRevision());
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(rescaled));
+        exportReturnsAsRead(stored);
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(service.status().state()).isEqualTo(State.FAILED);
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow()).isEqualTo(published);
+        assertThat(Files.readString(scaleFile("oven").toPath())).isEqualTo(scale);
+
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(ovenWithVersion3Block(2)));
+        exportReturnsAsRead(stored);
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow().impactScore()).isNull();
+        assertThat(scaleFile("oven")).doesNotExist();
+    }
+
+    /**
      * GOU-5828: the columns of the ImpactScore say nothing of an assessment that is not of the methodology revision of
      * the vertical, rated or not: a product without offers keeps the one of its last batch, whatever its version, and
      * a product moved from another vertical keeps the one of that vertical. Nor of a product excluded since its last
@@ -1011,7 +1074,8 @@ class OpenDataServiceTest {
                         + config.getScaleRevision() + ",2027-01-02T03:04:05Z,1,,4,2");
         assertThat(lines.get(1)).startsWith("1234567890001,");
         assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow().impactScore())
-                .isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(), config.getScaleRevision(), 1, 0));
+                .isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(), config.getScaleRevision(), 1, 0,
+                        "impact-oven-scale.json"));
         ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
         verify(productRepository).exportAllInVerticalsAdaptive(anyCollection(), fields.capture(), anyInt(), any(ExportReadReport.class));
         assertThat(fields.getValue()).contains("excluded");
@@ -1038,6 +1102,7 @@ class OpenDataServiceTest {
                 .isEqualTo(reference("impact-oven.csv"));
         assertThat(withoutZipFacts(Files.readString(openDataConfig.impactManifestFile("oven").toPath())))
                 .isEqualTo(reference("impact-oven-manifest.json")).doesNotContain("impactScore");
+        assertThat(scaleFile("oven")).doesNotExist();
         assertThat(withoutZipFacts(Files.readString(openDataConfig.manifestFile().toPath()))).isEqualTo(reference("manifest.json"));
         ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
         verify(productRepository).exportAllInVerticalsAdaptive(anyCollection(), fields.capture(), anyInt(), any(ExportReadReport.class));
@@ -1494,6 +1559,10 @@ class OpenDataServiceTest {
         relative(unranked, "ANNUAL_ENERGY", 5.0);
         rate(unranked, config, 4 * (0.4 * 5.0 + 0.2 * 5.0 + 0.2 * 5.0) / 0.8, 1.0, 0, "ANNUAL_ENERGY", "CLASSE_ENERGY", "WARRANTY");
         return new Product[] {rated, notRated, excluded, version2, otherScale, changed, unranked};
+    }
+
+    private File scaleFile(String vertical) {
+        return new File(openDataConfig.impactManifestFile(vertical).getParentFile(), "impact-" + vertical + "-scale.json");
     }
 
     /** An oven with offers as a batch in version 3 leaves it: rated 11, its three criteria known, no brand note. */
