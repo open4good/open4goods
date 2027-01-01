@@ -354,6 +354,7 @@
     },
     "faq": {
       "title": "FAQ",
+      "vitrineTitle": "Ihre Fragen",
       "subtitle": "Schnelle Antworten auf häufige Fragen.",
       "items": {
         "free": {
