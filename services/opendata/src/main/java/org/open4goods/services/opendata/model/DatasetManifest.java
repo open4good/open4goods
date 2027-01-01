@@ -23,6 +23,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param datasetVersion version of the columns of this dataset (optional, GOU-2745), from {@code 1}, incremented
  *                      when a column is appended ({@code OpenDataService.DATASET_VERSIONS}). Not the {@code schemaVersion} of the manifest.
  * @param sample        public object name of the CSV sample (header and the first 20 rows), absent when none
+ * @param impactScore   methodology and scale of the ImpactScore the file holds (optional, GOU-5828): only for an impact
+ *                      dataset whose vertical is in version 3, absent otherwise
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DatasetManifest(
@@ -38,8 +40,18 @@ public record DatasetManifest(
         long indexCount,
         String generatedAt,
         List<ColumnManifest> columns,
-        Integer datasetVersion, String sample) {
+        Integer datasetVersion, String sample, ImpactScoreManifest impactScore) {
 
     /** Media type of a dataset: one UTF-8 CSV in a zip. */
     public static final String FORMAT = "text/csv+zip";
+
+    /**
+     * Dataset whose file holds no ImpactScore.
+     */
+    public DatasetManifest(int schemaVersion, String id, String file, String url, String format, String license, long bytes,
+            String sha256, long rows, long indexCount, String generatedAt, List<ColumnManifest> columns,
+            Integer datasetVersion, String sample) {
+        this(schemaVersion, id, file, url, format, license, bytes, sha256, rows, indexCount, generatedAt, columns,
+                datasetVersion, sample, null);
+    }
 }

@@ -455,6 +455,14 @@ public class VerticalsConfigService {
 				logger.warn("ImpactScore v2.criteriaChecks of vertical {} are invalid (post-batch guard only, not "
 						+ "blocking, no score change): {}", vertical.getId(), String.join("; ", checks));
 			}
+			List<String> rationales = impactScoreConfig.isV3Active()
+					? ImpactScoreMethodology.rationaleWarnings(impactScoreConfig)
+					: List.of();
+			if (!rationales.isEmpty()) {
+				// While version 3 is off the block is still being written: nothing is published from it
+				logger.warn("ImpactScore v3.criteriaRationales of vertical {} is incomplete (shown as it is, not "
+						+ "blocking, no score change): {}", vertical.getId(), String.join("; ", rationales));
+			}
 			impactScoreConfig.refreshMethodologyRevision();
 			impactScoreConfig.refreshScaleRevision(vertical.getAttributesConfig());
 			if (impactScoreConfig.getMethodologyVersionOverride() != null) {

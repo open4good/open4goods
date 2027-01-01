@@ -284,6 +284,10 @@ eprel-matching:
   # (GOU-4269, GOU-4439); turned off by EPREL_MATCHING_CURATED_MATCHES=false, procedure in the doc above.
   curated-matches: true
   curated-matches-location: classpath:eprel/eprel-curated-matches-v2.csv
+  # After the table, a product still without match is matched by the EPREL registration number, else by the manufacturer
+  # model number, that a merchant gives (Rakuten attributes, names in EprelMatchingProperties), on a record of its brand
+  # and groups (GOU-5915). Off, the next search removes these matches. On in beta only until its proof.
+  merchant-references: false
 
 # Brand sites read into <root-folder>/brand-sites/ (ADR 0028, GOU-5534; services/brand-sites/AGENTS.md), in the api
 # and outside the batch. Off here: beta turns a brand on first, production needs the approval of the owner.

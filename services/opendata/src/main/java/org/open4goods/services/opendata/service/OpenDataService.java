@@ -61,6 +61,7 @@ import org.open4goods.services.opendata.OpenDataGenerationException;
 import org.open4goods.services.opendata.config.OpenDataConfig;
 import org.open4goods.services.opendata.model.ColumnManifest;
 import org.open4goods.services.opendata.model.DatasetManifest;
+import org.open4goods.services.opendata.model.ImpactScoreManifest;
 import org.open4goods.services.opendata.model.OpenDataGenerationStatus;
 import org.open4goods.services.opendata.model.OpenDataGenerationStatus.State;
 import org.open4goods.services.opendata.model.OpenDataManifest;
@@ -138,6 +139,9 @@ public class OpenDataService implements HealthIndicator {
      * time a column is appended to a published dataset, with an entry in the schema log of
      * {@code docs/architecture/opendata.md}: never derived from the columns, a version must not go down.
      * {@code ImpactDictionaryRealVerticalsTest} holds the columns of each version and fails on a change without one.
+     * An impact dataset whose vertical is in version 3 of the methodology appends the columns of the ImpactScore: its
+     * version is this one + 1 ({@link #datasetVersion(String, boolean)}), and goes back to this one with the vertical
+     * (GOU-5828).
      */
     static final Map<String, Integer> DATASET_VERSIONS = Map.of(
             "gtin", GTIN_DATASET_VERSION,
@@ -746,7 +750,8 @@ public class OpenDataService implements HealthIndicator {
                 impact::accepts,
                 () -> aggregatedDataRepository.countItemsByVertical(vertical),
                 impact.columnDocs(),
-                impact::toRow
+                impact::toRow,
+                impact::scoreManifest
         );
     }
 
@@ -913,6 +918,7 @@ public class OpenDataService implements HealthIndicator {
             ColumnManifest doc = i < definition.columnDocs().size() ? definition.columnDocs().get(i) : null;
             columns.add(doc == null ? new ColumnManifest(definition.header()[i], fillRate) : doc.withFillRate(fillRate));
         }
+        ImpactScoreManifest score = definition.impactScore().get();
         return new DatasetManifest(
                 OpenDataManifest.SCHEMA_VERSION,
                 definition.id(),
@@ -926,7 +932,7 @@ public class OpenDataService implements HealthIndicator {
                 indexCount,
                 now(),
                 columns,
-                datasetVersion(definition.id()), definition.sampleFilename());
+                datasetVersion(definition.id(), score != null), definition.sampleFilename(), score);
     }
 
     /**
@@ -947,8 +953,13 @@ public class OpenDataService implements HealthIndicator {
         }
     }
 
-    private static int datasetVersion(String id) {
-        return DATASET_VERSIONS.getOrDefault(id, DEFAULT_DATASET_VERSION);
+    /**
+     * @param id          dataset identifier
+     * @param impactScore whether its file holds the columns of the ImpactScore: its vertical is in version 3
+     * @return the {@code datasetVersion} of its columns
+     */
+    static int datasetVersion(String id, boolean impactScore) {
+        return DATASET_VERSIONS.getOrDefault(id, DEFAULT_DATASET_VERSION) + (impactScore ? 1 : 0);
     }
 
     private String publicUrl(String publicFilename) {
@@ -963,6 +974,7 @@ public class OpenDataService implements HealthIndicator {
      * Row guard: refuses a dataset that lost more than {@code 1 - min-rows-ratio} of the rows of the published manifest,
      * or of the products counted in the index at the start of the pass (an export that stopped early). A wanted drop is
      * accepted with {@code accepted-rows} (GOU-3770): the base is then the minimum of the manifest rows and that value.
+     * The ImpactScore of a vertical in version 3 goes through the same guard ({@link #checkScores}).
      */
     private void checkRows(DatasetManifest manifest, DatasetDefinition definition) throws OpenDataGenerationException {
         double ratio = openDataConfig.getMinRowsRatio();
@@ -985,6 +997,37 @@ public class OpenDataService implements HealthIndicator {
             throw new OpenDataGenerationException(String.format(Locale.ROOT,
                     "Dataset %s refused: %d rows, the index counted %d products (minimum ratio %.2f)",
                     manifest.id(), manifest.rows(), manifest.indexCount(), ratio));
+        }
+        checkScores(manifest, ratio);
+    }
+
+    /**
+     * Part of the row guard for the impact dataset of a vertical in version 3 (GOU-5828). Between the start of the
+     * version, or a change of weights or of scale, and the batch that follows, the products store a score the file
+     * cannot explain: a pass run then (weekly cron, catch-up at startup) would publish the columns of the score empty.
+     * Refused: a dataset without any score, and one whose scores are less than {@code min-rows-ratio} of those the
+     * rated products with offers should have. Above that share, the missing scores are a warning.
+     */
+    private void checkScores(DatasetManifest manifest, double ratio) throws OpenDataGenerationException {
+        ImpactScoreManifest score = manifest.impactScore();
+        if (score == null) {
+            return;
+        }
+        long expected = score.publishedScores() + score.unexplainedScores();
+        if (score.publishedScores() == 0 || score.publishedScores() < expected * ratio) {
+            throw new OpenDataGenerationException(String.format(Locale.ROOT,
+                    "Dataset %s refused: %d ImpactScores published, %d rated products with offers store a score of another"
+                            + " version, other weights or another scale than methodology revision %s and scale revision"
+                            + " %s (minimum ratio %.2f); the weekly pass after the next score batch publishes it, or run"
+                            + " a whole pass then (POST /opendata/generate)",
+                    manifest.id(), score.publishedScores(), score.unexplainedScores(), score.methodologyRevision(),
+                    score.scaleRevision(), ratio));
+        }
+        if (score.unexplainedScores() > 0) {
+            LOGGER.warn("{}: {} ImpactScores published, {} rated products with offers have none in the file, methodology"
+                    + " revision {} and scale revision {} do not give the score they store. None is expected after a"
+                    + " batch.", manifest.id(), score.publishedScores(), score.unexplainedScores(),
+                    score.methodologyRevision(), score.scaleRevision());
         }
     }
 

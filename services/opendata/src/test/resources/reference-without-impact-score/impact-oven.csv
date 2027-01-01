@@ -1,0 +1,8 @@
+gtin,brand,model,name,vertical,nudger_url,eprel_registration_number,offers_count,last_updated,warranty_year,warranty_source,classe_energy,classe_energy_source,power_consumption_off,power_consumption_off_source
+1234567890001,TestBrand,ModelX,short name,oven,https://nudger.fr/slug-1234567890001,,3,2024-01-01T00:00:00Z,,,A,eprel,,
+1234567890002,TestBrand,ModelX,short name,oven,https://nudger.fr/slug-1234567890002,,3,2024-01-01T00:00:00Z,2,eprel,,,,
+1234567890003,TestBrand,ModelX,short name,oven,https://nudger.fr/slug-1234567890003,,3,2024-01-01T00:00:00Z,2,eprel,,,,
+1234567890004,TestBrand,ModelX,short name,oven,https://nudger.fr/slug-1234567890004,,3,2024-01-01T00:00:00Z,2,eprel,,,,
+1234567890005,TestBrand,ModelX,short name,oven,https://nudger.fr/slug-1234567890005,,3,2024-01-01T00:00:00Z,2,eprel,,,,
+1234567890006,TestBrand,ModelX,short name,oven,https://nudger.fr/slug-1234567890006,,3,2024-01-01T00:00:00Z,2,eprel,,,,
+1234567890007,TestBrand,ModelX,short name,oven,https://nudger.fr/slug-1234567890007,,3,2024-01-01T00:00:00Z,2,eprel,,,,

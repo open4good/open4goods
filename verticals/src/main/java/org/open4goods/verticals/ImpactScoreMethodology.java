@@ -12,8 +12,10 @@ import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreCriterionRationale;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScoreNotApplicableRule;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
@@ -211,6 +213,41 @@ public final class ImpactScoreMethodology {
 			}
 		});
 		return errors;
+	}
+
+	/**
+	 * What the {@code v3.criteriaRationales} block lacks (GOU-5825): a sentence in French for each criterion weighted
+	 * above 0 by the V3 matrix or by its brand criteria, a title and an {@code https} address for each source, and no
+	 * entry for a criterion without weight. Never blocking: the block is shown, no score reads it.
+	 *
+	 * @param config the ImpactScore configuration of a vertical
+	 * @return the warnings, empty without {@code v3} block
+	 */
+	static List<String> rationaleWarnings(ImpactScoreConfig config) {
+		List<String> warnings = new ArrayList<>();
+		ImpactScoreV3Config v3 = config.getV3();
+		if (v3 == null) {
+			return warnings;
+		}
+		Map<String, Double> weights = new LinkedHashMap<>(orEmpty(v3.getCriteriasPonderation()));
+		weights.putAll(orEmpty(v3.getBrandCriteriasPonderation()));
+		Map<String, ImpactScoreCriterionRationale> rationales = v3.getCriteriaRationales();
+		for (String criterion : weightedCriteria(weights)) {
+			ImpactScoreCriterionRationale rationale = rationales.get(criterion);
+			if (rationale == null || StringUtils.isBlank(Edition.DEFAULT.localise(rationale.getSentence()))) {
+				warnings.add("v3.criteriaRationales " + criterion + " has no sentence in French");
+			}
+		}
+		rationales.forEach((criterion, rationale) -> {
+			if (!weightedCriteria(weights).contains(criterion)) {
+				warnings.add("v3.criteriaRationales " + criterion + " is not weighted above 0 by the v3 block");
+			}
+			if (rationale != null && rationale.getSources().stream().anyMatch(source -> source == null
+					|| StringUtils.isBlank(source.getTitle()) || !StringUtils.startsWith(source.getUrl(), "https://"))) {
+				warnings.add("v3.criteriaRationales " + criterion + " has a source without title or https address");
+			}
+		});
+		return warnings;
 	}
 
 	private static List<String> versionErrors(ImpactScoreConfig config) {
