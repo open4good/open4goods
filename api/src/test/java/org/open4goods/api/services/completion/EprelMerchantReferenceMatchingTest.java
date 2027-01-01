@@ -203,6 +203,27 @@ class EprelMerchantReferenceMatchingTest {
 		}
 	}
 
+	/** Tab A9 and Tab A9+ (GOU-5914): the code settles silent titles, and brings back no record they contradict. */
+	@Test
+	void theCodeDoesNotGiveTheOtherPlusSignModel() {
+		EprelMatchingProperties on = matching(p -> {
+			p.setMerchantReferences(true);
+			p.setPlusSignGuard(true);
+		});
+		EprelProduct plain = record("2389229", "DOOGEE", "Tab A9", TABLETS, 13L);
+		EprelProduct plus = record("2391869", "DOOGEE", "Tab A9+", TABLETS, 14L);
+		Product contradicted = with(product("6923740268148", "DOOGEE", "TABA9", "Tablette Doogee Tab A9+ 64 Go"), CODE,
+				"2389229");
+		Product disagreeing = with(product("6923740268148", "DOOGEE", "TABA9", "Doogee Tab A9 64 Go",
+				"Doogee Tab A9+ 64 Go"), CODE, "2391869");
+
+		service(on, new FrozenEprelSearchService(List.of(plain))).processProduct(vertical(TABLETS), contradicted);
+		service(on, new FrozenEprelSearchService(List.of(plain, plus))).processProduct(vertical(TABLETS), disagreeing);
+
+		assertNoMatch(contradicted);
+		assertMatched(disagreeing, "2391869");
+	}
+
 	@Test
 	void aProductWithoutBrandGetsNoMatch() {
 		Product product = with(ipadAir(), CODE, "2400001");

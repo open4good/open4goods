@@ -550,11 +550,13 @@ proof), with the attribute names in `merchant-code-attributes` and `merchant-mod
    merchant code that names another model is logged (`outcome=kept_other`).
 2. The registration number first, then the model number. Merchants get the number wrong more often: 16 iPad Air have the
    code of A3460 and the number A3459. The model number serves only when no code gives an accepted record.
-3. The record must be in the groups of the vertical, under the catalogue brand, without another GTIN. Brand equivalences
-   are not used. A record of another screen size is refused when the sources give sizes (`merchant-screen-size-attributes`)
-   and none is the size of the record, in inches or centimetres: a 40" Sharp carries the code of the 32" model. One
-   agreeing source is enough, because merchant sizes are wrong too. Records of several models give no match. The guards "unit sold alone" and `conflicting-code-guard`
-   apply, each under its own switch.
+3. The record must be in the groups of the vertical, under the catalogue brand, without another GTIN. Brand
+   equivalences are not used. A record of another screen size is refused when the sources give sizes
+   (`merchant-screen-size-attributes`) and none is the size of the record, in inches or centimetres: a 40" Sharp
+   carries the code of the 32" model. One agreeing source is enough, because merchant sizes are wrong too. Under
+   `plus-sign-guard`, a record whose final "+" the labels contradict is refused too; labels that say nothing leave the
+   choice to the merchant. Records of several models give no match. The guards "unit sold alone" and
+   `conflicting-code-guard` apply, each under its own switch.
 4. The match is traced in `datasourceCodes["eprel.merchantReference"]`, in the `eprel_merchant_reference` lines and in
    the `byMerchant=` count of `eprel-match.log`. The catalogue model is kept and the EPREL model is not learned, so no
    other rule can confirm the match later. With the switch off, or when the merchants stop giving a reference, the next

@@ -1374,9 +1374,10 @@ public class EprelCompletionService extends AbstractCompletionService {
      * Matches a product left without match by every other rule to the record a merchant names (GOU-5915): by its EPREL
      * registration number first, then by the model number of the manufacturer, which merchants get wrong more often
      * (A3459 beside the code of A3460). The record must be in the groups of the vertical, of the catalogue brand, name
-     * no other GTIN and have no other screen size ({@link #hasOtherScreenSize}); a set is left out for a unit sold
-     * alone, and so is a record another code of the product contradicts ({@link #hasConflictingCode}). Records of several models give no match, and the model number does not
-     * settle several codes.
+     * no other GTIN, have no other screen size ({@link #hasOtherScreenSize}) and not be the other "+" model
+     * ({@link #isOtherPlusSignModel}); a set is left out for a unit sold alone, and so is a record another code of the
+     * product contradicts ({@link #hasConflictingCode}). Records of several models give no match, and the model number
+     * does not settle several codes.
      *
      * @param product product being completed
      * @param vertical vertical giving the EPREL groups
@@ -1442,7 +1443,7 @@ public class EprelCompletionService extends AbstractCompletionService {
                         ProductModelCandidateHelper.compactModel(record.getSupplierOrTrademark()))
                         || hasCompatibleBrand(brand, record))
                 .filter(record -> !ReferenceMatcher.hasConflictingGtin(productGtin, record, view))
-                .filter(record -> !hasOtherScreenSize(product, record))
+                .filter(record -> !hasOtherScreenSize(product, record) && !isOtherPlusSignModel(product, record))
                 .toList();
         return apiProperties.getEprelMatching().isSplitSystemReferences()
                 ? narrowSplitSystems(kept, product, modelCandidates(product))
@@ -1973,9 +1974,7 @@ public class EprelCompletionService extends AbstractCompletionService {
             return Optional.of(selected);
         }
         boolean plusRecord = PlusSignMatcher.isPlus(selected.getModelIdentifier());
-        PlusSignMatcher.Reading reading = PlusSignMatcher.read(name, supplier, product.getOfferNames(),
-                Stream.of(Stream.ofNullable(product.provenModel()), product.getAkaModels().stream(),
-                        product.getExternalIds().getMpn().stream()).flatMap(references -> references).toList());
+        PlusSignMatcher.Reading reading = plusSignReading(name, supplier, product);
         if (reading == (plusRecord ? PlusSignMatcher.Reading.PLUS : PlusSignMatcher.Reading.PLAIN))
         {
             return Optional.of(selected);
@@ -1994,6 +1993,29 @@ public class EprelCompletionService extends AbstractCompletionService {
                 selected.getModelIdentifier(), product, reading,
                 other.map(record -> "replaced by " + record.getEprelRegistrationNumber()).orElse("no match"));
         return other;
+    }
+
+    private PlusSignMatcher.Reading plusSignReading(String name, String supplier, Product product)
+    {
+        return PlusSignMatcher.read(name, supplier, product.getOfferNames(),
+                Stream.of(Stream.ofNullable(product.provenModel()), product.getAkaModels().stream(),
+                        product.getExternalIds().getMpn().stream()).flatMap(references -> references).toList());
+    }
+
+    /**
+     * Tells whether the product reads as the other model of the record, with or without its final "+": a merchant
+     * reference does not bring back a record {@link #settlePlusSign} refuses.
+     */
+    private boolean isOtherPlusSignModel(Product product, EprelProduct record)
+    {
+        String supplier = record.getSupplierOrTrademark();
+        String name = PlusSignMatcher.name(record.getModelIdentifier(), supplier);
+        if (name == null || !apiProperties.getEprelMatching().isPlusSignGuard() || isInSplitSystemGroup(record))
+        {
+            return false;
+        }
+        return plusSignReading(name, supplier, product) == (PlusSignMatcher.isPlus(record.getModelIdentifier())
+                ? PlusSignMatcher.Reading.PLAIN : PlusSignMatcher.Reading.PLUS);
     }
 
     /** The record of the supplier with the same name, with or without its final "+", that no GTIN contradicts. */
