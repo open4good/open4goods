@@ -1553,8 +1553,8 @@ si **toutes** les sources de la valeur indexée sont listées (une valeur porté
 la matrice admet `COMPUTED`. La provenance devient `COMPUTED` ; le log dédié garde la valeur remplacée
 (`{KEY} of {gtin} overrides {valeur} from [datasource=brut]`), et la valeur brute reste dans `attributes.all`.
 `overridesValues` (GOU-4462, vide par défaut : toute valeur) limite le remplacement aux valeurs indexées listées,
-comparées sans casse. `OVEN_INSTALLATION_TYPE` : `BUILT_IN` remplace le seul `FREE_STANDING` de `rakuten.com`
-(`FULLY_INTEGRATED`, encastrable plus précis, reste).
+comparées sans casse. `OVEN_INSTALLATION_TYPE` : sur une valeur de `rakuten.com` seul, `BUILT_IN` et
+`FREE_STANDING` (catégorie "cuisinière") se remplacent l'un l'autre ; "Intégré" y vaut `BUILT_IN` (GOU-5911).
 Un signal numérique `numericRange` (GOU-4505) : `attribute` (clé d'un attribut indexé dans le même passage, `WIDTH`),
 `sources` (datasources lues, `eprel` ; vide : la valeur élue), `min` et `max` inclus. Les valeurs nettoyées des
 datasources listées, dans l'unité stockée (cm), doivent toutes être dans l'intervalle ; une source par signal, nommée

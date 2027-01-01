@@ -7,12 +7,11 @@
 #     (pos 6.6), "comparatif four encastrable 2026" 19 impr, 1 click (pos 7.8), "four encastrable" 8 impr (pos 4.6).
 #   - Google Autocomplete: not measured.
 # Feasibility:
-#   - Matching products: 1,149 with an active offer, excluded = false, 54 brands (Elasticsearch products-verticals,
-#     prod, 2027-01-01, OVEN_INSTALLATION_TYPE.value term "BUILT_IN" and offersCount >= 1).
+#   - Matching products: 1,369 with an active offer, excluded = false, 57 brands, expected after the first batch with
+#     GOU-5911 ("Intégré" of an oven is "BUILT_IN", cookers leave). Simulated on a prod export of 2027-01-01
+#     (Elasticsearch products-verticals), where 1,149 were "BUILT_IN" before it.
 # Known limits:
-#   - 256 ovens with an offer carry "FULLY_INTEGRATED" and are not listed: one filter holds one value, and two
-#     EQUALS filters on one field are combined with AND.
-#   - About 250 of the 1,149 are bundles (oven + hob or hood), the first one at rank 89 by Impact Score.
+#   - About 250 of the 1,369 are bundles (oven + hob or hood), the first one near rank 130 by Impact Score.
 # Rationale:
 #   - Main intent of the vertical; the guide answers "which one", this page lists and filters the models.
 id: "oven_builtin"
