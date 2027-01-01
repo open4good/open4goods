@@ -7,6 +7,8 @@ sites:
   - id: fr
     hosts:
       - https://www.smeg.com
+    # No image-hosts: checked on 2026-12-30, assets.4flow.cloud redirects each image to bucket-smeg.4flow.cloud, whose
+    # robots.txt answers 403, a refusal under ADR 0028, section 3.
     sitemaps:
       - https://www.smeg.com/fr/sitemap/products.xml
     product-url: 'https://www\.smeg\.com/fr/produits/(?<ref>[A-Z0-9][A-Za-z0-9-]*)'

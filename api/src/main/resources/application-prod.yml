@@ -63,6 +63,9 @@ excluded-brand-cleanup:
 # prod needs its own PR, once the guard ignores the units of the selected record.
 eprel-matching:
   conflicting-code-guard: false
+  # GOU-5914: the "+" of a model name (Tab A9, Tab A9+) is read in beta first. Turned on in prod by its own PR, after
+  # the beta check of the smartphones.
+  plus-sign-guard: false
 
 # GOU-5258: Awin feed 88329 (Cdiscount "Top 500K") is not read in prod, as in beta (GOU-5257): its offers are all in the
 # feed 38753, which stays read. The rest of feed.providers.awin comes from open4goods-config.

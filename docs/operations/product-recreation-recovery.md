@@ -116,7 +116,11 @@ Expected among them: `7333394145372` (Electrolux E62LB200S) and
    Run them sequentially, with a pause between products.
 4. Scores are rebuilt by the 13:00 batch of the vertical, or on request with
    `POST $API/batch/{vertical}`, which answers 409 while another batch runs
-   (GOU-5091). Do not run it before the queue of step 1 has drained: it loads
+   (GOU-5091). It answers 202 with a `runId` before the batch is over: poll
+   `GET $API/batch/status` until `lastRun` has that `runId` and a `state` other
+   than `RUNNING` (GOU-5867). Only `COMPLETED` allows step 5; another `runId`,
+   or none, means that the api restarted or that another vertical was started.
+   Do not run it before the queue of step 1 has drained: it loads
    the products by their `vertical` field in the index, so a product still
    queued is not scored.
 5. Check on `/api/products/{gtin}`: `vertical` set, `eprel` and `scores`

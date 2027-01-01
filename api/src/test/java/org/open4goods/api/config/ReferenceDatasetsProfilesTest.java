@@ -76,7 +76,13 @@ class ReferenceDatasetsProfilesTest {
 				ReferenceSourceProperties source = properties.source(brand);
 				assertThat(source.getMatch().name()).isEqualTo("GTIN_ONLY");
 				assertThat(source.getProjection()).isEqualTo(ProjectionMode.ENRICH_EXISTING);
-				assertThat(source.getProject()).containsExactly(ProjectionPart.ATTRIBUTES);
+				// GOU-5536: their images in beta only
+				if (source.isEnabled()) {
+					assertThat(profiles).isEqualTo("nudger,beta");
+					assertThat(source.getProject()).containsExactly(ProjectionPart.ATTRIBUTES, ProjectionPart.RESOURCES);
+				} else {
+					assertThat(source.getProject()).containsExactly(ProjectionPart.ATTRIBUTES);
+				}
 			}
 			assertThat(properties.source(BOSCH).getCron()).isEqualTo("0 0 11 * * *");
 			assertThat(properties.source(SMEG).getCron()).isEqualTo("0 30 11 * * *");

@@ -1061,7 +1061,8 @@
       "key" : "OVEN_INSTALLATION_TYPE",
       "mappings" : {
         "ENCASTRABLE" : "BUILT_IN",
-        "INTÉGRÉ" : "FULLY_INTEGRATED",
+        "FULLY_INTEGRATED" : "BUILT_IN",
+        "INTÉGRÉ" : "BUILT_IN",
         "POSE LIBRE" : "FREE_STANDING"
       },
       "name" : {
@@ -1097,6 +1098,8 @@
         "categoryPatterns" : [ "\\bCUISINIERES?\\b", "\\bGAZINIERES?\\b", "\\bPIANOS? DE CUISSON\\b", "\\bFOURS? POSABLES?\\b" ],
         "excludedPatterns" : [ "\\bFOURS? ET CUISINIERES?\\b", "\\bCUISINIERES? ET FOURS?\\b" ],
         "minTitles" : 2,
+        "overridesSources" : [ "rakuten.com" ],
+        "overridesValues" : [ "BUILT_IN" ],
         "titlePatterns" : [ "\\bCUISINIERES?\\b", "\\bGAZINIERES?\\b", "\\bPIANOS? DE CUISSON\\b" ],
         "value" : "FREE_STANDING"
       } ],
@@ -1108,10 +1111,6 @@
         "FREE_STANDING" : {
           "de" : "Freistehend",
           "fr" : "Pose libre"
-        },
-        "FULLY_INTEGRATED" : {
-          "de" : "Vollintegriert",
-          "fr" : "Intégré"
         },
         "PORTABLE" : {
           "de" : "Tragbar",

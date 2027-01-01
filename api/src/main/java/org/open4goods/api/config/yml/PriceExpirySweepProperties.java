@@ -26,12 +26,6 @@ public class PriceExpirySweepProperties {
 	/** Products handled at most per pass; the others wait for the next pass. */
 	private int maxProductsPerPass = 20_000;
 
-	/**
-	 * Whether an offer whose {@code expiresAt} is in the future has not expired (GOU-5705). Off: the 2 days apply to
-	 * every offer, the way back while the expiry by feed read is off.
-	 */
-	private boolean honourExpiresAt = false;
-
 	public boolean isEnabled() {
 		return enabled;
 	}
@@ -70,13 +64,5 @@ public class PriceExpirySweepProperties {
 
 	public void setMaxProductsPerPass(int maxProductsPerPass) {
 		this.maxProductsPerPass = maxProductsPerPass;
-	}
-
-	public boolean isHonourExpiresAt() {
-		return honourExpiresAt;
-	}
-
-	public void setHonourExpiresAt(boolean honourExpiresAt) {
-		this.honourExpiresAt = honourExpiresAt;
 	}
 }

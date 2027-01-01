@@ -310,6 +310,11 @@ l'identifiant `impact-{vertical}`. La liste des verticales et des critères vien
 en dur. `DATA_QUALITY` est exclu ; une verticale sans autre critère n'a pas de jeu. Une colonne publiée n'est jamais
 retirée ni renommée.
 
+Verticales sans jeu (GOU-5928) : `open-data-config.unpublished-verticals`, `laptop` par défaut, liste celles qui n'ont
+pas de jeu impact même activées : ni zip, ni entrée de manifest, ni part d'`impact-all`, ni lecture de l'index. Les pages
+`/opendata`, le sitemap et les miroirs suivent, car ils lisent le manifest. Les jeux GTIN et ISBN ne lisent pas cette
+liste. N'y mets pas une verticale déjà publiée : ses derniers fichiers resteraient sur le disque et sur R2.
+
 Colonnes d'information (GOU-5583) : une verticale dont la configuration d'attributs déclare
 `ENERGY_CONSUMPTION_ANNUAL` ou `ENERGY_CONSUMPTION_100_CYCLES` sans l'avoir comme critère publie quand même l'attribut,
 après tous les critères (`ImpactDataset.INFORMATION_ATTRIBUTES`). Sa description dans le manifest dit qu'il n'entre pas

@@ -45,6 +45,7 @@ import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.workers.ProductWrite;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
@@ -144,7 +145,7 @@ class BatchServiceRealtimeOffersTest {
 
 	/** Products of the full indexation queue, in the order the workers will index them. */
 	private List<Product> fullQueue() {
-		return new ArrayList<>(repository.getFullProductQueue());
+		return repository.getFullProductQueue().stream().map(ProductWrite::product).toList();
 	}
 
 	@Test

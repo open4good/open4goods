@@ -7,7 +7,8 @@
       Layout (fiche produit v3): gallery on the left, the decision on the
       right. Below 960px the decision column dissolves (display: contents) so
       its blocks can be ordered around the gallery: title, gallery, buy box,
-      verdict. The order is CSS only, the same from the server render on.
+      verdict. The order is CSS only, the same from the server render on; a
+      block stays hidden until the ones placed above it are parsed.
     -->
     <div
       class="product-hero__layout"
@@ -242,7 +243,8 @@ const heroTitle = computed(() => {
 // Product Gallery Logic
 const { galleryItems } = useProductGallery(
   computed(() => props.product),
-  heroTitle.value
+  heroTitle.value,
+  t
 )
 const showInlineGallery = ref(false)
 const activeInlineGalleryIndex = ref(0)
@@ -739,6 +741,18 @@ const heroBreadcrumbProps = computed(() => ({
 
   .product-hero__actions {
     order: 7;
+  }
+
+  /* The browser can paint before the whole hero has arrived. The blocks that
+     come later in the HTML but higher on the screen would push the ones already
+     shown (CLS 0.28, GOU-5927): the gallery waits for the end of the title, the
+     other blocks for the actions, always rendered last. */
+  .product-hero__media:not(
+    :has(+ .product-hero__decision > .product-hero__heading + *)
+  ),
+  .product-hero__decision:not(:has(> .product-hero__actions))
+    > :not(.product-hero__heading) {
+    visibility: hidden;
   }
 }
 </style>
