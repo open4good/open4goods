@@ -1,6 +1,7 @@
 package org.open4goods.services.productrepository.workers;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
@@ -72,13 +73,16 @@ public class FullProductIndexationWorker implements Runnable {
 		}
 		final List<ProductWrite> buffer = batch.items();
 		int notWritten = buffer.size();
+		Predicate<ProductWrite> written = write -> false;
 		try {
 			service.write(buffer);
 			notWritten = 0;
+			written = write -> true;
 			logger.info ("{} has indexed {} products. {} Remaining in queue",workerName,  buffer.size(), queue.size());
 		} catch (final BulkFailureException e) {
 			int rejected = service.getFullIndexationRejections().record(e);
 			notWritten = rejected;
+			written = IndexationRejections.writtenDespite(e, ProductWrite::id);
 			// No stack: the ids and the reasons tell enough
 			logger.error("{}: {} of {} products rejected by Elasticsearch, not written: {}", workerName, rejected,
 					buffer.size(), e.getFailedDocuments());
@@ -87,7 +91,7 @@ public class FullProductIndexationWorker implements Runnable {
 			logger.error("Error while dequeing DataFragments, {}: up to {} products not written", workerName,
 					buffer.size(), e);
 		} finally {
-			queue.done(batch, notWritten);
+			queue.done(batch, notWritten, written);
 		}
 	}
 }

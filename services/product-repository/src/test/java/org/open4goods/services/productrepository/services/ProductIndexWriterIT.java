@@ -186,7 +186,7 @@ class ProductIndexWriterIT {
 		read.found().get(unclassified.getId()).setVertical("tv");
 		read.found().put(created.getId(), created);
 		MULTI_GETS.clear();
-		repository.addToFullindexationQueue(read.found().values(), read);
+		repository.addToFullindexationQueue(read.found().values(), read, written -> null);
 		int requests = RAW_REQUESTS.get();
 		writeQueue(repository);
 
@@ -259,7 +259,7 @@ class ProductIndexWriterIT {
 		product.setVertical("smartphones");
 		repository.store(List.of(product));
 
-		repository.addToFullindexationQueue(read.found().values(), read);
+		repository.addToFullindexationQueue(read.found().values(), read, written -> null);
 		writeQueue(repository);
 
 		assertThat(globalVertical(product)).as("the last write").isEqualTo("tv");

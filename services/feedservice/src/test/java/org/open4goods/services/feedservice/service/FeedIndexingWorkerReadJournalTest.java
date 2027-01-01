@@ -43,6 +43,7 @@ import org.mockito.MockedStatic;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.InStock;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties.PresumedStock;
@@ -404,6 +405,56 @@ class FeedIndexingWorkerReadJournalTest {
         assertThat(lines).extracting(FeedLineFingerprint.Line::fingerprint).doesNotHaveDuplicates();
         assertThat(measure).hasSize(3).usingRecursiveFieldByFieldElementComparatorIgnoringFields("lastIndexationDate",
                 "creationDate").isEqualTo(off);
+    }
+
+    /**
+     * GOU-5707: the lines the registry skips are neither parsed nor sent, and the read counts the same offers and stock
+     * values as when they are. A line about to be sent is given to the registry before the queue.
+     */
+    @Test
+    void aSkippedLineCountsLikeALineRead() {
+        String url = stockFeed(4, i -> "1;" + i);
+        List<DataFragment> read = new ArrayList<>();
+        newWorker((fragment, name) -> read.add(fragment)).fetch(datasource(url));
+
+        List<String> calls = new ArrayList<>();
+        when(csvService.feedLineReadStarted(anyString(), anyString(), anyString(), anyLong(), isNull(), isNull()))
+                .thenReturn(new FeedLineRegistry.FeedLineRead() {
+                    private int lines;
+
+                    @Override
+                    public boolean skips(FeedLineFingerprint.Line line, Market market) {
+                        assertThat(market).isEqualTo(Market.FR);
+                        return ++lines != 2;
+                    }
+
+                    @Override
+                    public void sending(DataFragment fragment, FeedLineFingerprint.Line line) {
+                        calls.add("sending " + fragment.affiliatedUrlIfPossible());
+                    }
+
+                    @Override
+                    public void accepted(String gtin, FeedLineFingerprint.Line line) {
+                        calls.add("accepted");
+                    }
+
+                    @Override
+                    public void refused() {
+                        calls.add("refused");
+                    }
+
+                    @Override
+                    public void ended(FeedReadOutcome outcome, long fingerprintNanos) {
+                        calls.add("ended " + outcome);
+                    }
+                });
+        newWorker((fragment, name) -> calls.add("sent")).fetch(datasource(url));
+
+        assertThat(read).hasSize(4);
+        assertThat(calls).containsExactly("sending https://shop.example/1", "sent", "accepted", "ended OK");
+        // Same key, outcome, lines, offers and stock values at both reads
+        verify(csvService, times(2)).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.OK),
+                eq(4L), eq(4L), eq(new FeedStockValues(4, 4, 0.25)));
     }
 
     /** GOU-5306: only the mode on writes the presumed stock, and only on an offer in stock. */

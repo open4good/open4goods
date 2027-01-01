@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.ToLongFunction;
 import java.util.function.UnaryOperator;
@@ -1503,7 +1504,7 @@ public class ProductRepository implements DisposableBean {
 	public void index(final Product p) {
 
 		logger.info("Queuing single product : {}", p.gtin());
-		enqueue(fullProductQueue, List.of(ProductWrite.of(p)));
+		enqueue(fullProductQueue, List.of(ProductWrite.of(p)), write -> null);
 	}
 
 //	/**
@@ -1532,36 +1533,61 @@ public class ProductRepository implements DisposableBean {
 	 */
 	public void addToFullindexationQueue(Collection<Product> data) {
 
-		logger.info("Queuing {} products", data.size());
-		enqueue(fullProductQueue, data.stream().map(ProductWrite::of).toList());
+		addToFullindexationQueue(data, new AggregationLookup(Map.of(), Set.of()), product -> null);
 	}
 
 	/**
-	 * Queues complete products aggregated from a read of the index (GOU-5711): the vertical each one had there goes with
-	 * its write, and the writer does not read it again.
+	 * Queues complete products aggregated from a read of the index: the vertical each one had there goes with its write,
+	 * and the writer does not read it again (GOU-5711).
 	 *
-	 * @param data the products, written in their order
-	 * @param read the read of the index these products come from
+	 * @param data      the products, written in their order
+	 * @param read      the read of the index these products come from
+	 * @param onWritten gives what to run once Elasticsearch has written a product, {@code null} for nothing (GOU-5707).
+	 *                  Never run for a product refused, lost with its bulk or dropped by a stop of the api
 	 */
-	public void addToFullindexationQueue(Collection<Product> data, AggregationLookup read) {
+	public void addToFullindexationQueue(Collection<Product> data, AggregationLookup read,
+			Function<Product, Runnable> onWritten) {
 
 		logger.info("Queuing {} products", data.size());
 		enqueue(fullProductQueue, data.stream()
-				.map(product -> new ProductWrite(product, read.storedVertical(product.getId()))).toList());
+				.map(product -> new ProductWrite(product, read.storedVertical(product.getId()))).toList(),
+				write -> onWritten.apply(write.product()));
 	}
 
 	public void addToPartialIndexationQueue(Collection<ProductPartialUpdateHolder> data) {
 
+		addToPartialIndexationQueue(data, partial -> null);
+	}
+
+	/**
+	 * Queues partial updates, with what to run once each is written, as
+	 * {@link #addToFullindexationQueue(Collection, AggregationLookup, Function)} (GOU-5707).
+	 */
+	public void addToPartialIndexationQueue(Collection<ProductPartialUpdateHolder> data,
+			Function<ProductPartialUpdateHolder, Runnable> onWritten) {
+
 		logger.info("Queuing {} products", data.size());
-		enqueue(partialProductQueue, data);
+		enqueue(partialProductQueue, data, onWritten);
+	}
+
+	/**
+	 * @return a check that turns true once every write queued before this call has ended, written or not (GOU-5707)
+	 */
+	public BooleanSupplier writesEnded() {
+		if (fullProductQueue == null) {
+			return () -> true;
+		}
+		long full = fullProductQueue.queued();
+		long partial = partialProductQueue.queued();
+		return () -> fullProductQueue.settledThrough() >= full && partialProductQueue.settledThrough() >= partial;
 	}
 
 	/** Queues elements in order. Those a closed queue or an interruption leaves out are counted in one log line. */
-	private static <T> void enqueue(IndexationQueue<T> queue, Collection<T> data) {
+	private static <T> void enqueue(IndexationQueue<T> queue, Collection<T> data, Function<T, Runnable> onWritten) {
 		int refused = 0;
 		for (T element : data) {
 			try {
-				if (queue == null || !queue.put(element)) {
+				if (queue == null || !queue.put(element, onWritten.apply(element))) {
 					refused++;
 				}
 			} catch (InterruptedException e) {
