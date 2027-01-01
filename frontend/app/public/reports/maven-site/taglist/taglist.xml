@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report xsi:schemaLocation="https://www.mojohaus.org/TAGLISTOUTPUT/1.0.0 https://www.mojohaus.org/taglist-maven-plugin/xsd/taglistOutput-1.0.0.xsd"
+    xmlns="https://www.mojohaus.org/TAGLISTOUTPUT/1.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <tags>
+    <tag name="@todo" count="0" />
+    <tag name="TODO" count="0" />
+    <tag name="FIXME" count="0" />
+  </tags>
+</report>
