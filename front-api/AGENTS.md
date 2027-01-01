@@ -73,7 +73,8 @@ The module exposes configurable security settings via
 
 `impactscore.brand-reliability-verticals` (GOU-4406, GOU-4408) lists the verticals whose V2 matrix takes
 `BRAND_RELIABILITY`. It must equal the api value in every profile (`BrandCriteriaVerticalsParityTest`): the api
-stores the score and its `methodologyRevision`, front-api exposes the matrix. Never set it in one module only.
+stores the score and its `methodologyRevision`, front-api exposes the matrix, `ui` compares the
+revision to write the sitemap (GOU-5922). Never set it in one module only.
 Beta overrides live in `application-beta.yml` (profile `beta` of `jvm-launch.sh`, `spring.profiles.active=nudger,beta`);
 wave 1 (GOU-4442) lists `tv,smartphones,dishwasher` there, prod keeps the blank `application.yml` value.
 The brand part of the ImpactScore (`impactScore.brandCriteria`, `ImpactScoreConfigDto.brandCriteriaEnabled` and
