@@ -151,7 +151,8 @@
     },
     "assistant": {
       "title": "Pas sûr de ce qu'il vous faut ?",
-      "subtitle": "L'assistant vous pose quelques questions, puis propose les produits les mieux classés qui y répondent."
+      "subtitle": "L'assistant vous pose quelques questions, puis propose les produits les mieux classés qui y répondent.",
+      "loadError": "L'assistant ne s'est pas chargé. Réessayez, ou ouvrez la page de la catégorie :"
     },
     "promises": {
       "title": "Nos engagements",

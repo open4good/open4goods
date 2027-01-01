@@ -325,6 +325,9 @@ const props = defineProps<{
   verticals?: readonly DeepReadonly<VerticalConfigDto>[]
   initialFilters?: FilterRequestDto
   initialCategoryId?: string | null
+  // The visitor chose `initialCategoryId` on a button of the page that mounts the wizard (GOU-5947): the choice counts
+  // in the usage events, and the keyboard focus comes to the wizard.
+  initialCategoryChosen?: boolean
   initialSubsets?: string[]
   assistantConfig?: NudgeToolConfigDto
   assistantCategoryId?: string | null
@@ -951,7 +954,8 @@ const selectCategory = (categoryId: string) => {
 
 // The second click of a double click on a category lands on what took its place, such as the bubble that goes back to
 // the categories: it does nothing.
-let clickStartedOnCategories = false
+// The first click may come from a button the wizard has just replaced (`initialCategoryChosen`).
+let clickStartedOnCategories = props.initialCategoryChosen
 const ignoreDoubleClickOnCategory = (event: MouseEvent) => {
   if (event.detail > 1 && clickStartedOnCategories && !isCategoryStep.value) {
     event.stopPropagation()
@@ -961,6 +965,17 @@ const ignoreDoubleClickOnCategory = (event: MouseEvent) => {
   if (event.detail <= 1) {
     clickStartedOnCategories = isCategoryStep.value
   }
+}
+
+// The frame keeps the focus while the category loads, then `onCategorySelect` gives it to the question.
+const takeOverChoice = async () => {
+  trackAssistantStep({ step: 'category', vertical: props.initialCategoryId })
+  await nextTick()
+  const target = pendingCategoryId.value
+    ? windowWrapperRef.value
+    : headerRef.value?.querySelector('h2')
+  target?.focus({ preventScroll: true })
+  void showStepTitle()
 }
 
 const retryCategory = () => {
@@ -1188,8 +1203,16 @@ onMounted(async () => {
       null
   }
 
-  if (props.initialCategoryId && isCategoryStep.value) {
-    await onCategorySelect(props.initialCategoryId)
+  if (props.initialCategoryId) {
+    const opening = isCategoryStep.value
+      ? onCategorySelect(props.initialCategoryId)
+      : undefined
+    if (props.initialCategoryChosen) {
+      void takeOverChoice()
+    }
+    if (opening) {
+      await opening
+    }
   }
 
   debouncedFetch()

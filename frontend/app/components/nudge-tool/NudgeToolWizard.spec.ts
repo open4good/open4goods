@@ -547,6 +547,45 @@ describe('NudgeToolWizard', () => {
       wrapper.unmount()
     })
 
+    it('takes the focus when the visitor chose the category in the page, not for the category of the page', async () => {
+      for (const initialCategoryChosen of [true, false]) {
+        const detail = deferred()
+        fetchCategoryById.mockReturnValue(detail.promise)
+        const { wrapper, activeStep } = await mountWizard(
+          { attachTo: document.body },
+          { initialCategoryId: 'tv', initialCategoryChosen }
+        )
+        await flushPromises()
+        expect(activeStep()).toBe('loading')
+        expect(
+          document.activeElement ===
+            wrapper.find('.nudge-wizard__window-wrapper').element
+        ).toBe(initialCategoryChosen)
+
+        detail.resolve(detailOf('tv'))
+        await flushPromises()
+        expect(activeStep()).toBe('group-price')
+        expect(
+          document.activeElement === wrapper.find('.header-stub h2').element
+        ).toBe(initialCategoryChosen)
+        wrapper.unmount()
+      }
+    })
+
+    it('ignores the second click of a double click that started on a button of the page', async () => {
+      fetchCategoryById.mockResolvedValue(detailOf('tv'))
+      const { wrapper, activeStep } = await mountWizard(
+        {},
+        { initialCategoryId: 'tv', initialCategoryChosen: true }
+      )
+      await vi.waitFor(() => expect(activeStep()).toBe('group-price'))
+      await wrapper
+        .find('.nudge-wizard__progress-bubble')
+        .trigger('click', { detail: 2 })
+      expect(activeStep()).toBe('group-price')
+      wrapper.unmount()
+    })
+
     it('stops waiting for a detail that never comes', async () => {
       fetchCategoryById.mockReturnValue(new Promise(() => {}))
       const { wrapper, choose, activeStep, status } = await mountWizard()
@@ -673,6 +712,45 @@ describe('NudgeToolWizard', () => {
             'assistant-start',
             { placement: 'category', step: 'group-price', vertical: 'tv' },
           ],
+        ])
+        wrapper.unmount()
+      })
+
+      // "Vitrine" home page (GOU-5947): the click on a button of the page is the choice, the wizard comes after it.
+      it('counts once the category the visitor chose in the page', async () => {
+        const { wrapper, choose, activeStep } = await mountWizard(
+          {},
+          { initialCategoryId: 'tv', initialCategoryChosen: true }
+        )
+        await vi.waitFor(() => expect(activeStep()).toBe('group-price'))
+        const expected = [
+          event('assistant-start', 'category'),
+          event('assistant-step', 'category'),
+        ]
+        expect(sent()).toEqual(expected)
+        expect(fetchCategoryById).toHaveBeenCalledTimes(1)
+
+        await wrapper.find('[data-answer]').trigger('click')
+        expect(sent()).toEqual(expected)
+
+        // Back to the categories, which stay on screen: the same one sends nothing more, another one is a new path.
+        await wrapper.find('.nudge-wizard__footer-left button').trigger('click')
+        await flushPromises()
+        expect(activeStep()).toBe('category')
+        await vi.waitFor(() =>
+          expect(
+            wrapper.findAll('.nudge-wizard__progress-bubble')
+          ).toHaveLength(0)
+        )
+        expect(activeStep()).toBe('category')
+        await choose('tv')
+        await flushPromises()
+        expect(sent()).toEqual(expected)
+        await choose('oven')
+        await flushPromises()
+        expect(sent()).toEqual([
+          ...expected,
+          event('assistant-step', 'category', 'oven'),
         ])
         wrapper.unmount()
       })

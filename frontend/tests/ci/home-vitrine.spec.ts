@@ -13,7 +13,11 @@ const categories = (
       join(import.meta.dirname, 'fixtures/category-list.json'),
       'utf8'
     )
-  ).body as { enabled: boolean; verticalHomeUrl: string }[]
+  ).body as {
+    enabled: boolean
+    verticalHomeUrl: string
+    guides?: string[]
+  }[]
 ).filter(({ enabled }) => enabled)
 const TILES = '.home-banner .category-illustrated-grid__card'
 
@@ -110,6 +114,37 @@ test.describe('without script', () => {
       await expect(image).toHaveAttribute('width', /^\d+$/)
       await expect(image).toHaveAttribute('height', /^\d+$/)
     }
+  })
+})
+
+test.describe('assistant and guides without script', () => {
+  test.use({ javaScriptEnabled: false })
+
+  // GOU-5947: the same guides as the former page (guide-render.spec.ts), under one block per category that has some.
+  test('the buttons of the assistant and every guide are in the HTML', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await expect(
+      page.locator('#home-assistant').getByRole('button')
+    ).toHaveCount(categories.length)
+
+    const guides = page.getByTestId('home-guides')
+    const hrefs = (selector: string) =>
+      guides
+        .locator(selector)
+        .evaluateAll(links => links.map(link => link.getAttribute('href')))
+    const withGuides = categories.filter(({ guides = [] }) => guides.length)
+    expect((await hrefs('li a')).sort()).toEqual(
+      withGuides
+        .flatMap(({ verticalHomeUrl, guides = [] }) =>
+          guides.map(slug => `/${verticalHomeUrl}/${slug}`)
+        )
+        .sort()
+    )
+    expect((await hrefs('h3 a')).sort()).toEqual(
+      withGuides.map(({ verticalHomeUrl }) => `/${verticalHomeUrl}`).sort()
+    )
   })
 })
 
