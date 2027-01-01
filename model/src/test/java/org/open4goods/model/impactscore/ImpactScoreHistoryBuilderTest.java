@@ -47,8 +47,8 @@ class ImpactScoreHistoryBuilderTest {
 		day("2026-12-30", 11.2, 2, null).day("2026-12-31", 11.0, 2, null);
 		assertThat(build().lastChange().cause()).isEqualTo(Cause.UNKNOWN);
 
-		builder.add(new Point("2027-01-01", 10.0, 1L, 9L, 2, "c"), "rev");
-		builder.add(new Point("2027-01-02", 9.0, 1L, 9L, 2, "c"), "other rev");
+		builder.add(new Point("2027-01-01", 10.0, 1L, 9L, 2, "c"), "rev", "");
+		builder.add(new Point("2027-01-02", 9.0, 1L, 9L, 2, "c"), "other rev", "");
 		assertThat(build().lastChange().cause()).isEqualTo(Cause.UNKNOWN);
 	}
 
@@ -62,12 +62,35 @@ class ImpactScoreHistoryBuilderTest {
 		assertThat(build().lastChange()).isNull();
 	}
 
+	/** GOU-5976: the score of a model is not the one of the page alone, whose data did not change. */
+	@Test
+	void aPageThatEntersOrLeavesAModelNeverBlamesTheProduct() {
+		day("2026-12-28", 12.4, 3, "a", null).day("2026-12-29", 11.8, 3, "a", "");
+		assertThat(build().lastChange().cause()).as("alone on both days").isEqualTo(Cause.PRODUCT_DATA);
+
+		day("2026-12-30", 12.4, 3, "a", "1");
+		assertThat(build().lastChange()).as("enters").isEqualTo(new Change("2026-12-30", 11.8, 12.4, Cause.UNKNOWN, 3));
+		day("2026-12-31", 12.0, 3, "a", "1");
+		assertThat(build().lastChange().cause()).as("same model").isEqualTo(Cause.PRODUCT_DATA);
+		day("2027-01-01", 11.0, 3, "a", "2");
+		assertThat(build().lastChange().cause()).as("another model").isEqualTo(Cause.UNKNOWN);
+		day("2027-01-02", 10.0, 3, "a", "");
+		assertThat(build().lastChange().cause()).as("leaves, or the setting is emptied").isEqualTo(Cause.UNKNOWN);
+		day("2027-01-03", 9.0, 4, "a", "1");
+		assertThat(build().lastChange().cause()).as("the version comes first").isEqualTo(Cause.NEW_VERSION);
+	}
+
 	private ImpactScoreHistory build() {
 		return builder.build("tv");
 	}
 
 	private ImpactScoreHistoryBuilderTest day(String date, double score, int version, String scaleId) {
-		builder.add(new Point(date, score, 1L, 9L, version, scaleId), "rev");
+		return day(date, score, version, scaleId, "");
+	}
+
+	private ImpactScoreHistoryBuilderTest day(String date, double score, int version, String scaleId,
+			String modelGroup) {
+		builder.add(new Point(date, score, 1L, 9L, version, scaleId), "rev", modelGroup);
 		return this;
 	}
 }

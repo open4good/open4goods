@@ -31,11 +31,14 @@ public record ImpactScoreHistory(
 
 	/** Why the displayed score changed. */
 	public enum Cause {
-		/** Same version, same scale: only the data of the product can have moved the score. */
+		/** Same version, same scale, same model: only the data of the product can have moved the score. */
 		PRODUCT_DATA,
 		/** The methodology version changed. */
 		NEW_VERSION,
-		/** Same version, but the scale moved or is not known: the product may not have changed at all. */
+		/**
+		 * Same version, but the scale moved or is not known, or the product entered or left a model that shares one score
+		 * (GOU-5976): the product may not have changed at all.
+		 */
 		UNKNOWN
 	}
 

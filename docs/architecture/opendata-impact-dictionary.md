@@ -279,6 +279,8 @@ Trois groupes, dans cet ordre :
 2. les onze colonnes du tableau ci-dessous ;
 3. une colonne `{critere}_score` par critère pondéré de la version 3, critère de marque compris, par ordre alphabétique : la note du critère de 0 à 5, 5 pour le meilleur, arrondie à 6 décimales. Elle est vide dans trois cas. La valeur est inconnue : le critère compte alors à sa valeur basse, qui est une règle de la catégorie et non une valeur du produit. Le critère ne s'applique pas au produit : il sort de la somme et du total des poids. La marque n'a pas de note : un critère de marque ne compte jamais à une valeur basse, il sort lui aussi de la somme et du total des poids, et n'entre jamais dans la part connue. Un critère dérivé a sa note sous sa propre clé (`repairability_or_durability_index_score`) ; ses valeurs brutes restent publiées par ses sources.
 
+La note d'un critère peut venir d'une autre fiche du même modèle, autre couleur comprise, quand la catégorie est notée par modèle ([v3-design.md](../impactscore/v3-design.md), § 10) : `{critere}_score` peut donc exister sans valeur brute sur la ligne.
+
 | Colonne | Définition |
 |---|---|
 | `impact_score` | ImpactScore du produit, de 0 à 20, arrondi à 4 décimales |

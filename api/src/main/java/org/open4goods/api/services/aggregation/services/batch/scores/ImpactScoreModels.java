@@ -29,8 +29,9 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 
 /**
- * The models of a vertical for one scoring run: the pages proven to be the same product share one value per criterion,
- * hence one ImpactScore, and count once in the ranks and the statistics (GOU-5878, ADR 0027, section 5).
+ * The models of a vertical for one scoring run: the pages proven to be the same product, in one colour or several,
+ * share one value per criterion, hence one ImpactScore, and count once in the ranks and the statistics (GOU-5878,
+ * GOU-5976, ADR 0027, section 5).
  *
  * <p>The value of a criterion is chosen among the pages that have one, read in {@code attributes.indexed} like the
  * scoring reads it, offers or not: the best source of the matrix first, then the value most pages give, then the one
@@ -47,7 +48,10 @@ public final class ImpactScoreModels {
 	private static final Comparator<Product> BY_ID = Comparator.comparing(Product::getId,
 			Comparator.nullsLast(Comparator.naturalOrder()));
 
-	/** The page that counts for its model among those scored together: the head of the group, else the lowest GTIN. */
+	/**
+	 * The page that counts for its model among those scored together: the head of the group, else the lowest GTIN. A page
+	 * in another colour heads its own group: among several heads, the lowest GTIN.
+	 */
 	private static final Comparator<Product> COUNTED_FIRST = Comparator
 			.comparing((Product page) -> !page.getModelGroup().isHead()).thenComparing(BY_ID);
 
@@ -84,7 +88,9 @@ public final class ImpactScoreModels {
 
 	/**
 	 * Builds the models of a vertical from the proof of the same batch: groups {@link Relation#SAME_PRODUCT} whose pages
-	 * are {@link Confidence#CERTAIN}. An excluded page, or a page of another vertical, gives nothing.
+	 * are {@link Confidence#CERTAIN}, with the pages that only differ from one of them by their colour
+	 * ({@link ProductModelGroup#sameModelInAnotherColor()}). An excluded page, or a page of another vertical, gives
+	 * nothing.
 	 *
 	 * @param pages    the pages of the vertical, with or without offers, with their {@code modelGroup}
 	 * @param vertical the vertical, whose active matrix tells the criteria
@@ -92,12 +98,27 @@ public final class ImpactScoreModels {
 	 */
 	public static ImpactScoreModels of(Collection<Product> pages, VerticalConfig vertical) {
 		Map<Long, List<Product>> groups = new HashMap<>();
+		Map<String, Long> modelByGtin = new HashMap<>();
+		List<Product> otherColors = new ArrayList<>();
 		for (Product page : pages) {
 			ProductModelGroup group = page.getModelGroup();
-			if (group != null && !page.isExcluded() && vertical.getId().equals(page.getVertical())
-					&& vertical.getId().equals(group.getVertical()) && group.getRelation() == Relation.SAME_PRODUCT
-					&& group.getConfidence() == Confidence.CERTAIN) {
-				groups.computeIfAbsent(group.getHeadId(), head -> new ArrayList<>()).add(page);
+			if (group == null || page.isExcluded() || !vertical.getId().equals(page.getVertical())
+					|| !vertical.getId().equals(group.getVertical())) {
+				continue;
+			}
+			if (group.getConfidence() == Confidence.CERTAIN && group.getRelation() != Relation.VARIANT) {
+				// Alone in its colour, a page is not SAME_PRODUCT, and other colours may still join it
+				Long model = group.getRelation() == Relation.SAME_PRODUCT ? group.getHeadId() : page.getId();
+				groups.computeIfAbsent(model, head -> new ArrayList<>()).add(page);
+				modelByGtin.put(page.gtin(), model);
+			} else if (group.sameModelInAnotherColor().isPresent()) {
+				otherColors.add(page);
+			}
+		}
+		for (Product page : otherColors) {
+			Long model = modelByGtin.get(page.getModelGroup().sameModelInAnotherColor().orElseThrow());
+			if (model != null) {
+				groups.get(model).add(page);
 			}
 		}
 		Map<Product, Model> models = new IdentityHashMap<>();

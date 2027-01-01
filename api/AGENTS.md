@@ -195,8 +195,11 @@ jumelles. Hors de la liste, l'ordre et les appels ci-dessus.
   `twinAttributes`. Le générateur d'échelles passe par le même code.
 - Origine lisible dans `scores.<CRITERE>.metadatas` : `twinGtin` et `twinSource`, absents quand la fiche donne elle-même la
   valeur, à la meilleure source.
+- Une fiche que seule la couleur sépare d'une autre (`ProductModelGroup.sameModelInAnotherColor`, GOU-5976) est du même
+  modèle pour la note, et pour elle seule : `modelGroup` et les offres réunies ne changent pas.
 - L'historique quotidien écrit le modèle dans `modelGroup`, seulement dans ce cas : `ImpactScoreHistoryIndexer` compte une
-  fois les lignes d'un même modèle, comme `position` et `ratedCount`.
+  fois les lignes d'un même modèle, comme `position` et `ratedCount`. Un `modelGroup` qui change d'un jour à l'autre donne
+  la cause `UNKNOWN`.
 - Une fiche sans offre que son modèle ne note pas reprend ses propres scores (`BatchService.scoreByModel`) : les batchs
   suivants ne la voient plus. `ratedWithoutOffers` reprend une fois celle qui porte encore une valeur de jumelle.
 - Échec de la preuve ou de la seconde note : rien n'est indexé. Échec des jumelles : log, le batch continue.

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,8 @@ import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
+import org.open4goods.model.product.ProductModelGroup.Evidence;
+import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -161,6 +164,74 @@ class ImpactScoreModelsTest {
 		assertThat(shared(page -> page.getModelGroup().setVertical("oven"))).as("a stale link").isFalse();
 		assertThat(shared(page -> page.getModelGroup().setHeadId(5L))).as("another group").isFalse();
 		assertThat(shared(page -> page.setModelGroup(null))).isFalse();
+	}
+
+	/** GOU-5976: the other colours join the page they were compared with, joined with a twin or alone in its colour. */
+	@Test
+	void theOtherColoursOfAModelJoinIt() {
+		Product steel = page(0);
+		Product steelTwin = page(1);
+		Product white = page(2);
+		Product whiteTwin = page(3);
+		give(whiteTwin, "NOISE_LEVEL", "44", "shop-a");
+
+		for (List<Product> sameColor : List.of(List.of(white), List.of(white, whiteTwin))) {
+			link(sameColor.toArray(Product[]::new));
+			if (sameColor.size() == 1) {
+				white.getModelGroup().setRelation(Relation.UNCERTAIN);
+				otherColor(whiteTwin, white);
+			}
+			otherColor(steel, white);
+			otherColor(steelTwin, white);
+			// The other colours come first: the order of the pages does not matter
+			ImpactScoreModels models = ImpactScoreModels.of(List.of(steel, steelTwin, whiteTwin, white), DISHWASHER);
+
+			assertThat(models.size()).isEqualTo(1);
+			assertThat(models.pageCount()).isEqualTo(4);
+			assertThat(models.pages(white)).containsExactly(steel, steelTwin, white, whiteTwin);
+			assertThat(List.of(steel, steelTwin, white)).allSatisfy(page -> {
+				assertThat(models.id(page)).isEqualTo(steel.gtin());
+				assertThat(models.taken(page).get("NOISE_LEVEL").raw()).isEqualTo(44.0);
+			});
+			assertThat(models.counted(List.of(white, steelTwin, steel))).as("lowest GTIN of the heads")
+					.containsExactly(steel);
+		}
+	}
+
+	/** GOU-5976: what keeps a page in another colour out of the model. */
+	@Test
+	void onlyAPageThatDiffersByItsColourAloneJoinsAnotherColour() {
+		assertThat(colorShared((white, steel) -> { })).isTrue();
+		assertThat(colorShared((white, steel) -> steel.getModelGroup().setConfidence(Confidence.UNPROVEN))).isFalse();
+		assertThat(colorShared((white, steel) -> steel.getModelGroup().setEvidence(List.of(
+				new Evidence(EvidenceKind.MEASURE, "LITRES", "300", "250", white.gtin()),
+				steel.getModelGroup().getEvidence().getLast())))).as("another volume too").isFalse();
+		assertThat(colorShared((white, steel) -> steel.getModelGroup().setEvidence(List.of(
+				new Evidence(EvidenceKind.CORRECTION, "SEPARATE", "proof", null, white.gtin()))))).isFalse();
+		assertThat(colorShared((white, steel) -> steel.setExcluded(true))).isFalse();
+		assertThat(colorShared((white, steel) -> white.setExcluded(true))).as("nothing left to join").isFalse();
+		assertThat(colorShared((white, steel) -> white.setModelGroup(null))).isFalse();
+		assertThat(colorShared((white, steel) -> white.getModelGroup().setConfidence(Confidence.UNPROVEN))).isFalse();
+		assertThat(colorShared((white, steel) -> steel.getModelGroup().setVertical("oven"))).isFalse();
+	}
+
+	private static boolean colorShared(BiConsumer<Product, Product> change) {
+		Product white = page(0);
+		Product steel = page(1);
+		link(white);
+		white.getModelGroup().setRelation(Relation.UNCERTAIN);
+		otherColor(steel, white);
+		change.accept(white, steel);
+		return ImpactScoreModels.of(List.of(white, steel), DISHWASHER).size() == 1;
+	}
+
+	/** What the proof writes on a page separated from another one by its colour alone. */
+	private static void otherColor(Product page, Product other) {
+		link(page);
+		page.getModelGroup().setRelation(Relation.UNCERTAIN);
+		page.getModelGroup().setConfidence(Confidence.CONTRADICTED);
+		page.getModelGroup().setEvidence(List.of(new Evidence(EvidenceKind.TITLE, null, "title", null, null),
+				new Evidence(EvidenceKind.MEASURE, "COLOR", "GREY", "WHITE", other.gtin())));
 	}
 
 	private static boolean shared(Consumer<Product> change) {
