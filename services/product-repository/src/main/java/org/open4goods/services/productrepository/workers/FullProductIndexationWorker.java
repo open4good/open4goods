@@ -2,7 +2,6 @@ package org.open4goods.services.productrepository.workers;
 
 import java.util.List;
 
-import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,16 +64,16 @@ public class FullProductIndexationWorker implements Runnable {
 	 * @throws InterruptedException if interrupted while waiting for a product
 	 */
 	void indexNextPage() throws InterruptedException {
-		final IndexationQueue<Product> queue = service.getFullProductQueue();
+		final IndexationQueue<ProductWrite> queue = service.getFullProductQueue();
 		// The batch keeps the queue order: two updates of a product in one bulk apply in the order they were queued
-		final IndexationQueue.Batch<Product> batch = queue.take(dequeuePageSize, pauseDuration);
+		final IndexationQueue.Batch<ProductWrite> batch = queue.take(dequeuePageSize, pauseDuration);
 		if (batch == null) {
 			return;
 		}
-		final List<Product> buffer = batch.items();
+		final List<ProductWrite> buffer = batch.items();
 		int notWritten = buffer.size();
 		try {
-			service.store(buffer);
+			service.write(buffer);
 			notWritten = 0;
 			logger.info ("{} has indexed {} products. {} Remaining in queue",workerName,  buffer.size(), queue.size());
 		} catch (final BulkFailureException e) {

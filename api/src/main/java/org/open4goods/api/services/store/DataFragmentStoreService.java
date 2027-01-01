@@ -425,7 +425,8 @@ public class DataFragmentStoreService implements FragmentProgress {
 
 			if (fullItemsResults.size() > 0) {
 				logger.info("Will submit {} full products for indexation (datafragment queue size is now {})",  fullItemsResults.size(),queue.size());
-				aggregatedDataRepository.addToFullindexationQueue(fullItemsResults);
+				// With the vertical each product had in the index at this read: the writer does not read it again (GOU-5711)
+				aggregatedDataRepository.addToFullindexationQueue(fullItemsResults, lookup);
 				logger.info("Submitted {} full products for indexation (datafragment queue size is now {})",  fullItemsResults.size(),queue.size());
 			}
 
