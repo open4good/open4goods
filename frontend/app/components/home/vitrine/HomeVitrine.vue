@@ -7,9 +7,9 @@ import HomeBlogSection from '~/components/home/sections/HomeBlogSection.vue'
 import HomeCrawlLinksSection from '~/components/home/sections/HomeCrawlLinksSection.vue'
 import HomeCtaSection from '~/components/home/sections/HomeCtaSection.vue'
 import HomeFaqSection from '~/components/home/sections/HomeFaqSection.vue'
-import HomeHeroHighlights from '~/components/home/sections/HomeHeroHighlights.vue'
-import HomeSolutionSection from '~/components/home/sections/HomeSolutionSection.vue'
 import HomeVitrineBanner from '~/components/home/vitrine/HomeVitrineBanner.vue'
+import HomeVitrineFigures from '~/components/home/vitrine/HomeVitrineFigures.vue'
+import HomeVitrineProduct from '~/components/home/vitrine/HomeVitrineProduct.vue'
 import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
 import { useHomeParallax } from '~/composables/useHomeParallax'
 import type {
@@ -21,7 +21,6 @@ import type { VerticalConfigDto } from '~~/shared/api-client'
 defineProps<{
   minSuggestionQueryLength: number
   verticals: readonly DeepReadonly<VerticalConfigDto>[]
-  benefits: InstanceType<typeof HomeSolutionSection>['$props']['benefits']
   partnersCount: number
   openDataMillions?: number
   productsCount?: number
@@ -42,8 +41,6 @@ const emit = defineEmits<{
   'select-product': [payload: ProductSuggestionItem]
 }>()
 
-const { t } = useI18n()
-
 useHomeParallax(useTemplateRef<HTMLElement>('root'))
 </script>
 
@@ -59,29 +56,16 @@ useHomeParallax(useTemplateRef<HTMLElement>('root'))
     />
 
     <div class="home-page">
-      <section id="home-essentials">
-        <SectionReveal transition="none">
-          <template #default="{ reveal }">
-            <HomeSolutionSection :benefits="benefits" :reveal="reveal" />
-          </template>
-        </SectionReveal>
-      </section>
+      <HomeVitrineProduct id="home-essentials" />
 
-      <section
+      <HomeVitrineFigures
         id="home-promises"
-        class="home-vitrine__promises"
-        :aria-label="t('home.promises.ariaLabel')"
-      >
-        <SectionReveal transition="slide-y">
-          <HomeHeroHighlights
-            :partners-count="partnersCount"
-            :open-data-millions="openDataMillions"
-            :products-count="productsCount"
-            :impact-score-products-count="impactScoreProductsCount"
-            :impact-score-categories-count="impactScoreCategoriesCount"
-          />
-        </SectionReveal>
-      </section>
+        :partners-count="partnersCount"
+        :open-data-millions="openDataMillions"
+        :products-count="productsCount"
+        :impact-score-products-count="impactScoreProductsCount"
+        :impact-score-categories-count="impactScoreCategoriesCount"
+      />
 
       <HomeAssistantSection :verticals="verticals" />
 
@@ -137,13 +121,6 @@ useHomeParallax(useTemplateRef<HTMLElement>('root'))
   --home-vitrine-gutter: 20px
   // The slanted shapes and the products that move or overhang never widen the page.
   overflow-x: clip
-
-  &__promises
-    padding: clamp(3rem, 8vw, 6rem) clamp(1.5rem, 6vw, 4rem)
-
-    :deep(.section-reveal__content)
-      max-width: 1100px
-      margin: 0 auto
 
 // Below 960 px: a slight movement in CSS only, and none where the browser does not know it.
 // The elements from 960 px on belong to `useHomeParallax`.
