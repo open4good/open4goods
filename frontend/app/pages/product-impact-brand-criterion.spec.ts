@@ -361,7 +361,13 @@ describe('ProductPage in version 3 (GOU-5826)', () => {
       scores: {
         scores: {
           ECOSCORE: score('ECOSCORE', 'ImpactScore', 2.6),
-          CLASSE_ENERGY: score('CLASSE_ENERGY', names.CLASSE_ENERGY, 3),
+          CLASSE_ENERGY: {
+            ...score('CLASSE_ENERGY', names.CLASSE_ENERGY, 3),
+            metadatas: {
+              twinGtin: '4000000000002',
+              twinSource: 'other-source',
+            },
+          },
         },
         impactScore: {
           status: 'RATED',
@@ -393,9 +399,9 @@ describe('ProductPage in version 3 (GOU-5826)', () => {
         .find(item => item.text().includes(name))!
       return card.text().replace(/\s+/g, ' ')
     }
-    expect(await openCard(names.CLASSE_ENERGY)).toContain(
-      'Compte pour 63% de la note totale'
-    )
+    const energy = await openCard(names.CLASSE_ENERGY)
+    expect(energy).toContain('Compte pour 63% de la note totale')
+    expect(energy).not.toMatch(/twin|4000000000002|other-source/)
     expect(await openCard(names.NOISE_LEVEL)).toContain(
       'Compte pour 38% de la note totale'
     )

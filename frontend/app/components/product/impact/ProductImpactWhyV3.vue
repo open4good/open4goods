@@ -39,7 +39,21 @@
             <span class="d-sr-only">({{ row.label }})</span>
           </summary>
           <p>{{ row.reason }}</p>
-          <p><ImpactWeightSources :sources="row.sources" /></p>
+          <p v-if="row.sources.length">
+            {{ t('components.impactScore.v3.why.source') }}
+            <template v-for="(source, index) in row.sources" :key="index">
+              <template v-if="index">, </template>
+              <a
+                v-if="source.url"
+                :href="source.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                >{{ source.title || source.url }}</a
+              >
+              <template v-else>{{ source.title }}</template>
+            </template>
+          </p>
+          <p v-else>{{ t('components.impactScore.v3.why.noSource') }}</p>
         </details>
       </li>
     </ul>
@@ -75,7 +89,6 @@ import type {
   ProductImpactScoreStatusDto,
 } from '~~/shared/api-client'
 import type { ScoreView } from './impact-types'
-import ImpactWeightSources from '~/components/shared/ui/ImpactWeightSources.vue'
 import { resolveBetterThanPercent } from '~/utils/_impact-score-v2'
 import {
   formatCriterionValue,
@@ -83,6 +96,7 @@ import {
   formatMethodLine,
   formatScale,
   resolveCriterionPoints,
+  resolveNamedSources,
   resolvePossibleRange,
 } from '~/utils/_impact-score-v3'
 import { pluralChoice } from '~/utils/_plural-choice'
@@ -193,7 +207,7 @@ const rows = computed(() =>
         ...describePoints(criterion),
         scale: counts ? formatScale(config, format) : '',
         reason: counts ? (config?.reason?.trim() ?? '') : '',
-        sources: config?.sources ?? [],
+        sources: resolveNamedSources(config),
       }
     })
 )

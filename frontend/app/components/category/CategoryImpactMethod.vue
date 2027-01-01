@@ -182,7 +182,29 @@
               <td v-else role="cell">{{ row.directionLabel }}</td>
               <td v-if="row.v3" role="cell">
                 {{ row.rationale }}
-                <ImpactWeightSources :sources="row.v3.sources" />
+                <span
+                  v-if="row.v3.sources.length"
+                  class="impact-method__sources"
+                >
+                  {{ t('components.impactScore.v3.why.source') }}
+                  <template
+                    v-for="(source, index) in row.v3.sources"
+                    :key="index"
+                  >
+                    <template v-if="index">, </template>
+                    <a
+                      v-if="source.url"
+                      :href="source.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >{{ source.title || source.url }}</a
+                    >
+                    <template v-else>{{ source.title }}</template>
+                  </template>
+                </span>
+                <template v-else-if="row.v3.hasReason">{{
+                  t('components.impactScore.v3.why.noSource')
+                }}</template>
               </td>
               <td v-else role="cell">{{ row.rationale }}</td>
             </tr>
@@ -413,9 +435,12 @@ import type {
   ImpactScoreConfigDto,
   ImpactScoreStatsDto,
 } from '~~/shared/api-client'
-import ImpactWeightSources from '~/components/shared/ui/ImpactWeightSources.vue'
 import { resolveReservedPlaces } from '~/utils/_impact-score-v2'
-import { formatScale, isCategoryV3 } from '~/utils/_impact-score-v3'
+import {
+  formatScale,
+  isCategoryV3,
+  resolveNamedSources,
+} from '~/utils/_impact-score-v3'
 import { resolveImpactScoreSource } from '~/utils/_impact-score-sources'
 import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
@@ -542,7 +567,8 @@ const criteriaRows = computed(() => {
                     value: n(config.lowValue, { maximumFractionDigits: 2 }),
                   })
                 : '',
-            sources: config?.reason ? (config.sources ?? []) : null,
+            hasReason: Boolean(config?.reason),
+            sources: config?.reason ? resolveNamedSources(config) : [],
           },
         }
       }
@@ -663,6 +689,10 @@ const sourceLinks = computed(() =>
     vertical-align: top
     padding: var(--space-8)
     border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity))
+
+.impact-method__sources a
+  color: rgb(var(--v-theme-text-link))
+  text-decoration: underline
 
 .impact-method__bars
   list-style: none

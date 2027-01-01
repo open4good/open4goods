@@ -257,6 +257,11 @@ const formatScaleValue = (
   return unit ? `${text} ${resolveOptionalPlural(unit, value, locale)}` : text
 }
 
+/** Sources of the reason of a weight that can be shown: a title or a link. */
+export const resolveNamedSources = (
+  config: ImpactScoreCriterionConfigDto | null | undefined
+) => (config?.sources ?? []).filter(({ title, url }) => title || url)
+
 /**
  * "0 an vaut 0/20, 5 ans ou plus valent 20/20." The direction is read from the two values. Null for a scale that the
  * API does not give between two bounds.
