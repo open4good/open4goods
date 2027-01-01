@@ -210,6 +210,14 @@ public class VerticalConfig {
 	private Map<String, Set<String>> matchingCategories = new HashMap<>();
 
 	/**
+	 * When true, the {@link #matchingCategories} of this vertical are only read for a product that every other
+	 * vertical leaves unclassified (GOU-5623): the vertical never takes a product from another one, and its
+	 * categories never vote against another one. For a vertical that shares its EPREL group and part of its merchant
+	 * categories with an older one, such as monitors with TVs. False by default.
+	 */
+	private boolean unclassifiedProductsOnly = false;
+
+	/**
 	 * A list a words that will exclude the item from the category if encountered
 	 */
 	@JsonMerge
@@ -1149,6 +1157,14 @@ public class VerticalConfig {
 
 	public void setIcecatCategoryRequired(boolean icecatCategoryRequired) {
 		this.icecatCategoryRequired = icecatCategoryRequired;
+	}
+
+	public boolean isUnclassifiedProductsOnly() {
+		return unclassifiedProductsOnly;
+	}
+
+	public void setUnclassifiedProductsOnly(boolean unclassifiedProductsOnly) {
+		this.unclassifiedProductsOnly = unclassifiedProductsOnly;
 	}
 
 	public List<Integer> getMatchingIcecatCategoryIds() {

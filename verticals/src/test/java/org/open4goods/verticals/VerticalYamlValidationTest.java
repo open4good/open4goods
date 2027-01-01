@@ -29,6 +29,8 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.open4goods.model.vertical.ImpactScoreAuditTexts;
 import org.open4goods.model.ai.ImpactScoreAiResult;
@@ -38,6 +40,7 @@ import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeComparisonRule;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionCheck;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
@@ -342,20 +345,22 @@ class VerticalYamlValidationTest {
 
     /**
      * GOU-4311 (plan of GOU-4297, section 4.3): the engine reads neither {@code scoreMinConfidence} nor the confidence
-     * of a value, so the matrix itself must hold it. Each weighted criterion of laptop has the {@code SCORE} use and at
+     * of a value, so the matrix itself must hold it. Each weighted criterion of a governed matrix has the {@code SCORE} use and at
      * least one source whose confidence reaches its {@code scoreMinConfidence}, of a class that projects values today:
      * {@code TITLE_AI} has no datasource yet, and no brand site of ADR 0028 covers the laptops.
      */
-    @Test
-    void everyWeightedLaptopCriterionHasAnAdmittedSourceReachingItsMinimumConfidence() throws IOException {
+    @ParameterizedTest
+    @ValueSource(strings = { "laptop", "monitor" })
+    void everyWeightedCriterionOfAGovernedMatrixHasAnAdmittedSourceReachingItsMinimumConfidence(String id)
+            throws IOException {
         AttributeMatrix matrix;
         try (InputStream inputStream = new PathMatchingResourcePatternResolver()
-            .getResource("classpath:/matrices/laptop.yml").getInputStream()) {
+            .getResource("classpath:/matrices/" + id + ".yml").getInputStream()) {
             matrix = new SerialisationService().getYamlMapper().readValue(inputStream, AttributeMatrix.class);
         }
         Map<String, MatrixAttribute> byKey = matrix.getAttributes().stream()
             .collect(Collectors.toMap(MatrixAttribute::getKey, attribute -> attribute));
-        ImpactScoreConfig impactScore = verticalsConfigService.getConfigById("laptop").getImpactScoreConfig();
+        ImpactScoreConfig impactScore = verticalsConfigService.getConfigById(id).getImpactScoreConfig();
         Set<String> weighted = new java.util.TreeSet<>(impactScore.getCriteriasPonderation().keySet());
         weighted.addAll(impactScore.getV2().getCriteriasPonderation().keySet());
         weighted.remove("DATA_QUALITY");
@@ -370,6 +375,68 @@ class VerticalYamlValidationTest {
                 assertThat(source.sourceClass().kind()).isNotIn(SourceKind.MANUFACTURER, SourceKind.TITLE_AI);
             });
         });
+    }
+
+    /**
+     * GOU-5623: monitor is hidden, governed (ADR 0024) and rated on the weights and thresholds of its card. The shared
+     * catalogue gives it the "not certified" generation, 0, which laptop does not admit.
+     */
+    @Test
+    void monitorIsHiddenGovernedAndRatedOnTheWeightsOfItsCard() throws IOException {
+        VerticalConfig monitor = verticalsConfigService.getConfigById("monitor");
+        assertThat(monitor.isEnabled()).isFalse();
+        assertThat(monitor.isUnclassifiedProductsOnly()).isTrue();
+        assertThat(monitor.getEprelGroupNames()).containsExactly("electronicdisplays");
+        ImpactScoreConfig impactScore = monitor.getImpactScoreConfig();
+        assertThat(impactScore.getMethodologyVersion()).isEqualTo(2);
+        assertThat(impactScore.getV2().getCriteriasPonderation()).containsExactlyInAnyOrderEntriesOf(Map.of(
+            "CLASSE_ENERGY_SDR", 0.20, "POWER_CONSUMPTION_SDR", 0.15, "POWER_DENSITY_SDR", 0.10,
+            "MINGUARANTEEDSUPPORTYEARS", 0.15, "WARRANTY", 0.15, "TCO_CERTIFIED", 0.25));
+
+        AttributesConfig attributes = monitor.getAttributesConfig();
+        assertThat(attributes.getAttributeConfigByKey("TCO_CERTIFIED").getNumericMapping())
+            .containsExactlyInAnyOrderEntriesOf(Map.of("10", 2.0, "9", 1.0, "0", 0.0));
+        assertThat(attributes.getAttributeConfigByKey("TCO_CERTIFIED").getValues().get("0"))
+            .containsEntry("fr", "Non certifié");
+        assertThat(attributes.getConfigs()).extracting(AttributeConfig::getKey).as("displayed, not rated").contains(
+            "TCO_CERTIFIED_VALID_UNTIL", "MINAVAILABILITYSPAREPARTSYEARS", "MINAVAILABILITYSOFTWAREUPDATESYEARS",
+            "CLASSE_ENERGY_HDR", "POWER_CONSUMPTION_OFF", "POWER_CONSUMPTION_STANDBY", "DIAGONALE_POUCES",
+            "DISPLAY_TECHNOLOGY", "FREQUENCY_RATE");
+        try (InputStream inputStream = new PathMatchingResourcePatternResolver()
+            .getResource("classpath:/matrices/monitor.yml").getInputStream()) {
+            assertThat(new SerialisationService().getYamlMapper().readValue(inputStream, AttributeMatrix.class)
+                .getStatus()).isEqualTo(MatrixStatus.GOVERNED);
+        }
+        assertThat(verticalsConfigService.getConfigsWithoutDefault())
+            .filteredOn(VerticalConfig::isUnclassifiedProductsOnly).extracting(VerticalConfig::getId)
+            .as("the other verticals take part in the vote as before").containsExactly("monitor");
+    }
+
+    /**
+     * GOU-5623: no merchant category of monitor is claimed by another vertical, under the same datasource, {@code all}
+     * or, for a monitor category under {@code all}, any datasource. The loader itself only refuses it for two merchants.
+     */
+    @Test
+    void noMerchantCategoryOfMonitorIsClaimedByAnotherVertical() {
+        VerticalConfig monitor = verticalsConfigService.getConfigById("monitor");
+        for (VerticalConfig other : verticalsConfigService.getConfigsWithoutDefault()) {
+            if (other == monitor) {
+                continue;
+            }
+            other.getMatchingCategories().forEach((datasource, categories) -> {
+                Set<String> claimed = categories.stream()
+                    .map(category -> VerticalsConfigService.matchingKey(datasource, category))
+                    .collect(Collectors.toSet());
+                monitor.getMatchingCategories().forEach((monitorDatasource, monitorCategories) -> {
+                    if (datasource.equals(monitorDatasource) || "all".equals(datasource)
+                            || "all".equals(monitorDatasource)) {
+                        String format = "all".equals(monitorDatasource) ? datasource : monitorDatasource;
+                        assertThat(monitorCategories).extracting(c -> VerticalsConfigService.matchingKey(format, c))
+                            .as("%s categories of %s", datasource, other.getId()).filteredOn(claimed::contains).isEmpty();
+                    }
+                });
+            });
+        }
     }
 
     /**
@@ -393,6 +460,8 @@ class VerticalYamlValidationTest {
         // GOU-4773
         Map.entry("verticals/impactscores/dishwasher.yml", "0af14c43eb3d0fcc9a94064c3a79a93514964349ec7ad488ed8d589618d2a585"),
         Map.entry("verticals/impactscores/freezer.yml", "9b28b3498e9918ef2399b42f356c589b05ac1df85318de012844db2144589351"),
+        // GOU-5623 creation of the monitor vertical, hidden
+        Map.entry("verticals/impactscores/monitor.yml", "3f7d0157cc4caed1c30dfeaafb835d08108d0df2bbfa4610689440f3df80cfee"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
         // GOU-4773, then GOU-5422 WARRANTY out of the V2 matrix (decision of 28/12)
         Map.entry("verticals/impactscores/oven.yml", "e77753c5838866b648d56007024991600054f32e499d44c4ba8d205c24b4d593"),
@@ -909,13 +978,13 @@ class VerticalYamlValidationTest {
     void onlyRolledOutVerticalsAreSwitchedToTheV2Methodology() {
         // GOU-1889 wave 1: refrigerators and dishwashers; wave 2 (GOU-2605): washing machines, ovens, smartphones;
         // wine-cooler (GOU-2632) and freezer (GOU-2631) are V2 from their creation; air conditioners by the decision of
-        // 29/11/2026 (GOU-3096); wave 3 (GOU-3799): TVs; laptop is V2 from its scoring layer (GOU-4311, hidden); any
-        // other vertical stays in V1
+        // 29/11/2026 (GOU-3096); wave 3 (GOU-3799): TVs; laptop is V2 from its scoring layer (GOU-4311, hidden) and
+        // monitor from its creation (GOU-5623, hidden); any other vertical stays in V1
         assertThat(verticalsConfigService.getConfigsWithoutDefault())
             .allSatisfy(config -> assertThat(config.getImpactScoreConfig().effectiveMethodologyVersion())
                 .as("methodology version of %s", config.getId())
                 .isEqualTo(java.util.Set.of("refrigerator", "dishwasher", "washing-machine", "oven", "smartphones", "wine-cooler", "freezer",
-                    "air-conditioner", "tv", "laptop").contains(config.getId()) ? 2
+                    "air-conditioner", "tv", "laptop", "monitor").contains(config.getId()) ? 2
                     : ImpactScoreConfig.METHODOLOGY_V1));
     }
 
@@ -999,23 +1068,25 @@ class VerticalYamlValidationTest {
      * Gate 2 (GOU-1877, approval c81ef147): EPREL filter and coverage threshold by vertical. Gate 3 (GOU-2191):
      * the dishwasher keeps the EPREL filter. Refrigerators: threshold 0.70 (GOU-3059 option B, GOU-3258, approval 71edfb4b).
      */
-    private static final Map<String, Object[]> GATE_TWO_FILTER = Map.of(
-        "refrigerator", new Object[] { false, 0.70 },
-        "freezer", new Object[] { true, 0.50 },
-        "dishwasher", new Object[] { true, 0.60 },
-        "smartphones", new Object[] { true, 0.50 },
-        "oven", new Object[] { true, 0.50 },
-        "tv", new Object[] { true, 0.50 },
-        "washing-machine", new Object[] { true, 0.40 },
-        "air-conditioner", new Object[] { true, 0.50 },
-        "wine-cooler", new Object[] { true, 0.50 },
-        "laptop", new Object[] { false, 0.50 });
+    private static final Map<String, Object[]> GATE_TWO_FILTER = Map.ofEntries(
+        Map.entry("refrigerator", new Object[] { false, 0.70 }),
+        Map.entry("freezer", new Object[] { true, 0.50 }),
+        Map.entry("dishwasher", new Object[] { true, 0.60 }),
+        Map.entry("smartphones", new Object[] { true, 0.50 }),
+        Map.entry("oven", new Object[] { true, 0.50 }),
+        Map.entry("tv", new Object[] { true, 0.50 }),
+        Map.entry("washing-machine", new Object[] { true, 0.40 }),
+        Map.entry("air-conditioner", new Object[] { true, 0.50 }),
+        Map.entry("wine-cooler", new Object[] { true, 0.50 }),
+        Map.entry("laptop", new Object[] { false, 0.50 }),
+        // GOU-5623: thresholds of the card
+        Map.entry("monitor", new Object[] { true, 0.50 }));
 
     /**
      * {@code minRealCriteriaCount} by vertical: 2 (GOU-3467), but laptop, 3 like its opening threshold, provisional while
-     * it is hidden (plan of GOU-4297, section 3).
+     * it is hidden (plan of GOU-4297, section 3), and monitor, 3 (GOU-5623).
      */
-    private static final Map<String, Integer> MIN_REAL_CRITERIA_COUNT = Map.of("laptop", 3);
+    private static final Map<String, Integer> MIN_REAL_CRITERIA_COUNT = Map.of("laptop", 3, "monitor", 3);
 
     /** Gate 2 fixed bounds, by vertical: criterion to upper bound in W (lower bound 0). */
     private static final Map<String, Map<String, Double>> GATE_TWO_FIXED_BOUNDS = Map.of(
@@ -1485,15 +1556,18 @@ class VerticalYamlValidationTest {
     }
 
     /**
-     * GOU-2165: only the tv vertical excludes EPREL categories, the monitors and professional displays EPREL files
-     * apart from televisions; OTHER holds no consumer television (GOU-3536).
+     * GOU-2165: the tv vertical excludes the monitors and professional displays EPREL files apart from televisions;
+     * OTHER holds no consumer television (GOU-3536). GOU-5623: monitor excludes televisions and signage, not
+     * PROFESSIONAL_DISPLAY, where EPREL files gaming monitors. No other vertical excludes a category.
      */
     @Test
-    void onlyTvExcludesEprelCategories() {
+    void onlyTvAndMonitorExcludeEprelCategories() {
         assertThat(scoredVerticals()).allSatisfy(config -> {
             List<String> excluded = config.getImpactScoreConfig().getV2().getExcludedEprelCategories();
             if ("tv".equals(config.getId())) {
                 assertThat(excluded).containsExactly("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE", "OTHER");
+            } else if ("monitor".equals(config.getId())) {
+                assertThat(excluded).containsExactly("TELEVISION", "SIGNAGE", "OTHER");
             } else {
                 assertThat(excluded).as("excludedEprelCategories of %s", config.getId()).isEmpty();
             }

@@ -1177,6 +1177,12 @@
           "first": "Ranked first",
           "tiedFirst": "Tied for first"
         },
+        "monitor": {
+          "name": "monitors",
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
+        },
         "oven": {
           "name": "ovens",
           "rated": "rated",
@@ -2161,6 +2167,7 @@
         "dishwasher": "Dishwashers",
         "freezer": "Freezers",
         "laptop": "Laptops",
+        "monitor": "Monitors",
         "oven": "Ovens",
         "refrigerator": "Refrigerators",
         "smartphones": "Smartphones",

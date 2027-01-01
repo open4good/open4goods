@@ -1509,7 +1509,13 @@ class ImpactScoreRealVerticalsTest {
                     subset.add(criteria.get(bit));
                 }
             }
-            if (subset.size() < minSize) {
+            // A screen area density comes with its power: without it when the matrix weights both, no such product (monitor)
+            boolean impossible = subset.stream()
+                    .map(key -> vertical.getAttributesConfig().getAttributeConfigByKey(key))
+                    .filter(a -> a.scoreDerivationMethod() == ScoreDerivationMethod.SCREEN_AREA_DENSITY)
+                    .flatMap(a -> a.getScoreSources().stream())
+                    .anyMatch(source -> weights.containsKey(source) && !subset.contains(source));
+            if (subset.size() < minSize || impossible) {
                 continue;
             }
             double coverage = subset.stream().mapToDouble(weights::get).sum() / total;

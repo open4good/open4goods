@@ -1177,6 +1177,12 @@
           "first": "Le mieux classé",
           "tiedFirst": "Premier ex æquo"
         },
+        "monitor": {
+          "name": "écrans d'ordinateur",
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
+        },
         "oven": {
           "name": "fours",
           "rated": "notés",
@@ -2161,6 +2167,7 @@
         "dishwasher": "Lave-vaisselle",
         "freezer": "Congélateurs",
         "laptop": "Ordinateurs portables",
+        "monitor": "Écrans d'ordinateur",
         "oven": "Fours",
         "refrigerator": "Réfrigérateurs",
         "smartphones": "Smartphones",

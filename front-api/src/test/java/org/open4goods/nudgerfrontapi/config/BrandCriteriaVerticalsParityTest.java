@@ -50,7 +50,7 @@ class BrandCriteriaVerticalsParityTest {
 
     /** {@code impactscore.reserved-places-verticals} of both application-beta.yml (GOU-5766). */
     private static final String RESERVED_PLACES_BETA =
-            "dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler";
+            "dishwasher,freezer,laptop,monitor,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler";
 
     private static final Path UI_APPLICATION_YML = Path.of("..", "ui", "src", "main", "resources", "application.yml");
 
