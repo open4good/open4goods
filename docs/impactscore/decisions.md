@@ -535,7 +535,8 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
     ([`v2-design.md`](v2-design.md)) ;
   - le "critère manquant" de l'entrée du 17/12 (Cohorte européenne unique) : poids réparti, sans valeur de remplacement ;
   - "Aucune valeur estimée dans la note" du 29/12 (Moniteurs), pour la valeur basse seulement. Une valeur déduite d'une
-    autre fiche, d'une famille ou d'un modèle n'entre toujours pas dans la note ;
+    autre fiche, d'une famille ou d'un modèle n'entre toujours pas dans la note, sauf entre fiches prouvées du même
+    produit (entrée suivante) ;
   - les dix premières places du 30/12.
 - **Limite** : quand le premier quart égale la meilleure valeur connue, ne rien déclarer vaut autant que la meilleure
   valeur. C'est le cas de la garantie des climatiseurs (données ouvertes du 27/12/2026 : 17 valeurs connues, toutes de 2
@@ -552,6 +553,23 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Clés** : bloc `v3` de `impactscores/<verticale>.yml` et `impactscores/scales/<verticale>.v3.yml`.
 - **Version de méthode** : `methodologyVersion: 3`, une verticale à la fois.
 - **Retour arrière** : revenir à `methodologyVersion: 2`, puis le calcul suivant.
+
+## Version 3 du calcul : une seule note par modèle (31/12/2026)
+
+- **Décision** : Goulven, 31/12/2026 (GOU-5809). Mise en œuvre : GOU-5878, livrée éteinte.
+- **Règle** : les fiches prouvées du même produit (ADR 0027, `SAME_PRODUCT` et `CERTAIN`) ont une seule valeur par critère,
+  une seule note et une seule position. Une fiche sans offre donne ses valeurs, une fiche exclue n'en donne pas, une
+  fiche incertaine est notée seule.
+- **Choix de la valeur** : ordre des sources de la matrice, garantie comprise, puis la valeur la plus fréquente, puis celle
+  qui a le plus de sources, puis la moins favorable au produit. Détail : [`v3-design.md`](v3-design.md), § 10.
+- **Valeur d'une jumelle** : elle passe avant la valeur basse. Elle sert à la note seulement, aucun attribut ne change.
+- **Places** : un modèle compte une fois, dans le classement comme dans les échelles figées.
+- **Périmètre** : version 3 et réglage `impactscore.score-by-model-verticals`, vide. Liste prévue : TV, fours,
+  lave-vaisselle, lave-linge, réfrigérateurs ; congélateurs et caves à vin après contrôle. Climatiseurs, smartphones et
+  portables hors périmètre : le démarrage les refuse.
+- **Avant l'allumage** : produire de nouvelles échelles, qui comptent chaque modèle une fois.
+- **Version de méthode** : `methodologyRevision` inchangée, les critères et les poids ne bougent pas.
+- **Retour arrière** : vider le réglage, puis le calcul suivant. Un retour en version 2 suffit aussi.
 
 ## Open data : la note et son détail publiés avec la version 3 (31/12/2026)
 

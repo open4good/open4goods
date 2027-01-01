@@ -27,15 +27,15 @@ CSV UTF-8 compressé, séparateur virgule, une ligne par produit de la cohorte (
 | `status` | `RATED`, `NOT_RATED`, ou `EXCLUDED` pour un produit exclu de la verticale |
 | `notRatedReason` | raison du `NOT_RATED` ; pour `EXCLUDED`, les causes d'exclusion triées, séparées par `\|` |
 | `score` | note sur 20 (4 décimales), produits notés seulement |
-| `position`, `ratedCount` | rang et nombre de produits classés (`ranking.globalPosition`, `globalCount`), produits notés seulement |
+| `position`, `ratedCount` | rang et nombre de produits classés (`ranking.globalPosition`, `globalCount`), produits notés seulement ; ils comptent des modèles dans une verticale notée par modèle |
 | `coverage` | part du poids couverte par des critères réels (0 à 1, 4 décimales) |
 | `methodologyVersion`, `methodologyRevision` | version et révision de la méthode (`impactScoreMeta`) |
 | `scaleId` | empreinte de l'échelle appliquée, voir ci-dessous |
-| `modelGroup` | groupe de modèles identiques, vide tant que GOU-5603 n'est pas livré |
+| `modelGroup` | dans une verticale notée par modèle ([`v3-design.md`](v3-design.md), § 10), le plus petit GTIN des fiches du modèle, le même sur toutes ses lignes : elles ont la même position et comptent une fois dans `ratedCount`. Vide pour une fiche seule, et sur toutes les lignes quand la verticale est notée fiche par fiche |
 
 ## `<vertical>/<YYYY-MM-DD>.scale.json`
 
-L'échelle appliquée par ce calcul : `vertical`, `date`, `generatedAt`, `applicationVersion` (tag git le plus proche du build) et `applicationCommit`, `methodologyVersion`, `methodologyRevision`, `scaleId`, `cohortCount`, `excludedCount`, `ratedCount`, `medianScore` (sur 20), `thresholds` (`minRealWeightCoverage`, `minRealCriteriaCount`, `minRatedForPositionLabel`, `positionLabels`) et `criteria`. Pour chaque critère actif : `weight`, `method` (`MINMAX_FIXED`, `MINMAX_QUANTILE`, `SIGMA_LEGACY`, `PERCENTILE_LEGACY`...), `betterIs`, `lowerBound` et `upperBound` réellement appliquées (valeur absolue ramenée à 0 et à 5 ; absentes pour une méthode sans bornes linéaires), `count`, `mean`, `stdDev` des valeurs observées, et `p25Relative`, premier quartile de la note relative (0 à 5) des produits notés, valeurs réelles seulement.
+L'échelle appliquée par ce calcul : `vertical`, `date`, `generatedAt`, `applicationVersion` (tag git le plus proche du build) et `applicationCommit`, `methodologyVersion`, `methodologyRevision`, `scaleId`, `cohortCount`, `excludedCount`, `ratedCount`, `medianScore` (sur 20 ; ces quatre valeurs comptent toujours des fiches, pas des modèles), `thresholds` (`minRealWeightCoverage`, `minRealCriteriaCount`, `minRatedForPositionLabel`, `positionLabels`) et `criteria`. Pour chaque critère actif : `weight`, `method` (`MINMAX_FIXED`, `MINMAX_QUANTILE`, `SIGMA_LEGACY`, `PERCENTILE_LEGACY`...), `betterIs`, `lowerBound` et `upperBound` réellement appliquées (valeur absolue ramenée à 0 et à 5 ; absentes pour une méthode sans bornes linéaires), `count`, `mean`, `stdDev` des valeurs observées, et `p25Relative`, premier quartile de la note relative (0 à 5) des produits notés, valeurs réelles seulement (par fiche, même dans une verticale notée par modèle, où `count`, `mean` et `stdDev` comptent des modèles).
 
 - **`scaleId` en versions 1 et 2** : 8 premiers caractères hexadécimaux du SHA-256 de la version de méthode, des seuils (libellés de position compris) et, par critère, du poids, de la méthode, des bornes et du p25. Distinct de `methodologyRevision`, qui ne change qu'avec le YAML : à méthode égale, l'échelle bouge avec la distribution des produits.
 - **`scaleId` en version 3** : la révision de l'échelle figée (`scaleRevision`, [`v3-design.md`](v3-design.md), § 5), la même chaque jour tant que l'échelle ne change pas. Elle couvre, par critère, les bornes, la valeur basse et les réglages d'attribut qui transforment une valeur en note, plus les règles "sans objet" et les seuils "Non noté". Elle ne couvre ni les poids (ils sont dans `methodologyRevision`), ni les libellés de position, ni la distribution du jour. Ces valeurs restent écrites dans le fichier. Chaque critère a en plus `lowValue`, la valeur basse donnée à une valeur inconnue (`null` pour un critère de marque).
@@ -44,9 +44,11 @@ L'échelle appliquée par ce calcul : `vertical`, `date`, `generatedAt`, `applic
 
 Après chaque génération réussie (ou partielle) de l'open data, les fichiers `impact-*` du dossier de l'open data sont copiés dans `<dossier>/opendata/<YYYY-MM-DD>/`, chacun de façon atomique (`OpenDataService.setPublishedHook`). Un échec est journalisé et ne change rien à la passe.
 
+Le sens inverse n'existe pas : les fichiers quotidiens ne sont pas publiés, et l'open data n'a pas `modelGroup`. Pour une catégorie en version 3, il publie la position et le nombre de classés enregistrés sur le produit (GOU-5828) : ils comptent des modèles quand la catégorie est notée par modèle, des fiches sinon.
+
 ## Reprise d'un export Elasticsearch
 
-`scripts/impactscore/convert_history_jsonl.py` convertit un export JSONL de notes (une ligne par hit : `_id`, `vertical`, `scores.ECOSCORE`, `ranking`, `impactScoreMeta`) au même format, avec `scaleId` vide (l'export n'a pas l'échelle). Pour la note de prod du 30/12/2026 :
+`scripts/impactscore/convert_history_jsonl.py` convertit un export JSONL de notes (une ligne par hit : `_id`, `vertical`, `scores.ECOSCORE`, `ranking`, `impactScoreMeta`) au même format, avec `scaleId` et `modelGroup` vides (l'export n'a ni l'échelle, ni les modèles : ne pas reprendre ainsi un jour où la verticale est notée par modèle). Pour la note de prod du 30/12/2026 :
 
 ```bash
 python3 scripts/impactscore/convert_history_jsonl.py \
@@ -60,7 +62,7 @@ La date est `--date`, ou le nom du dossier de l'export.
 Les fichiers quotidiens restent la seule source. Un index à part en tire un document par GTIN ; rien n'est ajouté au document produit.
 
 - **Stockage** : index Elasticsearch `impactscore-history` (créé au premier écrit), id = GTIN sans zéros de tête (`ImpactScoreHistory`). Seul `verticalId` est interrogeable, les points et la cause sont stockés sans être indexés.
-- **Contenu** : **un point par semaine** ISO (le dernier jour noté) avec la note, le nombre de produits classés derrière, l'effectif, la version et le `scaleId` ; le premier jour de la note affichée ; le dernier changement et sa cause.
+- **Contenu** : **un point par semaine** ISO (le dernier jour noté) avec la note, le nombre de produits classés derrière (de modèles, dans une verticale notée par modèle), l'effectif, la version et le `scaleId` ; le premier jour de la note affichée ; le dernier changement et sa cause.
 - **Écriture** : `BatchService.batch(vertical)`, juste après l'écriture des fichiers du jour (`ImpactScoreHistoryIndexer`). Tous les fichiers de la verticale sont relus à chaque fois : un fichier corrigé ou repris est pris en compte au batch suivant. Un échec est journalisé (`ERROR`) et n'arrête jamais le batch.
 - **Reconstruction complète** : `POST /batch/impactscore-history/rebuild` (api, clé d'administration) supprime l'index et le réécrit depuis tous les fichiers. La fiche n'affiche plus d'historique pendant l'opération.
 - **Lecture** : `GET /products/{gtin}/impact-score-history` (front-api). Un produit sans historique reçoit une liste vide, jamais une 404.

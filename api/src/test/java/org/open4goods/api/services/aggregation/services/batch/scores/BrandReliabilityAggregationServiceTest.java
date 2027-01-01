@@ -12,7 +12,9 @@ import org.open4goods.api.config.yml.BrandReliabilityFlag;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.slf4j.LoggerFactory;
@@ -56,6 +58,36 @@ class BrandReliabilityAggregationServiceTest {
 				.containsEntry("retrievedAt", "2026-12-16");
 	}
 
+	/** GOU-5878: a page whose brand is not in the referential takes the value of the other page of its model. */
+	@Test
+	void thePagesOfAModelShareTheValue() {
+		Product known = product(1L, "ACME");
+		Product unknown = product(2L, "NOT A REFERENTIAL BRAND");
+		Product alone = product(3L, "NOT A REFERENTIAL BRAND");
+		VerticalConfig vertical = vertical();
+		vertical.setImpactScoreConfig(new ImpactScoreConfig());
+		List.of(known, unknown).forEach(page -> {
+			ProductModelGroup group = new ProductModelGroup();
+			group.setVertical("dishwasher");
+			group.setRelation(ProductModelGroup.Relation.SAME_PRODUCT);
+			group.setConfidence(ProductModelGroup.Confidence.CERTAIN);
+			group.setHeadId(1L);
+			page.setVertical("dishwasher");
+			page.setModelGroup(group);
+		});
+
+		score(new BrandReliabilityFlag(Set.of("dishwasher"), Set.of()),
+				ImpactScoreModels.of(List.of(known, unknown, alone), vertical), known, unknown, alone);
+
+		Score shared = unknown.getScores().get(BrandReliabilityAggregationService.SCORE_NAME);
+		assertThat(shared.getValue()).isEqualTo(160.0);
+		assertThat(shared.getMetadatas()).containsEntry("edition", "2026")
+				.containsEntry(Score.TWIN_GTIN_METADATA, known.gtin()).doesNotContainKey(Score.TWIN_SOURCE_METADATA);
+		assertThat(known.getScores().get(BrandReliabilityAggregationService.SCORE_NAME).getMetadatas())
+				.doesNotContainKey(Score.TWIN_GTIN_METADATA);
+		assertThat(alone.getScores()).isEmpty();
+	}
+
 	@Test
 	void outsideTheFlagNothingIsWritten() {
 		Product disabled = product(1L, "ACME");
@@ -97,10 +129,19 @@ class BrandReliabilityAggregationServiceTest {
 	}
 
 	private void score(BrandReliabilityFlag flag, Product... products) {
-		BrandReliabilityAggregationService service = new BrandReliabilityAggregationService(
-				LoggerFactory.getLogger(BrandReliabilityAggregationServiceTest.class), brandService, flag);
+		score(flag, ImpactScoreModels.NONE, products);
+	}
+
+	private static VerticalConfig vertical() {
 		VerticalConfig vertical = new VerticalConfig();
 		vertical.setId("dishwasher");
+		return vertical;
+	}
+
+	private void score(BrandReliabilityFlag flag, ImpactScoreModels models, Product... products) {
+		BrandReliabilityAggregationService service = new BrandReliabilityAggregationService(
+				LoggerFactory.getLogger(BrandReliabilityAggregationServiceTest.class), brandService, flag, models);
+		VerticalConfig vertical = vertical();
 		List<Product> batch = List.of(products);
 		service.init(batch);
 		batch.forEach(product -> service.onProduct(product, vertical));

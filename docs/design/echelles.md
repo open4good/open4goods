@@ -55,7 +55,7 @@ L'accueil " Vitrine " ([maquette](maquettes/accueil/README.md), `frontend/app/co
 - **Parallaxe** permise, par `useHomeParallax` à partir de 960 px et par `animation-timeline: view()` en dessous. Avec `prefers-reduced-motion`, rien ne bouge et tout est visible.
 - **Aplats vifs et formes découpées** (fond en biais, bandes), toujours par les rôles du thème. Les textes posés dessus gardent le contraste AA au point le plus défavorable, en clair et en sombre.
 - **Ombres au repos** sur les tuiles, le champ de recherche et les produits détourés (niveaux 2 et 3).
-- **Tailles de titre** au-dessus de l'échelle : jusqu'à 67 px sur ordinateur et 46 px sur mobile.
+- **Tailles de titre** au-dessus de l'échelle : jusqu'à 67 px sur ordinateur et 46 px sur mobile. Les trois grands chiffres vont de 56 à 96 px.
 
 Les arrondis ne changent pas : 8 et 16 px.
 

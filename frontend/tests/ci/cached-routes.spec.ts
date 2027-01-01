@@ -12,6 +12,13 @@ const APP_URL = `http://127.0.0.1:${APP_PORT}`
 
 /** Answers of front-api, which name the edition they are for. */
 const ANSWERS: Record<string, (edition: string) => unknown> = {
+  '/products/8447562034692': bestName => ({
+    fullSlug: '/lave-linges/8447562034692',
+    base: { vertical: 'washing-machine' },
+    identity: { bestName },
+    scores: { scores: { ECOSCORE: { value: 15 } } },
+    offers: { bestNewOffer: { price: 250, currency: 'EUR' } },
+  }),
   '/category/navigation': title => ({ category: { title } }),
   '/category': id => [{ id }],
   '/stats/categories': edition => ({
@@ -158,6 +165,35 @@ test.describe('server routes kept in the Nitro cache', () => {
       expect((await open(request, route, 'nudger.be')).calls).toEqual([])
     })
   }
+
+  test('/api/home/featured-product: one front-api call per edition, a failure pauses the calls', async ({
+    request,
+  }) => {
+    const route = '/api/home/featured-product'
+    const call = '/products/8447562034692'
+    for (const [host, edition] of [
+      ['nudger.fr', 'fr-FR'],
+      ['nudger.at', 'de-AT'],
+    ] as const) {
+      const first = await open(request, route, host)
+      expect(first).toMatchObject({ status: 200, calls: [call] })
+      expect(first.body).toContain(edition)
+      expect(await open(request, route, host)).toMatchObject({
+        status: 200,
+        body: first.body,
+        calls: [],
+      })
+    }
+
+    failing = true
+    const failed = await open(request, route, 'nudger.be')
+    expect(failed.status).toBe(503)
+    expect(failed.calls).toHaveLength(3)
+    expect(await open(request, route, 'nudger.be')).toMatchObject({
+      status: 503,
+      calls: [],
+    })
+  })
 
   test('navigation: an unknown path does not get the entry of a path that differs by its punctuation', async ({
     request,

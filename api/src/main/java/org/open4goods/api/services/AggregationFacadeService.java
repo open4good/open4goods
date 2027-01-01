@@ -23,6 +23,7 @@ import org.open4goods.api.services.aggregation.services.batch.scores.BrandScores
 import org.open4goods.api.services.aggregation.services.batch.scores.CleanScoreAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.DataCompletion2ScoreAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreModels;
 import org.open4goods.api.services.aggregation.services.batch.scores.ParticipatingScoresAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.IdentityAggregationService;
@@ -191,9 +192,20 @@ public class AggregationFacadeService {
 	 */
 	public Map<String, AppliedScale> score(final VerticalConfig vertical, final Set<Product> products,
 			final Set<Product> outsideCohort) {
+		return score(vertical, products, outsideCohort, ImpactScoreModels.NONE);
+	}
+
+	/**
+	 * {@link #score(VerticalConfig, Set, Set)}, the pages of one model sharing their values, their score and their rank
+	 * (GOU-5878).
+	 *
+	 * @param models the models of the vertical, built from the proof of this batch
+	 */
+	public Map<String, AppliedScale> score(final VerticalConfig vertical, final Set<Product> products,
+			final Set<Product> outsideCohort, final ImpactScoreModels models) {
 		logger.info("Score batching for {} products in {}", products.size(), vertical.getId());
 
-		ScoringBatchedAggregator batchAgg = getScoringAggregator();
+		ScoringBatchedAggregator batchAgg = getScoringAggregator(models);
 		VerticalConfig config = verticalConfigService.getConfigByIdOrDefault(vertical.getId());
 		Map<String, AppliedScale> scales = batchAgg.score(products, config);
 		if (!outsideCohort.isEmpty()) {
@@ -514,18 +526,28 @@ public class AggregationFacadeService {
 	 * @return configured scoring aggregator
 	 */
 	public ScoringBatchedAggregator getScoringAggregator() {
+		return getScoringAggregator(ImpactScoreModels.NONE);
+	}
+
+	/**
+	 * {@link #getScoringAggregator()} for the pages of one model to share their values.
+	 *
+	 * @param models the models of the run
+	 * @return configured scoring aggregator
+	 */
+	public ScoringBatchedAggregator getScoringAggregator(final ImpactScoreModels models) {
 		Logger aggLogger = aggregationLogger(SCORING_LOG);
 
 		final List<AbstractAggregationService> services = new ArrayList<>();
 		services.add(new CleanScoreAggregationService(aggLogger));
-		services.add(new Attribute2ScoreAggregationService(aggLogger));
+		services.add(new Attribute2ScoreAggregationService(aggLogger, models));
 		services.add(new BrandScoresAggregationService(aggLogger, brandService));
-		services.add(new BrandReliabilityAggregationService(aggLogger, brandService, brandReliabilityFlag));
+		services.add(new BrandReliabilityAggregationService(aggLogger, brandService, brandReliabilityFlag, models));
 		services.add(new DataCompletion2ScoreAggregationService(aggLogger));
 		services.add(new EcoScoreAggregationService(aggLogger));
 		services.add(new ParticipatingScoresAggregationService(aggLogger));
 
-		return new ScoringBatchedAggregator(services);
+		return new ScoringBatchedAggregator(services, models);
 	}
 
 	/**

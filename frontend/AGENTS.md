@@ -130,6 +130,18 @@
   `components/domains/team/` are flat (`surface-card`, one `border-subtle` rule, `--radius-card`, no shadow, no gradient),
   text and buttons on the left. Inside a card, a top rule separates the items, never a second card. The style lives in
   the component, not in the page. A biography is shown whole.
+- Product shown in detail by the home page (GOU-5946): `GET /api/home/featured-product` answers the first valid product of
+  `HOME_FEATURED_PRODUCTS` (`server/utils/home-featured-products.ts`: GTIN and cut-out image, 1100 px high, in
+  `public/homepage/vitrine/`), or `null`. Valid: rated, and in fr-FR with a new offer in stock. It takes no parameter and
+  returns only the fields shown, with the rules of the product page; outside fr-FR, no price nor count. One cache entry
+  per edition, 5 minutes, without SWR (no expired price). front-api has 1.5 s for the whole list; a failure answers 503 and
+  pauses the calls for 30 s, so a page calls it with `retry: 0`.
+- Product and figures of the "Vitrine" home page (GOU-5946). `pages/index.vue` starts the call of the product before its
+  other awaits, with the flag only; `HomeVitrineProduct` reads it through `useNuxtData('home-featured-product')`, writes each
+  value as the product page does (`ImpactScoreNote`, `formatPrice`) and leaves out an unknown one; no product: the capture of
+  a product page. `HomeVitrineFigures` opens a panel on words without its count (absent, zero) and outside fr-FR
+  (GOU-5208, GOU-5346). The flat of a panel is the background of its text, so that `readContrastFailures` measures it. Under
+  960 px the values keep more room under the mint shape than the 26 px the product moves.
 - Home page (DA phase 4, lots 7a to 7c, GOU-4978, GOU-4982, GOU-5267).
   `components/home/sections/HomeBannerSection.vue` (slogan, one sentence, search with scan, `CategoryIllustratedGrid`)
   is the same at every width: one server render, no display class, no reveal animation. The "Acheter mieux" section

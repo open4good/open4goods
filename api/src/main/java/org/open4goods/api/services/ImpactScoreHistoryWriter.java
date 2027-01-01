@@ -30,6 +30,7 @@ import java.util.TreeMap;
 import java.util.zip.GZIPOutputStream;
 
 import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
+import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreModels;
 import org.open4goods.model.impactscore.ImpactScoreSnapshotBuilder;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -104,8 +105,10 @@ public class ImpactScoreHistoryWriter {
 	 * @param vertical the vertical, already scored
 	 * @param cohort   its products having offers, excluded ones included
 	 * @param scales   normalization applied to each score of the run
+	 * @param models   the models the run counted once, {@link ImpactScoreModels#NONE} when it counted each product
 	 */
-	public void write(VerticalConfig vertical, Collection<Product> cohort, Map<String, AppliedScale> scales) {
+	public void write(VerticalConfig vertical, Collection<Product> cohort, Map<String, AppliedScale> scales,
+			ImpactScoreModels models) {
 		try {
 			LocalDate day = LocalDate.now(clock.withZone(ZONE));
 			Path verticalFolder = folder.resolve(vertical.getId());
@@ -114,7 +117,7 @@ public class ImpactScoreHistoryWriter {
 			Path scaleFile = verticalFolder.resolve(day + ".scale.json");
 			writeAtomically(scaleFile, out -> JSON.writeValue(out, scale));
 			Path scoreFile = verticalFolder.resolve(day + ".csv.gz");
-			writeAtomically(scoreFile, out -> writeScores(out, cohort, scaleId));
+			writeAtomically(scoreFile, out -> writeScores(out, cohort, scaleId, models));
 			logger.info("ImpactScore history of {} written: {} ({} bytes, {} lines), {} ({} bytes), scale {}",
 					vertical.getId(), scoreFile, Files.size(scoreFile), cohort.size(), scaleFile, Files.size(scaleFile),
 					scaleId);
@@ -233,7 +236,7 @@ public class ImpactScoreHistoryWriter {
 	}
 
 	/** One line of the score file, in the order of {@link #COLUMNS}. */
-	static List<String> row(Product product, String scaleId) {
+	static List<String> row(Product product, String scaleId, ImpactScoreModels models) {
 		ImpactScoreMeta meta = product.getImpactScoreMeta();
 		List<String> row = new ArrayList<>(COLUMNS.size());
 		row.add(product.gtin());
@@ -254,19 +257,20 @@ public class ImpactScoreHistoryWriter {
 		row.add(meta == null || meta.getMethodologyVersion() == null ? null : meta.getMethodologyVersion().toString());
 		row.add(meta == null ? null : meta.getMethodologyRevision());
 		row.add(scaleId);
-		// Filled once the same-model groups exist (GOU-5603)
-		row.add(null);
+		// Only what the ranks of the run counted once: the indexer counts these lines once too (GOU-5878)
+		row.add(models.id(product));
 		return row;
 	}
 
-	private void writeScores(OutputStream out, Collection<Product> cohort, String scaleId) throws IOException {
+	private void writeScores(OutputStream out, Collection<Product> cohort, String scaleId, ImpactScoreModels models)
+			throws IOException {
 		GZIPOutputStream gzip = new GZIPOutputStream(out);
 		Writer writer = new OutputStreamWriter(gzip, StandardCharsets.UTF_8);
 		writer.write(String.join(",", COLUMNS));
 		writer.write('\n');
 		List<Product> sorted = cohort.stream().sorted(Comparator.comparing(Product::gtin, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
 		for (Product product : sorted) {
-			List<String> row = row(product, scaleId);
+			List<String> row = row(product, scaleId, models);
 			for (int i = 0; i < row.size(); i++) {
 				if (i > 0) {
 					writer.write(',');

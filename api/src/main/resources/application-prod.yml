@@ -57,10 +57,10 @@ reference-datasets:
 excluded-brand-cleanup:
   enabled: true
 
-# GOU-4225: the conflicting code guard (GOU-4178) stays off in prod. In beta it removed the match of split air
-# conditioners: the outdoor unit in the model learned from the record itself (AS25S2SF1FA-BH / 1U25S2SM1FA) is the exact
-# model of its own record (EPREL 60698), so Haier 7427255001829 lost EPREL 734350 and its ImpactScore. Turning it on in
-# prod needs its own PR, once the guard ignores the units of the selected record.
+# The conflicting code guard (GOU-4178) stays off in prod. Measured on prod data on 01/01/2027 (GOU-5937), it would have
+# removed the EPREL of 93 visible products, 56 of them wrongly: their offer titles confirm the record. The titles now
+# choose between the models in conflict (GOU-5939). Turning it on in prod needs its own PR, after the beta check. The
+# split air conditioners (GOU-4225) are no longer a reason: the guard ignores the units of the record (GOU-4229).
 eprel-matching:
   conflicting-code-guard: false
   # GOU-5914: the "+" of a model name (Tab A9, Tab A9+) is read in beta first. Turned on in prod by its own PR, after

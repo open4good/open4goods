@@ -568,11 +568,13 @@ public class ApiConfig {
 			@Value("${" + SameProductGroups.ENABLED_VERTICALS_PROPERTY + ":}") Set<String> enabledVerticals,
 			@Value("${" + SameProductSettings.CORRECTIONS_LOCATION_PROPERTY + ":"
 					+ SameProductCorrectionTable.DEFAULT_LOCATION + "}") String correctionsLocation,
-			@Value("${" + VariantLines.ENABLED_VERTICALS_PROPERTY + ":}") Set<String> variantVerticals) {
+			@Value("${" + VariantLines.ENABLED_VERTICALS_PROPERTY + ":}") Set<String> variantVerticals,
+			@Value("${" + SameProductSettings.MODEL_SCORE_VERTICALS_PROPERTY + ":}") Set<String> modelScoreVerticals) {
 		return SameProductSettings.of(enabledVerticals,
 				SameProductCorrectionTable.load(correctionsLocation,
 						id -> VariantLines.isConcerned(configService.getConfigById(id))),
-				variantVerticals, id -> configService.getConfigById(id) != null);
+				variantVerticals, id -> configService.getConfigById(id) != null)
+				.withModelScores(modelScoreVerticals, configService::getConfigById);
 	}
 
 	/**

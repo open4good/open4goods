@@ -94,46 +94,6 @@ const toggle = (subsetId: string) => {
 
 <style scoped lang="scss">
 .nudge-step-subset {
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  &__title-block {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  &__group-avatar {
-    border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.45);
-  }
-
-  &__titles {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  &__title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    margin: 0;
-  }
-
-  &__description {
-    margin: 0;
-    color: rgb(var(--v-theme-text-neutral-secondary));
-  }
-
-  &__category-chip {
-    font-weight: 700;
-  }
-
   &__card.nudge-toggle-card {
     display: flex;
     flex-direction: column;
