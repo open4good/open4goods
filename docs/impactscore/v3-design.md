@@ -436,8 +436,11 @@ with nothing of its twins: no later batch may score it again.
 **Order of the batch.** The proof elects the page it judges first with the score each page has
 alone. So the batch scores page by page, proves the models, scores again with them, then runs
 its checks, snapshot and history on the second scores, and last joins the offers and the
-attributes of the twins. `modelGroup` is the same as without the setting. When the proof or the
-second scoring fails, nothing is indexed.
+attributes of the twins. `modelGroup` is the same as without the setting, with one
+exception. Between pages without offers the score breaks the ties, and a page can hold one thanks
+to its model alone: the head, the canonical page and, in an ambiguous group, the joined pages can
+differ. When the proof or the second scoring fails, nothing
+is indexed.
 
 `batch-timings.log` gives the number of models and of ambiguous groups, `scored again with one
 value per model`: in an ambiguous group (8 kg, 9 kg and a page without capacity), the page judged
