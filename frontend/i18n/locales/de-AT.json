@@ -1011,13 +1011,11 @@
         "sortAscending": "Produkte vom niedrigsten zum höchsten Wert sortieren",
         "sortDescending": "Produkte vom höchsten zum niedrigsten Wert sortieren",
         "sortField": "Sortierkriterium der Produkte ändern",
-        "viewCards": "Produkte als Karten anzeigen",
         "viewList": "Produkte als Liste anzeigen",
         "viewTable": "Produkte als Tabelle anzeigen"
       },
       "unknownBrand": "Marke nicht angegeben",
       "untitledProduct": "Produkt ohne Namen",
-      "viewCards": "Kartenansicht",
       "viewList": "Listenansicht",
       "viewTable": "Tabellenansicht",
       "listCard": {

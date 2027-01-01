@@ -130,14 +130,6 @@
         :class="breakpointClasses.desktopInlineFlex"
         data-testid="results-toolbar-view-toggle"
       >
-        <v-btn value="cards" :aria-label="t('category.products.viewCards')">
-          <v-icon icon="mdi-view-grid" />
-          <v-tooltip
-            activator="parent"
-            location="bottom"
-            :text="t('category.products.tooltips.viewCards')"
-          />
-        </v-btn>
         <v-btn value="list" :aria-label="t('category.products.viewList')">
           <v-icon icon="mdi-view-list" />
           <v-tooltip

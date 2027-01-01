@@ -215,6 +215,7 @@ useHead(() => ({
   padding-bottom: 56px
 
 .ranking-policy-page__intro
+  max-width: var(--layout-reading-max-width)
   margin-bottom: 8px
 
 .ranking-policy-page__updated
@@ -226,6 +227,7 @@ useHead(() => ({
   margin-bottom: 32px
 
 .ranking-policy-page__summary-list
+  max-width: var(--layout-reading-max-width)
   padding-left: 1.25rem
 
   li + li
@@ -239,6 +241,7 @@ useHead(() => ({
   font-size: 1.375rem
 
 .ranking-policy-page__paragraph
+  max-width: var(--layout-reading-max-width)
   margin-bottom: 12px
   line-height: 1.6
 

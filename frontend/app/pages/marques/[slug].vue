@@ -147,6 +147,6 @@ useHead(() => ({
 
 <style scoped lang="sass">
 .brand-page__intro
-  max-width: 70ch
+  max-width: var(--layout-reading-max-width)
   color: rgb(var(--v-theme-text-neutral-secondary))
 </style>

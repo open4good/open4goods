@@ -596,9 +596,10 @@ useHead(() => ({
 .article-layout--with-toc
   @media (min-width: 960px)
     display: grid
-    grid-template-columns: minmax(11rem, 15rem) minmax(0, 70ch)
+    grid-template-columns: minmax(11rem, 15rem) minmax(0, var(--layout-reading-max-width))
     gap: clamp(2rem, 3vw, 3rem)
     align-items: start
+    justify-content: center
 
 .article-toc-rail
   position: sticky
@@ -621,8 +622,9 @@ useHead(() => ({
     justify-content: center
 
 .article-content
-  max-width: 58ch
+  max-width: var(--layout-reading-max-width)
   min-width: 0
+  margin-inline: auto
 
 // Rendered by BlogArticleBody.
 .article-body :deep(.article-product-widget)

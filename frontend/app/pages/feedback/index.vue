@@ -713,6 +713,7 @@ onMounted(async () => {
   }
 
   &__description {
+    max-width: var(--layout-reading-max-width);
     color: rgb(var(--v-theme-text-neutral-secondary));
   }
 

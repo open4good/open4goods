@@ -1,9 +1,10 @@
 import LZString from 'lz-string'
 import type { FilterRequestDto, SortRequestDto } from '~~/shared/api-client'
+import { CATEGORY_VIEW_MODES } from '../constants/category'
 
 const { decompressFromBase64, compressToBase64 } = LZString
 
-export type CategoryViewMode = 'cards' | 'list' | 'table'
+export type CategoryViewMode = 'list' | 'table'
 
 export interface CategoryHashState {
   filters?: FilterRequestDto
@@ -105,8 +106,12 @@ export const deserializeCategoryHashState = (
       return null
     }
 
-    const parsed = JSON.parse(json) as CategoryHashState
-    return parsed ?? null
+    const parsed = JSON.parse(json) as CategoryHashState | null
+    // A link shared with a view that no longer exists (`cards`, GOU-5963) opens the default one.
+    if (parsed?.view && !CATEGORY_VIEW_MODES.includes(parsed.view)) {
+      delete parsed.view
+    }
+    return parsed
   } catch (error) {
     if (import.meta.server) {
       console.error('Failed to decode category hash state payload.', error)

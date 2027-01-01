@@ -48,6 +48,24 @@ Détail et inventaires : [`maquettes/echelles/README.md`](maquettes/echelles/REA
 - Règles : `currentColor`, contour par défaut et plein pour l'état actif, `aria-hidden` si l'icône est décorative.
 - Existant : 180 icônes, 22 tailles différentes, 115 imports directs de `@mdi/js` hors du registre.
 
+## Largeur de lecture (01/01/2027, GOU-5963)
+
+**Un texte suivi a une seule largeur : 600 px au plus**, par `var(--layout-reading-max-width)`, jamais par une valeur en `ch` propre à la page. Accord de Goulven du 01/01/2027, pour tout le site et pas seulement le bas des catégories.
+
+- **Pourquoi 600 px** : environ 77 caractères par ligne sur le blog et les guides, 84 à 86 sur la page Impact Score et le bas des catégories (médianes mesurées le 01/01/2027 à 1536 px). À 660 px, la largeur d'abord retenue, c'était 85 à 96.
+- **Limite connue** : un texte à 16 px dépasse encore un peu les 80 caractères conseillés. Ne pas élargir ; 560 px donneraient 70 à 78 caractères.
+- **Une page large ne reste pas à moitié vide à côté d'un texte étroit.** À partir de 960 px, remplir la place au lieu d'allonger les lignes :
+
+| Page | Mise en page |
+|---|---|
+| Bas des catégories | introduction sur deux colonnes, alignées sur le Top 5 et la FAQ |
+| Article, guide | sommaire et texte centrés ensemble |
+| Page Impact Score | titre à gauche, texte à droite, à partir de 1280 px |
+| Fiche produit, description | une colonne par paragraphe, 320 px au moins |
+
+- **Hors règle** : tableaux, grilles et cartes, qui suivent la colonne de page ; légendes courtes ; phrase du bandeau de page (`PageBanner`, 648 px), coupée après deux lignes : plus étroite, elle perdrait sa fin ; mentions légales et politique de confidentialité, limitées à 72 caractères par ligne (GOU-5341, vérifié par `page-matrix.spec.ts`).
+- **Reste à faire** : les phrases de la section Impact Score de la fiche (" pourquoi cette note ", historique, avertissement), jusqu'à 136 caractères par ligne, à reprendre avec la fiche de la version 3 (GOU-5826).
+
 ## Exception : l'accueil seul (GOU-5943)
 
 L'accueil " Vitrine " ([maquette](maquettes/accueil/README.md), `frontend/app/components/home/vitrine/`) s'écarte des règles ci-dessus. Aucune autre page ne reprend ces écarts.
