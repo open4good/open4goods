@@ -265,6 +265,13 @@ describe('server/api/home/featured-product.get', () => {
     }
   )
 
+  it('dates the price of its import by the network when known', async () => {
+    const importedAt = CHECKED_AT - 86_400_000
+    expect(
+      await shown({ offers: offers(newOffer({ importedAt })) })
+    ).toMatchObject({ checkedAt: importedAt })
+  })
+
   it('says the first place as the product page does', async () => {
     expect(await shown({ scores: scores({ position: 1 }) })).toMatchObject({
       firstOf: 400,

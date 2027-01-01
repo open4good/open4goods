@@ -96,6 +96,7 @@ export const projectHomeFeaturedProduct = (
   const verticalId = product.base?.vertical
   const path = product.fullSlug
   const price = isFrenchMarket ? resolvePrice(product.offers) : undefined
+  const offer = price && product.offers?.bestNewOffer
 
   if (
     score === null ||
@@ -122,9 +123,9 @@ export const projectHomeFeaturedProduct = (
     verticalId,
     path,
     image,
+    // The network may have imported the price long before it was read: same date as the product page (GOU-5190).
     checkedAt:
-      (price && product.offers?.bestNewOffer?.timeStamp) ??
-      product.base?.lastChange,
+      offer?.importedAt ?? offer?.timeStamp ?? product.base?.lastChange,
     score: Number(score.toFixed(1)),
     betterThanPercent: betterThanPercent ?? undefined,
     firstOf:
