@@ -132,8 +132,12 @@ final class ImpactDataset {
     private final int scoreColumn;
     /** Rows that hold a score, see {@link #scoreManifest()}. */
     private long publishedScores;
-    /** Rated products with offers whose row holds no score. */
+    /** Rated products the next batch scores again whose row holds no score. */
     private long unexplainedScores;
+    /** Part of {@link #publishedScores} from products without offers, when the batch of the vertical scores them. */
+    private long publishedWithoutOffers;
+    /** Part of {@link #unexplainedScores} from products without offers, when the batch of the vertical scores them. */
+    private long unexplainedWithoutOffers;
 
     ImpactDataset(VerticalConfig verticalConfig, String siteBaseUrl) {
         this.verticalConfig = verticalConfig;
@@ -389,11 +393,14 @@ final class ImpactDataset {
      * Fills the columns of the ImpactScore from the assessment the product stores. They stay empty for a product
      * without assessment (never scored, or excluded at its last batch) and for one excluded since, whose score the next
      * batch clears. A product that is not rated gets its status, its reason and its coverage when its assessment is of
-     * the methodology revision of the vertical: a product without offers keeps the assessment of its last batch,
-     * whatever its version, and a product moved from another vertical keeps the one of that vertical, both computed
-     * on another matrix. A rated product gets every column when its stored score is the one the published scale gives;
-     * otherwise none: a score the file cannot explain is not published. Such a product is counted when it has offers,
-     * since the next batch scores it again; one without offers would be counted for ever.
+     * the methodology revision of the vertical: a product the batch does not score again keeps the assessment of its
+     * last batch, whatever its version, and a product moved from another vertical keeps the one of that vertical, both
+     * computed on another matrix. A rated product gets every column when its stored score is the one the published
+     * scale gives, without rank nor number of ranked products when the batch did not rank it; otherwise none: a score
+     * the file cannot explain is not published. Such a product is counted when the next batch scores it again: a
+     * product with offers, and one without offers when the batch of the vertical scores them too
+     * ({@link ImpactScoreConfig#isScoredWithoutOffers()}), counted apart. Otherwise a product without offers keeps its
+     * score for good, and would be counted for ever.
      */
     private void fillScore(String[] row, Product product) {
         ImpactScoreMeta meta = product.getImpactScoreMeta();
@@ -402,12 +409,16 @@ final class ImpactDataset {
         }
         ImpactScoreBreakdown breakdown = null;
         if (ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus())) {
+            boolean withOffers = scored.isInCohort(product);
+            boolean scoredWithoutOffers = !withOffers && scored.isScoredWithoutOffers();
             breakdown = storedBreakdown(product).orElse(null);
             if (breakdown == null) {
-                unexplainedScores += scored.isInCohort(product) ? 1 : 0;
+                unexplainedScores += withOffers || scoredWithoutOffers ? 1 : 0;
+                unexplainedWithoutOffers += scoredWithoutOffers ? 1 : 0;
                 return;
             }
             publishedScores++;
+            publishedWithoutOffers += scoredWithoutOffers ? 1 : 0;
         } else if (!scored.getMethodologyRevision().equals(meta.getMethodologyRevision())) {
             return;
         }
@@ -458,13 +469,16 @@ final class ImpactDataset {
     /**
      * @return what the manifest says of the ImpactScore of this dataset, {@code null} before version 3: the version and
      *         the revisions of the configuration, which every row with a score carries; the rows with a score so far,
-     *         and the rated products with offers whose row holds none because the published scale does not give the
-     *         stored one. None of these right after a batch; all of them between the start of version 3, or a change
-     *         of weights or of scale, and the batch that follows.
+     *         and the rated products the next batch scores again whose row holds none because the published scale
+     *         does not give the stored one. None of these right after a batch; all of them between the start of
+     *         version 3, or a change of weights or of scale, and the batch that follows. When the batch of the vertical
+     *         scores the products without offers too, their part of the two counts.
      */
     ImpactScoreManifest scoreManifest() {
         return scored == null ? null : new ImpactScoreManifest(scored.effectiveMethodologyVersion(),
-                scored.getMethodologyRevision(), scored.getScaleRevision(), publishedScores, unexplainedScores, null);
+                scored.getMethodologyRevision(), scored.getScaleRevision(), publishedScores, unexplainedScores, null,
+                scored.isScoredWithoutOffers()
+                        ? new ImpactScoreManifest.WithoutOffers(publishedWithoutOffers, unexplainedWithoutOffers) : null);
     }
 
     /**
@@ -523,8 +537,10 @@ final class ImpactDataset {
             case "impact_score" -> "ImpactScore du produit, de 0 à 20 ; vide pour un produit non noté, ou quand la note"
                     + " enregistrée n'est pas celle que donne l'échelle publiée";
             case "impact_score_position" -> "Rang parmi les produits classés de la catégorie, 1 pour le meilleur, les ex"
-                    + " aequo au même rang ; vide pour un produit non classé";
-            case "impact_score_rated_count" -> "Nombre de produits classés de la catégorie, au moment du calcul";
+                    + " aequo au même rang ; vide pour un produit non classé, comme un produit noté sans offre au dernier"
+                    + " calcul";
+            case "impact_score_rated_count" -> "Nombre de produits classés de la catégorie, au moment du calcul ; vide"
+                    + " pour un produit non classé";
             case "impact_score_coverage" -> "Part connue, de 0 à 1 : poids des critères connus sur poids des critères qui"
                     + " s'appliquent au produit, hors critères de marque";
             case "impact_score_status" -> "RATED (noté) ou NOT_RATED (non noté) ; vide pour un produit exclu de la"
