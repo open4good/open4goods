@@ -32,12 +32,7 @@ const figuresOf = (html: string) =>
       /<div class="vitrine-figures__body"[^>]*>([\s\S]*?)<\/div>/g
     ),
   ].map(([, panel]) =>
-    [
-      ...panel!
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace('</h3>', '</h3> ')
-        .matchAll(/(?:^|>)([^<]*)/g),
-    ]
+    [...panel!.replace('</h3>', '</h3> ').matchAll(/(?:^|>)([^<]*)/g)]
       .map(([, text]) => text)
       .join('')
       .replace(/&#39;/g, "'")
