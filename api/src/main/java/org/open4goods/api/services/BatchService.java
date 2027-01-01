@@ -34,6 +34,7 @@ import org.open4goods.services.remotefilecaching.service.RemoteFileCachingServic
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
 import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreModels;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.api.services.metriks.ProductPageClicks;
 import org.open4goods.model.product.EcoScoreRanking;
@@ -1319,6 +1320,8 @@ public class BatchService {
 		////////////////////
 
 		List<ImpactScoreBatchGuard.Violation> alerts = List.of();
+		boolean scoredByModel = sameProduct.isScoredByModel(vertical);
+		SameProductGroups.Report proof = null;
 
 		try {
 			// The aggregation replays the taxonomy after the EPREL completion: the vertical can change again
@@ -1327,14 +1330,19 @@ public class BatchService {
 			Set<Product> scorable = cohort.stream().filter(e-> !e.isExcluded()).collect(Collectors.toSet());
 			logger.info("Will score {} products on a total of {}", scorable.size(), cohort.size());
 			Set<Product> withoutOffers = ratedWithoutOffers(allProducts, scorable, vertical);
-			Map<String, AppliedScale> scales = aggregationFacadeService.score(vertical, scorable, withoutOffers);
-			if (!withoutOffers.isEmpty()) {
-				timings.info("Batch of vertical {} : {} rated products without offers rescored, {} no longer rated",
-						vertical.getId(), withoutOffers.size(),
-						withoutOffers.stream().filter(product -> product.ecoscore() == null).count());
+			Map<String, AppliedScale> scales = score(vertical, allProducts, scorable, withoutOffers,
+					ImpactScoreModels.NONE);
+			if (scoredByModel) {
+				// The proof reads the ImpactScore each page has alone, to elect the master page that is judged first: a
+				// shared one would change which pages are joined (GOU-5878)
+				groupDuplicates(allProducts, vertical);
+				proof = proveSameProducts(allProducts, vertical, sameProduct, System.currentTimeMillis());
+				ImpactScoreModels models = ImpactScoreModels.of(allProducts, vertical);
+				timings.info("Batch of vertical {} : scored again with one value per model, {} models of {} pages, {} "
+						+ "groups where another order of the pages would join others", vertical.getId(), models.size(),
+						models.pageCount(), proof.ambiguous());
+				scales = score(vertical, allProducts, scorable, withoutOffers, models);
 			}
-			scoreWithoutOffers(vertical, allProducts, scorable, withoutOffers);
-			clearObsoleteScores(allProducts, vertical);
 			ImpactScoreBatchGuard.Report checks = impactScoreChecks(vertical, scorable);
 			alerts = checks.violations();
 			if (checks.blocking()) {
@@ -1356,8 +1364,12 @@ public class BatchService {
 		}
 		long scored = System.nanoTime();
 
-		assignDuplicateGroups(allProducts, vertical);
-		assignSameProductGroups(allProducts, vertical, sameProduct, this::clicksOfRun);
+		if (scoredByModel) {
+			joinSameProducts(allProducts, vertical, sameProduct, proof);
+		} else {
+			assignDuplicateGroups(allProducts, vertical);
+			assignSameProductGroups(allProducts, vertical, sameProduct, this::clicksOfRun);
+		}
 
 		////////////////////
 		//  Persisting
@@ -1409,29 +1421,34 @@ public class BatchService {
 	 */
 	static void assignDuplicateGroups(Collection<Product> products, VerticalConfig vertical) {
 		try {
-			List<Product> cohort = new ArrayList<>();
-			for (Product product : products) {
-				if (!belongsTo(product, vertical)) {
-					continue;
-				}
-				if (product.isExcluded()) {
-					product.setDuplicateGroup(null);
-				} else {
-					cohort.add(product);
-				}
-			}
-			ProductDuplicateGroups.Report report = ProductDuplicateGroups.assign(cohort, vertical,
-					System.currentTimeMillis(), Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION));
-			timings.info("Duplicate groups of vertical {} (canonical to the master {}) : {} groups, {} pages, {} pages "
-					+ "canonicalised, {} groups without indexable page, {} master changes, {} pending challengers, "
-					+ "{} pages left out of a group (bundle, other product)",
-					vertical.getId(), ProductDuplicateGroups.isEnabled(vertical, null) ? "enabled" : "disabled",
-					report.groups(), report.groupedPages(), report.canonicalisedPages(), report.groupsWithoutMaster(),
-					report.masterChanges(), report.pendingChallengers(), report.outsiders());
+			groupDuplicates(products, vertical);
 		} catch (RuntimeException e) {
 			logger.error("Duplicate groups could not be computed for vertical {} : previous groups kept",
 					vertical.getId(), e);
 		}
+	}
+
+	/** {@link #assignDuplicateGroups}, a failure left to the caller. */
+	private static void groupDuplicates(Collection<Product> products, VerticalConfig vertical) {
+		List<Product> cohort = new ArrayList<>();
+		for (Product product : products) {
+			if (!belongsTo(product, vertical)) {
+				continue;
+			}
+			if (product.isExcluded()) {
+				product.setDuplicateGroup(null);
+			} else {
+				cohort.add(product);
+			}
+		}
+		ProductDuplicateGroups.Report report = ProductDuplicateGroups.assign(cohort, vertical,
+				System.currentTimeMillis(), Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION));
+		timings.info("Duplicate groups of vertical {} (canonical to the master {}) : {} groups, {} pages, {} pages "
+				+ "canonicalised, {} groups without indexable page, {} master changes, {} pending challengers, "
+				+ "{} pages left out of a group (bundle, other product)",
+				vertical.getId(), ProductDuplicateGroups.isEnabled(vertical, null) ? "enabled" : "disabled",
+				report.groups(), report.groupedPages(), report.canonicalisedPages(), report.groupsWithoutMaster(),
+				report.masterChanges(), report.pendingChallengers(), report.outsiders());
 	}
 
 	/**
@@ -1465,38 +1482,68 @@ public class BatchService {
 	 */
 	static void assignSameProductGroups(Collection<Product> products, VerticalConfig vertical,
 			SameProductSettings settings, Supplier<Map<Long, Long>> clicks) {
+		long now = System.currentTimeMillis();
 		try {
-			List<Product> cohort = new ArrayList<>();
-			for (Product product : products) {
-				if (!belongsTo(product, vertical)) {
-					continue;
-				}
-				if (product.isExcluded()) {
-					product.setModelGroup(null);
-				} else {
-					cohort.add(product);
-				}
-			}
-			long now = System.currentTimeMillis();
-			Duration maxOfferAge = Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION);
 			if (VariantLines.isConcerned(vertical)) {
-				assignVariantLines(cohort, vertical, settings, now, maxOfferAge, clicks.get());
+				assignVariantLines(judgedPages(products, vertical), vertical, settings, now,
+						Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION), clicks.get());
 				return;
 			}
-			boolean enabled = SameProductGroups.isEnabled(vertical, settings.enabledVerticals());
-			SameProductGroups.Report report = SameProductGroups.assign(cohort, vertical, settings.corrections(), now,
-					maxOfferAge);
-			if (enabled) {
-				joinTwins(cohort, vertical, now, maxOfferAge);
-			}
-			timings.info("Same product proof of vertical {} (joined view {}) : {} certain pages, {} unproven, {} "
-					+ "contradicted, {} corrected by the table, {} pages joined in {} groups", vertical.getId(),
-					enabled ? "enabled" : "disabled",
-					report.certain(), report.unproven(), report.contradicted(), report.corrected(),
-					report.joinedPages(), report.groups());
+			joinTwins(products, vertical, settings, proveSameProducts(products, vertical, settings, now), now);
 		} catch (RuntimeException e) {
 			logger.error("Same product proof could not be computed for vertical {}", vertical.getId(), e);
 		}
+	}
+
+	/** The pages to judge; an excluded page loses its link. */
+	private static List<Product> judgedPages(Collection<Product> products, VerticalConfig vertical) {
+		List<Product> cohort = new ArrayList<>();
+		for (Product product : products) {
+			if (!belongsTo(product, vertical)) {
+				continue;
+			}
+			if (product.isExcluded()) {
+				product.setModelGroup(null);
+			} else {
+				cohort.add(product);
+			}
+		}
+		return cohort;
+	}
+
+	/** The proof of {@link #assignSameProductGroups}, without the twins; a failure is left to the caller. */
+	private static SameProductGroups.Report proveSameProducts(Collection<Product> products, VerticalConfig vertical,
+			SameProductSettings settings, long now) {
+		return SameProductGroups.assign(judgedPages(products, vertical), vertical, settings.corrections(), now,
+				Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION));
+	}
+
+	/**
+	 * In a vertical scored by model, the end of {@link #assignSameProductGroups}: the offers and attributes of the
+	 * twins, written once the pages have their final score, which must not see them. A failure stops nothing.
+	 */
+	private static void joinSameProducts(Collection<Product> products, VerticalConfig vertical,
+			SameProductSettings settings, SameProductGroups.Report proof) {
+		try {
+			joinTwins(products, vertical, settings, proof, System.currentTimeMillis());
+		} catch (RuntimeException e) {
+			logger.error("Twins of the same products could not be joined for vertical {}", vertical.getId(), e);
+		}
+	}
+
+	/** Joins the twins when the joined view of the vertical is on, then logs the proof. */
+	private static void joinTwins(Collection<Product> products, VerticalConfig vertical, SameProductSettings settings,
+			SameProductGroups.Report proof, long now) {
+		boolean enabled = SameProductGroups.isEnabled(vertical, settings.enabledVerticals());
+		if (enabled) {
+			joinTwins(judgedPages(products, vertical), vertical, now,
+					Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION));
+		}
+		timings.info("Same product proof of vertical {} (joined view {}) : {} certain pages, {} unproven, {} "
+				+ "contradicted, {} corrected by the table, {} pages joined in {} groups", vertical.getId(),
+				enabled ? "enabled" : "disabled",
+				proof.certain(), proof.unproven(), proof.contradicted(), proof.corrected(),
+				proof.joinedPages(), proof.groups());
 	}
 
 	/**
@@ -1610,6 +1657,38 @@ public class BatchService {
 	}
 
 	/**
+	 * Scores the products of a vertical: the cohort, then the rated products without offers on its scales, then the
+	 * other products without offers of a listed vertical ({@link #scoreWithoutOffers}), and clears what this run could not
+	 * refresh. Run twice, it gives the scores of the second run alone.
+	 *
+	 * @param vertical      the vertical being batched
+	 * @param allProducts   every product loaded by the batch
+	 * @param scorable      the cohort
+	 * @param withoutOffers the rated products without offers, listed once per batch, before any score changes: a product
+	 *                      rated thanks to its model alone must not leave the list after a run without the models
+	 * @param models        the pages that share one value per criterion, {@link ImpactScoreModels#NONE} for none
+	 * @return the normalization applied to each score
+	 */
+	private Map<String, AppliedScale> score(VerticalConfig vertical, Collection<Product> allProducts,
+			Set<Product> scorable, Set<Product> withoutOffers, ImpactScoreModels models) {
+		Map<String, AppliedScale> scales = score(vertical, scorable, withoutOffers, models);
+		if (!withoutOffers.isEmpty()) {
+			timings.info("Batch of vertical {} : {} rated products without offers rescored, {} no longer rated",
+					vertical.getId(), withoutOffers.size(),
+					withoutOffers.stream().filter(product -> product.ecoscore() == null).count());
+		}
+		scoreWithoutOffers(vertical, allProducts, scorable, withoutOffers, models);
+		clearObsoleteScores(allProducts, vertical);
+		return scales;
+	}
+
+	private Map<String, AppliedScale> score(VerticalConfig vertical, Set<Product> cohort, Set<Product> outsideCohort,
+			ImpactScoreModels models) {
+		return models == ImpactScoreModels.NONE ? aggregationFacadeService.score(vertical, cohort, outsideCohort)
+				: aggregationFacadeService.score(vertical, cohort, outsideCohort, models);
+	}
+
+	/**
 	 * In a vertical of {@code impactscore.score-without-offers-verticals} (version 3, GOU-5820), scores the products of
 	 * the vertical without offers that {@link #ratedWithoutOffers} leaves out: those that hold no ImpactScore, and all of
 	 * them when the cohort is empty. A frozen scale gives them the criteria and the ImpactScore they would have in the
@@ -1622,9 +1701,10 @@ public class BatchService {
 	 * @param allProducts every product loaded by the batch
 	 * @param cohort      the products with offers the batch has just scored: none of them changes
 	 * @param rescored    the rated products without offers it has just rescored: none of them changes either
+	 * @param models      the pages that share one value per criterion
 	 */
 	private void scoreWithoutOffers(VerticalConfig vertical, Collection<Product> allProducts,
-			Set<Product> cohort, Set<Product> rescored) {
+			Set<Product> cohort, Set<Product> rescored, ImpactScoreModels models) {
 		ImpactScoreConfig config = vertical.getImpactScoreConfig();
 		if (config == null || !config.isScoredWithoutOffers()) {
 			return;
@@ -1637,7 +1717,7 @@ public class BatchService {
 				stored.put(product, new HashMap<>(product.getScores()));
 			}
 		}
-		aggregationFacadeService.score(vertical, new HashSet<>(stored.keySet()), Set.of());
+		score(vertical, new HashSet<>(stored.keySet()), Set.of(), models);
 
 		Set<String> frozen = new HashSet<>(config.activeCriteriasPonderation().keySet());
 		frozen.add(Product.ECOSCORE_NAME);

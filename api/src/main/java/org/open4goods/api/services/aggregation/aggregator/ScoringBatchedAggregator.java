@@ -2,12 +2,15 @@ package org.open4goods.api.services.aggregation.aggregator;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.AbstractScoreAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
+import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreModels;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -36,13 +39,26 @@ public class ScoringBatchedAggregator extends AbstractAggregator {
 
 	private static final Logger logger = LoggerFactory.getLogger(ScoringBatchedAggregator.class);
 
+	private final ImpactScoreModels models;
+
 	/**
 	 * Creates a new aggregator with the given ordered list of scoring services.
 	 *
 	 * @param services ordered list of {@link AbstractAggregationService} implementations
 	 */
 	public ScoringBatchedAggregator(final List<AbstractAggregationService> services) {
+		this(services, ImpactScoreModels.NONE);
+	}
+
+	/**
+	 * Creates an aggregator that counts each model once.
+	 *
+	 * @param services ordered list of {@link AbstractAggregationService} implementations
+	 * @param models   the models of the run, those the services got
+	 */
+	public ScoringBatchedAggregator(final List<AbstractAggregationService> services, final ImpactScoreModels models) {
 		super(services);
+		this.models = models;
 	}
 
 	/**
@@ -59,6 +75,9 @@ public class ScoringBatchedAggregator extends AbstractAggregator {
 	 * vertical (GOU-2273). An exception in the {@code init} or {@code done} of a service stops the
 	 * run the same way, and the log names the service and the vertical (GOU-2280).
 	 *
+	 * <p>With {@link ImpactScoreModels}, one page per model enters the statistics and the ranks; the others are scored as
+	 * {@link #scoreOutsideCohort} does, then take the ranks of their model (GOU-5878).
+	 *
 	 * @param datas products to score; modified in-place
 	 * @param vConf vertical configuration driving score definitions and weights
 	 * @return the normalization applied to each score, merged over the scoring services (a later service wins);
@@ -66,6 +85,18 @@ public class ScoringBatchedAggregator extends AbstractAggregator {
 	 */
 	public Map<String, AppliedScale> score(final Collection<Product> datas, final VerticalConfig vConf) {
 
+		Collection<Product> counted = models.counted(datas);
+		Map<String, AppliedScale> appliedScales = scoreCounted(counted, vConf);
+		if (counted != datas) {
+			Set<Product> notCounted = new HashSet<>(datas);
+			counted.forEach(notCounted::remove);
+			scoreOutsideCohort(notCounted, vConf);
+			models.shareRanks(counted, notCounted);
+		}
+		return appliedScales;
+	}
+
+	private Map<String, AppliedScale> scoreCounted(final Collection<Product> datas, final VerticalConfig vConf) {
 		Map<String, AppliedScale> appliedScales = new HashMap<>();
 		int count = datas.size();
 		for (final AbstractAggregationService service : services) {

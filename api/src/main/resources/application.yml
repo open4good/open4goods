@@ -178,6 +178,12 @@ impactscore:
   # (docs/impactscore/v3-design.md, 9). Blank: none. A vertical that is not in version 3 stops the start: list it in the
   # profile where it is. front-api and ui declare the same value, profile by profile (BrandCriteriaVerticalsParityTest).
   score-without-offers-verticals: ""
+  # Verticals whose pages of one proven model (modelGroup, ADR 0027) share one value per criterion, one ImpactScore and
+  # one position (GOU-5878, docs/impactscore/v3-design.md, 11), whatever same-product.enabled-verticals. Blank: none.
+  # Applied in version 3 only: a listed vertical in version 2 is scored page by page. An unknown vertical, one that the
+  # same product rule does not judge (laptop, smartphones) or one with a v3.notApplicable rule stops the start.
+  # Read by the api alone.
+  score-by-model-verticals: ""
 
 # Same product under several GTINs (ADR 0027, GOU-5502). The batch judges the duplicate pages in every vertical and
 # stores the verdict (modelGroup). enabled-verticals: comma-separated verticals whose joined pages are used in this

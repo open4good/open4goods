@@ -368,6 +368,12 @@
       "defaultValue": ""
     },
     {
+      "name": "impactscore.score-by-model-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "ADR 0027, GOU-5878. Comma-separated vertical ids whose pages of one proven model share one value per criterion, one ImpactScore and one position, in ImpactScore version 3 only. Independent of same-product.enabled-verticals. An unknown vertical, one that the same product rule does not judge, or one with a v3.notApplicable rule fails the startup. Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "same-product.enabled-verticals",
       "type": "java.util.Set<java.lang.String>",
       "description": "ADR 0027. Comma-separated vertical ids whose joined pages of the same product are used in this environment whatever their YAML flag sameProduct.enabled, for the beta check. Same value in front-api. An unknown vertical fails the startup. Empty by default.",
