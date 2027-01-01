@@ -836,6 +836,15 @@ teaser) pass the same `categoryDetail.impactScoreConfig`, whose `reservedPlaces`
   fails). No catalogue volume in the text: `/opendata` carries the figures; `index.spec.ts` fails on a hard-coded
   "millions".
 
+## Press page (GOU-5738)
+
+- Page `/presse` (`app/pages/press/index.vue`, route `press`), in the fr-FR edition only (`PAGE_EDITIONS`): footer link
+  behind `isRouteInEdition`, main-pages sitemap, `noindex` elsewhere. Texts in `press.*`;
+  a text with brackets waits for the owner and shows in a `<mark>`. An `@` of an address is written `{'@'}` (vue-i18n).
+- Its figures and those of the home page come from one function, `resolveSiteFigures` (`app/utils/_site-figures.ts`), on
+  `/api/stats/categories`. The day shown is the one of the reading, kept from the server HTML to the browser. A missing count has no line.
+- The files to download are in `app/public/images/press/`; `index.spec.ts` fails on a link without its file.
+
 ## Visitor questions funnel (ADR 0023, GOU-2818)
 
 - Pages `/questions` (hub and form) and `/questions/suivi/{token}` (tracking), "Poser ma question" button on category and product pages. All of it sits behind `runtimeConfig.public.questionsEnabled` (`NUXT_PUBLIC_QUESTIONS_ENABLED=true`, beta only; same switch as `front.questions.enabled` on front-api: both must be enabled together, otherwise the front shows pages the API refuses). When `questionsEnabled` is false, the questions sitemap lists no URL. Routes `server/api/questions/**` proxy the generated `QuestionsApi` and forward the client IP.

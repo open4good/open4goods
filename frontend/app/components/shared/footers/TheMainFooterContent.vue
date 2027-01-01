@@ -9,6 +9,7 @@ import {
   mdiHandshakeOutline,
   mdiLinkedin,
   mdiMessageTextOutline,
+  mdiNewspaperVariantOutline,
   mdiPackageVariantClosed,
   mdiPostOutline,
   mdiScaleBalance,
@@ -89,6 +90,15 @@ const resourceLinks = computed<FooterLink[]>(() => [
     to: resolveLocalizedRoutePath('relay-nudger', currentLocale.value),
     icon: mdiBullhornOutline,
   },
+  ...(isRouteInEdition('press', currentLocale.value)
+    ? [
+        {
+          label: t('siteIdentity.footer.comparator.links.press'),
+          to: resolveLocalizedRoutePath('press', currentLocale.value),
+          icon: mdiNewspaperVariantOutline,
+        },
+      ]
+    : []),
   {
     label: t('siteIdentity.footer.comparator.links.openSource'),
     to: '/opensource',

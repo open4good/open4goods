@@ -28,6 +28,7 @@ describe('getMainPagePathsForEdition', () => {
     expect(paths).toContain('/opensource')
     expect(paths).toContain('/relayer-nudger')
     expect(paths).not.toContain('/relay-nudger')
+    expect(paths).toContain('/presse')
     expect(paths).not.toContain('/offline')
   })
 

@@ -3434,6 +3434,7 @@
           "legal": "Mentions légales",
           "openData": "Open data",
           "relay": "Relayer Nudger",
+          "press": "Presse",
           "openSource": "Open Source",
           "rankingPolicy": "Classement et référencement",
           "privacy": "Politique de confidentialité"
@@ -4425,6 +4426,86 @@
         "l4": "Le catalogue GTIN/EAN et l'export ISBN sont publiés chaque semaine en données ouvertes (ODbL 1.0) : {domain}/opendata.",
         "l5": "Le code est ouvert ({domain}/opensource) : vous pouvez vérifier la méthode et la réutiliser."
       }
+    }
+  },
+  "press": {
+    "seo": {
+      "title": "Espace presse : chiffres, logos et contact {'|'} Nudger",
+      "description": "Nudger en bref, chiffres datés, données ouvertes à citer, logos et captures à télécharger, contact presse."
+    },
+    "hero": {
+      "title": "Espace presse",
+      "subtitle": "Présentation, chiffres à jour, images à télécharger et contact."
+    },
+    "intro": "Nudger est un comparateur français qui note l'électroménager, les téléviseurs et les smartphones sur 20, selon leur consommation, leur réparabilité ou leur durée de garantie, quand ces données sont publiées. La méthode, le code et les données sont publics.",
+    "contact": {
+      "title": "Contact presse :",
+      "text": "[Nom et adresse mail à confirmer]",
+      "delay": "Réponse dans la journée."
+    },
+    "brief": {
+      "title": "Nudger en bref",
+      "items": {
+        "what": {
+          "label": "Ce que c'est :",
+          "text": "un comparateur de prix, neuf et occasion, avec une note sur 20 par produit, l'Impact Score."
+        },
+        "where": {
+          "label": "Où :",
+          "text": "[Ville à confirmer]"
+        },
+        "who": {
+          "label": "Qui :",
+          "text": "[Nom du fondateur et équipe, à confirmer]"
+        },
+        "since": {
+          "label": "Depuis quand :",
+          "text": "[Année et origine du projet, à confirmer]"
+        },
+        "model": {
+          "label": "Modèle économique :",
+          "text": "des commissions versées par des marchands quand un visiteur achète après un clic. Elles n'entrent pas dans le classement et aucun emplacement n'est payant."
+        },
+        "funding": {
+          "label": "Financement :",
+          "text": "[À confirmer]"
+        }
+      }
+    },
+    "figures": {
+      "title": "Les chiffres",
+      "date": "Relevés le {date} :",
+      "rated": "{products} produits notés dans {categories} catégories",
+      "partners": "{count} marchands comparés",
+      "openData": "{count} millions de produits en données ouvertes",
+      "unavailable": "Les chiffres ne sont pas disponibles pour le moment. Rechargez la page dans quelques minutes."
+    },
+    "score": {
+      "title": "Ce que la note dit, et ce qu'elle ne dit pas",
+      "text": "L'Impact Score classe les produits d'une même catégorie entre eux. Ce n'est ni un label, ni une analyse de cycle de vie, ni une empreinte carbone. Quand une information manque, elle est signalée \"non renseignée\". Les critères et leurs poids sont publiés pour chaque catégorie.",
+      "methodLink": "Lire la méthode",
+      "rankingLink": "Comment les produits et les offres sont classés"
+    },
+    "studies": {
+      "title": "Des chiffres pour vos articles",
+      "barometer": "Baromètre Impact Score, 4e trimestre 2026",
+      "tv": "Téléviseurs : ce que l'étiquette énergie déclare, et ce que cela coûte par an",
+      "tvHint": ", avec les 35 457 lignes à télécharger",
+      "openData": "Données ouvertes, mises à jour chaque semaine",
+      "ask": "Il vous faut un chiffre sur une catégorie, une marque ou une année ? Demandez-le, nous vous l'envoyons avec sa source et sa date."
+    },
+    "founder": {
+      "title": "Le fondateur",
+      "text": "[Parcours du fondateur, à confirmer]"
+    },
+    "images": {
+      "title": "Images à télécharger",
+      "logoLight": "Logo, fond clair (SVG)",
+      "logoDark": "Logo, fond sombre (SVG)",
+      "home": "Capture de l'accueil (JPG)",
+      "category": "Capture d'une catégorie (JPG)",
+      "product": "Capture d'une fiche produit (JPG)",
+      "portrait": "[Portrait du fondateur, avec son crédit]"
     }
   },
   "rankingPolicy": {

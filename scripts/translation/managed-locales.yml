@@ -35,3 +35,5 @@ overlays:
           - metriks.revenue.seo.description
           - metriks.seo.description
           - metriks.traffic.seo.description
+      - reason: The press page is in the fr-FR edition only (`PAGE_EDITIONS`).
+        keys: [press.intro]
