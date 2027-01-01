@@ -22,7 +22,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 
 /**
- * GOU-3418, GOU-3629: eprel_match and brand equivalence lines in eprel-match.log, at INFO despite the warn of
+ * GOU-3418, GOU-3629, GOU-5954: eprel_match, brand equivalence and final "+" guard lines in eprel-match.log, at INFO despite the warn of
  * org.open4goods on beta and prod.
  */
 class EprelMatchLogFileTest {
@@ -75,6 +75,34 @@ class EprelMatchLogFileTest {
 			String content = Files.readString(file);
 			assertTrue(content.contains("EPREL supplier AEG of 123456 accepted for brand OEM on an equal model, "
 					+ "vertical dishwasher"), content);
+		} finally {
+			logFile.stop();
+			root.setLevel(previousRoot);
+			metricsLogger.setLevel(previous);
+		}
+	}
+
+	/** GOU-5954: the logger of the final "+" guard inherits the INFO level and the file of the metrics logger. */
+	@Test
+	void plusSignLinesAreWrittenToTheDedicatedFile(@TempDir Path dir) throws Exception {
+		Path file = dir.resolve("eprel-match.log");
+		Logger root = (Logger) LoggerFactory.getLogger("org.open4goods");
+		Logger metricsLogger = (Logger) LoggerFactory.getLogger(EprelMatchMetrics.class);
+		Logger plusSignLogger = (Logger) LoggerFactory.getLogger(EprelMatchMetrics.PLUS_SIGN_LOGGER);
+		Level previousRoot = root.getLevel();
+		Level previous = metricsLogger.getLevel();
+		root.setLevel(Level.WARN);
+		metricsLogger.setLevel(Level.INFO);
+		EprelMatchLogFile logFile = new EprelMatchLogFile(file.toString(), "", "");
+		try {
+			logFile.start();
+			plusSignLogger.info("EPREL {} ({}) not kept for {}: its labels read {}, {}, vertical {}", "2389229",
+					"Tab A9", "product", "PLUS", "replaced by 2391869", "tablets");
+			logFile.stop();
+
+			String content = Files.readString(file);
+			assertTrue(content.contains("EPREL 2389229 (Tab A9) not kept for product: its labels read PLUS, "
+					+ "replaced by 2391869, vertical tablets"), content);
 		} finally {
 			logFile.stop();
 			root.setLevel(previousRoot);

@@ -38,6 +38,9 @@ public class EprelMatchMetrics {
 	/** Logger of the matches by a merchant reference and of its divergences (GOU-5915), written to the same file. */
 	public static final String MERCHANT_REFERENCE_LOGGER = EprelMatchMetrics.class.getName() + ".merchantReference";
 
+	/** Logger of the matches the final "+" guard refuses or replaces (GOU-5954), written to the same file. */
+	public static final String PLUS_SIGN_LOGGER = EprelMatchMetrics.class.getName() + ".plusSign";
+
 	/**
 	 * Counts of one batch.
 	 *
