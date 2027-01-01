@@ -1801,6 +1801,12 @@ modèle appris d'un ancien rattachement est oublié (`unprovenModels`), sauf si 
 MPN vient toujours d'une source. Active partout, prod comprise, depuis GOU-4964. Quel que soit l'interrupteur, chaque
 recherche retire toute la contribution `eprel` du produit avant
 d'appliquer la fiche retenue : un attribut qu'elle ne publie pas ne garde pas la valeur de l'ancien appareil.
+Garde `plus-sign-guard` (GOU-5914, `PlusSignMatcher`, juste avant la table curée, active en bêta, coupée en prod
+jusqu'à la preuve bêta) : `compactModel` retire le `+`, donc `Tab A9` et `Tab A9+` sont égaux pour toutes les règles.
+Une fiche EPREL qui ne vient pas du GTIN est gardée seulement si la majorité stricte des titres, sinon une référence
+écrite avec `+`, la lit avec (ou sans) le `+` ou `Plus` final ; sinon la fiche sœur du même fournisseur est prise,
+et si rien ne tranche entre deux modèles enregistrés, aucune. `8+256 Go` et `+ étui` ne comptent pas. Le MODEL stocké
+a perdu son `+` final : son absence n'est pas une preuve.
 Référence écrite dans le GTIN (GOU-5071, `gtin-references`, `false` par défaut Java, `true` en prod et en bêta depuis
 GOU-5134) : dernier repli avant la garde `conflicting-code-guard` et la table curée ; les chiffres entre un préfixe de `gtin-reference-prefixes` et la clé
 (Cecotec `8435484 02142 5`) sont le modèle EPREL exact de la marque catalogue, sauf si le modèle, le MPN ou un titre

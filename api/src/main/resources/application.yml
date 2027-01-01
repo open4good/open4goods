@@ -258,6 +258,11 @@ eprel-matching:
   # 978931 WF 714 A W566C and 10012651 WD 12814 A/E W566C) proves no model: the only model the offer titles name,
   # leading article number left out, is matched, and an earlier match they do not name is removed (GOU-4943).
   shared-code-guard: true
+  # A record not given by the GTIN is kept only when the product is, or is not, its "+" model: Tab A9 and Tab A9+ are
+  # equal for the rules above. The offer titles decide, else a reference written with "+"; the record of the other model
+  # is taken when they name it, none when nothing tells two registered models apart (GOU-5914). Off in prod until its
+  # beta proof.
+  plus-sign-guard: true
   # A product left without match is matched by the manufacturer reference written in its GTIN, after a company prefix
   # listed for its catalogue brand: Cecotec 8435484 02142 5 gives the EPREL model 02142 (GOU-5071). Same brand, exact
   # model, no label naming another numeric model of the brand; the reference becomes the model of a product without one.

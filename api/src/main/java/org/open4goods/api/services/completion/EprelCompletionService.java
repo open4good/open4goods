@@ -559,6 +559,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 			smartphoneMatch = false;
 			gtinReferenceMatch = false;
 		}
+		// No rule above reads the "+" of a name: the record of Tab A9+ is equal to the one of Tab A9 (GOU-5914).
+		if (selected.isPresent() && !gtinReferenceMatch && !hasSameGtin(data.gtin(), selected.get())
+				&& apiProperties.getEprelMatching().isPlusSignGuard()) {
+			selected = settlePlusSign(selected.get(), data, vertical);
+		}
 		// The curated table comes last, ambiguity included: a verified entry settles what the rules leave open. It
 		// replaces no match of another rule: without a safe result, that match is removed below anyway.
 		boolean curatedMatch = false;
@@ -1708,6 +1713,70 @@ public class EprelCompletionService extends AbstractCompletionService {
         brandSupplierNames(compactBrand).stream().map(ProductModelCandidateHelper::compactModel)
                 .filter(Objects::nonNull).forEach(forms::add);
         return forms;
+    }
+
+    /**
+     * Keeps a record only when the product is, or is not, the "+" model as the record is (GOU-5914), see
+     * {@link PlusSignMatcher}. A product read the other way takes the record of the other model, same name and same
+     * supplier, when there is one. A product that says nothing keeps a record without "+" unless the supplier also
+     * registers the "+" model. Split systems are left out: their "+" joins two units.
+     *
+     * @param selected record found by a model, a title or a smartphone reference
+     * @param product  product being completed
+     * @param vertical vertical giving the EPREL groups
+     * @return the record kept, the one of the other model, or empty
+     */
+    private Optional<EprelProduct> settlePlusSign(EprelProduct selected, Product product, VerticalConfig vertical)
+    {
+        String supplier = selected.getSupplierOrTrademark();
+        String name = PlusSignMatcher.name(selected.getModelIdentifier(), supplier);
+        if (name == null || isInSplitSystemGroup(selected))
+        {
+            return Optional.of(selected);
+        }
+        boolean plusRecord = PlusSignMatcher.isPlus(selected.getModelIdentifier());
+        PlusSignMatcher.Reading reading = PlusSignMatcher.read(name, supplier, product.getOfferNames(),
+                Stream.of(Stream.ofNullable(product.provenModel()), product.getAkaModels().stream(),
+                        product.getExternalIds().getMpn().stream()).flatMap(references -> references).toList());
+        if (reading == (plusRecord ? PlusSignMatcher.Reading.PLUS : PlusSignMatcher.Reading.PLAIN))
+        {
+            return Optional.of(selected);
+        }
+        Optional<EprelProduct> other = plusRecord && reading == PlusSignMatcher.Reading.UNKNOWN ? Optional.empty()
+                : otherPlusSignRecord(name, !plusRecord, supplier, product, vertical);
+        if (reading == PlusSignMatcher.Reading.UNKNOWN)
+        {
+            if (!plusRecord && other.isEmpty())
+            {
+                return Optional.of(selected);
+            }
+            other = Optional.empty();
+        }
+        logger.info("EPREL {} ({}) not kept for {}: its labels read {}, {}", selected.getEprelRegistrationNumber(),
+                selected.getModelIdentifier(), product, reading,
+                other.map(record -> "replaced by " + record.getEprelRegistrationNumber()).orElse("no match"));
+        return other;
+    }
+
+    /** The record of the supplier with the same name, with or without its final "+", that no GTIN contradicts. */
+    private Optional<EprelProduct> otherPlusSignRecord(String name, boolean plus, String supplier, Product product,
+            VerticalConfig vertical)
+    {
+        String compactSupplier = ProductModelCandidateHelper.compactModel(supplier);
+        if (compactSupplier == null)
+        {
+            return Optional.empty();
+        }
+        ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
+        Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
+        return brandModels(supplier, compactSupplier, vertical.getEprelGroupNames()).stream()
+                .filter(model -> PlusSignMatcher.isPlus(model) == plus
+                        && name.equals(PlusSignMatcher.name(model, supplier)))
+                .flatMap(model -> eprelSearchService.searchByExactModel(model, vertical.getEprelGroupNames()).stream())
+                .filter(record -> compactSupplier.equals(
+                        ProductModelCandidateHelper.compactModel(record.getSupplierOrTrademark())))
+                .filter(record -> !ReferenceMatcher.hasConflictingGtin(productGtin, record, view))
+                .max(candidatePreference(vertical));
     }
 
     /** The names of {@code eprel-matching.brand-suppliers} of a brand given in compact form. */
