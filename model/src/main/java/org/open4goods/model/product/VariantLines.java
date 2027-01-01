@@ -80,6 +80,9 @@ public final class VariantLines {
 	/** Evidence name of a word after the name that the vocabulary does not know: maybe another model. */
 	static final String UNKNOWN_WORD = "UNKNOWN_WORD";
 
+	/** Evidence name of a word that names another product, wherever it is in the title. */
+	static final String OTHER_PRODUCT = "OTHER_PRODUCT";
+
 	private static final Market MASTER_MARKET = Market.FR;
 
 	private static final Comparator<Product> BY_ID = Comparator.comparing(Product::getId,
@@ -581,6 +584,11 @@ public final class VariantLines {
 			evidence.add(unknown);
 			disputed = true;
 		}
+		Evidence otherProduct = otherProduct(titles, rawTitles);
+		if (otherProduct != null) {
+			evidence.add(otherProduct);
+			disputed = true;
+		}
 		return new Named(key, cased.getOrDefault(key, written.getOrDefault(key, key)), disputed, evidence);
 	}
 
@@ -599,6 +607,20 @@ public final class VariantLines {
 		String citing = IntStream.range(0, titles.size()).filter(i -> word.equals(titles.get(i).unknown()))
 				.mapToObj(rawTitles::get).findFirst().orElseThrow();
 		return new Evidence(EvidenceKind.TITLE, UNKNOWN_WORD, citing, word, null);
+	}
+
+	/**
+	 * A word that names another product ({@code Leitzphone}, {@code Factice}) in at least half of the titles of the
+	 * page; {@code null} otherwise.
+	 */
+	private static Evidence otherProduct(List<Reading> titles, List<String> rawTitles) {
+		List<Integer> citing = IntStream.range(0, titles.size()).filter(i -> titles.get(i).other() != null).boxed()
+				.toList();
+		if (citing.isEmpty() || citing.size() * 2 < titles.size()) {
+			return null;
+		}
+		int first = citing.getFirst();
+		return new Evidence(EvidenceKind.TITLE, OTHER_PRODUCT, rawTitles.get(first), titles.get(first).other(), null);
 	}
 
 	/** Words by decreasing count, then in alphabetical order. */

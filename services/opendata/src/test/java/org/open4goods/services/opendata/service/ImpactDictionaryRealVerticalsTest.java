@@ -147,7 +147,7 @@ class ImpactDictionaryRealVerticalsTest {
 
         for (String id : List.of("dishwasher", "washing-machine")) {
             VerticalConfig config = verticals.get(id);
-            assertThat(config.getImpactScoreConfig().isV2Active()).as("%s in V2", id).isTrue();
+            assertThat(config.getImpactScoreConfig().isAtLeastV2()).as("%s in V2", id).isTrue();
             ImpactDataset impact = new ImpactDataset(config, "https://nudger.fr");
             List<String> header = List.of(impact.header());
             List<String> v1 = config.getAvailableImpactScoreCriterias().stream()

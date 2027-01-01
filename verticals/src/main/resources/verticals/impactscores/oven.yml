@@ -54,6 +54,18 @@ v2:
     # rated 20/20 on 19/12/2026 is outside.
     OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT: {min: 0.2, max: 3.0, officialSource: true}
     CLASSE_ENERGY: {officialSource: true}
+# ImpactScore version 3 (GOU-5820, docs/impactscore/v3-design.md), dormant: read only when the effective version is 3.
+# Weights of the v2 block, provisional. criteriaScoring chooses the bounds of
+# scales/oven.v3.yml when that file is generated; the batch reads the file, never these methods.
+v3:
+  criteriasPonderation:
+    OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT: 0.5384615
+    WEIGHT: 0.1538462
+    CLASSE_ENERGY: 0.3076923
+  brandCriteriasPonderation:
+    BRAND_RELIABILITY: 0.05
+  criteriaScoring:
+    OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT: {normalization: {method: MINMAX_QUANTILE, params: {quantileLow: 0.02, quantileHigh: 0.98}}}
 yamlPrompt: "---\nkey: \"impactscore-generation\"\naiService: \"GEMINI\"\nsystemPrompt: \"Tu es un agent expert en évaluation\
   \ environnementale des produits électriques et electroniques.\\nAdopte une démarche d'expert en analyse du cycle de vie\
   \ des produits.\\nNous allons travailler sur des Fours\\nNe fournir en réponse que du JSON, conformément à la structure\

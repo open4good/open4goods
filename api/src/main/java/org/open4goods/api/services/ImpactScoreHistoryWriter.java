@@ -36,6 +36,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -150,8 +151,10 @@ public class ImpactScoreHistoryWriter {
 	}
 
 	/**
-	 * The scale of the run, in the order of the file. {@code scaleId} fingerprints what decides a score (version,
-	 * thresholds, weights, methods, bounds, p25 of each criterion), not the date, the build or the statistics.
+	 * The scale of the run, in the order of the file. Up to version 2, {@code scaleId} fingerprints what decides a score
+	 * (version, thresholds, weights, methods, bounds, p25 of each criterion), not the date, the build or the statistics.
+	 * In version 3 the scale is frozen: {@code scaleId} is the {@link ImpactScoreConfig#getScaleRevision()} of its file,
+	 * the same every day, and each criterion also has the {@code lowValue} given to an unknown value.
 	 */
 	Map<String, Object> scale(VerticalConfig vertical, Collection<Product> cohort, Map<String, AppliedScale> scales,
 			LocalDate day) {
@@ -193,6 +196,9 @@ public class ImpactScoreHistoryWriter {
 			criterion.put("mean", applied == null ? null : applied.mean());
 			criterion.put("stdDev", applied == null ? null : applied.stdDev());
 			criterion.put("p25Relative", p25);
+			if (config.isV3Active()) {
+				criterion.put("lowValue", lowValue(config, key));
+			}
 			criteria.put(key, criterion);
 			canonical.append(key).append('|').append(canonical(weight)).append('|')
 					.append(applied == null ? "-" : applied.method()).append('|')
@@ -209,7 +215,7 @@ public class ImpactScoreHistoryWriter {
 		ret.put("applicationCommit", applicationCommit);
 		ret.put("methodologyVersion", config.effectiveMethodologyVersion());
 		ret.put("methodologyRevision", config.getMethodologyRevision());
-		ret.put("scaleId", fingerprint(canonical.toString()));
+		ret.put("scaleId", config.isV3Active() ? config.getScaleRevision() : fingerprint(canonical.toString()));
 		ret.put("cohortCount", cohort.size());
 		ret.put("excludedCount", cohort.stream().filter(Product::isExcluded).count());
 		ret.put("ratedCount", rated.size());
@@ -217,6 +223,13 @@ public class ImpactScoreHistoryWriter {
 		ret.put("thresholds", thresholds);
 		ret.put("criteria", criteria);
 		return ret;
+	}
+
+	/** Low value of a criterion in version 3, {@code null} for a brand criterion, which has none. */
+	private static Double lowValue(ImpactScoreConfig config, String key) {
+		ImpactScoreScale.Criterion criterion = config.getScale() == null ? null
+				: config.getScale().getCriteria().get(key);
+		return criterion == null ? null : criterion.getLowValue();
 	}
 
 	/** One line of the score file, in the order of {@link #COLUMNS}. */

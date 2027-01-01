@@ -72,7 +72,8 @@ public class ProductModelGroup {
 	 * @param kind       origin of the evidence
 	 * @param name       measure, {@code COLOR}, attribute key or decision of the corrections table; for a title,
 	 *                   {@code null} when it cites the base model, {@code OTHER_MODEL} when it cites another model of the range,
-	 *                   {@code BUNDLE} when it sells the appliance with another one
+	 *                   {@code BUNDLE} when it sells the appliance with another one,
+	 *                   {@code OTHER_PRODUCT} when a word of it names another product
 	 * @param value      value of this page, title, or proof of the correction; for a colour, its family in the vertical
 	 *                   ({@code WHITE}). A page whose only contradiction is {@code COLOR} is the same model in
 	 *                   another colour: one of its titles cites the model.
