@@ -267,19 +267,26 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
-for (const [width, height] of [
+for (const [width, height, host = '127.0.0.1'] of [
+  [320, 640],
+  [360, 740],
   [390, 844],
+  [390, 844, 'nudger.at'],
   [960, 800],
+  [960, 800, 'nudger.at'],
   [1100, 900],
   [1440, 680],
   [1440, 900],
   [2560, 1440],
 ] as const) {
-  test(`${width} x ${height}: the wine cooler covers no text nor link, footer included`, async ({
+  test(`${host}, ${width} x ${height}: the wine cooler covers no text nor link, footer included`, async ({
     page,
+    baseURL,
   }) => {
     await page.setViewportSize({ width, height })
-    await page.goto('/', { waitUntil: 'networkidle' })
+    await page.goto(`http://${host}:${new URL(baseURL!).port}/`, {
+      waitUntil: 'networkidle',
+    })
     const { covered, overhang } = await page.evaluate(
       async ([section, cooler]) => {
         const found = new Set<string>()

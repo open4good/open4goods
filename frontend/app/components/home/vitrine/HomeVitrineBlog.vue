@@ -29,10 +29,7 @@ const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10)
 <template>
   <section class="vitrine-blog" aria-labelledby="home-blog-title">
     <SectionReveal class="vitrine-blog__inner" transition="slide-x">
-      <div
-        class="d-flex flex-wrap align-baseline justify-space-between"
-        style="column-gap: 32px"
-      >
+      <div class="d-flex flex-wrap align-baseline justify-space-between ga-4">
         <h2 id="home-blog-title" class="vitrine-blog__title">
           {{ t('home.blog.title') }}
         </h2>
@@ -76,8 +73,7 @@ const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10)
       </ul>
       <div
         v-else-if="loading"
-        class="d-flex justify-center"
-        style="padding-block: 180px"
+        class="vitrine-blog__loading d-flex justify-center"
         aria-busy="true"
       >
         <v-progress-circular indeterminate size="48" aria-hidden="true" />
@@ -110,6 +106,9 @@ const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10)
     padding-block: 10px
     color: rgb(var(--v-theme-text-link))
     font-weight: 700
+
+  &__loading
+    padding-block: 180px
 
   &__list
     display: grid
@@ -165,7 +164,6 @@ const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10)
     letter-spacing: -0.01em
     overflow-wrap: break-word
     text-wrap: balance
-
 
 // The small articles: image beside the text.
 @media (max-width: 959.98px)

@@ -160,8 +160,8 @@ const placeholders = computed(() => {
   color: rgb(var(--v-theme-text-on-gradient))
 
   &__panel
-    // The cooler stands beside the button, under the field: its height and its movement set the last value.
-    padding: 100px var(--home-vitrine-gutter, 20px) 118px
+    // The cooler stands beside the button, and under it below 375 px: its height and its movement set the last value.
+    padding: 100px var(--home-vitrine-gutter, 20px) clamp(118px, 566px - 110vw, 170px)
     background: linear-gradient(115deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end)))
     clip-path: polygon(0 0, 100% var(--slant), 100% 100%, 0 100%)
 
