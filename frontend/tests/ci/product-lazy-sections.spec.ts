@@ -1,3 +1,5 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { expect, test, type Page } from '@playwright/test'
 
 /**
@@ -41,6 +43,21 @@ const isHydrated = (page: Page) =>
 const waitForHydration = (page: Page) =>
   expect.poll(() => isHydrated(page), { timeout: 15_000 }).toBe(true)
 
+/** A layout shift without user input: each source is "element: x y width height before -> after" (GOU-5927). */
+type LayoutShift = {
+  value: number
+  time: number
+  scrollY: number
+  sources: string[]
+}
+
+/** The CLS stays under 0.1; the failure names the elements that moved. */
+const expectStableLayout = (shifts: LayoutShift[]) =>
+  expect(
+    shifts.reduce((total, { value }) => total + value, 0),
+    JSON.stringify(shifts, null, 2)
+  ).toBeLessThan(0.1)
+
 /** Hydration warnings, layout shifts and the calls the browser makes, from the first request on. */
 const watchPage = async (page: Page) => {
   const hydrationMessages: string[] = []
@@ -59,13 +76,38 @@ const watchPage = async (page: Page) => {
     }
   })
   await page.addInitScript(() => {
-    const state = window as unknown as { __cls: number }
-    state.__cls = 0
+    const state = window as unknown as { __shifts: LayoutShift[] }
+    state.__shifts = []
+    const nameOf = (node: Node | null) => {
+      const element = node instanceof Element ? node : node?.parentElement
+      if (!element) return 'removed node'
+      const id = element.closest('[id]')?.id
+      return `${element.tagName.toLowerCase()}.${[...element.classList].join('.')} in #${id}`
+    }
+    const placeOf = ({ x, y, width, height }: DOMRectReadOnly) =>
+      [x, y, width, height].map(Math.round).join(' ')
     new PerformanceObserver(list => {
       for (const entry of list.getEntries() as Array<
-        PerformanceEntry & { value: number; hadRecentInput: boolean }
+        PerformanceEntry & {
+          value: number
+          hadRecentInput: boolean
+          sources: {
+            node: Node | null
+            previousRect: DOMRectReadOnly
+            currentRect: DOMRectReadOnly
+          }[]
+        }
       >) {
-        if (!entry.hadRecentInput) state.__cls += entry.value
+        if (entry.hadRecentInput) continue
+        state.__shifts.push({
+          value: entry.value,
+          time: Math.round(entry.startTime),
+          scrollY: Math.round(window.scrollY),
+          sources: entry.sources.map(
+            ({ node, previousRect, currentRect }) =>
+              `${nameOf(node)}: ${placeOf(previousRect)} -> ${placeOf(currentRect)}`
+          ),
+        })
       }
     }).observe({ type: 'layout-shift', buffered: true })
   })
@@ -73,8 +115,10 @@ const watchPage = async (page: Page) => {
     hydrationMessages,
     categoryCalls,
     scripts,
-    cls: () =>
-      page.evaluate(() => (window as unknown as { __cls: number }).__cls),
+    shifts: () =>
+      page.evaluate(
+        () => (window as unknown as { __shifts: LayoutShift[] }).__shifts
+      ),
   }
 }
 
@@ -182,7 +226,7 @@ test('the page hydrates without the code of the three sections, then loads it on
   await page.waitForLoadState('networkidle')
   expect(watched.categoryCalls).toEqual([])
   expect(watched.hydrationMessages).toEqual([])
-  expect(await watched.cls()).toBeLessThan(0.1)
+  expectStableLayout(await watched.shifts())
 })
 
 test('a direct link to a section and the section bar land on it, and its buttons answer the first click (GOU-5637)', async ({
@@ -214,8 +258,73 @@ test('a direct link to a section and the section bar land on it, and its buttons
   }
 
   expect(watched.hydrationMessages).toEqual([])
-  expect(await watched.cls()).toBeLessThan(0.1)
+  expectStableLayout(await watched.shifts())
 })
+
+/** Blocks of the hero whose start the slow server holds back, in the order of the HTML. */
+const HERO_CUTS = ['decision', 'specs', 'verdict', 'buy', 'actions'].map(
+  block => new RegExp(`<[a-z]+[^<>]*class="[^"]*product-hero__${block}[ "]`)
+)
+
+/** Serves the HTML of `path` with a pause before each cut, as a slow network would; relays the rest to the app. */
+const serveSlowly = async (baseURL: string, path: string) => {
+  const html = await (await fetch(`${baseURL}${path}`)).text()
+  const places = HERO_CUTS.map(cut => html.search(cut))
+  expect(places).not.toContain(-1)
+  expect(places).toEqual([...places].sort((a, b) => a - b))
+  const server = createServer(async (request, response) => {
+    if (request.url !== path) {
+      const relayed = await fetch(`${baseURL}${request.url}`)
+      response.writeHead(relayed.status, {
+        'content-type': relayed.headers.get('content-type') ?? '',
+      })
+      response.end(Buffer.from(await relayed.arrayBuffer()))
+      return
+    }
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    let start = 0
+    for (const place of places) {
+      response.write(html.slice(start, place))
+      start = place
+      await new Promise(done => setTimeout(done, 300))
+    }
+    response.end(html.slice(start))
+  })
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
+  const { port } = server.address() as AddressInfo
+  return {
+    url: `http://127.0.0.1:${port}${path}`,
+    close: () => {
+      server.closeAllConnections()
+      server.close()
+    },
+  }
+}
+
+// Under 960 px the order of the hero is not the order of its HTML: a paint between two blocks showed the gallery, then
+// pushed it down under the title (GOU-5927).
+for (const width of [360, 1280]) {
+  test(`the hero does not move while its HTML arrives at ${width} px (GOU-5927)`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    const watched = await watchPage(page)
+    const slow = await serveSlowly(
+      baseURL!,
+      '/lave-vaisselles/7333394156125-lave-vaisselle-electrolux-e62lc100s911572168'
+    )
+    try {
+      await page.goto(slow.url)
+      await waitForHydration(page)
+      await expect(page.locator('.product-hero__gallery')).toBeVisible()
+      await expect(page.locator('.product-hero__actions')).toBeVisible()
+      expectStableLayout(await watched.shifts())
+    } finally {
+      slow.close()
+    }
+  })
+}
 
 // `base.nearModel` of the stub, next to the card of the single offer of the page. A production build does not report every
 // mismatch: the text of the card is compared before and after the hydration.
@@ -264,7 +373,7 @@ for (const width of [360, 1280]) {
     })
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24)
     expect(watched.hydrationMessages).toEqual([])
-    expect(await watched.cls()).toBeLessThan(0.1)
+    expectStableLayout(await watched.shifts())
 
     await link.click()
     await page.waitForURL(/7333394145372-lave-vaisselle-electrolux-e62lb200s$/)
@@ -354,6 +463,6 @@ for (const { width, height, id } of [
     expect(Math.abs((await settledTop(page, id)) - top)).toBeLessThan(2)
     expect(await sectionHeights()).toEqual(before)
     expect(watched.hydrationMessages).toEqual([])
-    expect(await watched.cls()).toBeLessThan(0.1)
+    expectStableLayout(await watched.shifts())
   })
 }

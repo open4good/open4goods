@@ -181,6 +181,17 @@ class BrandSiteReferenceProviderTest {
 		assertThat(report.getRejected()).containsOnly(Map.entry(BrandSiteReferenceProvider.REJECTED_UNREADABLE, 1L));
 	}
 
+	/** GOU-5938: EPREL gives the noise of the spin, 20 dB above the one of the wash, which the page shows first. */
+	@Test
+	void theNoiseOfABoschWashingMachineIsTheOneOfTheSpin() {
+		store().save("bosch", page("bosch", "WGH2440SFR", "washing-machine", PageOutcome.PRODUCT, "4242005321537",
+				new PageRow("Niveau sonore au lavage", "52 dB(A) re 1 pW"),
+				new PageRow("Niveau sonore à l'essorage", "72 dB(A) re 1 pW")));
+
+		assertThat(read("bosch")).singleElement().extracting(ReferenceRecord::attributes)
+				.isEqualTo(Map.of("NOISE_LEVEL", "72 dB(A) re 1 pW"));
+	}
+
 	/** "Volume net" alone is the cavity of an oven: in the range of an oven, it still gives nothing elsewhere. */
 	@ParameterizedTest
 	@CsvSource({ "oven, true", "refrigerator, false", "freezer, false", "wine-cooler, false", "dishwasher, false",
