@@ -294,7 +294,7 @@ const blocks = computed(() => {
       grid-column: span var(--medium-span)
 
     &__block--large
-      --object-width: 270px
+      --object-width: min(270px, 40cqi)
       --object-height: 180px
       --object-sink: 60px
 

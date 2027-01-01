@@ -514,7 +514,7 @@ test.describe('"Vitrine" buttons', () => {
         await new Promise(resolve => setTimeout(resolve, 1500))
         await route.continue()
       })
-      const { assistant, category, title } = await reachSection(page)
+      const { category, title } = await reachSection(page)
       if (late === 'questions') {
         await page.waitForLoadState('networkidle')
       }
