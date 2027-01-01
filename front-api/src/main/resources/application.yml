@@ -28,6 +28,10 @@ impactscore:
   # impactscores/<vertical>.yml, GOU-5744): the order changes, no score does. Blank: none. A vertical without that block
   # (air-conditioner) stops the start. Must equal the value of the api, profile by profile.
   reserved-places-verticals: ""
+  # Verticals in ImpactScore version 3 whose products without offers nor score are scored too
+  # (docs/impactscore/v3-design.md, 9): the version 2 scores of products without offers stay shown until the batch. Blank: none. A vertical that is not in version 3 stops the
+  # start. Must equal the value of the api and of ui, profile by profile.
+  score-without-offers-verticals: ""
 
 # Verticals whose joined pages of the same product are used in this environment, whatever sameProduct.enabled of their
 # YAML (ADR 0027, GOU-5502). Must equal the value of the api, profile by profile (BrandCriteriaVerticalsParityTest).

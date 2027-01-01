@@ -544,7 +544,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   lui aussi. Sur ces données, 3
   climatiseurs sur 111 la donnent ; 111 sont notés avec comme sans elle.
 - **Produits sans offre** : ceux qui ont déjà une note sont renotés sur la même échelle, sans rang, comme en version 2
-  depuis GOU-5912. Les autres ne sont pas notés ([`v3-design.md`](v3-design.md), § 6).
+  depuis GOU-5912 ([`v3-design.md`](v3-design.md), § 6). Les autres ne sont pas notés, sauf dans les verticales du réglage
+  `impactscore.score-without-offers-verticals`, vide (§ 9). Un retour en version 2 doit aussi vider ce réglage. La note
+  v2 d'un produit sans offre que la version 3 ne note plus est perdue (§ 8).
 - **Clés** : bloc `v3` de `impactscores/<verticale>.yml` et `impactscores/scales/<verticale>.v3.yml`.
 - **Version de méthode** : `methodologyVersion: 3`, une verticale à la fois.
 - **Retour arrière** : revenir à `methodologyVersion: 2`, puis le calcul suivant.

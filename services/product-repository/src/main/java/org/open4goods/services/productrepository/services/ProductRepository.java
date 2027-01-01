@@ -796,13 +796,13 @@ public class ProductRepository implements DisposableBean {
 	 * {@code docs/impactscore/v2-design.md}, section 4.2), so that the sitemap keeps no product the site shows as
 	 * not rated: in version 1, a score without {@code impactScoreMeta.methodologyVersion} (legacy) or of version 1;
 	 * from version 2, a score of that version only, and in version 3 one of version 2 too until the batch
-	 * ({@link ImpactScoreConfig#currentMethodologyVersions(int)}); without offers, a score of the current revision only
-	 * ({@link #currentImpactScoreQuery(int, String, Collection)}).
+	 * ({@link ImpactScoreConfig#currentMethodologyVersions(int)}); without offers, a score of
+	 * {@code currentMethodologyRevision} only ({@link #currentImpactScoreQuery(int, String, Collection)}).
 	 *
 	 * @param vertical                   vertical id
 	 * @param market                     market of the edition, whose offers count
 	 * @param currentMethodologyVersion  the vertical's effective ImpactScore methodology version
-	 * @param currentMethodologyRevision the vertical's {@code ImpactScoreConfig.getMethodologyRevision()},
+	 * @param currentMethodologyRevision the vertical's {@code ImpactScoreConfig.requiredRevisionWithoutOffers()},
 	 *                                   {@code null} for no revision rule
 	 * @param cohortMarkets              markets of the ImpactScore cohort ({@code ImpactScoreConfig.getCohortMarkets()})
 	 * @return streaming export, to be closed by the caller
@@ -833,7 +833,8 @@ public class ProductRepository implements DisposableBean {
 	 * methodology, 1 otherwise. Same rule as {@link #currentImpactScoreQuery(Map)} and
 	 * {@code ImpactScoreConfig.isCurrentMethodology}: a vertical missing from the map has no rule (any score counts),
 	 * a product without recorded version is of version 1, a product without offers on a market of the cohort needs the
-	 * current revision ({@code offersCounts}: the paths of their offers counts, by vertical). {@code %s} is
+	 * revision of {@code ImpactScoreConfig.requiredRevisionWithoutOffers()}, any one when it is {@code null}
+	 * ({@code offersCounts}: the paths of their offers counts, by vertical). {@code %s} is
 	 * {@link #OTHER_VERSION} or {@link #NOT_ACCEPTED_VERSION}.
 	 */
 	private static final String CURRENT_IMPACT_SCORE_SCRIPT = """
@@ -864,7 +865,7 @@ public class ProductRepository implements DisposableBean {
 	 * Products of the given methodology version, rated or not (design section 4.2): version 1 also takes the products
 	 * without recorded version, version 3 those of version 2
 	 * ({@link ImpactScoreConfig#currentMethodologyVersions(int)}). To keep to products with offers, or to complete with
-	 * the revision: alone, it lets in the scores of version 2 no batch will ever replace.
+	 * the revision: alone, it lets in scores of version 2 to hide until the next batch.
 	 *
 	 * @param methodologyVersion the vertical's effective ImpactScore methodology version
 	 * @return the version clause alone, without any condition on the score
@@ -896,9 +897,10 @@ public class ProductRepository implements DisposableBean {
 	 * {@code ImpactScoreConfig.isCurrentMethodology(ImpactScoreConfig, Product)}.
 	 *
 	 * @param methodologyVersion  the vertical's effective ImpactScore methodology version
-	 * @param methodologyRevision the vertical's {@code ImpactScoreConfig.getMethodologyRevision()}, {@code null} for no
-	 *                            revision rule; never {@code null} in version 3, where it alone keeps out the scores
-	 *                            of version 2 of the products without offers
+	 * @param methodologyRevision the vertical's {@code ImpactScoreConfig.requiredRevisionWithoutOffers()}, {@code null}
+	 *                            for no revision rule. In version 3 it alone keeps out the scores of version 2 of the
+	 *                            products without offers: {@code null} only when the batch scores every one of them
+	 *                            ({@code ImpactScoreConfig.isScoredWithoutOffers()})
 	 * @param cohortMarkets       markets of the cohort ({@code ImpactScoreConfig.getCohortMarkets()}), not empty
 	 * @return the products a page shows as rated
 	 */
@@ -956,7 +958,7 @@ public class ProductRepository implements DisposableBean {
 	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(ImpactScoreConfig config) {
 	    return config == null
 	        ? co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.exists(e -> e.field(IMPACT_SCORE_FIELD)))
-	        : currentImpactScoreQuery(config.effectiveMethodologyVersion(), config.getMethodologyRevision(),
+	        : currentImpactScoreQuery(config.effectiveMethodologyVersion(), config.requiredRevisionWithoutOffers(),
 	            config.getCohortMarkets());
 	}
 
@@ -1035,7 +1037,7 @@ public class ProductRepository implements DisposableBean {
 	            versionByVertical.put(vertical, config.effectiveMethodologyVersion());
 	            acceptedByVertical.put(vertical,
 	                ImpactScoreConfig.currentMethodologyVersions(config.effectiveMethodologyVersion()));
-	            revisionByVertical.put(vertical, config.getMethodologyRevision());
+	            revisionByVertical.put(vertical, config.requiredRevisionWithoutOffers());
 	            offersCountsByVertical.put(vertical, config.getCohortMarkets().stream()
 	                .map(market -> MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT)).toList());
 	        });

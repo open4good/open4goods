@@ -95,6 +95,14 @@ public class VerticalsConfigService {
 	 */
 	public static final String RESERVED_PLACES_VERTICALS_PROPERTY = "impactscore.reserved-places-verticals";
 
+	/**
+	 * Property listing the verticals in ImpactScore version 3 whose products without offers nor score are scored too, out
+	 * of the ranking (GOU-5820), comma-separated; blank or {@code none}: none. api, which scores them, front-api and ui, which
+	 * tell the current scores ({@link ImpactScoreConfig#requiredRevisionWithoutOffers()}), must receive the same value
+	 * ({@code BrandCriteriaVerticalsParityTest} of front-api).
+	 */
+	public static final String SCORE_WITHOUT_OFFERS_VERTICALS_PROPERTY = "impactscore.score-without-offers-verticals";
+
 	private static final String DEFAULT_CONFIG_FILENAME = "_default.yml";
 
 	private final List<String> configPaths = new ArrayList<>();
@@ -176,6 +184,9 @@ public class VerticalsConfigService {
 	/** Verticals whose first places are reserved (impactscore.reserved-places-verticals, GOU-5744). */
 	private final Set<String> reservedPlacesVerticals;
 
+	/** Verticals whose products without offers nor score are scored too (impactscore.score-without-offers-verticals, GOU-5820). */
+	private final Set<String> scoreWithoutOffersVerticals;
+
 	/** Whether a vertical in ImpactScore version 3 may use a provisional scale: a simulation or a test only. */
 	private final boolean provisionalScalesAllowed;
 
@@ -228,7 +239,23 @@ public class VerticalsConfigService {
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
 			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals) {
 		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
-				brandCriteriaVerticals, reservedPlacesVerticals, false);
+				brandCriteriaVerticals, reservedPlacesVerticals, Set.of());
+	}
+
+	/**
+	 * Builds the service and loads the configurations.
+	 *
+	 * @param scoreWithoutOffersVerticals ids of the verticals in version 3 whose products without offers nor score are
+	 *                                    scored too ({@code impactscore.score-without-offers-verticals}, GOU-5820); none
+	 *                                    by default
+	 * @throws IllegalStateException as the other constructors, or when a listed vertical is not in version 3
+	 */
+	public VerticalsConfigService(SerialisationService serialisationService,
+			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
+			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals,
+			Set<String> scoreWithoutOffersVerticals) {
+		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
+				brandCriteriaVerticals, reservedPlacesVerticals, scoreWithoutOffersVerticals, false);
 	}
 
 	/**
@@ -243,10 +270,20 @@ public class VerticalsConfigService {
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
 			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals,
 			boolean provisionalScalesAllowed) {
+		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
+				brandCriteriaVerticals, reservedPlacesVerticals, Set.of(), provisionalScalesAllowed);
+	}
+
+	/** Every setting at once, for the constructors above and the tests of this package. */
+	VerticalsConfigService(SerialisationService serialisationService,
+			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
+			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals,
+			Set<String> scoreWithoutOffersVerticals, boolean provisionalScalesAllowed) {
 		super();
 		this.provisionalScalesAllowed = provisionalScalesAllowed;
 		this.brandCriteriaVerticals = Set.copyOf(brandCriteriaVerticals);
 		this.reservedPlacesVerticals = Set.copyOf(reservedPlacesVerticals);
+		this.scoreWithoutOffersVerticals = Set.copyOf(scoreWithoutOffersVerticals);
 		this.serialisationService = serialisationService;
 		this.googleTaxonomyService = googleTaxonomyService;
 		this.resourceResolver = resourceResolver;
@@ -426,6 +463,15 @@ public class VerticalsConfigService {
 			}
 			logger.info("ImpactScore methodology of vertical {}: version {}, revision {}", vertical.getId(),
 					impactScoreConfig.effectiveMethodologyVersion(), impactScoreConfig.getMethodologyRevision());
+		}
+		for (String listed : scoreWithoutOffersVerticals) {
+			VerticalConfig vertical = vConfs.get(listed);
+			ImpactScoreConfig impactScoreConfig = vertical == null ? null : vertical.getImpactScoreConfig();
+			if (impactScoreConfig == null || !impactScoreConfig.isV3Active()) {
+				throw new IllegalStateException(SCORE_WITHOUT_OFFERS_VERTICALS_PROPERTY + ": " + listed
+						+ " is not a vertical in ImpactScore version 3");
+			}
+			impactScoreConfig.setScoredWithoutOffers(true);
 		}
 	}
 

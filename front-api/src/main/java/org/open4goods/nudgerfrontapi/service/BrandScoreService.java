@@ -49,8 +49,8 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * <li>a rated product is a product of the vertical's category page ({@link SearchService#verticalProductsQuery})
  * holding {@code scores.ECOSCORE.value}, the absolute ImpactScore on the scale already displayed (0 to 20), of the
  * vertical's current methodology ({@link ProductRepository#currentImpactScoreQuery(int, String, Collection)}, the rule
- * of the sitemap): a product the page shows as not rated ({@code OUTDATED_METHOD}) is left out of the count, the mean
- * and the rank (GOU-3556);</li>
+ * of the sitemap; in version 3, a score of version 2 counts too until the batch): a product the page shows as not rated
+ * ({@code OUTDATED_METHOD}) is left out of the count, the mean and the rank (GOU-3556);</li>
  * <li>the raw {@code BRAND} values go through {@link BrandService#resolve(String)}: values resolving to the same brand
  * (case variants, synonyms of the referential) are merged, their mean weighted by their number of products; the
  * merged raw values are kept, so that a link to the category page can filter on all of them (GOU-3501);</li>

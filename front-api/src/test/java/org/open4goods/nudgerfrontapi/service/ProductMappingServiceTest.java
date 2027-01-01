@@ -2632,6 +2632,32 @@ class ProductMappingServiceTest {
         assertNotRated(mapScoredProduct(v1, verticalWithMethodology(3)), "OUTDATED_METHOD");
     }
 
+    /**
+     * GOU-5820: when the batch also scores the products without offers, their score of version 2 stays shown until it,
+     * then the page has a score of version 3 without position.
+     */
+    @Test
+    void aProductScoredWithoutOffersIsShownWithoutPosition() throws Exception {
+        VerticalConfig vertical = verticalWithMethodology(3);
+        vertical.getImpactScoreConfig().setScoredWithoutOffers(true);
+        for (int stored : List.of(2, 3)) {
+            Product product = scoredProduct(stored);
+            product.setRanking(new EcoScoreRanking());
+
+            ProductDto dto = mapScoredProduct(product, vertical);
+
+            assertThat(dto.scores().ecoscore()).as("version %s", stored).isNotNull();
+            assertThat(dto.base().ecoscoreValue()).isEqualTo(12.0);
+            assertThat(dto.base().indexable()).isTrue();
+            ProductImpactScoreStatusDto impactScore = dto.scores().impactScore();
+            assertThat(impactScore.status()).isEqualTo("RATED");
+            assertThat(impactScore.position()).as("never 'first of 0'").isNull();
+            assertThat(impactScore.ratedCount()).isNull();
+            assertThat(impactScore.betterThanPercent()).isNull();
+            assertThat(impactScore.level()).isNull();
+        }
+    }
+
     @Test
     void v2VerticalHidesAV3ScoreAfterARollback() throws Exception {
         Product product = scoredProduct(3);
