@@ -251,9 +251,10 @@ eprel-matching:
   smartphone-references: true
   smartphone-reference-group: smartphonestablets20231669
   commercial-name-brands: [Ulefone, Doogee, Cubot]
-  # A record found by a model reference, not by the GTIN, is rejected when another code of the product (model, alternate
-  # model or MPN) is the exact model of a record of another model and of a compatible brand: 2510ERA8BG beside a wrong
-  # merchant code 24115RA8EG (GOU-4178). Only the curated table below can then settle the product.
+  # A record found by a model reference, not by the GTIN, is in conflict when another code of the product (model,
+  # alternate model or MPN) is the exact model of a record of another model and of a compatible brand: 2510ERA8BG beside
+  # a wrong merchant code 24115RA8EG (GOU-4178). The record of the model most offer titles name is then matched
+  # (GOU-5939); on a tie, or when no title names one, only the curated table below can settle the product.
   conflicting-code-guard: true
   # A code that several EPREL models of the brand carry after different texts (Electro Depot finish code: W566C in
   # 978931 WF 714 A W566C and 10012651 WD 12814 A/E W566C) proves no model: the only model the offer titles name,

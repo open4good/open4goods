@@ -182,10 +182,11 @@ public class EprelMatchingProperties {
 	private List<String> commercialNameBrands = new ArrayList<>(List.of("Ulefone", "Doogee", "Cubot"));
 
 	/**
-	 * When true, a record found by a model reference (not by the GTIN) is rejected when another code of the product
+	 * When true, a record found by a model reference (not by the GTIN) is in conflict when another code of the product
 	 * (model, alternate model or MPN, split at commas) is the exact model of an EPREL record of another model and of a
 	 * compatible brand (GOU-4178): a Redmi Note 15 Pro+ carrying {@code 2510ERA8BG} and a wrong merchant code
-	 * {@code 24115RA8EG} (Note 14 Pro+) has no safe match. Only the curated table can then settle it.
+	 * {@code 24115RA8EG} (Note 14 Pro+). The record of the model named by the most offer titles is then matched
+	 * (GOU-5939). On a tie, or when no title names one, only the curated table can settle it.
 	 */
 	private boolean conflictingCodeGuard = true;
 

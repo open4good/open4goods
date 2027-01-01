@@ -385,6 +385,23 @@ record is kept and gives its model to the product. Essentiel B 3497674189563 hel
 learned from an earlier match, beside its MPN `ELF814-4b` (1643734): both titles name `ELF814-4B`, and the guard removed
 its record. The catalogue model is no evidence here, as it is one of the codes in conflict.
 
+GOU-5939 (01/01/2027): the offer titles choose between the models in conflict. This replaces the rule of GOU-4964, which
+asked for a strict majority of all titles and ignored the titles that confirm the record. Each title is counted for the
+models it holds in compact form, without leading article number; the units of a split record count for it, and a model
+contained in a longer one that the same title names does not count.
+
+1. The model of the record found is named by more titles than each other one: the record stays (LG `F84B15WHS`, 2009223,
+   beside `F84B15MBS`).
+2. Another model is named by more titles than each other one: its record is matched and gives its model to the product
+   (Hisense `RB440N4BWE`, 336775, beside the catalogue model `RB440N4BCE`). A record with another GTIN is refused, and
+   so is a split set for a unit sold alone.
+3. A tie, or no model named: no match, as before. Only the curated table can then match the product.
+
+Measured on prod data on 01/01/2027 (GOU-5937), the guard without this rule would have removed the record of 93 visible
+products, 56 of them wrongly. It stays off in prod until the beta check. Known limit: one title is enough when
+no other model is named in full. Samsung 8806099020613 (`GQ65QN70HAU`) has four titles with the short name `QN70H` and
+one with `GQ65QN700AT`, another TV, and takes the record of the latter.
+
 ## Amendment (GOU-4943, 23/12/2026): codes shared by several models
 
 Electro Depot registers `<article number> <model> <finish code>` (`978931 WF 714 A W566C`,
@@ -556,7 +573,8 @@ proof), with the attribute names in `merchant-code-attributes` and `merchant-mod
    carries the code of the 32" model. One agreeing source is enough, because merchant sizes are wrong too. Under
    `plus-sign-guard`, a record whose final "+" the labels contradict is refused too; labels that say nothing leave the
    choice to the merchant. Records of several models give no match. The guards "unit sold alone" and
-   `conflicting-code-guard` apply, each under its own switch.
+   `conflicting-code-guard` apply, each under its own switch. For the second, the titles can confirm the record of the
+   merchant, not replace it by another.
 4. The match is traced in `datasourceCodes["eprel.merchantReference"]`, in the `eprel_merchant_reference` lines and in
    the `byMerchant=` count of `eprel-match.log`. The catalogue model is kept and the EPREL model is not learned, so no
    other rule can confirm the match later. With the switch off, or when the merchants stop giving a reference, the next
