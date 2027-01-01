@@ -1883,7 +1883,15 @@ rattachements seulement. Le modèle et la marque d'un enregistrement de la table
 l'agrégation n'ajoute pas ce modèle, et la recherche oublie ceux qu'un rattachement de la table a appris. La colonne `displayModel` (GOU-5429) donne un modèle affiché à une fiche
 qui n'en a pas, posé et retiré avec le rattachement (`datasourceCodes["model.curated"]`) : une règle d'appariement lit
 `Product.provenModel()`, jamais `Product.model()`. Format et procédure d'ajout :
-[EPREL curated matches](../docs/operations/eprel-curated-matches.md). Tables d'alias : un code de la fiche que tous
+[EPREL curated matches](../docs/operations/eprel-curated-matches.md). Référence donnée par un marchand (GOU-5915,
+`merchant-references`, `false` par défaut et en prod, `true` en bêta) : tout dernier repli, après la table curée et
+même après une ambiguïté, pour une fiche encore sans rattachement. Le numéro EPREL des attributs bruts
+`merchant-code-attributes` d'abord, puis le numéro de modèle de `merchant-model-attributes` ; fiche EPREL d'un groupe de
+la verticale, de la marque catalogue, sans autre GTIN ni autre diagonale (`merchant-screen-size-attributes`) ; plusieurs modèles = pas de rattachement ; gardes "unité vendue
+seule" et `conflicting-code-guard` appliquées. Un rattachement existant n'est jamais remplacé, la divergence est
+journalisée. Trace `datasourceCodes["eprel.merchantReference"]`, lignes `eprel_merchant_reference` et `byMerchant=` dans
+`eprel-match.log` ; le modèle EPREL n'est pas appris ; coupée, le batch suivant retire ces rattachements seulement.
+Tables d'alias : un code de la fiche que tous
 les titres votants contredisent (2 au moins) est oublié avant la recherche, `contradictedModels` (GOU-4854,
 [EPREL smartphones](../docs/datasources/integration/05-eprel-smartphones.md)). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
