@@ -534,10 +534,13 @@ public class OpenDataService implements HealthIndicator {
         for (DatasetManifest manifest : manifests) {
             DatasetDefinition definition = definitions.stream().filter(d -> d.id().equals(manifest.id())).findFirst()
                     .orElse(null);
+            // The scale file is the one the manifest names: a carried manifest keeps the one of its zip
+            String scale = manifest.impactScore() == null ? null : manifest.impactScore().scaleFile();
             datasets.add(definition != null
                     ? new OpenDataPublisher.Dataset(manifest, definition.finalZipFile().toPath(),
                             definition.manifestFile().toPath(),
-                            definition.sampleFilename() == null ? null : definition.finalSampleFile().toPath())
+                            definition.sampleFilename() == null ? null : definition.finalSampleFile().toPath(),
+                            scale == null ? null : definition.manifestFile().toPath().resolveSibling(scale))
                     : new OpenDataPublisher.Dataset(manifest, openDataConfig.impactZipFile("all").toPath(),
                             openDataConfig.impactManifestFile("all").toPath()));
         }
@@ -582,6 +585,7 @@ public class OpenDataService implements HealthIndicator {
         for (DatasetWriter writer : writers) {
             manifests.add(buildManifest(writer, indexCounts.getOrDefault(writer.definition().id(), 0L)));
             writeSample(writer);
+            writeScale(writer.definition());
         }
         refusedDatasets = List.of();
         List<String> refused = new ArrayList<>();
@@ -751,7 +755,8 @@ public class OpenDataService implements HealthIndicator {
                 () -> aggregatedDataRepository.countItemsByVertical(vertical),
                 impact.columnDocs(),
                 impact::toRow,
-                impact::scoreManifest
+                impact::scoreManifest,
+                impact.scale()
         );
     }
 
@@ -919,6 +924,7 @@ public class OpenDataService implements HealthIndicator {
             columns.add(doc == null ? new ColumnManifest(definition.header()[i], fillRate) : doc.withFillRate(fillRate));
         }
         ImpactScoreManifest score = definition.impactScore().get();
+        score = score == null ? null : score.withScaleFile(definition.scaleFilename());
         return new DatasetManifest(
                 OpenDataManifest.SCHEMA_VERSION,
                 definition.id(),
@@ -950,6 +956,17 @@ public class OpenDataService implements HealthIndicator {
             for (String[] row : writer.sampleRows()) {
                 csv.writeNext(row, false);
             }
+        }
+    }
+
+    /**
+     * Writes the scale file of an impact dataset in version 3 (GOU-5828) in the temporary folder. It is published with
+     * the zip or not at all: a refused dataset keeps the scale file of its published zip.
+     */
+    private void writeScale(DatasetDefinition definition) throws IOException {
+        if (definition.scale() != null) {
+            manifestStore.write(definition.scale(),
+                    openDataConfig.tmpDirectory().resolve(definition.scaleFilename()).toFile());
         }
     }
 
@@ -1052,6 +1069,13 @@ public class OpenDataService implements HealthIndicator {
             if (dataset.sampleFilename() != null) {
                 OpenDataManifestStore.moveAtomically(tmpDirectory.resolve(dataset.sampleFilename()),
                         dataset.finalSampleFile().toPath());
+            }
+            if (dataset.scale() != null) {
+                OpenDataManifestStore.moveAtomically(tmpDirectory.resolve(dataset.scaleFilename()),
+                        dataset.finalScaleFile().toPath());
+            } else if (isImpact(dataset)) {
+                // Back from version 3: the published file holds no score any more, its scale file goes
+                Files.deleteIfExists(dataset.finalScaleFile().toPath());
             }
         }
         for (DatasetDefinition dataset : datasets) {

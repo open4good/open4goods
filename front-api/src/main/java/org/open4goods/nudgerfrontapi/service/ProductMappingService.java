@@ -55,7 +55,9 @@ import org.open4goods.model.resource.ImageInfo;
 import org.open4goods.model.resource.PdfInfo;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
@@ -73,6 +75,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductCardinalityDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductClassifiedAttributeGroupDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDatasourcesDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
+import org.open4goods.nudgerfrontapi.dto.product.ImpactScoreCalculationDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto.ProductDtoComponent;
 import org.open4goods.nudgerfrontapi.dto.product.ProductEprelDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductExternalIdsDto;
@@ -143,7 +146,7 @@ public class ProductMappingService {
     private static final String ICON_PATH = "/icon/";
     private static final String IMAGE_WEBP_MEDIATYPE = "image/webp";
     private static final String PRODUCT_REFERENCE_CACHE_PREFIX = "product-ref";
-    /** Not rated: the product's ImpactScore belongs to another methodology version than the vertical's current one. */
+    /** Not rated: {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)} refuses the product's ImpactScore. */
     private static final String OUTDATED_METHOD = "OUTDATED_METHOD";
     /** Not rated: the product was never assessed. */
     private static final String NOT_SCORED = "NOT_SCORED";
@@ -242,6 +245,27 @@ public class ProductMappingService {
     }
 
     /**
+     * The calculation file of the ImpactScore of a product, in methodology version 3 (GOU-5825): its values, the
+     * scale and the weight of each criterion, and the rule.
+     *
+     * @param gtin    GTIN of the product
+     * @param edition edition of the site, {@code null} for the default one
+     * @return the file
+     * @throws ResourceNotFoundException when the product does not exist, and when its stored score has no detail: not
+     *                                   rated, before version 3, or a score the engine does not explain
+     *                                   ({@link ImpactScoreV3Mapping#stored})
+     */
+    public ImpactScoreCalculationDto getImpactScoreCalculation(long gtin, Edition edition)
+            throws ResourceNotFoundException {
+        Product product = repository.getByIdWithoutEmbedding(gtin);
+        VerticalConfig vertical = methodologyVertical(product, resolveVerticalConfig(product.getVertical()));
+        ImpactScoreConfig config = vertical == null ? null : vertical.getImpactScoreConfig();
+        ImpactScoreBreakdown stored = ImpactScoreV3Mapping.stored(product, config).orElseThrow(
+                () -> new ResourceNotFoundException("Product '" + gtin + "' has no ImpactScore calculation"));
+        return ImpactScoreV3Mapping.calculation(product, vertical, stored, Edition.orDefault(edition));
+    }
+
+    /**
      * Map the product domain model to the DTO expected by the frontend while
      * applying localisation rules.
      *
@@ -321,7 +345,8 @@ public class ProductMappingService {
                         ? resolveReferencedProducts(product, edition, vConfig)
                         : Collections.emptyMap();
         ProductScoresDto scores = components.contains(ProductDtoComponent.scores)
-                ? mapScores(product, edition, vConfig, referencedProducts)
+                // Only the page of a product details its ImpactScore (GOU-5825): a list is not loaded for it
+                ? mapScores(product, edition, vConfig, referencedProducts, resolveProductReferences)
                 : null;
         ProductEprelDto eprel = components.contains(ProductDtoComponent.eprel)
                 ? mapEprel(product)
@@ -468,7 +493,7 @@ public class ProductMappingService {
 
         ProductScoresDto scores = null;
         if (referencedProduct.getScores().size() > 0) {
-            scores = mapScores(referencedProduct, edition, vConf, null);
+            scores = mapScores(referencedProduct, edition, vConf, null, false);
         }
 
         return new ProductReferenceDto(
@@ -1130,16 +1155,22 @@ public class ProductMappingService {
     /**
      * Map eco score and other computed scores into DTO representations.
      * <p>
-     * Only an ImpactScore of the vertical's current methodology is exposed (design
-     * {@code docs/impactscore/v2-design.md}, section 4.2): the product's version is
-     * {@code impactScoreMeta.methodologyVersion}, or 1 for a legacy score without metadata. When it differs from the
-     * vertical's effective version, or when a product without offers was assessed with another revision of the matrix
-     * ({@code impactScoreMeta.methodologyRevision}, missing included, GOU-4734), {@code ecoscore},
-     * {@code scores.ECOSCORE} and {@code ranking} are left out and {@code impactScore} says {@code NOT_RATED}
-     * ({@code OUTDATED_METHOD}). See {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)}.
+     * An ImpactScore is exposed only when {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)}
+     * accepts it: that method alone holds the rule (the methodology versions the vertical accepts and, for a product
+     * without offers, the revision of the matrix), no condition on a version is written here. When it refuses the
+     * score, {@code ecoscore}, {@code scores.ECOSCORE} and {@code ranking} are left out and {@code impactScore} says
+     * {@code NOT_RATED} ({@code OUTDATED_METHOD}).
+     * <p>
+     * The version served with a score is the product's own ({@code impactScoreMeta.methodologyVersion}, or none for a
+     * legacy score without metadata, treated as version 1), never the vertical's, which is
+     * {@code currentMethodologyVersion}: a shown score is not always of that version. Such a score is served alone,
+     * without the detail of version 3 (GOU-5825).
+     *
+     * @param page whether the answer is the page of the product: in methodology version 3, {@code impactScore} then
+     *             details the score criterion by criterion (GOU-5825)
      */
     private ProductScoresDto mapScores(Product product, Edition edition, VerticalConfig vConf,
-            Map<Long, ProductReferenceDto> referencedProducts) {
+            Map<Long, ProductReferenceDto> referencedProducts, boolean page) {
         VerticalConfig methodologyVertical = methodologyVertical(product, vConf);
         ImpactScoreConfig impactScoreConfig = methodologyVertical == null ? null
                 : methodologyVertical.getImpactScoreConfig();
@@ -1157,7 +1188,7 @@ public class ProductMappingService {
                 : mapScore(product.ecoscore(), edition, vConf, referencedProducts);
         ProductRankingDto ranking = currentMethodology ? mapRanking(product, referencedProducts) : null;
         ProductImpactScoreStatusDto impactScore = impactScoreConfig == null ? null
-                : mapImpactScoreStatus(product, impactScoreConfig, currentMethodology);
+                : mapImpactScoreStatus(product, methodologyVertical, currentMethodology, page, edition);
         return new ProductScoresDto(scores, ecoscore, ranking, impactScore);
     }
 
@@ -1167,7 +1198,8 @@ public class ProductMappingService {
      *
      * @param product the product
      * @param vConf   the product's vertical, {@code null} when unknown
-     * @return the ECOSCORE score, or {@code null} when absent or of another methodology version or revision
+     * @return the ECOSCORE score, or {@code null} when absent or refused by
+     *         {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)}
      */
     static Score currentEcoscore(Product product, VerticalConfig vConf) {
         return ProductIndexability.shownImpactScore(product, vConf);
@@ -1193,13 +1225,20 @@ public class ProductMappingService {
      * Map the ImpactScore status of a product under the vertical's current methodology (design section 4.1), with
      * the brand part when a brand criterion is active for the vertical (section 2.11, GOU-4437).
      *
+     * <p>In methodology version 3 (GOU-5825), the stored score is explained by its breakdown when the engine gives one
+     * ({@link ImpactScoreV3Mapping#stored}). Without it the score is shown without its detail: that never means "not
+     * rated", which only {@code status} says.
+     *
      * @param product            the product
-     * @param impactScoreConfig  the vertical's ImpactScore configuration
+     * @param vertical           the product's vertical, with an ImpactScore configuration
      * @param currentMethodology whether the product was assessed with the vertical's current methodology
+     * @param page               whether the answer is the page of the product, which alone carries the detail
+     * @param edition            edition of the site, for the label of a value read in a value table
      * @return the status, never {@code null}
      */
-    private ProductImpactScoreStatusDto mapImpactScoreStatus(Product product, ImpactScoreConfig impactScoreConfig,
-            boolean currentMethodology) {
+    private ProductImpactScoreStatusDto mapImpactScoreStatus(Product product, VerticalConfig vertical,
+            boolean currentMethodology, boolean page, Edition edition) {
+        ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
         ImpactScoreMeta meta = product.getImpactScoreMeta();
         Score ecoscore = product.ecoscore();
         String status;
@@ -1236,6 +1275,11 @@ public class ProductMappingService {
             }
         }
 
+        ImpactScoreBreakdown stored = rated ? ImpactScoreV3Mapping.stored(product, impactScoreConfig).orElse(null)
+                : null;
+        ImpactScoreV3Mapping.ProductDetail detail = stored == null || !page ? null
+                : ImpactScoreV3Mapping.productDetail(product, vertical, stored, edition);
+
         return new ProductImpactScoreStatusDto(
                 status,
                 notRatedReason,
@@ -1250,8 +1294,14 @@ public class ProductMappingService {
                 ratedCount,
                 betterThanPercent,
                 level,
-                ImpactScoreBrandCriteriaMapping.productBrandCriteria(product, impactScoreConfig, rated),
-                placement);
+                ImpactScoreBrandCriteriaMapping.productBrandCriteria(product, impactScoreConfig, rated, stored),
+                placement,
+                rated && impactScoreConfig.isV3Active() && ecoscore.getMetadatas() != null
+                        ? ecoscore.getMetadatas().get(ImpactScoreScale.REVISION_METADATA)
+                        : null,
+                detail == null ? null : detail.possibleMin(),
+                detail == null ? null : detail.possibleMax(),
+                detail == null ? null : detail.criteria());
     }
 
     /**

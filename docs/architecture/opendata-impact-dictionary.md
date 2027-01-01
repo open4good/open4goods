@@ -287,3 +287,40 @@ Ces colonnes recopient l'évaluation enregistrée sur le produit au dernier calc
 Le manifest donne le nombre de notes du fichier (`impactScore.publishedScores`) et le nombre de produits notés, avec offres, laissés sans note (`impactScore.unexplainedScores`), nul juste après un calcul. Un fichier où trop de ces notes manqueraient, ou sans aucune note, n'est pas publié : le fichier précédent reste en ligne jusqu'au calcul suivant.
 
 Tous les critères bruts du fichier n'entrent pas dans la note : seuls ceux qui ont une colonne `{critere}_score` y entrent.
+
+Une catégorie peut être notée par modèle (réglage `impactscore.score-by-model-verticals`, vide par défaut, règle dans [`v3-design.md`](../impactscore/v3-design.md), § 10). Les fiches prouvées du même produit ont alors la même note et, quand elles ont une offre, la même position ; `impact_score_position` et `impact_score_rated_count` comptent des modèles, pas des lignes. La note d'un critère peut venir d'une autre fiche du modèle : elle peut donc être remplie quand la valeur brute de la ligne est vide, ou ne pas lui correspondre. Le fichier ne dit pas quelles lignes sont du même modèle. La formule et le script restent justes, ligne par ligne.
+
+## Fichier d'échelle et recalcul des notes (catégorie en version 3)
+
+Avec le jeu d'une catégorie en version 3, le même passage publie son fichier d'échelle, `impact-{verticale}-scale.json`, nommé par le manifest du jeu (`impactScore.scaleFile`). Les deux fichiers portent les mêmes révisions. Une catégorie en version 1 ou 2 n'a pas de fichier d'échelle.
+
+| Champ | Définition |
+|---|---|
+| `vertical`, `methodologyVersion`, `methodologyRevision`, `scaleRevision` | Catégorie, version et empreintes du calcul : celles des colonnes du jeu |
+| `source`, `exportDate`, `lowValueRule`, `ratedCount` | Données dont viennent les bornes et les valeurs basses, leur date, la règle des valeurs basses et le nombre de produits notés dont elles sont tirées |
+| `thresholds.minRealWeightCoverage`, `thresholds.minRealCriteriaCount` | Seuils d'un produit noté : part connue minimale, nombre minimal de critères connus hors marque |
+| `criteria.{CRITERE}.weight` | Poids du critère dans la note |
+| `criteria.{CRITERE}.scoreColumn` | Colonne du jeu qui porte la note de 0 à 5 du critère |
+| `criteria.{CRITERE}.unknown` | Ce que vaut une note vide : `LOW_VALUE` (le critère compte à `lowValue`) ou `OUT_OF_TOTAL` (critère de marque : il sort de la somme et du total des poids, et n'entre jamais dans la part connue) |
+| `criteria.{CRITERE}.lowValue` | Note de 0 à 5 d'un produit dont la valeur est inconnue |
+| `criteria.{CRITERE}.betterIs`, `min`, `max` | Sens du critère et bornes de l'échelle, dans l'unité où le critère est noté (pour une classe, le nombre que vaut son libellé) ; une valeur hors bornes compte comme la borne |
+| `criteria.{CRITERE}.knownCount` | Produits notés des données d'origine dont la valeur est connue |
+| `notApplicable` | Règles qui disent qu'un critère ne s'applique pas à un produit ; leur résultat, produit par produit, est dans `impact_score_not_applicable` |
+
+Les poids et les valeurs basses ne sont pas arrondis. Le fichier ne donne pas les tables de valeurs ni les transformations qui mènent de la valeur brute d'un critère à sa note : elles sont dans les fichiers `impactscores` du dépôt, et la colonne `{critere}_score` en donne le résultat.
+
+Le script `scripts/opendata/impactscore_recompute.py` refait chaque note depuis ces deux fichiers, sans autre dépendance que Python :
+
+```
+python3 scripts/opendata/impactscore_recompute.py impact-tv.zip impact-tv-scale.json
+```
+
+Pour chaque ligne qui porte une note, il recalcule `4 x somme(poids x note du critère) / somme(poids)` et la part connue, et vérifie les seuils. Son code de sortie :
+
+- **0** : toutes les notes sont retrouvées ;
+- **1** : une note, une part connue ou un seuil diffère, ou une ligne se contredit : statut `RATED` sans note, note avec un autre statut, GTIN sur deux lignes, critère sans objet qui porte une note ou que le fichier d'échelle ne connaît pas ;
+- **2** : rien n'a été comparé, et la raison est écrite sur la sortie d'erreur : fichiers de deux publications, aucune note, fichier illisible, coupé ou trop gros, valeur qui n'est pas un nombre fini (`nan`, `inf`).
+
+Sa dernière ligne dit ce qu'il n'a pas vérifié : les lignes sans note, qui n'ont pas de note de critère, et un seuil que le fichier d'échelle ne donne pas.
+
+Tolérance : 0,0001. Le jeu arrondit la note d'un critère à 6 décimales et la note à 4. Une moyenne pondérée de notes fausses d'au plus 0,0000005 est fausse d'autant, soit 0,000002 après multiplication par 4 ; la note publiée est fausse d'au plus 0,00005. L'écart entre les deux reste sous 0,000052 : au-delà de 0,0001, c'est une vraie différence.

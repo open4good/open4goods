@@ -139,9 +139,9 @@ key makes the whole request a 400 (GOU-3803): keep both lists in `SearchService.
 ## ImpactScore, methodology version 3 (GOU-5825)
 
 Rules in `docs/impactscore/v3-design.md`. A vertical is in version 3 when `ImpactScoreConfig.isV3Active()` says so.
-Before that, nothing below exists: no field, and the JSON of a category is the same, character
-for character, with or without the `v3` block of the vertical
-(`CategoryMappingServiceFullDtoTest#dormantVersionThreeBlockChangesNoCharacterOfACategory`). Every field below is absent, not null, when it
+Before that, nothing below exists: no field, no file, and the JSON of a product and of a category is the same, character
+for character, with or without the `v3` block of the vertical (`ProductMappingServiceTest#dormantVersionThreeBlockChangesNoCharacterOfAProductPage`,
+`CategoryMappingServiceFullDtoTest#dormantVersionThreeBlockChangesNoCharacterOfACategory`). Every field below is absent, not null, when it
 does not apply.
 
 **Category** (`GET /category/{id}`, `impactScoreConfig`):
@@ -156,6 +156,36 @@ does not apply.
 In version 3 the scale of the catalogue of the day is no longer published: `attributesConfig.configs[].scoring`,
 `popularAttributes[].scoring` and the same field of the category summary are absent for the criteria of the list above
 (the other attributes keep theirs), and `impactScoreConfig.audit`, the audit of version 1, is null.
+
+**Product** (`GET /products/{gtin}` only, `scores.impactScore`; a list, a card and a referenced product never carry
+the detail):
+
+| Field | Content |
+| --- | --- |
+| `scaleRevision` | The scale the stored score was computed on, also in `scores.scores.ECOSCORE.metadatas.scaleRevision` |
+| `criteria[]` | One line per criterion, heaviest first: `status` (`known`, `unknown`, `notApplicable`), `value`, `grade`, `valueLabel` (for a criterion read in a value table, the value the table read, labelled in the language of the edition: `R32` for a GWP of 675, `OLED` for a panel family of 0; then no `grade`, and no label once the attribute of the product no longer gives the stored value), `relativeValue` (the note out of 5, the low value when unknown), `weight`, `points` (out of 20; they add up to the score) and `maxPoints`. A brand criterion (`type: brand`) is listed only when the brand has a value |
+| `possibleMin`, `possibleMax` | The score with every unknown criterion at 0, then at 5. Both equal the score when nothing is unknown |
+| `brandCriteria[].effectiveWeight` | `maxPoints / 20` of the brand criterion: its weight over the weights counted in the score |
+
+The detail is the breakdown of the engine, `ImpactScoreBreakdown.ofStored`, the only reading of a stored score
+(`ImpactScoreV3Mapping.stored`): front-api writes no condition and computes no score. The engine gives none when the
+stored score was computed with another methodology or scale revision, or when the criteria of today no longer give it
+(a value completed since the batch): the product is still `RATED`, its score is shown **without its detail**, until the
+next batch. The engine reads every score of the product, the whole `impactScoreMeta` and `attributes.all`: a read of
+the product page must load them all (`ProductProjection.WITHOUT_VECTORS` does, `ProductImpactScoreDetailIT`).
+
+The version served with a score is the product's own, `impactScore.methodologyVersion`, never the category's
+(`currentMethodologyVersion`). Whether a score of another version is shown is the rule of
+`ImpactScoreConfig.isCurrentMethodology` alone, no condition on a version is written in front-api; when such a score is
+shown, it is served alone: no field of the tables above, and no calculation file
+(`inVersionThreeAScoreOfVersionTwoKeepsItsVersionAndHasNoDetailNorFile`).
+
+**Calculation file**: `GET /products/{gtin}/impact-score-calculation` (`ImpactScoreCalculationDto`, sent as the
+attachment `impact-score-<gtin>.json`, cached one hour) gives everything needed to compute the score again without
+any other call: the value, the scale, the weight and the points of each criterion, `countedWeight`, and `formula`, the
+rule in one sentence. 404 when the product has no detail (not rated, before version 3, or a score the engine does not
+explain). `inVersionThreeTheScoreComputedAgainFromTheFileIsTheDisplayedOne_forEachVertical` computes the score from the
+JSON alone, for every rated vertical.
 
 ## Listing cards
 

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // "Vitrine" home page (GOU-5943), behind `homeVitrineEnabled`. The page keeps the data, the SEO and the JSON-LD: this
-// shell only places the sections. Each one is replaced in its own lot; until then the section of the former page stays.
+// shell only places the sections.
 import { useTemplateRef, type DeepReadonly } from 'vue'
-import HomeAssistantSection from '~/components/home/sections/HomeAssistantSection.vue'
-import HomeCrawlLinksSection from '~/components/home/sections/HomeCrawlLinksSection.vue'
+import HomeVitrineAssistant from '~/components/home/vitrine/HomeVitrineAssistant.vue'
 import HomeVitrineBanner from '~/components/home/vitrine/HomeVitrineBanner.vue'
 import HomeVitrineBlog from '~/components/home/vitrine/HomeVitrineBlog.vue'
 import HomeVitrineFigures from '~/components/home/vitrine/HomeVitrineFigures.vue'
+import HomeVitrineGuides from '~/components/home/vitrine/HomeVitrineGuides.vue'
 import HomeVitrineProduct from '~/components/home/vitrine/HomeVitrineProduct.vue'
 import HomeVitrineQuestions from '~/components/home/vitrine/HomeVitrineQuestions.vue'
 import { useHomeParallax } from '~/composables/useHomeParallax'
@@ -65,9 +65,9 @@ useHomeParallax(useTemplateRef<HTMLElement>('root'))
         :impact-score-categories-count="impactScoreCategoriesCount"
       />
 
-      <HomeAssistantSection :verticals="verticals" />
+      <HomeVitrineAssistant :verticals="verticals" />
 
-      <HomeCrawlLinksSection />
+      <HomeVitrineGuides :verticals="verticals" />
 
       <HomeVitrineBlog
         v-if="hasBlog"

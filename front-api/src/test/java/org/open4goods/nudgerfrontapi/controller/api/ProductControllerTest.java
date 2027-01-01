@@ -287,4 +287,32 @@ class ProductControllerTest {
         verify(searchService).searchProducts(any(Pageable.class), anySet(), any(), any(), any(),
                 org.mockito.ArgumentMatchers.eq("television"), any(), anyBoolean());
     }
+
+    @Test
+    void impactScoreCalculationIsSentAsAFileToKeepAnHour() throws Exception {
+        // GOU-5825
+        org.open4goods.nudgerfrontapi.dto.product.ImpactScoreCalculationDto file =
+                new org.open4goods.nudgerfrontapi.dto.product.ImpactScoreCalculationDto(8806095491998L, "tv", 12.5, 3,
+                        "0123abcd", "3f9a1c2e", "2026-12-27", "P25", 1L, "formula", 1.0, 12.5, 12.5, List.of());
+        when(productMappingService.getImpactScoreCalculation(8806095491998L, Edition.FR_BE)).thenReturn(file);
+
+        ResponseEntity<org.open4goods.nudgerfrontapi.dto.product.ImpactScoreCalculationDto> response = controller
+                .impactScoreCalculation(8806095491998L, Edition.FR_BE);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(file);
+        assertThat(response.getHeaders().getFirst("Content-Disposition"))
+                .isEqualTo("attachment; filename=\"impact-score-8806095491998.json\"");
+        assertThat(response.getHeaders().getCacheControl()).contains("max-age=3600", "public");
+    }
+
+    @Test
+    void impactScoreCalculationOfAScoreWithoutDetailIsNotFound() throws Exception {
+        when(productMappingService.getImpactScoreCalculation(1L, Edition.FR_FR))
+                .thenThrow(new org.open4goods.model.exceptions.ResourceNotFoundException("no calculation"));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> controller.impactScoreCalculation(1L, Edition.FR_FR))
+                .as("GlobalExceptionHandler answers 404").isInstanceOf(
+                        org.open4goods.model.exceptions.ResourceNotFoundException.class);
+    }
 }

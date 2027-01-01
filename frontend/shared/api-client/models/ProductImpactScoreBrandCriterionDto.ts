@@ -56,7 +56,7 @@ export interface ProductImpactScoreBrandCriterionDto {
    */
   weight?: number
   /**
-   * Share of this product's ImpactScore the value carries, between 0 and 1: the weight over the weight of the product's real criteria plus the brand criteria it has a value for. Null when NO_VALUE, when the product is not rated, and when its score was computed with another matrix revision
+   * Share of this product's ImpactScore the value carries, between 0 and 1: the weight over the weight of the product's real criteria plus the brand criteria it has a value for. In methodology version 3, the weight over the weights counted in the score (the unknown criteria count, at their low value): the maxPoints of the criterion over 20. Null when NO_VALUE, when the product is not rated, and when its score was computed with another matrix revision or, in version 3, has no detail
    */
   effectiveWeight?: number | null
 }

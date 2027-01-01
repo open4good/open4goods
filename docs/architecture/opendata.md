@@ -226,13 +226,14 @@ ISO 8601 UTC, à la seconde.
 - `impactScore` (optionnel, GOU-5828) : seulement pour un jeu impact dont la catégorie est en version 3 de la méthode
   ImpactScore, absent sinon. `methodologyVersion`, `methodologyRevision` et `scaleRevision` sont ceux de la
   configuration au moment du passage : toute ligne du fichier qui porte une note les porte aussi.
-  `publishedScores` compte les lignes qui portent une note. `unexplainedScores` compte les produits notés, avec offres,
+  `scaleFile` est le nom public du fichier d'échelle du jeu (`impact-{verticale}-scale.json`), publié par le même
+  passage à côté du zip. `publishedScores` compte les lignes qui portent une note. `unexplainedScores` compte les produits notés, avec offres,
   dont la ligne est laissée sans note, parce que la note enregistrée n'est pas celle que donnent la méthode et
   l'échelle en vigueur ; nul juste après un calcul. Un produit noté sans offre n'y est pas compté : aucun calcul ne le
   reprend, il garde la note de son dernier calcul.
 
   ```json
-  "impactScore": { "methodologyVersion": 3, "methodologyRevision": "1a2b3c4d", "scaleRevision": "5e6f7a8b", "publishedScores": 1520, "unexplainedScores": 0 }
+  "impactScore": { "methodologyVersion": 3, "methodologyRevision": "1a2b3c4d", "scaleRevision": "5e6f7a8b", "publishedScores": 1520, "unexplainedScores": 0, "scaleFile": "impact-tv-scale.json" }
   ```
 - `sample` : nom public du CSV d'échantillon (en-tête et 20 premières lignes, colonnes du jeu seulement), publié à côté du zip avec les manifests ; absent pour `impact-all`.
 - `url` : absent si `open-data-config.public-base-url` est vide.
@@ -273,7 +274,8 @@ Journal des modifications du schéma :
   colonne existante ne change de nom ni de place. Aucune catégorie n'est en version 3 : aucun jeu publié ne change.
   Une catégorie qui revient en version 2 reprend au passage suivant ses colonnes et son `datasetVersion` d'avant :
   c'est le seul cas où cette version redescend. Une colonne ajoutée plus tard à un tel jeu, en version 2 ou 3, se place
-  après ces colonnes : fige d'abord l'ordre publié, le test des listes figées échoue sinon. Tant qu'aucune catégorie
+  après ces colonnes : fige d'abord l'ordre publié, le test des listes figées échoue sinon. Le même passage publie le
+  fichier d'échelle du jeu, nommé par `impactScore.scaleFile` du manifest. Tant qu'aucune catégorie
   n'a été publiée en version 3, ces listes de la version suivante (`published-dataset-columns.json`) se modifient
   librement : elles ne décrivent aucun fichier en ligne.
 
@@ -340,6 +342,15 @@ critère à refrigerator ou washing-machine déplacerait ces colonnes : fige d'a
   chaque règle "sans objet" : sans l'un d'eux, la note enregistrée ne se retrouve pas et la ligne reste vide. S'y ajoute
   le nombre d'offres des autres marchés de la cohorte (`price.markets.{MARCHE}.offersCount`), qui dit si le calcul
   suivant reprend le produit.
+- **Fichier d'échelle** (catégorie en version 3, GOU-5828) : `impact-{verticale}-scale.json`, écrit par le passage à
+  côté du zip et envoyé sur R2 après lui, avant le manifest qui le nomme. Poids de la matrice active, valeurs basses,
+  bornes, seuils et règles "sans objet", lus là où `ImpactScoreBreakdown` les lit. Il suit son zip : un jeu refusé garde
+  le fichier d'échelle de son zip publié, et le manifest reporté continue de le nommer ; sur R2, ce fichier est renvoyé
+  avec le manifest reporté, pour le cas où une publication aurait échoué entre le zip et lui. Une catégorie en version 1 ou 2
+  n'en a pas ; au retour en version 2, le fichier local est supprimé, l'objet R2 reste, sans manifest qui le nomme.
+  `impact-all.zip` ne contient que des CSV. Le script public `scripts/opendata/impactscore_recompute.py` refait les
+  notes depuis le jeu et ce fichier ; son échantillon de test sort du batch et de l'export réels
+  (`ImpactScoreOpenDataSampleTest`).
 - **Manifest** : les colonnes d'un jeu impact portent en plus `unit`, `description` et `source` (ajout compatible).
 - Colonnes et définitions : [opendata-impact-dictionary.md](opendata-impact-dictionary.md).
 - **ZIP global** : `impact-all.zip` contient les CSV de tous les jeux impact, avec son manifest (`impact-all`, lignes =

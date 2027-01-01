@@ -24,6 +24,11 @@ import {
   GlobalSearchResponseDtoToJSON,
 } from '../models/GlobalSearchResponseDto'
 import {
+  type ImpactScoreCalculationDto,
+  ImpactScoreCalculationDtoFromJSON,
+  ImpactScoreCalculationDtoToJSON,
+} from '../models/ImpactScoreCalculationDto'
+import {
   type ProblemDetail,
   ProblemDetailFromJSON,
   ProblemDetailToJSON,
@@ -99,9 +104,20 @@ export interface GlobalSearchRequest {
    */
   edition?: GlobalSearchEditionEnum
   /**
-   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin, and on the page of a product the values they have for the attributes it lacks (twinAttributes). Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
    */
   joinedOffers?: boolean
+}
+
+export interface ImpactScoreCalculationRequest {
+  /**
+   * Global Trade Item Number (8–14 digit numeric code)
+   */
+  gtin: number
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: ImpactScoreCalculationEditionEnum
 }
 
 export interface ProductRequest {
@@ -118,7 +134,7 @@ export interface ProductRequest {
    */
   edition?: ProductEditionEnum
   /**
-   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin, and on the page of a product the values they have for the attributes it lacks (twinAttributes). Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off. In a category that enables it, whatever this view, a page left separate from another one of the same model also gets base.nearModel.
    */
   joinedOffers?: boolean
 }
@@ -145,7 +161,7 @@ export interface ProductCardsRequest {
    */
   edition?: ProductCardsEditionEnum
   /**
-   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin, and on the page of a product the values they have for the attributes it lacks (twinAttributes). Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
    */
   joinedOffers?: boolean
   /**
@@ -168,7 +184,7 @@ export interface ProductCountsRequest {
    */
   edition?: ProductCountsEditionEnum
   /**
-   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin, and on the page of a product the values they have for the attributes it lacks (twinAttributes). Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
    */
   joinedOffers?: boolean
 }
@@ -199,7 +215,7 @@ export interface ProductsRequest {
    */
   edition?: ProductsEditionEnum
   /**
-   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin, and on the page of a product the values they have for the attributes it lacks (twinAttributes). Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
    */
   joinedOffers?: boolean
   /**
@@ -236,7 +252,7 @@ export interface SuggestRequest {
    */
   edition?: SuggestEditionEnum
   /**
-   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin, and on the page of a product the values they have for the attributes it lacks (twinAttributes). Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
    */
   joinedOffers?: boolean
 }
@@ -569,6 +585,95 @@ export class ProductApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<GlobalSearchResponseDto> {
     const response = await this.globalSearchRaw(
+      requestParameters,
+      initOverrides
+    )
+    return await response.value()
+  }
+
+  /**
+   * Creates request options for impactScoreCalculation without sending the request
+   */
+  async impactScoreCalculationRequestOpts(
+    requestParameters: ImpactScoreCalculationRequest
+  ): Promise<runtime.RequestOpts> {
+    if (requestParameters['gtin'] == null) {
+      throw new runtime.RequiredError(
+        'gtin',
+        'Required parameter "gtin" was null or undefined when calling impactScoreCalculation().'
+      )
+    }
+
+    const queryParameters: any = {}
+
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/products/{gtin}/impact-score-calculation`
+    urlPath = urlPath.replace(
+      '{gtin}',
+      encodeURIComponent(String(requestParameters['gtin']))
+    )
+
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Everything needed to compute the ImpactScore of the product again: its values, the scale and the weight of each criterion, and the rule. Only in methodology version 3, for a score that its criteria explain: the same condition as impactScore.criteria of the product. Sent as an attachment named impact-score-{gtin}.json.
+   * Download the ImpactScore calculation of a product
+   */
+  async impactScoreCalculationRaw(
+    requestParameters: ImpactScoreCalculationRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ImpactScoreCalculationDto>> {
+    const requestOptions =
+      await this.impactScoreCalculationRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      ImpactScoreCalculationDtoFromJSON(jsonValue)
+    )
+  }
+
+  /**
+   * Everything needed to compute the ImpactScore of the product again: its values, the scale and the weight of each criterion, and the rule. Only in methodology version 3, for a score that its criteria explain: the same condition as impactScore.criteria of the product. Sent as an attachment named impact-score-{gtin}.json.
+   * Download the ImpactScore calculation of a product
+   */
+  async impactScoreCalculation(
+    requestParameters: ImpactScoreCalculationRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<ImpactScoreCalculationDto> {
+    const response = await this.impactScoreCalculationRaw(
       requestParameters,
       initOverrides
     )
@@ -1271,6 +1376,16 @@ export const GlobalSearchEditionEnum = {
 } as const
 export type GlobalSearchEditionEnum =
   (typeof GlobalSearchEditionEnum)[keyof typeof GlobalSearchEditionEnum]
+/**
+ * @export
+ */
+export const ImpactScoreCalculationEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
+  FrBe: 'fr-BE',
+} as const
+export type ImpactScoreCalculationEditionEnum =
+  (typeof ImpactScoreCalculationEditionEnum)[keyof typeof ImpactScoreCalculationEditionEnum]
 /**
  * @export
  */
