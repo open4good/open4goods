@@ -105,7 +105,8 @@ sameProduct:
     - "CLASSE_ENERGY_SDR"
   rescaledLabelAttributes:
     - "CLASSE_ENERGY_SDR"
-  # Colours read in the offer titles: two pages without a common family are not joined (GOU-5890).
+  # Colours read in the offer titles: two pages whose most frequent families differ are not joined
+  # (GOU-5890, GOU-5894).
   colors:
     WHITE: ["blanc", "blanche", "white", "weiss", "bianco", "blanco"]
     BLACK: ["noir", "noire", "black", "schwarz"]

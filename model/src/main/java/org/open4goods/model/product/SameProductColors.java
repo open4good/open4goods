@@ -82,26 +82,32 @@ final class SameProductColors {
 	}
 
 	/**
-	 * Two pages contradict each other when both give a colour and share no family.
+	 * Two pages contradict each other when both give a colour and their most frequent families have none in common. A
+	 * single wrong title does not make two colours agree (GOU-5894); a tie agrees with each of its families.
 	 *
 	 * @param colors      families of the page judged, from {@link #read(Collection)}
 	 * @param otherColors families of a page already joined
 	 * @param otherGtin   GTIN of that page
-	 * @return the contradiction with the most frequent family of each page, empty without one
+	 * @return the contradiction with the most frequent family of each page, the first of the vertical on a tie; empty
+	 *         without one
 	 */
 	static List<Evidence> contradictions(Map<String, Integer> colors, Map<String, Integer> otherColors,
 			String otherGtin) {
-		if (colors.isEmpty() || otherColors.isEmpty() || !Collections.disjoint(colors.keySet(), otherColors.keySet())) {
+		if (colors.isEmpty() || otherColors.isEmpty()) {
 			return List.of();
 		}
-		return List.of(new Evidence(EvidenceKind.MEASURE, COLOR, mostFrequent(colors), mostFrequent(otherColors),
+		List<String> families = mostFrequent(colors);
+		List<String> otherFamilies = mostFrequent(otherColors);
+		if (!Collections.disjoint(families, otherFamilies)) {
+			return List.of();
+		}
+		return List.of(new Evidence(EvidenceKind.MEASURE, COLOR, families.getFirst(), otherFamilies.getFirst(),
 				otherGtin));
 	}
 
-	/** Family of the most titles, the first of the vertical on a tie. */
-	private static String mostFrequent(Map<String, Integer> colors) {
+	/** Families of the most titles, several on a tie, in the order of the vertical. */
+	private static List<String> mostFrequent(Map<String, Integer> colors) {
 		int most = Collections.max(colors.values());
-		return colors.entrySet().stream().filter(entry -> entry.getValue() == most).findFirst()
-				.orElseThrow().getKey();
+		return colors.entrySet().stream().filter(entry -> entry.getValue() == most).map(Map.Entry::getKey).toList();
 	}
 }

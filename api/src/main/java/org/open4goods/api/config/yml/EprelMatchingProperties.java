@@ -198,6 +198,14 @@ public class EprelMatchingProperties {
 	private boolean sharedCodeGuard = true;
 
 	/**
+	 * When true, a record not given by the GTIN is kept only when the product is, or is not, its "+" model (GOU-5914):
+	 * {@code Tab A9} and {@code Tab A9+} are equal for the other rules, which do not read the "+". The offer titles
+	 * decide, else a reference written with the "+"; the record of the other model is taken when they name it, and none
+	 * when nothing tells two registered models apart.
+	 */
+	private boolean plusSignGuard = true;
+
+	/**
 	 * When true, a product left without match by the other rules is matched by the manufacturer reference written in
 	 * its GTIN, after a company prefix of {@link #gtinReferencePrefixes} (GOU-5071): Cecotec {@code 8435484021425}
 	 * holds {@code 02142}, its EPREL model. The record must register exactly that model under the catalogue brand, and
@@ -432,6 +440,14 @@ public class EprelMatchingProperties {
 
 	public void setSharedCodeGuard(boolean sharedCodeGuard) {
 		this.sharedCodeGuard = sharedCodeGuard;
+	}
+
+	public boolean isPlusSignGuard() {
+		return plusSignGuard;
+	}
+
+	public void setPlusSignGuard(boolean plusSignGuard) {
+		this.plusSignGuard = plusSignGuard;
 	}
 
 	public boolean isGtinReferences() {

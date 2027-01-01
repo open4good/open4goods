@@ -94,10 +94,10 @@ class FullProductIndexationWorkerTest {
 				.thenReturn(List.of());
 		for (long id = 0; id < 3; id++) {
 			long first = 10 * id;
-			IndexationQueue<Product> queue = new IndexationQueue<>("full products", 3);
+			IndexationQueue<ProductWrite> queue = new IndexationQueue<>("full products", 3);
 			// The second product is there twice: one refusal stands for both of its writes
 			for (long product : new long[] { first + 1, first + 2, first + 2 }) {
-				queue.put(new Product(product), () -> confirmed.add(product));
+				queue.put(ProductWrite.of(new Product(product)), () -> confirmed.add(product));
 			}
 			ReflectionTestUtils.setField(repository, "fullProductQueue", queue);
 			worker.indexNextPage();
@@ -204,9 +204,9 @@ class FullProductIndexationWorkerTest {
 	}
 
 	private void queue(Long... ids) throws InterruptedException {
-		IndexationQueue<Product> queue = new IndexationQueue<>("full products", ids.length);
+		IndexationQueue<ProductWrite> queue = new IndexationQueue<>("full products", ids.length);
 		for (Long id : ids) {
-			queue.put(new Product(id));
+			queue.put(ProductWrite.of(new Product(id)));
 		}
 		ReflectionTestUtils.setField(repository, "fullProductQueue", queue);
 	}

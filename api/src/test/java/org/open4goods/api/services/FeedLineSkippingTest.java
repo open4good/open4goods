@@ -965,7 +965,7 @@ class FeedLineSkippingTest {
 			return new AggregationLookup(found, Set.of());
 		});
 		doAnswer(call -> {
-			Function<Product, Runnable> onWritten = call.getArgument(1);
+			Function<Product, Runnable> onWritten = call.getArgument(2);
 			call.<Collection<Product>>getArgument(0).forEach(product -> {
 				// As the aggregation dates each product it changes
 				product.setLastChange(now.get());
@@ -973,7 +973,7 @@ class FeedLineSkippingTest {
 				run(onWritten.apply(product));
 			});
 			return null;
-		}).when(repository).addToFullindexationQueue(any(), any());
+		}).when(repository).addToFullindexationQueue(any(), any(), any());
 		doAnswer(call -> {
 			Function<ProductPartialUpdateHolder, Runnable> onWritten = call.getArgument(1);
 			call.<Collection<ProductPartialUpdateHolder>>getArgument(0).forEach(partial -> run(onWritten.apply(partial)));
