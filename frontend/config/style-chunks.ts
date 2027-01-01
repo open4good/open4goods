@@ -214,8 +214,9 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
  * page core and home, plus home-vitrine with its flag; any other page core and
  * content, plus listing when it lists products (search) or compare on the
  * comparator. Vite drops a chunk holding only styles and links its sheet from
- * the chunks that import it, so JavaScript chunks are unchanged. The highlight.js theme stays a separate
- * sheet, loaded with the code viewer. What a layout or the error page loads on
+ * the chunks that import it, so JavaScript chunks are unchanged. The
+ * highlight.js theme stays a separate sheet, loaded with the code viewer. What
+ * a layout or the error page loads on
  * demand (the v1 error page, GOU-4007) is not on every page: the styles it
  * alone renders go to `styles-on-demand`, loaded with it, the others keep
  * their usual sheet.

@@ -1,4 +1,4 @@
-// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934, GOU-3589, GOU-3969, GOU-4008, GOU-4320, GOU-4792, GOU-4981, GOU-5944).
+// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934, GOU-3589, GOU-3969, GOU-4008, GOU-4320, GOU-4792, GOU-4981, GOU-5944, GOU-5948).
 // Styles are grouped into CSS-only chunks by `config/style-chunks.ts`. The sheets of a family are those the SSR links for
 // the entry, the default layout and the family's route components (client manifest, after `pnpm build`).
 // Budgets are the measured gzip size plus 2 KB; product and category pages must stay at or below 70 KB.
@@ -28,22 +28,23 @@ const FAMILIES = [
       { src: 'components/pages/CategoryPage.vue' },
     ],
   },
-  // home and blog share the core and content sheets. 72 KB: 70.4 KB measured once the reading pages have their
-  // own sheet (GOU-4320).
+  // Home page: core and its own sheet, off the sheet of the other content pages (GOU-5948). 51.6 KB measured plus 5 %.
   {
     name: 'home',
-    budget: 72 * KB,
+    budget: 54 * KB,
+    maxSheets: 2,
     chunks: [{ src: 'pages/index.vue' }],
   },
-  // Same page with `homeVitrineEnabled`: one more sheet, its own.
+  // Same page with `homeVitrineEnabled`: one more sheet, its own. 57.2 KB measured with all its sections, plus 5 %.
   {
     name: 'home-vitrine',
-    budget: 71 * KB,
+    budget: 60 * KB,
     chunks: [
       { src: 'pages/index.vue' },
       { src: 'components/home/vitrine/HomeVitrine.vue' },
     ],
   },
+  // 72 KB: 70.4 KB measured once the reading pages have their own sheet (GOU-4320).
   {
     name: 'blog',
     budget: 72 * KB,
@@ -78,7 +79,7 @@ const FAMILIES = [
     budget: 78 * KB,
     chunks: [{ src: 'pages/search/index.vue' }],
   },
-  // Comparator: core, content and its own sheet, kept off the home and the blog (GOU-4981).
+  // Comparator: core, content and its own sheet, kept off the blog (GOU-4981).
   {
     name: 'compare',
     budget: 74 * KB,
