@@ -476,6 +476,8 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 
 ## Dix premières places réservées aux produits assez renseignés (30/12/2026)
 
+- **Abandonnée** : Goulven, 01/01/2027 (GOU-5961). Éteinte en bêta (GOU-5965), jamais allumée en prod. Le reste de cette
+  entrée décrit la règle telle qu'elle avait été décidée ; son code est retiré ensuite (GOU-5966).
 - **Décision** : Goulven, 30/12/2026 (approbation b4eb9aad, règle 4). Mesure et mise en œuvre : GOU-5744. Livrée éteinte :
   l'allumage attend que la phrase qui l'explique soit au-dessus de la liste et dans le HTML du serveur, et que le temps de
   réponse du tri soit mesuré.
@@ -488,10 +490,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   d'autres : le rang de la fiche reste celui de la liste.
 - **Clés** : `v2.reservedPlaces` (`places`, `minRealWeightCoverage`) dans `impactscores/<verticale>.yml` ;
   `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide par défaut et en prod.
-- **Bêta** (GOU-5766) : allumée dans les `application-beta.yml` de api et front-api, même valeur, pour les neuf
-  verticales qui ont un bloc `v2.reservedPlaces` (toutes sauf `air-conditioner`). La phrase est au-dessus de la liste et
-  dans le HTML du serveur. Les deux modules changent dans la même PR : en bêta, jusqu'au calcul suivant, la phrase
-  précède la règle, et les listes gardent l'ordre des notes tant que le batch n'a pas rangé les places.
+- **Bêta** : allumée le temps d'un essai (GOU-5766), éteinte le 01/01/2027 (GOU-5965) dans api et front-api, par la même
+  PR. Les listes reprennent l'ordre des notes au redémarrage ; les rangs et les phrases des fiches suivent au calcul
+  suivant. L'alerte "Qualité de la donnée faible", dont le seuil vient de cette règle, disparaît aussi, comme en prod.
 - **Limite** : les doublons que les listes masquent font partie du classement du batch et peuvent occuper une place.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Allumage** : api d'abord, puis front-api une fois un calcul passé. Dans l'autre ordre, la liste, la page de méthode et
