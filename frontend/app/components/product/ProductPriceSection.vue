@@ -239,7 +239,7 @@
               </div>
             </header>
             <v-row class="ma-0">
-              <v-col cols="12" md="4">
+              <v-col cols="12" lg="4">
                 <div class="product-price__metrics h-100 pa-4">
                   <!-- Best Offer CTA -->
                   <a
@@ -378,7 +378,7 @@
                   </div>
                 </div>
               </v-col>
-              <v-col cols="12" md="8">
+              <v-col cols="12" lg="8">
                 <!-- Holds the height of the chart from the server HTML until its code is loaded (GOU-5661). -->
                 <div
                   v-if="!isTestEnvironment && hasNewHistory"
@@ -460,7 +460,7 @@
               </div>
             </header>
             <v-row class="ma-0">
-              <v-col cols="12" md="4">
+              <v-col cols="12" lg="4">
                 <div class="product-price__metrics h-100 pa-4">
                   <a
                     v-if="bestOccasionOffer && bestOccasionOfferLink"
@@ -606,7 +606,7 @@
                   </div>
                 </div>
               </v-col>
-              <v-col cols="12" md="8">
+              <v-col cols="12" lg="8">
                 <div
                   v-if="!isTestEnvironment && hasOccasionHistory"
                   class="product-price__chart-frame"
@@ -1961,6 +1961,7 @@ onBeforeUnmount(() => {
 
 /* Reusing existing metric styles for history cards */
 .product-price__metrics {
+  container: product-price-metrics / inline-size;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -2143,6 +2144,21 @@ onBeforeUnmount(() => {
 .product-price__history-cta-condition {
   font-size: 0.75rem;
   color: rgba(var(--v-theme-text-secondary), 0.9);
+}
+
+/* Two history cards side by side: the price goes under the logo and the link icon, whole (GOU-5979). */
+@container product-price-metrics (max-width: 239px) {
+  .product-price__history-cta {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .product-price__history-cta-info {
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 
 .product-price__history-cta-mentions {

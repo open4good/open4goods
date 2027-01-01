@@ -168,16 +168,41 @@ const S25_VARIANTS = {
     ['8806095815558', undefined, undefined, undefined, 649, 580],
   ],
 }
+/** A phone with five capacities, wider than a phone screen, and prices of four digits (GOU-5979). */
+const WIDE_GTIN = 8806095999999
+const WIDE_PRICE = 1319.23
+const WIDE_VARIANTS = Object.fromEntries(
+  [64, 128, 256, 512, 1024].map((storage, index) => [
+    storage,
+    [
+      [
+        String(WIDE_GTIN + index),
+        'BLUE',
+        'Bleu nuit',
+        'Blau',
+        WIDE_PRICE + index,
+        WIDE_PRICE + index,
+      ],
+      [
+        String(WIDE_GTIN + 10 + index),
+        'SILVER',
+        'Argent',
+        'Silber',
+        WIDE_PRICE + 10 + index,
+      ],
+    ],
+  ])
+)
 const s25Slug = gtin => `/smartphones/${gtin}-galaxy-s25-smartphone`
-const withS25Variants = (body, isFrance, search) => ({
+const withVariants = table => (body, isFrance, search) => ({
   ...body,
   base: {
     ...body.base,
     ...(!search.includes('fr-BE') && {
       variants: {
-        count: 10,
+        count: Object.values(table).flat().length,
         linesOnly: false,
-        lines: Object.entries(S25_VARIANTS).map(([storage, variants]) => ({
+        lines: Object.entries(table).map(([storage, variants]) => ({
           storage: Number(storage),
           variants: variants.map(
             ([gtin, color, french, german, newPrice, usedPrice]) => ({
@@ -197,20 +222,34 @@ const withS25Variants = (body, isFrance, search) => ({
     }),
   },
 })
-// The next variant, reached by a swatch: the recorded page under another GTIN.
+const withS25Variants = withVariants(S25_VARIANTS)
+const withWideVariants = withVariants(WIDE_VARIANTS)
 const [s25] = fixtures.get('GET /products/8806095851143')
-fixtures.set('GET /products/8806095852393', [
-  {
-    ...s25,
-    body: {
-      ...s25.body,
-      gtin: 8806095852393,
-      slug: s25Slug(8806095852393).split('/').pop(),
-      fullSlug: s25Slug(8806095852393),
-      base: { ...s25.body.base, gtin: 8806095852393 },
+/** The recorded page under another GTIN. */
+const addS25Page = (gtin, offers = s25.body.offers) =>
+  fixtures.set(`GET /products/${gtin}`, [
+    {
+      ...s25,
+      body: {
+        ...s25.body,
+        gtin,
+        slug: s25Slug(gtin).split('/').pop(),
+        fullSlug: s25Slug(gtin),
+        base: { ...s25.body.base, gtin },
+        offers,
+      },
     },
+  ])
+// The next variant, reached by a swatch.
+addS25Page(8806095852393)
+addS25Page(WIDE_GTIN, {
+  ...s25.body.offers,
+  bestNewOffer: { ...s25.body.offers.bestNewOffer, price: WIDE_PRICE },
+  bestOccasionOffer: {
+    ...s25.body.offers.bestOccasionOffer,
+    price: WIDE_PRICE,
   },
-])
+})
 /**
  * Used offers of the first cards (GOU-5775): the recorded ones are all new. In order: new and used, used alone,
  * refurbished alone, new and refurbished. A card without a new offer keeps its price and its merchant, which
@@ -280,6 +319,7 @@ const EDITION_DATA = {
   }),
   '/products/8806095851143': withS25Variants,
   '/products/8806095852393': withS25Variants,
+  [`/products/${WIDE_GTIN}`]: withWideVariants,
   // The titles of the guides come from the list, the detail of a category has none (GOU-5359).
   '/category': (body, isFrance, search) =>
     isFrance
