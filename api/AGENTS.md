@@ -1584,6 +1584,16 @@ génération (`_none` pour un slug généré sans verticale). Un changement de n
 suivant, sans migration. Un produit qui perd sa verticale garde son slug ; la lui rendre ne change pas l'URL. Les
 anciennes URL continuent de rediriger en 301 par GTIN vers le slug canonique.
 
+### Lots exclus
+
+`ExclusionRules` exclut, cause `bundle`, un produit dont plus de la moitié (strictement) des `offerNames` distincts
+vendent un autre appareil avec lui : four et plaque, cuisinière et hotte (GOU-5910). Le prix est celui du lot, la note
+celle du four seul. La règle ne joue que dans une verticale qui déclare `bundleExclusionTerms` (`oven`), et une fiche
+EPREL ne la lève pas. `ProductBundles` (`model`) lit les titres avec `SameProductProof` ; la preuve "même produit" et ses
+`sameProduct.bundleTerms` ne changent pas (ADR 0027), mais une fiche exclue sort des groupes de doublons comme toute
+autre. Le batch de la verticale applique la règle aux fiches déjà stockées. Retour arrière : retirer la liste, puis un
+batch.
+
 ### Marques exclues
 
 `brandsExclusion` (`_default.yml`, hérité par les verticales) est comparé sans casse ni accent

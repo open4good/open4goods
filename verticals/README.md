@@ -492,6 +492,10 @@ EPREL group belongs to the vertical is never excluded (GOU-1700): an indoor unit
 FTXM35A, stays. A majority and not one title: one merchant writing "unite interieure" in the title of a complete
 air conditioner does not remove it, and the decision is stable since offer names accumulate (the 50 most recent).
 
+**Bundles (GOU-5910).** `bundleExclusionTerms` (`oven`) keeps the product in the vertical but excludes it, cause `bundle`,
+when strictly more than half of its distinct offer names sell another appliance with it (`ExclusionRules`,
+`ProductBundles`). EPREL does not lift it: the record is the one of the oven, the price the one of the bundle.
+
 **EPREL rule of a vertical (GOU-4202).** `eprelRequired: false` in the vertical YAML (`laptop`) keeps a product
 without EPREL label when it has a brand and a model, even without ImpactScore criterion; without criterion, no coverage
 is checked. The key wins over `v2.eprelRequired`. Absent (every other vertical), the ImpactScore configuration decides as

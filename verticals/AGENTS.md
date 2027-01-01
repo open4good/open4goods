@@ -357,6 +357,19 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   (`anthracite`); a new family needs its `near-model.COLOR.<FAMILY>` texts in front-api. `nearModel` (GOU-5753), a
   separate flag with the same activation rule, links a page left separate to another one of its model.
 
+## Bundles out of a vertical
+
+- `bundleExclusionTerms` (vertical root, empty by default, `oven` only) lists the words that name another appliance
+  sold with the one of the vertical (GOU-5910). A product is excluded with the cause `bundle` when strictly more than
+  half of its distinct offer titles name one of them, or add a model after its own with `+` or `ET`
+  (`EH 6326 W+KCT 6705 I`): one merchant with a bundle in a normal page changes nothing. The titles are read as the
+  same product proof reads them: in a cooker title, the terms starting with `plaque` or `table` are ignored.
+- It is separate from `sameProduct.bundleTerms`: there, one title is enough to leave a page unproven, so a word added to
+  that list changes which duplicate pages are joined. Never add `micro-ondes`: a combined microwave oven is one
+  appliance.
+- Before adding a term or a vertical, count the pages it takes out and read them: the exclusion also moves the scores
+  of the remaining products. Rollback: remove the list, then run the batch.
+
 ## Build and test this module only
 
 From this directory:
