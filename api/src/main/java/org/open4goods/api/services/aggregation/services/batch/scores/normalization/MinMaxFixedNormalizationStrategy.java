@@ -2,6 +2,7 @@ package org.open4goods.api.services.aggregation.services.batch.scores.normalizat
 
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationParams;
 
 /**
@@ -29,7 +30,18 @@ public class MinMaxFixedNormalizationStrategy extends AbstractNormalizationStrat
             throw new ValidationException("Invalid fixed bounds for min-max normalization");
         }
 
-        double normalized = (value - fixedMin) / (fixedMax - fixedMin);
-        return new NormalizationResult(scaleAndClamp(normalized, attributeConfig), false);
+        return new NormalizationResult(ImpactScoreScale.place(value, fixedMin, fixedMax, resolveScaleMin(attributeConfig),
+                resolveScaleMax(attributeConfig)), false);
+    }
+
+    @Override
+    public ScaleBounds bounds(NormalizationContext context, AttributeConfig attributeConfig) {
+        ScoreNormalizationParams params = resolveParams(attributeConfig);
+        Double fixedMin = params.getFixedMin();
+        Double fixedMax = params.getFixedMax();
+        if (fixedMin == null || fixedMax == null || fixedMax <= fixedMin) {
+            return null;
+        }
+        return new ScaleBounds(fixedMin, fixedMax);
     }
 }

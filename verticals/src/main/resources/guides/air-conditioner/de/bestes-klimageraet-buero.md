@@ -28,7 +28,7 @@ Als Faustregel rechnen Sie mit 100 bis 130 W pro Quadratmeter, je nach Dämmung 
 
 ### 3. Energielabel und ImpactScore
 
-Das Energielabel und die Effizienzwerte (SEER für Kühlen, SCOP für Heizen) zeigen den Verbrauch. Der ImpactScore von Nudger ergänzt sie: Er verbindet Energieeffizienzklasse, Leistungsaufnahme, Kältemittel, Garantie und den Reparierbarkeitsindex (amtlicher Index aus Frankreich, falls angegeben). Die Ersatzteilverfügbarkeit misst er nicht: Fragen Sie vor dem Kauf nach.
+Das Energielabel und die Effizienzwerte (SEER für Kühlen, SCOP für Heizen) zeigen den Verbrauch. Der ImpactScore von Nudger ergänzt sie: Er verbindet Energieeffizienzklasse, Leistungsaufnahme, Kältemittel, Garantie und Gewicht. Reparierbarkeit und Ersatzteilverfügbarkeit misst er nicht: Fragen Sie vor dem Kauf nach.
 
 ### 4. Die Montage
 
@@ -64,7 +64,7 @@ Der **Monoblock** passt für gelegentliche Nutzung und knappe Budgets. Er saugt 
 
 ## Die bestbewerteten Modelle nach ImpactScore
 
-Unser ImpactScore verbindet Energieeffizienzklasse, Leistungsaufnahme, Kältemittel, Garantie und Reparierbarkeit, wenn sie bekannt ist. Das sind die besten Klimageräte in unserem Index:
+Unser ImpactScore verbindet Energieeffizienzklasse, Leistungsaufnahme, Kältemittel, Garantie und Gewicht. Das sind die besten Klimageräte in unserem Index:
 
 ::guide-product-grid{top="5" sort="ecoscore"}
 ::
@@ -96,6 +96,6 @@ Ein gutes Split-Wandgerät liegt innen unter 30 dB und ist kaum hörbar. Mobile 
 
 ## Methodik
 
-Der ImpactScore von Nudger für Klimageräte verbindet Energieeffizienzklasse, Leistungsaufnahme im Betrieb und im Stand-by, das Treibhauspotenzial des Kältemittels, den Reparierbarkeitsindex (wenn bekannt), die Garantie, das Gewicht und die Datenqualität. Er misst weder die Herstellungsauswirkungen noch die tatsächliche Lebensdauer noch die Ersatzteilverfügbarkeit. Er wird täglich aus Herstellerdaten berechnet, insbesondere aus der europäischen Datenbank EPREL.
+Der ImpactScore von Nudger für Klimageräte verbindet Energieeffizienzklasse, Leistungsaufnahme im Betrieb und im Aus-Zustand, das Treibhauspotenzial des Kältemittels, die Garantie und das Gewicht. Er misst weder die Reparierbarkeit noch die Herstellungsauswirkungen noch die tatsächliche Lebensdauer noch die Ersatzteilverfügbarkeit. Er wird täglich aus Herstellerdaten berechnet, insbesondere aus der europäischen Datenbank EPREL.
 
 Verfasst vom Nudger-Team mit Unterstützung einer KI.

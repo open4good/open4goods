@@ -541,6 +541,24 @@ class OpenDataServiceTest {
         assertThat(events).containsExactly("start", "end");
     }
 
+    /** GOU-5818: the api copies the ImpactScore files after a published pass, never after a failed one. */
+    @Test
+    void publishedHookRunsAfterAPublishedPassOnlyAndItsFailureChangesNothing() {
+        java.util.List<String> events = new java.util.ArrayList<>();
+        service.setPublishedHook(() -> {
+            events.add("published");
+            throw new IllegalStateException("disk full");
+        });
+        exportReturns(buildProduct("9781234567890", BarcodeType.ISBN_13), buildProduct("1234567890123", BarcodeType.GTIN_13));
+        assertThat(service.generateOpendata()).isTrue();
+        assertThat(events).containsExactly("published");
+
+        events.clear();
+        when(productRepository.exportAllAdaptive(any(String[].class), anyInt(), any(ExportReadReport.class))).thenThrow(new IllegalStateException("ES down"));
+        assertThat(service.generateOpendata()).isFalse();
+        assertThat(events).isEmpty();
+    }
+
     @Test
     void failedPassShouldNotPublish() {
         OpenDataPublisher publisher = Mockito.mock(OpenDataPublisher.class);
@@ -703,6 +721,32 @@ class OpenDataServiceTest {
                     .toLowerCase(Locale.ROOT);
             assertThat(header).doesNotContain("data_quality", "score", "ecoscore", "rank", "percentile", "ranking");
         }
+    }
+
+    /** GOU-5928: an open vertical of the unpublished list gives no file, no manifest entry and no impact read. */
+    @Test
+    void unpublishedVerticalShouldHaveNoImpactDatasetAndStayInTheGtinDataset() throws Exception {
+        when(verticalsConfigService.getConfigsWithoutDefault(true))
+                .thenReturn(List.of(verticalConfig("laptop", "WARRANTY"), verticalConfig("oven", "WARRANTY")));
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        when(productRepository.countItemsByVertical("oven")).thenReturn(1L);
+        exportReturns(impactProduct("1234567890123", "laptop", "WARRANTY", "2", "icecat.biz"),
+                impactProduct("1234567890135", "oven", "WARRANTY", "3", "eprel"));
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(manifestStore.readAll(openDataConfig.manifestFile()).orElseThrow().datasets())
+                .extracting(DatasetManifest::id).containsExactly("gtin", "isbn", "impact-oven", "impact-all");
+        assertThat(impactAllEntries()).containsExactly("impact-oven.csv");
+        assertThat(openDataConfig.impactZipFile("laptop")).doesNotExist();
+        assertThat(openDataConfig.impactManifestFile("laptop")).doesNotExist();
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Collection<String>> verticals = ArgumentCaptor.forClass(Collection.class);
+        verify(productRepository).exportAllInVerticalsAdaptive(verticals.capture(), any(String[].class), anyInt(),
+                any(ExportReadReport.class));
+        assertThat(verticals.getValue()).containsExactly("oven");
+        assertThat(readZipLines(openDataConfig.gtinZipFile(), GTIN_CSV)).hasSize(3)
+                .anyMatch(line -> line.startsWith("1234567890123,") && line.endsWith(",laptop"));
     }
 
     /**

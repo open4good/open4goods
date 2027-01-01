@@ -2,6 +2,7 @@ package org.open4goods.services.opendata.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,12 +23,15 @@ import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.opendata.config.OpenDataConfig;
 import org.open4goods.services.opendata.model.ColumnManifest;
+import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -100,6 +104,38 @@ class ImpactDictionaryRealVerticalsTest {
                 verticals.stream().map(VerticalConfig::getId).toList());
     }
 
+    /** GOU-5928: with every real vertical open, laptop included, laptop is the only one without an impact dataset. */
+    @Test
+    void openLaptopShouldHaveNoImpactDataset() {
+        List<VerticalConfig> verticals = realVerticals();
+        verticals.forEach(config -> config.setEnabled(true));
+        VerticalsConfigService verticalsConfigService = mock(VerticalsConfigService.class);
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(verticals);
+        OpenDataService service = new OpenDataService(mock(ProductRepository.class), new OpenDataConfig(),
+                new SimpleMeterRegistry(), verticalsConfigService);
+
+        assertThat(verticals).extracting(VerticalConfig::getId).contains("laptop");
+        assertThat(service.impactDatasets()).extracting(ImpactDataset::vertical).containsExactlyInAnyOrder(
+                "air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "smartphones", "tv",
+                "washing-machine", "wine-cooler");
+    }
+
+    /** ADR 0028, section 9: no image, of a brand or of a merchant, is read by a dataset nor published by a column. */
+    @Test
+    void noDatasetReadsAnImage() {
+        String image = "(?i).*(image|resource|cover|picture|photo|media).*";
+        assertThat(OpenDataService.EXPORT_SOURCE_FIELDS).isNotEmpty().noneMatch(field -> field.matches(image));
+        assertThat(OpenDataService.GTIN_HEADER).noneMatch(column -> column.matches(image));
+        assertThat(OpenDataService.ISBN_HEADER).noneMatch(column -> column.matches(image));
+        assertThat(ImpactDataset.COMMON_SOURCE_FIELDS).isNotEmpty().noneMatch(field -> field.matches(image));
+        for (VerticalConfig config : realVerticals()) {
+            ImpactDataset impact = new ImpactDataset(config, "https://nudger.fr");
+            assertThat(impact.sourceFields()).as(config.getId()).noneMatch(field -> field.matches(image));
+            assertThat(impact.columnDocs()).as(config.getId()).extracting(ColumnManifest::name)
+                    .noneMatch(column -> column.matches(image));
+        }
+    }
+
     /**
      * The V2 energy criterion of dishwashers and washing machines (GOU-3095) enters the score, so it is published
      * (GOU-3109); the V1 columns stay first and unchanged, the kWh for 100 cycles of dishwashers included.
@@ -111,7 +147,7 @@ class ImpactDictionaryRealVerticalsTest {
 
         for (String id : List.of("dishwasher", "washing-machine")) {
             VerticalConfig config = verticals.get(id);
-            assertThat(config.getImpactScoreConfig().isV2Active()).as("%s in V2", id).isTrue();
+            assertThat(config.getImpactScoreConfig().isAtLeastV2()).as("%s in V2", id).isTrue();
             ImpactDataset impact = new ImpactDataset(config, "https://nudger.fr");
             List<String> header = List.of(impact.header());
             List<String> v1 = config.getAvailableImpactScoreCriterias().stream()
@@ -187,14 +223,16 @@ class ImpactDictionaryRealVerticalsTest {
     /**
      * The columns of every published dataset, by {@code datasetVersion} ({@code published-dataset-columns.json}). A
      * column added by a vertical YAML, a matrix or the code without a new version fails here (GOU-5611). A vertical that
-     * opens needs its entry, version 1. {@code impact-all} has no columns of its own.
+     * opens needs its entry, version 1, unless it is unpublished (GOU-5928). {@code impact-all} has no columns of its own.
      */
     @Test
     void publishedColumnsShouldNotChangeWithoutANewDatasetVersion() throws IOException {
         Map<String, List<String>> current = new LinkedHashMap<>();
         current.put("gtin", List.of(OpenDataService.GTIN_HEADER));
         current.put("isbn", List.of(OpenDataService.ISBN_HEADER));
-        realVerticals().stream().filter(VerticalConfig::isEnabled).forEach(config -> current.put("impact-" + config.getId(),
+        List<String> unpublished = new OpenDataConfig().getUnpublishedVerticals();
+        realVerticals().stream().filter(VerticalConfig::isEnabled)
+                .filter(config -> !unpublished.contains(config.getId())).forEach(config -> current.put("impact-" + config.getId(),
                 List.of(new ImpactDataset(config, "https://nudger.fr").header())));
         Map<String, TreeMap<Integer, List<String>>> frozen;
         try (InputStream input = getClass().getResourceAsStream("/published-dataset-columns.json")) {

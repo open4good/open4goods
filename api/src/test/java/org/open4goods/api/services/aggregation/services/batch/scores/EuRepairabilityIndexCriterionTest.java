@@ -58,7 +58,7 @@ class EuRepairabilityIndexCriterionTest {
     void theV2MatrixWeightsTheIndexWithTheWeightOfTheClass() {
         Map<String, Double> matrix = smartphones.getImpactScoreConfig().getV2().getCriteriasPonderation();
         assertThat(matrix).doesNotContainKey(CLASS).containsEntry(INDEX, 0.5);
-        assertThat(smartphones.getImpactScoreConfig().isV2Active()).isTrue();
+        assertThat(smartphones.getImpactScoreConfig().isAtLeastV2()).isTrue();
     }
 
     @Test

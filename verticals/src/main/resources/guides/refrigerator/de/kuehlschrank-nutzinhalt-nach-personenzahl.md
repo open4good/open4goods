@@ -17,7 +17,7 @@ Rechnen Sie als Faustregel mit **100 bis 150 Litern für eine Einzelperson und d
 | 3 bis 4 Personen | 250 bis 350 L | Kombination |
 | 5 Personen und mehr | 350 L und mehr | Kombination oder Mehrtürer |
 
-Das sind Richtwerte: Ihre Einkaufs- und Einfriergewohnheiten können den Wert um eine Stufe verschieben. Für jeden Haushalt zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20. Sie beruht vor allem auf dem Energieverbrauch (mehr als die Hälfte der Note), dann auf Garantie, Lautstärke, Gewicht und Datenqualität.
+Das sind Richtwerte: Ihre Einkaufs- und Einfriergewohnheiten können den Wert um eine Stufe verschieben. Für jeden Haushalt zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20. Sie beruht vor allem auf der Energieeffizienzklasse (mehr als die Hälfte der Note), dann auf Garantie, Lautstärke und Gewicht.
 
 ## Die Kriterien, die die Wahl verändern
 

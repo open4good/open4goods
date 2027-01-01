@@ -13,6 +13,9 @@ impactscore:
 # of the api application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value.
 same-product:
   enabled-verticals: washing-machine,dishwasher,tv,refrigerator
+  # GOU-5754: "similar model" card of the product pages the batch left separate (base.nearModel), in beta only. Read by
+  # front-api alone, no key in the api.
+  near-model-verticals: washing-machine,dishwasher,tv,refrigerator
 
 # GOU-5763: the lists and the counts of the smartphones hold one entry per model and capacity in beta (ADR 0031, § 4).
 # Must equal variants.enabled-verticals of the api application-beta.yml (BrandCriteriaVerticalsParityTest), whose pass

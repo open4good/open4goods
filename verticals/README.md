@@ -492,13 +492,18 @@ EPREL group belongs to the vertical is never excluded (GOU-1700): an indoor unit
 FTXM35A, stays. A majority and not one title: one merchant writing "unite interieure" in the title of a complete
 air conditioner does not remove it, and the decision is stable since offer names accumulate (the 50 most recent).
 
+**Bundles (GOU-5910).** `bundleExclusionTerms` (`oven`) keeps the product in the vertical but excludes it, cause `bundle`,
+when strictly more than half of its distinct offer names sell another appliance with it (`ExclusionRules`,
+`ProductBundles`). EPREL does not lift it: the record is the one of the oven, the price the one of the bundle.
+
 **EPREL rule of a vertical (GOU-4202).** `eprelRequired: false` in the vertical YAML (`laptop`) keeps a product
 without EPREL label when it has a brand and a model, even without ImpactScore criterion; without criterion, no coverage
 is checked. The key wins over `v2.eprelRequired`. Absent (every other vertical), the ImpactScore configuration decides as
-before (`ExclusionRules`, `docs/impactscore/v2-design.md`). `lowCoverageExclusion: false` (`laptop` while hidden,
-GOU-4532) also keeps a product without EPREL label that the ImpactScore thresholds would not rate: no
-`missing_eprel_low_coverage`, the product stays not rated. Absent or `true`, the coverage rule applies; set it back to
-`true`, or remove it, when the vertical opens.
+before (`ExclusionRules`, `docs/impactscore/v2-design.md`). `lowCoverageExclusion: false` (no vertical today,
+`laptop` from GOU-4532 to GOU-5928) also keeps a product without EPREL label that the ImpactScore thresholds would not
+rate: no `missing_eprel_low_coverage`, the product stays not rated. Absent or `true`, the coverage rule applies. It is
+for a hidden vertical: remove it, and let a batch pass, before the vertical opens, else its unrated products are
+indexable until the next batch.
 
 **Icecat category rule (GOU-3919).** A vertical with `icecatCategoryRequired: true` (`laptop`) is dropped when
 Icecat files the product in another category than the `icecatCategoryId` of its matrix (151 "Laptops"): an
@@ -737,21 +742,28 @@ A vertical without a `PRIMARY` axis has no name and no line.
 **Vocabulary, in the vertical YAML** (`variants` block of `smartphones.yml`): generic words skipped before a name,
 optional and kept words by brand, the pattern of a clean manufacturer code, name suffixes, network words, measure and
 capacity units, plausible storage steps, largest memory, memory card and virtual memory words, colour phrases (shades)
-and their `COLOR`. A word missing here gives no name: the page stays a line of its own.
+and their `COLOR`, `packWords` (phrases of a title that sells the phone with something else), `plusWords` (words after a
+`+` that do not make a pack: "+ eSIM"; any other word after a `+` that does not touch the word before it does, except a
+network, a memory, a memory card or a shade), `otherProductWords` (words that name another product wherever they are:
+"leitzphone", "factice") and `followingWords` (words that may follow a name without changing the model). Any other word right after a name, in at least half of the titles of
+a page that give a name, may be a missing suffix: the page is `UNPROVEN`, evidence `UNKNOWN_WORD`, a line of its own. The
+"Variant lines" log of the batch gives the number of these pages and the most frequent words. Add the word to `suffixes` when it
+names another model, to `followingWords` when it does not, to `shades` when it is a colour.
 
 **What the batch stores, page by page:**
 
 - `name`: the commercial name the titles agree on, without the brand (it is in `brand`), cased as a title writes it
   ("Galaxy S25", not "GALAXY S25"); `candidateKey`: vertical, brand and name.
 - `confidence`: `CONTRADICTED` when a title gives another storage or memory than the stored one, or when the stored
-  storage is not a plausible step (12 GB is a memory); `UNPROVEN` when a title names another model, when storage is
-  missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
+  storage is not a plausible step (12 GB is a memory); `UNPROVEN` when a title names another model, when an unknown word
+  follows the name, when at least half of the titles have a word of `otherProductWords` (evidence `OTHER_PRODUCT`), when
+  storage is missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
 - `lineKey` and `lineHead`: a line is one name and one storage, and one memory when the name comes with several
   (`onlyWhenSeveral`). A page that is not `CERTAIN` is a line of its own. The line head follows
   `ProductDuplicateGroups.MASTER_ORDER` with its stability rule (`lineHeadId`, `lineChallengerId`).
 - `relation`: `SAME_PRODUCT` for the pages of a line with the same memory and one known, equal shade (`shade`, a colour
   phrase: "bleu nuit" and "bleu clair" are two products), `VARIANT` for the other pages of a line of several,
-  `UNCERTAIN` alone. `headId` and `head` are the head of the same product.
+  `UNCERTAIN` alone. A shade that contradicts the stored `COLOR` is unknown; a pack is never the same product. `headId` and `head` are the head of the same product.
 - The [same product corrections](../docs/operations/same-product-corrections.md) (`SAME`, `SEPARATE`) apply inside a
   line; a `NAME` line sets the name of one GTIN, before the proof.
 
@@ -798,7 +810,8 @@ once, for `base.productGroup` and `base.variants`. Its `card` gives the lists th
 without that read.
 
 **Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
-unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product`.
+unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product,
+N pages with an unknown word after the name [WORD=N, ...]` (the 20 most frequent words).
 
 **Mapping.** `modelGroup.lineKey` (keyword) and `modelGroup.lineHead` (boolean) are searchable; `name`, `shade`,
 `challengerId`, `lineHeadId` and `lineChallengerId` are stored only. `line.colors` and `line.prices.<market>.<newPrice|usedPrice>` are

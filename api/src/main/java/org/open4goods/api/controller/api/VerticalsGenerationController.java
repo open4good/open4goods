@@ -3,6 +3,7 @@
 package org.open4goods.api.controller.api;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.open4goods.api.dto.AttributeSuggestionDto;
@@ -13,21 +14,19 @@ import org.open4goods.api.dto.SignificantCategoryDto;
 import org.open4goods.api.dto.UnmappedCategoryDto;
 import org.open4goods.api.model.VerticalAttributesStats;
 import org.open4goods.api.services.VerticalsGenerationService;
+import org.open4goods.api.services.impactscore.WeightsProposalService;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
-import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.prompt.config.PromptConfig;
 import org.open4goods.verticals.VerticalsConfigService;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.Caching;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -39,23 +38,26 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * Read-only vertical generation and suggestion endpoints.
- * All write operations (YAML mutations) are performed by agents via their file tools,
- * using the data returned by these endpoints.
+ * Vertical generation and suggestion endpoints. No endpoint writes a YAML file: YAML mutations are performed by
+ * agents via their file tools, using the data returned here. The ImpactScore weights vote writes only its proposal
+ * files, beside the method in force.
  */
 @RestController
 @PreAuthorize("hasAuthority('" + RolesConstants.ROLE_ADMIN + "')")
 @Tag(name = "Verticals", description = "Generate category mappings, attribute suggestions, scoring config and impact-score "
-        + "prompts for verticals. All endpoints are read-only; YAML writes are performed by AI agents using their file tools.")
+        + "weights proposals for verticals. No endpoint writes a YAML file; YAML writes are performed by AI agents using "
+        + "their file tools. The weights vote writes only its proposal files.")
 public class VerticalsGenerationController {
 
     private final VerticalsGenerationService verticalsGenService;
     private final VerticalsConfigService verticalsConfigService;
+    private final WeightsProposalService weightsProposalService;
 
     public VerticalsGenerationController(VerticalsGenerationService verticalsGenService,
-            VerticalsConfigService verticalsConfigService) {
+            VerticalsConfigService verticalsConfigService, WeightsProposalService weightsProposalService) {
         this.verticalsGenService = verticalsGenService;
         this.verticalsConfigService = verticalsConfigService;
+        this.weightsProposalService = weightsProposalService;
     }
 
     // -----------------------------------------------------------------------
@@ -99,39 +101,6 @@ public class VerticalsGenerationController {
             throws ResourceNotFoundException, IOException {
         VerticalConfig vc = verticalsConfigService.getConfigById(vertical);
         return verticalsGenService.generateMapping(vc, minOffersCount);
-    }
-
-    @GetMapping(path = "/verticals/{vertical}/ecoscore")
-    @Operation(
-        summary = "Run the ecoscore LLM prompt and return YAML content for impactscores/{vertical}.yml",
-        description = "Cached for 1h per vertical. Pass force=true to evict the entry and re-run the LLM "
-                + "(useful when iterating during Phase E of the category playbook)."
-    )
-    @Caching(
-        cacheable = @Cacheable(
-            cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME,
-            key = "'ecoscore-' + #vertical",
-            condition = "!#force"
-        ),
-        evict = @CacheEvict(
-            cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME,
-            key = "'ecoscore-' + #vertical",
-            condition = "#force",
-            beforeInvocation = true
-        )
-    )
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "YAML content for impactscores/{vertical}.yml"),
-            @ApiResponse(responseCode = "404", description = "Vertical not found")
-    })
-    public String generateEcoscoreMappings(
-            @Parameter(description = "Vertical identifier (e.g. 'tv', 'laptop')", required = true)
-            @PathVariable String vertical,
-            @Parameter(description = "Pass true to evict the cache entry and re-run the LLM call")
-            @RequestParam(name = "force", defaultValue = "false") boolean force)
-            throws ResourceNotFoundException, IOException {
-        VerticalConfig vc = verticalsConfigService.getConfigById(vertical);
-        return verticalsGenService.generateEcoscoreYamlConfig(vc);
     }
 
     @GetMapping(path = "/verticals/{vertical}/impactscore-criterias")
@@ -318,54 +287,79 @@ public class VerticalsGenerationController {
     }
 
     // -----------------------------------------------------------------------
-    // Impact score generation helpers (compose only, no disk writes)
+    // ImpactScore weights proposals (GOU-5819): written beside the method, never in impactscores/*.yml
     // -----------------------------------------------------------------------
 
-    @GetMapping(path = "/verticals/{vertical}/suggestions/impact-prompt")
+    @GetMapping(path = "/verticals/{vertical}/impactscore/proposal-prompt")
     @Operation(
-            summary = "Resolved impact-score generation prompt (dry run)",
-            description = "Returns the fully resolved PromptConfig for the given vertical "
-                    + "without executing the AI call. Feed the returned prompt to an LLM, "
-                    + "then POST the JSON answer to /verticals/{vertical}/suggestions/impact-config."
+            summary = "Resolved prompt of the ImpactScore weights proposal (dry run)",
+            description = "Returns the resolved impactscore-generation prompt for the active criteria of the vertical, "
+                    + "without the excluded ones, and the given candidates, with the JSON schema of the answer, "
+                    + "without calling any model."
     )
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Fully resolved PromptConfig ready to send to an LLM"),
+            @ApiResponse(responseCode = "200", description = "Resolved PromptConfig"),
+            @ApiResponse(responseCode = "400", description = "Unknown candidate, or excluded key that is not active"),
             @ApiResponse(responseCode = "404", description = "Vertical not found")
     })
-    public org.open4goods.services.prompt.config.PromptConfig getImpactScorePrompt(
-            @Parameter(description = "Vertical identifier (e.g. 'tv', 'laptop')", required = true)
-            @PathVariable String vertical) throws Exception {
-        VerticalConfig vc = verticalsConfigService.getConfigById(vertical);
-        if (vc == null) {
-            throw new ResourceNotFoundException("Vertical not found: " + vertical);
-        }
-        return verticalsGenService.generateEcoscoreDryRun(vc);
-    }
-
-    @PostMapping(path = "/verticals/{vertical}/suggestions/impact-config")
-    @Operation(
-            summary = "Compose ImpactScoreConfig from an LLM JSON answer",
-            description = "Accepts the raw JSON answer produced by an LLM from the prompt returned "
-                    + "by GET /verticals/{vertical}/suggestions/impact-prompt and returns a fully "
-                    + "populated ImpactScoreConfig. The caller serialises the result to "
-                    + "impactscores/{vertical}.yml (no server-side file write)."
-    )
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "ImpactScoreConfig deserialized from the LLM answer"),
-            @ApiResponse(responseCode = "404", description = "Vertical not found"),
-            @ApiResponse(responseCode = "400", description = "LLM JSON answer could not be parsed into an ImpactScoreConfig")
-    })
-    public ImpactScoreConfig generateImpactScoreConfig(
+    public PromptConfig getWeightsProposalPrompt(
             @Parameter(description = "Vertical identifier (e.g. 'tv', 'laptop')", required = true)
             @PathVariable String vertical,
-            @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    description = "Raw JSON string produced by the LLM in response to the impact-prompt",
-                    required = true)
-            @RequestBody String aiJsonResponse) throws Exception {
+            @Parameter(description = "Candidate criteria to weight beside the active ones")
+            @RequestParam(required = false) List<String> candidates,
+            @Parameter(description = "Active criteria to take out of the vote; a key that is not active is refused")
+            @RequestParam(required = false) List<String> excluded) throws Exception {
+        try {
+            return weightsProposalService.resolvePrompt(requireVertical(vertical), candidates, excluded);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        }
+    }
+
+    @PostMapping(path = "/verticals/{vertical}/impactscore/proposals")
+    @Operation(
+            summary = "Run the ImpactScore weights vote and write the proposals",
+            description = "Asks each model runs times for the weights of the active criteria, "
+                    + "without the excluded ones, and the candidates, "
+                    + "checks every answer (JSON, criteria, sum, sources, EU texts in force, links, quotes) and writes "
+                    + "proposals/{vertical}/{date}-{model}-{n}.json plus {date}-vote.json. Runs already written for "
+                    + "that date are kept; incomplete ones are run again. No impactscores/*.yml file is written."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Proposals and vote statistics"),
+            @ApiResponse(responseCode = "400", description = "Unknown candidate, or excluded key that is not active: "
+                    + "nothing is called"),
+            @ApiResponse(responseCode = "404", description = "Vertical not found"),
+            @ApiResponse(responseCode = "409", description = "A vote already runs for this vertical, nothing is called")
+    })
+    public WeightsProposalService.VoteResult runWeightsVote(
+            @Parameter(description = "Vertical identifier (e.g. 'tv', 'laptop')", required = true)
+            @PathVariable String vertical,
+            @Parameter(description = "Candidate criteria to weight beside the active ones")
+            @RequestParam(required = false) List<String> candidates,
+            @Parameter(description = "Active criteria to take out of the vote; a key that is not active is refused")
+            @RequestParam(required = false) List<String> excluded,
+            @Parameter(description = "Models as PROVIDER:model (GEMINI, OPEN_AI, CLAUDE_CLI); configured list by default")
+            @RequestParam(required = false) List<String> models,
+            @Parameter(description = "Runs per model; configured count by default")
+            @RequestParam(required = false) Integer runs,
+            @Parameter(description = "Vote date (ISO), today by default; the same date resumes a vote")
+            @RequestParam(required = false) String date) throws Exception {
+        try {
+            return weightsProposalService.vote(requireVertical(vertical), candidates, excluded, models, runs,
+                    date == null ? LocalDate.now() : LocalDate.parse(date));
+        } catch (WeightsProposalService.VoteAlreadyRunningException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        }
+    }
+
+    private VerticalConfig requireVertical(String vertical) throws ResourceNotFoundException {
         VerticalConfig vc = verticalsConfigService.getConfigById(vertical);
         if (vc == null) {
             throw new ResourceNotFoundException("Vertical not found: " + vertical);
         }
-        return verticalsGenService.generateEcoscoreConfigFromJson(vc, aiJsonResponse);
+        return vc;
     }
 }

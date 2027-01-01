@@ -139,7 +139,7 @@ final class ImpactDataset {
             config.getAvailableImpactScoreCriterias().forEach(key -> addCriterion(criteria, key));
         }
         ImpactScoreConfig impactScore = config.getImpactScoreConfig();
-        if (impactScore != null && impactScore.isV2Active()) {
+        if (impactScore != null && impactScore.isAtLeastV2()) {
             // Sorted: the matrix is a map, the column order must not depend on its implementation
             for (String key : new TreeSet<>(impactScore.activeCriteriasPonderation().keySet())) {
                 if (key.startsWith(BRAND_SCORE_PREFIX)

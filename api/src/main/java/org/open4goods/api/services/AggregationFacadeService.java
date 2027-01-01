@@ -16,6 +16,7 @@ import org.open4goods.api.config.yml.BrandReliabilityFlag;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
+import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
 import org.open4goods.api.services.aggregation.services.batch.scores.Attribute2ScoreAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.BrandReliabilityAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.BrandScoresAggregationService;
@@ -60,7 +61,7 @@ import org.slf4j.LoggerFactory;
  *       ({@link #sanitizeVertical(VerticalConfig)}). A second instance, also built once, runs the identity and
  *       taxonomy services only ({@link #classificationAggregator(VerticalConfig, Set)}).</li>
  *   <li><strong>ScoringBatchedAggregator</strong> — used by the batch for scoring
- *       ({@link #score(VerticalConfig, Set)}), built again for each run because the scoring services hold
+ *       ({@link #score(VerticalConfig, Set, Set)}), built again for each run because the scoring services hold
  *       run-scoped state.</li>
  * </ul>
  *
@@ -182,14 +183,26 @@ public class AggregationFacadeService {
 	 * persisting results. Called by {@link BatchService#batch(VerticalConfig)}, which
 	 * applies the ImpactScore checks and persists the products.
 	 *
-	 * @param vertical vertical configuration
-	 * @param products products to score; modified in-place
+	 * @param vertical      vertical configuration
+	 * @param products      the cohort: products to score and rank; modified in-place
+	 * @param outsideCohort products scored afterwards with the scales of the cohort, without entering it nor being
+	 *                      ranked (rated products without offers, GOU-5912); modified in-place
+	 * @return the normalization applied to each score, for the ImpactScore scale file (GOU-5818)
 	 */
-	public void score(final VerticalConfig vertical, final Set<Product> products) {
+	public Map<String, AppliedScale> score(final VerticalConfig vertical, final Set<Product> products,
+			final Set<Product> outsideCohort) {
 		logger.info("Score batching for {} products in {}", products.size(), vertical.getId());
 
 		ScoringBatchedAggregator batchAgg = getScoringAggregator();
-		batchAgg.score(products, verticalConfigService.getConfigByIdOrDefault(vertical.getId()));
+		VerticalConfig config = verticalConfigService.getConfigByIdOrDefault(vertical.getId());
+		Map<String, AppliedScale> scales = batchAgg.score(products, config);
+		if (!outsideCohort.isEmpty()) {
+			long start = System.nanoTime();
+			batchAgg.scoreOutsideCohort(outsideCohort, config);
+			logger.info("{} products without offers of {} rescored on the scales of the cohort in {} ms",
+					outsideCohort.size(), vertical.getId(), (System.nanoTime() - start) / 1_000_000L);
+		}
+		return scales;
 	}
 
 	/**

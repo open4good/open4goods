@@ -2,11 +2,14 @@ package org.open4goods.model.product;
 
 import java.time.Duration;
 import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.price.MarketPriceFields;
 import org.open4goods.model.price.OfferValidity;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -31,6 +34,16 @@ import org.open4goods.model.vertical.VerticalConfig;
  */
 public final class ProductIndexability {
 
+	/**
+	 * Source fields {@link #shownImpactScore} reads, with the offers count of every market. A partial read of a product
+	 * that shows its ImpactScore asks for all of them, and for {@code vertical}: without one, the rule reads a score of
+	 * version 1 or a product without offers, and hides the score (GOU-5874).
+	 */
+	public static final List<String> SHOWN_IMPACT_SCORE_FIELDS = Stream.concat(
+			Stream.of("scores.ECOSCORE", "impactScoreMeta.methodologyVersion", "impactScoreMeta.methodologyRevision"),
+			Stream.of(Market.values()).map(market -> MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT)))
+			.toList();
+
 	private ProductIndexability() {
 	}
 
@@ -53,7 +66,7 @@ public final class ProductIndexability {
 		return switch (rule) {
 			case OFFER_OR_SCORE -> offered || scored;
 			case OFFER_AND_SCORE -> offered && scored && vertical != null && vertical.getImpactScoreConfig() != null
-					&& vertical.getImpactScoreConfig().isV2Active();
+					&& vertical.getImpactScoreConfig().isAtLeastV2();
 		};
 	}
 

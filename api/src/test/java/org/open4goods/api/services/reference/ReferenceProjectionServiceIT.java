@@ -22,6 +22,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.open4goods.model.resource.Resource;
+import org.open4goods.api.services.aggregation.services.realtime.MediaAggregationService;
+import org.open4goods.api.services.resource.SourceImageCap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -143,7 +146,8 @@ class ReferenceProjectionServiceIT {
 				.thenAnswer(invocation -> new Brand(invocation.getArgument(0, String.class).toUpperCase()));
 		aggregator = new StandardAggregator(List.of(new AttributeRealtimeAggregationService(brandService,
 				LoggerFactory.getLogger(ReferenceProjectionServiceIT.class), Mockito.mock(IcecatFeatureResolver.class),
-				ShippedSourceClasses.RESOLVER)),
+				ShippedSourceClasses.RESOLVER),
+				new MediaAggregationService(LoggerFactory.getLogger(ReferenceProjectionServiceIT.class), new SourceImageCap(50))),
 				verticals);
 
 		Product withOffer = product(WITH_OFFER);
@@ -542,15 +546,21 @@ class ReferenceProjectionServiceIT {
 	void aBrandNeverTouchesTheValuesOfAnotherAndComesBackFromItsStore() throws Exception {
 		String shared = "4242005321537";
 		String boschOnly = "4242005498581";
-		operations.save(List.of(brandProduct(shared), brandProduct(boschOnly)), IndexCoordinates.of(Product.INDEX_ALIAS));
+		String merchantImage = "https://shop.example/1.jpg";
+		String boschImage = "https://media3.bsh-group.com/BO2.webp";
+		Product withMerchantImage = brandProduct(boschOnly);
+		Resource merchant = new Resource(merchantImage);
+		merchant.setDatasourceName("shop.example");
+		withMerchantImage.getResources().add(merchant);
+		operations.save(List.of(brandProduct(shared), withMerchantImage), IndexCoordinates.of(Product.INDEX_ALIAS));
 		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 		BrandSiteStore store = new BrandSiteStore(folder.resolve("brand-sites"));
 		store.save("smeg", brandPage("https://www.smeg.com/fr/produits/SM1", "SM1", shared,
-				new PageRow("Poids net", "61.000 kg"), new PageRow("Niveau sonore", "35 dB(A)")));
+				List.of(), new PageRow("Poids net", "61.000 kg"), new PageRow("Niveau sonore", "35 dB(A)")));
 		store.save("bosch", brandPage("https://www.bosch-home.fr/fr/product/BO1", "BO1", shared,
-				new PageRow("Poids net", "50 kg")));
+				List.of("https://media3.bsh-group.com/BO1.webp"), new PageRow("Poids net", "50 kg")));
 		store.save("bosch", brandPage("https://www.bosch-home.fr/fr/product/BO2", "BO2", boschOnly,
-				new PageRow("Poids net", "33.8 kg"), new PageRow("Niveau sonore", "36 dB(A) re 1 pW")));
+				List.of(boschImage), new PageRow("Poids net", "33.8 kg"), new PageRow("Niveau sonore", "36 dB(A) re 1 pW")));
 		ReferenceProjectionService enabled = brandService(store, true);
 
 		assertThat(enabled.project("brand-smeg", false).getOutcomes()).containsOnly(Map.entry(Outcome.MATCHED_GTIN, 1L));
@@ -563,6 +573,9 @@ class ReferenceProjectionServiceIT {
 		Product smegBefore = indexed(shared, p -> "smeg:SM1".equals(p.getSourceAttributions().get("manufacturer").sourceRecordId()));
 		assertThat(values(smegBefore)).containsEntry("WEIGHT", "61").containsEntry("NOISE_LEVEL", "35");
 		assertThat(values(boschBefore)).containsEntry("WEIGHT", "33.8").containsEntry("NOISE_LEVEL", "36");
+		// GOU-5536: the images follow the record, and the product of another brand gets none
+		assertThat(images(boschBefore)).containsExactlyInAnyOrder("manufacturer " + boschImage, "shop.example " + merchantImage);
+		assertThat(images(smegBefore)).isEmpty();
 		Map<Path, String> stored = files(store.folder());
 
 		ReferenceProjectionService disabled = brandService(store, false);
@@ -581,6 +594,7 @@ class ReferenceProjectionServiceIT {
 		assertThat(boschRemoved.getSources()).doesNotContain("manufacturer");
 		assertThat(values(boschRemoved)).doesNotContainKeys("WEIGHT", "NOISE_LEVEL");
 		assertThat(boschRemoved.getAttributes().getAll()).isEmpty();
+		assertThat(images(boschRemoved)).containsExactly("shop.example " + merchantImage);
 		Product smegAfter = indexed(shared, p -> p.getSourceAttributions().containsKey("manufacturer"));
 		assertThat(values(smegAfter)).isEqualTo(values(smegBefore));
 		assertThat(smegAfter.getLastChange()).isEqualTo(smegBefore.getLastChange());
@@ -592,6 +606,7 @@ class ReferenceProjectionServiceIT {
 		assertThat(again.getOutcomes()).containsOnly(Map.entry(Outcome.AMBIGUOUS, 1L), Map.entry(Outcome.MATCHED_GTIN, 1L));
 		Product boschAgain = indexed(boschOnly, p -> p.getSourceAttributions().containsKey("manufacturer"));
 		assertThat(values(boschAgain)).isEqualTo(values(boschBefore));
+		assertThat(images(boschAgain)).isEqualTo(images(boschBefore));
 		assertThat(boschAgain.getSourceAttributions()).isEqualTo(boschBefore.getSourceAttributions());
 		assertThat(files(store.folder())).isEqualTo(stored);
 
@@ -613,7 +628,7 @@ class ReferenceProjectionServiceIT {
 			var queued = repository.getFullProductQueue().take(Integer.MAX_VALUE, 50);
 			if (queued != null) {
 				if (accepted) {
-					repository.store(queued.items());
+					repository.write(queued.items());
 				}
 				repository.getFullProductQueue().done(queued, accepted ? 0 : queued.items().size());
 			}
@@ -629,14 +644,14 @@ class ReferenceProjectionServiceIT {
 				ShippedSourceClasses.RESOLVER);
 		List<ReferenceDatasetProvider> providers = List.of("bosch", "smeg").stream()
 				.<ReferenceDatasetProvider>map(brand -> new BrandSiteReferenceProvider(brand, catalog.sites(brand), store,
-						verticals::getConfigById, attributes)).toList();
+						verticals::getConfigById, attributes, url -> true)).toList();
 		Map<String, ReferenceSourceProperties> sources = new HashMap<>();
 		for (String brand : List.of("bosch", "smeg")) {
 			ReferenceSourceProperties source = new ReferenceSourceProperties();
 			source.setEnabled("smeg".equals(brand) || boschEnabled);
 			source.setProjection(ProjectionMode.ENRICH_EXISTING);
 			source.setMatch(MatchMode.GTIN_ONLY);
-			source.setProject(List.of(ProjectionPart.ATTRIBUTES));
+			source.setProject(List.of(ProjectionPart.ATTRIBUTES, ProjectionPart.RESOURCES));
 			sources.put("brand-" + brand, source);
 		}
 		return new ReferenceProjectionService(providers, new ReferenceDatasetsProperties(sources),
@@ -650,10 +665,15 @@ class ReferenceProjectionServiceIT {
 		return product;
 	}
 
-	private static BrandPageRecord brandPage(String url, String reference, String gtin, PageRow... rows) {
+	private static BrandPageRecord brandPage(String url, String reference, String gtin, List<String> images,
+			PageRow... rows) {
 		Instant readAt = Instant.parse("2026-12-29T08:00:00Z");
-		return new BrandPageRecord(url, url, reference, gtin, null, "refrigerator", List.of(rows), List.of(), readAt, readAt,
+		return new BrandPageRecord(url, url, reference, gtin, null, "refrigerator", List.of(rows), images, readAt, readAt,
 				"hash", PageOutcome.PRODUCT, 200);
+	}
+
+	private static Set<String> images(Product product) {
+		return product.getResources().stream().map(r -> r.getDatasourceName() + " " + r.getUrl()).collect(Collectors.toSet());
 	}
 
 	private static Map<String, String> values(Product product) {
@@ -675,7 +695,7 @@ class ReferenceProjectionServiceIT {
 	private static Product indexed(String gtin, Predicate<Product> condition) throws InterruptedException {
 		var queued = repository.getFullProductQueue().take(Integer.MAX_VALUE, 0);
 		if (queued != null) {
-			repository.store(queued.items());
+			repository.write(queued.items());
 			repository.getFullProductQueue().done(queued, 0);
 		}
 		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();

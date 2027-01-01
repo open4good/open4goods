@@ -200,6 +200,7 @@ public class OpenDataService implements HealthIndicator {
     private final Map<String, AtomicLong> exportedRows = new ConcurrentHashMap<>();
     private volatile Runnable passStartHook = () -> { };
     private volatile Runnable passEndHook = () -> { };
+    private volatile Runnable publishedHook = () -> { };
     /** Duration watch of the running (or last) pass (GOU-3237). */
     private volatile GenerationDurationWatch watch = new GenerationDurationWatch(null);
 
@@ -413,6 +414,17 @@ public class OpenDataService implements HealthIndicator {
         this.passEndHook = onEnd == null ? () -> { } : onEnd;
     }
 
+    /**
+     * Registers a callback run after each pass that published its files locally (outcome {@code success} or
+     * {@code partial}), before the R2 publication. The api uses it to keep a dated copy of the ImpactScore files
+     * (GOU-5818). A failure of the callback is logged and changes nothing to the pass.
+     *
+     * @param onPublished run after the local publication
+     */
+    public void setPublishedHook(Runnable onPublished) {
+        this.publishedHook = onPublished == null ? () -> { } : onPublished;
+    }
+
     /** Datasets of the last pass refused by the row guard (GOU-2308), with the reason of each. */
     private volatile List<String> refusedDatasets = List.of();
 
@@ -494,6 +506,11 @@ public class OpenDataService implements HealthIndicator {
             meterRegistry.counter("opendata.generation.runs", OUTCOME_TAG, outcome).increment();
         }
         watch.outcome(outcome.equals("success") ? "succeeded" : outcome);
+        try {
+            publishedHook.run();
+        } catch (RuntimeException e) {
+            LOGGER.error("Open data published hook failed, the pass goes on", e);
+        }
         if (publisher.isEnabled()) {
             watch.progress("R2 publication");
             long publicationStart = System.nanoTime();
@@ -694,7 +711,8 @@ public class OpenDataService implements HealthIndicator {
     }
 
     /**
-     * @return one impact dataset per enabled vertical with at least one criterion (GOU-2250), with no list in this class.
+     * @return one impact dataset per enabled vertical with at least one criterion (GOU-2250), with no list in this class,
+     *         except {@link OpenDataConfig#getUnpublishedVerticals()} (GOU-5928).
      *         The criteria are {@link VerticalConfig#getAvailableImpactScoreCriterias()}: {@link VerticalsConfigService}
      *         takes them from {@code impactscores/{vertical}.yml} ({@code aiResult.availableCriterias}) when that file
      *         declares them, from the vertical YAML otherwise. The information attributes never make a dataset
@@ -706,7 +724,9 @@ public class OpenDataService implements HealthIndicator {
         }
         List<ImpactDataset> impacts = new ArrayList<>();
         for (VerticalConfig config : verticalsConfigService.getConfigsWithoutDefault(true)) {
-            if (StringUtils.isNotBlank(config.getId()) && !ImpactDataset.criteriaOf(config).isEmpty()) {
+            if (StringUtils.isNotBlank(config.getId())
+                    && !openDataConfig.getUnpublishedVerticals().contains(config.getId())
+                    && !ImpactDataset.criteriaOf(config).isEmpty()) {
                 impacts.add(new ImpactDataset(config, openDataConfig.getSiteBaseUrl()));
             }
         }

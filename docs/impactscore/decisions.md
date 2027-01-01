@@ -455,9 +455,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   produit suit la durée retenue par la note (GOU-5757).
 - **Téléviseurs d'hôtel** : ils gardent leur page, sans note ni rang. Ils sortent des listes et aussi du flux Google
   CSS, qui écarte les fiches exclues (`CssEligibilityService`).
-- **Téléviseurs sans offre** : le calcul ne les renote pas. Les règles de la veille réseau et du support
-  corrigent leur fiche technique, mais ils gardent leur ancienne note jusqu'au retour d'une offre. Un téléviseur d'hôtel
-  sans offre perd la sienne, comme toute fiche exclue.
+- **Téléviseurs sans offre** : à la date de cette décision, le calcul ne les renotait pas et ils gardaient leur ancienne
+  note jusqu'au retour d'une offre. Depuis GOU-5912, le batch les renote sur les échelles du jour, sans rang. Un
+  téléviseur d'hôtel sans offre perd sa note, comme toute fiche exclue.
 - **Effets** (mesure du CTO, export prod du 30/12, valeurs retirées de l'export) : les deux premières règles corrigent 27
   des 2 117 téléviseurs notés. 1 986 notes bougent de plus de 0,05 point, parce que 15 ans servait de maximum à toute la
   catégorie ; 20 bougent de plus de 0,5. Une centaine de téléviseurs d'hôtel perdent leur note, et les autres notes
@@ -500,3 +500,67 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   deux étapes.
 - **Retour arrière** : l'ordre inverse. Vider la propriété de front-api (listes et phrases suivent au redémarrage), puis
   celle de api (les rangs suivent au calcul suivant).
+
+## Version 3 du calcul : valeur basse publiée, échelles figées, fin des places réservées (31/12/2026)
+
+- **Décision** : Goulven, 31/12/2026. Mise en œuvre : GOU-5820. Livrée éteinte : toutes les verticales restent en version
+  2, et leurs notes, rangs et révisions ne changent pas.
+- **Motif, valeur manquante** : en version 2, le poids d'un critère inconnu est réparti sur les critères connus. Ne pas
+  donner une valeur moyenne ou mauvaise peut donc faire monter la note.
+- **Motif, échelles** : la note d'un produit dépendait des autres produits du jour. Un seul produit extrême, ajouté ou
+  retiré, déplaçait les notes de toute la catégorie.
+- **Formule** : `note = 4 x somme(poids x valeur) / somme(poids)`, sur les critères qui s'appliquent au produit. La valeur
+  va de 0 à 5. Connue, c'est sa place entre deux bornes figées ; inconnue, c'est la valeur basse publiée du critère.
+- **Valeur basse** : le premier quart des valeurs connues du critère, parmi les produits notés (`P25`). C'est une règle
+  publiée, la même pour tous les produits de la catégorie, et non une estimation de la valeur du produit : elle n'est
+  jamais affichée comme sa valeur et ne compte pas parmi les critères connus.
+- **Échelles figées** : bornes et valeurs basses sont calculées une fois, écrites dans un fichier par catégorie et publiées
+  avec la version. Une valeur hors des bornes compte comme la borne la plus proche. Ajouter ou retirer un produit ne change
+  plus aucune autre note ; les rangs, eux, bougent toujours.
+- **"Sans objet" n'est pas "inconnu"** : un critère qui n'existe pas pour un type de produit sort du total des poids et de
+  la couverture. Un seul cas : la consommation horaire des climatiseurs, non déclarée quand le registre EPREL donne le type
+  `OTHER` (surtout des split). Une classe HDR absente sur un téléviseur est inconnue.
+- **Places réservées** : la version 3 n'en a pas. La valeur basse répond au même motif, un produit peu renseigné en tête.
+- **Inchangé** : seuils "Non noté", calculés sur les seules valeurs connues ; critère de marque, compté s'il est connu et
+  jamais à la valeur basse.
+- **Garantie** : 0 an vaut 0, 5 ans valent 5, au-delà rien de plus. Les smartphones et les climatiseurs suivent la même
+  règle à titre provisoire : c'est un choix de mise en œuvre, à confirmer avec les poids de la version 3.
+- **Froid** : pour les réfrigérateurs, congélateurs et caves à vin, les bornes du bruit et du poids sont prises aux
+  centiles 2 et 98, et non au minimum et au maximum. Même règle pour la consommation annuelle des congélateurs et des
+  caves à vin.
+- **Remplace, en version 3 seulement** (la version 2, seule active, garde ces règles) :
+  - le principe de la version 2, décidé le 08/11/2026 : un critère inconnu sort du calcul
+    ([`v2-design.md`](v2-design.md)) ;
+  - le "critère manquant" de l'entrée du 17/12 (Cohorte européenne unique) : poids réparti, sans valeur de remplacement ;
+  - "Aucune valeur estimée dans la note" du 29/12 (Moniteurs), pour la valeur basse seulement. Une valeur déduite d'une
+    autre fiche, d'une famille ou d'un modèle n'entre toujours pas dans la note ;
+  - les dix premières places du 30/12.
+- **Limite** : quand le premier quart égale la meilleure valeur connue, ne rien déclarer vaut autant que la meilleure
+  valeur. C'est le cas de la garantie des climatiseurs (données ouvertes du 27/12/2026 : 17 valeurs connues, toutes de 2
+  ans). Le générateur d'échelles liste ces critères.
+- **Limite des échelles livrées** : elles viennent des données ouvertes du 27/12/2026, pas d'un export de production. Elles
+  sont marquées `provisional` et une verticale en version 3 les refuse.
+- **Climatiseurs** : la consommation à l'arrêt n'est pas dans la matrice `v3`. C'est un choix de mise en œuvre, provisoire
+  lui aussi. Sur ces données, 3
+  climatiseurs sur 111 la donnent ; 111 sont notés avec comme sans elle.
+- **Produits sans offre** : ceux qui ont déjà une note sont renotés sur la même échelle, sans rang, comme en version 2
+  depuis GOU-5912. Les autres ne sont pas notés ([`v3-design.md`](v3-design.md), § 6).
+- **Clés** : bloc `v3` de `impactscores/<verticale>.yml` et `impactscores/scales/<verticale>.v3.yml`.
+- **Version de méthode** : `methodologyVersion: 3`, une verticale à la fois.
+- **Retour arrière** : revenir à `methodologyVersion: 2`, puis le calcul suivant.
+
+## Portables : seuils définitifs (01/01/2027)
+
+- **Décision** : Goulven, 01/01/2027 (approbation ad23b6af). Mesure : GOU-5598. Mise en œuvre : GOU-5928. La catégorie
+  ouvre avec les seuls portables notés.
+- **Règle** : un portable est noté à partir de 3 critères réels et de 50 % du poids. Les valeurs ne changent pas : elles
+  étaient provisoires depuis GOU-4311. Sous ces seuils, il est exclu (`missing_eprel_low_coverage`) : ni liste, ni
+  recherche, ni classement.
+- **Ordre** : la règle s'applique pendant que la catégorie est masquée. L'ouverture vient après le calcul de production,
+  pour qu'aucun portable non noté ne soit indexable.
+- **Effet** (production, 31/12/2026) : sur 13 347 portables visibles avec offre, 12 686 ne sont pas notés et sortent.
+  Aucune note ne change.
+- **Données ouvertes** : pas de fichier `impact-laptop`, même après l'ouverture
+  (`open-data-config.unpublished-verticals`).
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
+- **Retour arrière** : `lowCoverageExclusion: false` dans `verticals/laptop.yml`, puis le calcul suivant.

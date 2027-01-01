@@ -48,11 +48,10 @@ import co.elastic.clients.json.JsonData;
  * from the one the pass read: the ingestion or the batch aggregated the product meanwhile, and their prices are newer.
  *
  * <p>{@code expiresAt} (GOU-5705, {@link org.open4goods.model.price.OfferValidity}): a product whose best offer has a
- * future {@code expiresAt} is alive whatever its {@code lastChange}. With {@code honourExpiresAt} off (the current
- * value, also the way back while the expiry by feed read is off), the pass ignores {@code expiresAt} for the offers:
- * every offer older than {@code VALID_UNTIL_DURATION} has expired and is dropped, otherwise the offers removed from a
- * feed would stay up to the 8 days of their {@code expiresAt}. With it on, an offer whose {@code expiresAt} is in the
- * future has not expired.
+ * future {@code expiresAt} is alive whatever its {@code lastChange}. Unless the feed line registry skips lines
+ * ({@link OfferExpiryByFeedRead#honoursExpiresAt}, GOU-5708), the pass ignores {@code expiresAt} for the offers: every
+ * offer older than {@code VALID_UNTIL_DURATION} has expired and is dropped, which is also the way back once the
+ * skipping is turned off. While it skips, an offer whose {@code expiresAt} is in the future has not expired.
  *
  * <p>Known limit: an expired offer that is not the best offer is not selected; it stays in {@code price.offers} and
  * in {@code offersCount} until the next aggregation.
@@ -90,8 +89,8 @@ public class PriceExpirySweepService {
 	 */
 	private final PriceAggregationService priceAggregation;
 
-	/** Whether an offer whose {@code expiresAt} is in the future has not expired yet (GOU-5705). */
-	private final boolean honourExpiresAt;
+	/** Tells whether an offer whose {@code expiresAt} is in the future has not expired yet (GOU-5705, GOU-5708). */
+	private final OfferExpiryByFeedRead offerExpiry;
 
 	/**
 	 * @param productRepository  reads the products
@@ -112,20 +111,8 @@ public class PriceExpirySweepService {
 	 */
 	public PriceExpirySweepService(ProductRepository productRepository, ElasticsearchClient client, String index,
 			int pageSize, int maxProductsPerPass, OfferExpiryByFeedRead offerExpiry) {
-		this(productRepository, client, index, pageSize, maxProductsPerPass, offerExpiry, false);
-	}
-
-	/**
-	 * Same, choosing whether the {@code expiresAt} of the offers counts (GOU-5705).
-	 *
-	 * @param offerExpiry     expiry of offers by feed read, {@code null} read as {@link OfferExpiryByFeedRead#OFF}
-	 * @param honourExpiresAt {@code false} (current value): every offer older than {@code VALID_UNTIL_DURATION} has
-	 *                        expired, whatever its {@code expiresAt}
-	 */
-	public PriceExpirySweepService(ProductRepository productRepository, ElasticsearchClient client, String index,
-			int pageSize, int maxProductsPerPass, OfferExpiryByFeedRead offerExpiry, boolean honourExpiresAt) {
-		this.priceAggregation = new PriceAggregationService(NOPLogger.NOP_LOGGER, null, offerExpiry, honourExpiresAt);
-		this.honourExpiresAt = honourExpiresAt;
+		this.offerExpiry = offerExpiry == null ? OfferExpiryByFeedRead.OFF : offerExpiry;
+		this.priceAggregation = new PriceAggregationService(NOPLogger.NOP_LOGGER, null, offerExpiry);
 		if (pageSize < 1 || maxProductsPerPass < 1) {
 			throw new IllegalArgumentException("pageSize and maxProductsPerPass must be at least 1");
 		}
@@ -237,13 +224,15 @@ public class PriceExpirySweepService {
 	/**
 	 * Products alive ({@link ProductRepository#aliveQuery}: {@code lastChange} after {@code expiredBefore}, or a best
 	 * offer whose {@code expiresAt} is after {@code now}), with offers on a market whose best offer has expired (seen
-	 * before {@code expiredBefore} and, with {@code honourExpiresAt}, no {@code expiresAt} after {@code now}), sorted for {@code search_after}: oldest
+	 * before {@code expiredBefore} and, while the registry skips lines, no {@code expiresAt} after {@code now}), sorted
+	 * for {@code search_after}: oldest
 	 * best offer first (the French one, a product without French offer last), then {@code lastChange}, then the stable
 	 * tie-break of the repository (normalized GTIN). A product updated during the pass leaves the selection, which does
 	 * not move the following pages.
 	 */
 	NativeQuery query(long expiredBefore, long now, int size, List<Object> after) {
 		String cutoff = String.valueOf(expiredBefore);
+		boolean honourExpiresAt = offerExpiry.honoursExpiresAt();
 		Query selection = Query.of(q -> q.bool(b -> b
 				.filter(ProductRepository.aliveQuery(expiredBefore, now, List.of(Market.values())))
 				.filter(f -> f.bool(markets -> {

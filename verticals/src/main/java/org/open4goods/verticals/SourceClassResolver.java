@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import org.open4goods.model.attribute.SourcableAttribute;
+import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.SourceClass;
@@ -39,7 +40,7 @@ public final class SourceClassResolver {
 	public static final String COMPUTED_DATASOURCE = "CATEGORY";
 
 	/** The values read on the brand sites, whatever the brand (ADR 0028, section 5). */
-	public static final String MANUFACTURER_DATASOURCE = "manufacturer";
+	public static final String MANUFACTURER_DATASOURCE = Product.MANUFACTURER_DATASOURCE;
 
 	private static final Map<SourceKind, String> DATASOURCE_BY_KIND = Map.of(SourceKind.EPREL, EPREL_DATASOURCE,
 			SourceKind.ICECAT, ICECAT_DATASOURCE, SourceKind.WIKIDATA, WIKIDATA_DATASOURCE, SourceKind.TITLE_RULES,
