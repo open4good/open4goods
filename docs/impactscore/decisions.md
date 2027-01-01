@@ -500,3 +500,19 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   deux étapes.
 - **Retour arrière** : l'ordre inverse. Vider la propriété de front-api (listes et phrases suivent au redémarrage), puis
   celle de api (les rangs suivent au calcul suivant).
+
+## Portables : seuils définitifs (01/01/2027)
+
+- **Décision** : Goulven, 01/01/2027 (approbation ad23b6af). Mesure : GOU-5598. Mise en œuvre : GOU-5928. La catégorie
+  ouvre avec les seuls portables notés.
+- **Règle** : un portable est noté à partir de 3 critères réels et de 50 % du poids. Les valeurs ne changent pas : elles
+  étaient provisoires depuis GOU-4311. Sous ces seuils, il est exclu (`missing_eprel_low_coverage`) : ni liste, ni
+  recherche, ni classement.
+- **Ordre** : la règle s'applique pendant que la catégorie est masquée. L'ouverture vient après le calcul de production,
+  pour qu'aucun portable non noté ne soit indexable.
+- **Effet** (production, 31/12/2026) : sur 13 347 portables visibles avec offre, 12 686 ne sont pas notés et sortent.
+  Aucune note ne change.
+- **Données ouvertes** : pas de fichier `impact-laptop`, même après l'ouverture
+  (`open-data-config.unpublished-verticals`).
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
+- **Retour arrière** : `lowCoverageExclusion: false` dans `verticals/laptop.yml`, puis le calcul suivant.

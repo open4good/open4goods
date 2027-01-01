@@ -4,7 +4,9 @@ import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -157,6 +159,14 @@ public class OpenDataConfig {
      * remove it in a later clean-up. Empty by default; GTIN and ISBN follow the same rule.
      */
     private Map<String, Long> acceptedRows = new LinkedHashMap<>();
+
+    /**
+     * Vertical ids without impact dataset, even when the vertical is enabled (GOU-5928): no zip, no manifest entry, no
+     * part of {@code impact-all}. The GTIN and ISBN datasets do not read it. {@code laptop} by default (owner decision of
+     * 01/01/2027). Do not add a vertical already published: its last files would stay on the disk and on R2. A configured
+     * value replaces the default.
+     */
+    private List<String> unpublishedVerticals = new ArrayList<>(List.of("laptop"));
 
     /**
      * Publication of the zips and manifests on Cloudflare R2 after a successful pass (GOU-2289). Disabled by default.
@@ -398,6 +408,14 @@ public class OpenDataConfig {
 
     public void setAcceptedRows(Map<String, Long> acceptedRows) {
         this.acceptedRows = acceptedRows == null ? new LinkedHashMap<>() : acceptedRows;
+    }
+
+    public List<String> getUnpublishedVerticals() {
+        return unpublishedVerticals;
+    }
+
+    public void setUnpublishedVerticals(List<String> unpublishedVerticals) {
+        this.unpublishedVerticals = unpublishedVerticals == null ? new ArrayList<>() : unpublishedVerticals;
     }
 
     public Localisable<String, String> getBaseUrls() {
