@@ -1,0 +1,20 @@
+# TCO_CERTIFIED_VALID_UNTIL: end date of the TCO Certified certificate, ISO (2027-07-15), given by the tco-certified
+# reference dataset (TcoCertifiedProvider). Catalogue entry added with the monitor vertical (GOU-5623). Displayed, never
+# rated: alone, without TCO_CERTIFIED, it says that the certificate has expired ("certified until ...", GOU-5621).
+key: "TCO_CERTIFIED_VALID_UNTIL"
+faIcon: "mdi-calendar-clock"
+name:
+  default: "TCO Certified until"
+  fr: "Certifié TCO Certified jusqu'au"
+  de: "TCO Certified bis"
+filteringType: "TEXT"
+asScore: false
+synonyms:
+  tco-certified:
+    - "TCO_CERTIFIED_VALID_UNTIL"
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false

@@ -3,11 +3,14 @@ package org.open4goods.services.remotefilecaching.service;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
+import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.io.FileUtils;
 
@@ -31,6 +34,8 @@ public final class DownloadCancellation {
 	 */
 	public synchronized void cancel() {
 		cancelled = true;
+		// Ends the pause of the download, if any
+		notifyAll();
 		files.forEach(FileUtils::deleteQuietly);
 		files.clear();
 	}
@@ -79,6 +84,25 @@ public final class DownloadCancellation {
 				out.write(buffer, 0, length);
 			}
 		}
+	}
+
+	/**
+	 * Waits before the next attempt of the download. {@link #cancel()} ends the wait at once, and so does an interruption
+	 * of the thread, which stays interrupted.
+	 *
+	 * @throws IOException when the download is cancelled or its thread interrupted
+	 */
+	synchronized void pause(Duration duration) throws IOException {
+		long end = System.nanoTime() + duration.toNanos();
+		try {
+			for (long left = duration.toNanos(); left > 0 && !cancelled; left = end - System.nanoTime()) {
+				TimeUnit.NANOSECONDS.timedWait(this, left);
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new InterruptedIOException("Download interrupted");
+		}
+		check();
 	}
 
 	/**

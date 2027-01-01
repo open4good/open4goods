@@ -46,6 +46,9 @@ public class ProductNearModelService {
     /** {@link Evidence#name()} of a title that sells the appliance with another one. */
     private static final String BUNDLE = "BUNDLE";
 
+    /** {@link Evidence#name()} of two pages whose titles give two colours; the values are families of the vertical. */
+    private static final String COLOR = "COLOR";
+
     /**
      * Attributes whose name repeats their unit in brackets ("Diagonale (en pouces)"). Elsewhere the brackets carry a
      * meaning, with or without a unit: "Consommation électrique (SDR)", "Niveau sonore (essorage)".
@@ -171,8 +174,9 @@ public class ProductNearModelService {
             return null;
         }
         return switch (evidence.kind()) {
-            case MEASURE -> compared(evidence, EditionTexts.text(edition, "near-model." + key + ".name"),
-                    EditionTexts.text(edition, "near-model." + key + ".unit"), null, edition);
+            case MEASURE -> COLOR.equals(key) ? color(evidence, edition)
+                    : compared(evidence, EditionTexts.text(edition, "near-model." + key + ".name"),
+                            EditionTexts.text(edition, "near-model." + key + ".unit"), null, edition);
             case LABEL -> label(evidence, vConfig, edition);
             case TITLE -> BUNDLE.equals(key) ? bundle(evidence, edition) : null;
             // The value is the proof of the correction, never shown
@@ -181,6 +185,15 @@ public class ProductNearModelService {
                     : null;
             default -> null;
         };
+    }
+
+    /** The colour of each page in the language of the edition; {@code null} for a family without a text. */
+    private static ProductNearModelDifferenceDto color(Evidence evidence, Edition edition) {
+        String value = EditionTexts.text(edition, "near-model.COLOR." + evidence.value());
+        String otherValue = EditionTexts.text(edition, "near-model.COLOR." + evidence.otherValue());
+        return value == null || otherValue == null ? null
+                : new ProductNearModelDifferenceDto(EvidenceKind.MEASURE.name(), COLOR,
+                        EditionTexts.text(edition, "near-model.COLOR.name"), value, otherValue, null);
     }
 
     private static ProductNearModelDifferenceDto label(Evidence evidence, VerticalConfig vConfig, Edition edition) {

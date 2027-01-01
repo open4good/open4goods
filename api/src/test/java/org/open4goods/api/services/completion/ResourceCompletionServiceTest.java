@@ -12,18 +12,24 @@ import static org.mockito.Mockito.when;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import javax.imageio.ImageIO;
 
 import org.apache.commons.codec.digest.DigestUtils;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.api.services.reference.ReferenceProjectionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -48,6 +54,8 @@ import org.open4goods.services.imageprocessing.service.ImageMagickService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
+
+import com.sun.net.httpserver.HttpServer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -834,6 +842,141 @@ class ResourceCompletionServiceTest {
         assertThat(product.getResources()).containsExactly(added);
         assertThat(added.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f);
         verify(embeddingService, times(1)).embed(any(Path.class));
+    }
+
+    /** GOU-5536: the images of the brand enter the gallery and its groups, never the election of a correct cover. */
+    @Test
+    void theImagesOfTheBrandChangeNoCorrectCover() throws Exception {
+        for (int run = 0; run < 20; run++) {
+            Product product = new Product(123L);
+            for (int i = 0; i < 9; i++) {
+                // Three groups of three views: the main one depends on the order of the set
+                float[] view = i % 3 == 0 ? new float[] { 1.0f, 0.0f, 0.1f * i } : i % 3 == 1
+                        ? new float[] { 0.0f, 1.0f, 0.1f * i } : new float[] { 0.1f * i, 0.0f, -1.0f };
+                product.getResources().add(groupedImage("shop", run + "-" + i, 200, view));
+            }
+            service.processProduct(vertical, product);
+            String cover = product.getCoverImagePath();
+            for (int i = 0; i < 6; i++) {
+                product.getResources().add(brandImage(run + "-brand-" + i, i, false, new float[] { 0.0f, 0.9f, 0.4f }));
+            }
+
+            service.processProduct(vertical, product);
+
+            assertThat(product.getCoverImagePath()).as("run " + run).isEqualTo(cover);
+            assertThat(imagesOf(product, "manufacturer")).hasSize(6).allMatch(image -> image.getGroup() != null);
+            assertThat(service.shouldProcess(vertical, product)).as("nothing left for a second pass").isFalse();
+        }
+    }
+
+    /** GOU-5536: the same when no image of the brand is retained, lost from the cache or identical to one of ours. */
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void theImagesOfTheBrandLeftOutChangeNoCorrectCover(boolean identical) throws Exception {
+        for (int run = 0; run < 40; run++) {
+            Product product = new Product(123L);
+            for (int i = 0; i < 9; i++) {
+                float[] view = i % 3 == 0 ? new float[] { 1.0f, 0.0f, 0.1f * i } : i % 3 == 1
+                        ? new float[] { 0.0f, 1.0f, 0.1f * i } : new float[] { 0.1f * i, 0.0f, -1.0f };
+                product.getResources().add(groupedImage("shop", identical + "-" + run + "-" + i, 200, view));
+            }
+            service.processProduct(vertical, product);
+            String cover = product.getCoverImagePath();
+            for (int i = 0; i < 6; i++) {
+                String name = identical + "-" + run + "-brand-" + i;
+                Resource left = identical ? brandImage(name, i, false, new float[] { 0.0f, 0.9f, 0.4f })
+                        : new Resource("https://brand.example/" + name + ".webp");
+                left.setDatasourceName("manufacturer");
+                if (identical) {
+                    left.setMd5(identical + "-" + run + "-" + i);
+                }
+                product.getResources().add(left);
+            }
+
+            service.processProduct(vertical, product);
+
+            assertThat(imagesOf(product, "manufacturer")).isEmpty();
+            assertThat(product.getCoverImagePath()).as("run " + run).isEqualTo(cover);
+        }
+    }
+
+    /** ADR 0028, section 8: only for a cover missing or with added text, and only by an image known to have none. */
+    @Test
+    void anImageOfTheBrandReplacesACoverThatIsMissingOrCarriesText() throws Exception {
+        Resource ours = groupedImage("shop", "ours", 200, new float[] { 1.0f, 0.0f });
+        ours.getImageInfo().setAddedText(true);
+        Resource withText = brandImage("brand-0", 0, true, new float[] { 0.0f, 1.0f });
+        Resource unknown = brandImage("brand-1", 1, null, new float[] { 0.0f, 1.0f });
+        Resource clean = brandImage("brand-2", 2, false, new float[] { 0.0f, 1.0f });
+        Resource cleanToo = brandImage("brand-3", 3, false, new float[] { 0.0f, 1.0f });
+        Product product = new Product(123L);
+        product.getResources().addAll(List.of(ours, withText, unknown));
+
+        service.processProduct(vertical, product);
+        assertThat(product.getCoverImagePath()).as("no image of the brand is known to have no text").isEqualTo(ours.path());
+
+        product.getResources().addAll(List.of(cleanToo, clean));
+        for (int pass = 0; pass < 2; pass++) {
+            service.processProduct(vertical, product);
+            assertThat(product.getCoverImagePath()).as("the first clean image of the page").isEqualTo(clean.path());
+        }
+
+        ours.getImageInfo().setAddedText(null);
+        service.processProduct(vertical, product);
+        assertThat(product.getCoverImagePath()).as("text not known on ours").isEqualTo(ours.path());
+
+        product.getResources().remove(ours);
+        service.processProduct(vertical, product);
+        assertThat(product.getCoverImagePath()).as("no image but those of the brand").isEqualTo(clean.path());
+    }
+
+    /**
+     * GOU-5536: the batch never asks a brand site, even for a file lost from the cache, and of two identical files the
+     * one of the merchant stays, whatever the order, so that disabling the brand takes nothing from it.
+     */
+    @Test
+    void theBatchAsksNothingToABrandSiteAndKeepsTheFileOfTheMerchant() throws Exception {
+        AtomicInteger requests = new AtomicInteger();
+        HttpServer brandSite = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        brandSite.createContext("/", exchange -> {
+            requests.incrementAndGet();
+            exchange.sendResponseHeaders(404, -1);
+            exchange.close();
+        });
+        brandSite.start();
+        try {
+            String origin = "http://127.0.0.1:" + brandSite.getAddress().getPort();
+            DjlImageEmbeddingService embeddings = embeddingReturning(new float[] { 1.0f, 0.0f });
+            when(imageService.buildImageInfo(any(File.class))).thenAnswer(call -> imageInfo(200, 200, null));
+            Product product = new Product(123L);
+            Resource merchant = newImage("https://example.test/merchant.png", "shop", 7);
+            product.getResources().add(merchant);
+            Resource copy = addFirst(product, merchant, origin + "/copy-", "manufacturer", 7);
+            Resource neverDownloaded = new Resource(origin + "/never.webp");
+            neverDownloaded.setDatasourceName("manufacturer");
+            Resource lost = processedImageWithoutFile(origin + "/lost.webp", "lost", 200, 200);
+            lost.setDatasourceName("manufacturer");
+            product.getResources().addAll(List.of(neverDownloaded, lost));
+
+            service.processProduct(vertical, product);
+
+            assertThat(requests).hasValue(0);
+            assertThat(product.getResources()).containsExactly(merchant);
+            assertThat(copy.getStatus()).isEqualTo(ResourceStatus.MD5_DUPLICATE);
+            assertThat(product.getCoverImagePath()).isEqualTo(merchant.path());
+            verify(embeddings, times(1)).embed(any(Path.class));
+            assertThat(service.shouldProcess(vertical, product)).isFalse();
+        } finally {
+            brandSite.stop(0);
+        }
+    }
+
+    /** An image of the brand, analysed, at its rank on the page. */
+    private Resource brandImage(String name, int rank, Boolean addedText, float[] embedding) throws Exception {
+        Resource image = groupedImage("manufacturer", name, 400, embedding);
+        image.setTags(Set.of(ReferenceProjectionService.BRAND_IMAGE_RANK_TAG + rank));
+        image.getImageInfo().setAddedText(addedText);
+        return image;
     }
 
     private DjlImageEmbeddingService embeddingReturning(float[] embedding) throws Exception {

@@ -1,0 +1,47 @@
+@font-face{font-family:"Hanken Grotesk";src:url(hanken.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:light;
+--page:#F4F4F4;--card:#fff;--band:#E6F6F1;--ink:#004A63;--ink2:#3B5A65;--accent:#00785F;--link:#006A86;--night:#002B38;
+--mint:#00DE9F;--cyan:#00A1C2;--petrol:#00657F;--line:#DDE3E5;--ctl:#7D8F96;--top:#067A50;
+--w:1240px;--g:max(20px,calc((100vw - var(--w))/2))}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:400 17px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}main{overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+h1,h2,h3{line-height:1.05;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(32px,4.4vw,60px)}
+a{color:inherit}img,svg{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.i{width:24px;height:24px;fill:currentColor;flex:none}
+/* en-tête et pied de page : inchangés, simplifiés pour la maquette */
+.tete{position:sticky;top:0;z-index:50;height:64px;background:#fff;border-radius:0 0 28px 28px;display:flex;align-items:center;gap:32px;padding:0 28px;font-weight:600;font-size:16px;color:var(--ink)}
+.tete a{text-decoration:none;display:flex;align-items:center;min-height:44px}
+.tete .logo{gap:12px;font-size:20px;font-weight:700;margin-right:auto}.tete .logo img{width:40px;height:40px}
+.tete .men{display:none}
+.pied{background:var(--petrol);color:#fff;padding:56px var(--g) 40px;font-size:16px;position:relative;z-index:3}
+.pied>div{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}.pied h3{font-size:20px;margin-bottom:12px}.pied a{display:block;padding:6px 0;text-decoration:none}
+.pied small{display:block;margin-top:32px;font-size:14px}
+/* recherche */
+.cherche{display:flex;align-items:center;gap:4px;height:60px;background:#fff;border-radius:16px;padding:0 8px 0 18px;color:var(--ink);box-shadow:0 12px 32px rgba(0,43,56,.18);max-width:600px}
+.cherche input{flex:1;border:0;outline:0;background:none;font:inherit;color:inherit;height:100%;padding:0 8px;width:100%}
+.cherche input::placeholder{color:#576B73;opacity:1}
+.cherche:focus-within{outline:3px solid var(--link);outline-offset:3px}
+.cherche button{width:44px;height:44px;border:0;background:none;border-radius:10px;color:inherit;display:grid;place-items:center;cursor:pointer}
+.cherche button[type=submit]{background:var(--mint)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:12px;background:var(--mint);color:var(--ink);font-weight:700;text-decoration:none;border:0;font:700 17px/1.2 "Hanken Grotesk",sans-serif;cursor:pointer}
+.btn:hover{background:#00CC92}
+details{border-top:2px solid currentColor}details:last-of-type{border-bottom:2px solid currentColor}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;font-weight:700;font-size:19px;line-height:1.25;padding:10px 0}
+summary::-webkit-details-marker{display:none}details[open] summary .i{rotate:180deg}details p{padding:0 40px 20px 0;max-width:62ch}
+.fleche{display:inline-block;background:#00A651;color:#101828;font-weight:700;padding:4px 26px 4px 14px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
+[data-p],[data-h],[data-x]{will-change:translate}
+@keyframes derive{from{translate:0 var(--d,26px)}to{translate:0 calc(var(--d,26px)*-1)}}
+@media(max-width:959px){
+ body{font-size:16px}.tete{height:56px;padding:0 16px;border-radius:0 0 20px 20px}.tete a:not(.logo),.tete .lune{display:none}.tete .men{display:grid}
+.cherche{padding:0 6px 0 12px;gap:0}.cherche button{width:40px}.cherche input{padding:0 4px}
+ .tete .logo img{width:34px;height:34px}
+ .pied>div{grid-template-columns:1fr;gap:24px}
+ /* mobile : mouvement léger, en CSS seul, et seulement si le navigateur sait le faire */
+ @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.leger{animation:derive linear both;animation-timeline:view()}}}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}

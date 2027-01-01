@@ -24,7 +24,7 @@ export interface ProductNearModelDifferenceDto {
    */
   kind?: ProductNearModelDifferenceDtoKindEnum
   /**
-   * MEASURE: INCHES, LITRES, KILOGRAMS or PLACE_SETTINGS. LABEL: attribute key. TITLE: BUNDLE. CORRECTION: SEPARATE.
+   * MEASURE: INCHES, LITRES, KILOGRAMS, PLACE_SETTINGS, or COLOR when the pages differ by their colour only. LABEL: attribute key. TITLE: BUNDLE. CORRECTION: SEPARATE.
    */
   key?: string
   /**

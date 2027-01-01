@@ -2,6 +2,7 @@ package org.open4goods.api.services.aggregation.services.realtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.mock;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -10,6 +11,8 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.localization.SecondMarket;
@@ -481,27 +484,29 @@ class PriceAggregationServiceTest {
     }
 
     /**
-     * GOU-5705: an offer seen 3 days ago stays while its {@code expiresAt} is in the future, unless the service ignores
-     * {@code expiresAt} (the expired price sweep while it is off); a past {@code expiresAt} keeps the 2 days.
+     * GOU-5705, GOU-5708: an offer seen 3 days ago stays while its {@code expiresAt} is in the future, only while the
+     * feed line registry skips lines; a past {@code expiresAt} keeps the 2 days.
      */
     @Test
     void refreshPricesKeepsAnOfferWhoseExpiresAtIsInTheFuture() {
         long now = System.currentTimeMillis();
         long seen = now - Duration.ofDays(3).toMillis();
 
+        OfferExpiryByFeedRead skipping = new OfferExpiryByFeedRead(Mode.OFF, 0, null);
+        skipping.follow(mock(OfferExpiryByFeedRead.FollowedOffers.class));
         Product kept = expiringProduct(seen, now + Duration.ofDays(5).toMillis());
-        new PriceAggregationService(LOGGER).refreshPrices(kept, now);
+        new PriceAggregationService(LOGGER, null, skipping).refreshPrices(kept, now);
         assertThat(kept.getOffersCount()).isEqualTo(1);
         assertThat(kept.getPrice().getMinPrice().getDatasourceName()).isEqualTo("darty.com");
         assertThat(kept.getPrice().getMinPrice().getExpiresAt()).isEqualTo(now + Duration.ofDays(5).toMillis());
 
         Product ignored = expiringProduct(seen, now + Duration.ofDays(5).toMillis());
-        new PriceAggregationService(LOGGER, null, null, false).refreshPrices(ignored, now);
+        new PriceAggregationService(LOGGER).refreshPrices(ignored, now);
         assertThat(ignored.getOffersCount()).isZero();
         assertThat(ignored.getPrice().getMinPrice()).isNull();
 
         Product past = expiringProduct(seen, now - 1);
-        new PriceAggregationService(LOGGER).refreshPrices(past, now);
+        new PriceAggregationService(LOGGER, null, skipping).refreshPrices(past, now);
         assertThat(past.getOffersCount()).isZero();
     }
 

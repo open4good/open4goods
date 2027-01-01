@@ -25,8 +25,8 @@ import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 
 /**
  * What proves or contradicts that two pages are the same product (ADR 0027, section 1): the base model cited by an
- * offer title, the measures read in the titles, and the energy label values between two different EPREL numbers. A
- * shared EPREL number proves nothing, since it is often found through the model name.
+ * offer title, the measures and the colours read in the titles, and the energy label values between two different EPREL
+ * numbers. A shared EPREL number proves nothing, since it is often found through the model name.
  *
  * <p>A page whose own titles disagree is never proven (GOU-5550, GOU-5746): a title that cites another model of the
  * range, a title that sells a bundle, or two titles whose measures differ.</p>
@@ -155,6 +155,8 @@ final class SameProductProof {
 	 *
 	 * @param product     the page
 	 * @param citingTitle first title, in alphabetical order, that cites the base model; {@code null} when none does
+	 * @param wholeTitle  first title, in alphabetical order, that holds the cited model whole, without its product
+	 *                    number; {@code null} when none does
 	 * @param lot         first title of a lot when every title that cites the model, or that sells a lot, sells a
 	 *                    lot; {@code null} for an appliance alone
 	 * @param doubts      where the page's own titles disagree: another model, a lot for some titles only, two
@@ -164,10 +166,17 @@ final class SameProductProof {
 	 * @param eprel       EPREL registration number, {@code null} when unknown
 	 * @param labels      label values declared by the vertical that the page has, per attribute key
 	 * @param washerDryer whether a title names a washer dryer, whose kilograms are a washing or a drying capacity
+	 * @param colors      number of titles that give each colour family, see {@link SameProductColors#read}
 	 */
-	record Page(Product product, String citingTitle, String lot, List<Evidence> doubts,
+	record Page(Product product, String citingTitle, String wholeTitle, String lot, List<Evidence> doubts,
 			List<Map<Measure, Set<Double>>> measures, Map<Measure, Map<Double, Integer>> counts, String eprel,
-			Map<String, IndexedAttribute> labels, boolean washerDryer) {
+			Map<String, IndexedAttribute> labels, boolean washerDryer, Map<String, Integer> colors) {
+
+		/** The same page when a shortened model proves nothing: only a title that holds the model whole cites it. */
+		Page citedWholeOnly() {
+			return new Page(product, wholeTitle, wholeTitle, lot, doubts, measures, counts, eprel, labels, washerDryer,
+					colors);
+		}
 
 		/** Whether the titles give one capacity only: washing or drying, they do not say which. */
 		private boolean hasOneCapacity() {
@@ -193,7 +202,7 @@ final class SameProductProof {
 	 * @param kept       the words put end to end
 	 * @param ends       positions in {@code kept} after which a word ends, {@code kept.length()} included
 	 */
-	private record Words(List<String> words, List<String> separators, String kept, List<Integer> ends) {
+	record Words(List<String> words, List<String> separators, String kept, List<Integer> ends) {
 
 		static Words of(String title) {
 			String raw = Normalizer.normalize(title, Normalizer.Form.NFD).toUpperCase(Locale.ROOT);
@@ -260,17 +269,20 @@ final class SameProductProof {
 	 *
 	 * @param product         the page
 	 * @param baseModel       base model of the candidate key
+	 * @param citedModel      the same model without article number nor product number, that the titles cite
 	 * @param labelAttributes label attribute keys declared by the vertical
 	 * @param bundleTerms     words that name another appliance in a title of the vertical
+	 * @param colors          colours that the vertical reads in the titles
 	 * @return what the proof needs of it
 	 */
-	static Page read(Product product, String baseModel, Collection<String> labelAttributes,
-			Collection<String> bundleTerms) {
+	static Page read(Product product, String baseModel, String citedModel, Collection<String> labelAttributes,
+			Collection<String> bundleTerms, SameProductColors colors) {
 		List<String> titles = product.getOfferNames() == null ? List.of()
 				: product.getOfferNames().stream().filter(StringUtils::isNotBlank).sorted().toList();
 		List<List<String>> terms = bundleTerms.stream().map(term -> Words.of(term).words())
 				.filter(words -> !words.isEmpty()).toList();
 		String citingTitle = null;
+		String wholeTitle = null;
 		List<Evidence> doubts = new ArrayList<>();
 		String otherModel = null;
 		String bundle = null;
@@ -279,10 +291,11 @@ final class SameProductProof {
 		Map<Measure, Map<Double, Integer>> counts = new EnumMap<>(Measure.class);
 		boolean washerDryer = false;
 		for (String title : titles) {
-			TitleReading reading = readTitle(title, baseModel, terms);
+			TitleReading reading = readTitle(title, baseModel, citedModel, terms);
 			if (reading.cites() && citingTitle == null) {
 				citingTitle = title;
 			}
+			wholeTitle = wholeTitle == null && holdsWhole(title, baseModel, citedModel) ? title : wholeTitle;
 			otherModel = otherModel == null && reading.otherModel() ? title : otherModel;
 			bundle = bundle == null && reading.bundle() ? title : bundle;
 			alone = alone == null && reading.cites() && !reading.bundle() ? title : alone;
@@ -323,9 +336,10 @@ final class SameProductProof {
 				}
 			}
 		}
-		return new Page(product, citingTitle, alone == null ? bundle : null, List.copyOf(doubts), List.copyOf(measures),
-				counts, product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
-				labels, washerDryer);
+		return new Page(product, citingTitle, wholeTitle, alone == null ? bundle : null, List.copyOf(doubts),
+				List.copyOf(measures), counts,
+				product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
+				labels, washerDryer, colors.read(titles));
 	}
 
 	/**
@@ -338,6 +352,66 @@ final class SameProductProof {
 	 */
 	static boolean cites(String title, String baseModel) {
 		return title != null && readTitle(title, baseModel, List.of()).cites();
+	}
+
+	/**
+	 * What a title says about a model whose referential value also holds an article number or a product number
+	 * (GOU-5881). The title cites the short model or the whole one. Another model is read against the short model only:
+	 * compared with the product number, the suffix of {@code CNsfd 7723-20} would be another model. The product number
+	 * itself says two things that the short model does not: another number of its series is another model
+	 * ({@link #citesAnotherNumber}), and a connector may follow it ({@code KOFFP46H 949498277 + KCT 97}).
+	 *
+	 * @param title      offer title
+	 * @param baseModel  base model, letters and digits only
+	 * @param citedModel the same model without article number nor product number
+	 * @param terms      bundle terms of the vertical, as words
+	 * @return the reading
+	 */
+	static TitleReading readTitle(String title, String baseModel, String citedModel, List<List<String>> terms) {
+		TitleReading whole = readTitle(title, baseModel, terms);
+		if (citedModel.equals(baseModel)) {
+			return whole;
+		}
+		TitleReading cited = readTitle(title, citedModel, terms);
+		String productNumber = StringUtils.substringAfter(baseModel, citedModel);
+		boolean otherModel = cited.otherModel() || citesAnotherNumber(title, productNumber);
+		return new TitleReading((whole.cites() || cited.cites()) && !otherModel, otherModel,
+				whole.bundle() || cited.bundle());
+	}
+
+	/**
+	 * Whether a title holds the cited model with its last characters (GOU-5887). The start of a word written after a space
+	 * does not give them: {@code EW6S326A blanc} does not hold {@code EW6S326ABL}, nor {@code LND5FE18S 177 cm}
+	 * {@code LND5FE18S1}.
+	 *
+	 * @param title      offer title
+	 * @param baseModel  base model, letters and digits only
+	 * @param citedModel the same model without article number nor product number
+	 * @return {@code true} when no character of the model is missing
+	 */
+	static boolean holdsWhole(String title, String baseModel, String citedModel) {
+		Words words = Words.of(title);
+		String kept = words.kept();
+		for (int at = kept.indexOf(citedModel); at >= 0; at = kept.indexOf(citedModel, at + 1)) {
+			int end = at + citedModel.length();
+			int last = words.wordAt(end - 1);
+			boolean cutsAWord = !words.ends().contains(end) && words.start(last) > at
+					&& words.separators().get(last - 1).chars().anyMatch(Character::isWhitespace);
+			if (!cutsAWord || kept.startsWith(baseModel, at)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a title holds another product number of the same series: as long, with the same first
+	 * {@value #RANGE_CHARACTERS} digits ({@code EW6S326A 914342347} for {@code EW6S326ABL 914342346}).
+	 */
+	private static boolean citesAnotherNumber(String title, String productNumber) {
+		return productNumber.length() > RANGE_CHARACTERS && Words.of(title).words().stream()
+				.anyMatch(word -> word.length() == productNumber.length() && StringUtils.isNumeric(word)
+						&& word.startsWith(productNumber.substring(0, RANGE_CHARACTERS)) && !word.equals(productNumber));
 	}
 
 	/**
@@ -579,7 +653,8 @@ final class SameProductProof {
 	/**
 	 * What contradicts that two pages are the same product: a lot against an appliance alone, or two lots, whose
 	 * composition the titles do not prove the same; a measure whose values have none in common and whose most frequent
-	 * values differ; between two different EPREL numbers, a label value.
+	 * values differ; between two different EPREL numbers, a label value; two colours (GOU-5890). The colour comes last,
+	 * so that a page that differs otherwise shows the other difference.
 	 *
 	 * <p>Two values that do not measure the same thing contradict nothing (GOU-5856): the kilograms of a washer dryer
 	 * when a page gives one capacity only, washing for one page and drying for the other; the class, and what is
@@ -624,6 +699,7 @@ final class SameProductProof {
 				}
 			});
 		}
+		evidence.addAll(SameProductColors.contradictions(page.colors(), other.colors(), otherGtin));
 		return evidence;
 	}
 

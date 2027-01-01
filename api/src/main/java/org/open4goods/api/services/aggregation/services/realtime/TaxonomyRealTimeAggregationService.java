@@ -38,6 +38,8 @@ import org.slf4j.Logger;
  *   <li>When a vertical matches, set it and propagate its Google taxonomy ID.</li>
  *   <li>Otherwise keep the current vertical when the product EPREL registration
  *       confirms it (group, appliance type, compartments: GOU-3538, GOU-3569),
+ *       also against an {@code unclassifiedProductsOnly} vertical, or in such a
+ *       vertical unless EPREL files it in the other one (GOU-5623),
  *       and clear both in every other case. Generated names are left
  *       untouched — the URL slug is (re)generated downstream by
  *       {@code NamesAggregationService}.</li>
@@ -124,20 +126,28 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 		VerticalConfig vertical = verticalService.getVerticalForProduct(data.getCategoriesByDatasources(),
 				data.getOfferNames(), eprelGroup, eprelApplianceType, eprelCompartmentTypes, icecatCategoryId);
 
-		if (vertical != null) {
+		VerticalConfig current = verticalService.getConfigById(data.getVertical());
+		boolean currentConfirmedByEprel = verticalService.isConfirmedByEprel(current, eprelGroup, eprelApplianceType,
+				eprelCompartmentTypes) && !verticalService.isExcludedByIcecatCategory(current, icecatCategoryId);
+
+		// Two verticals of one EPREL group (GOU-5623): a vertical for unclassified products does not take a product that
+		// EPREL keeps in another one, and gives back its own only when EPREL files it there
+		boolean keepsCurrent = vertical != null && currentConfirmedByEprel && !vertical.getId().equals(data.getVertical())
+				&& (vertical.isUnclassifiedProductsOnly()
+						|| current.isUnclassifiedProductsOnly() && !isFiledByEprel(data, vertical));
+		if (vertical != null && !keepsCurrent) {
 			if (data.getVertical() != null && !vertical.getId().equals(data.getVertical())) {
 				dedicatedLogger.warn("Will erase existing vertical {} with {} for product {}",
 						data.getVertical(), vertical.getId(), data.bestName());
 			}
 			data.setVertical(vertical.getId());
 			data.setGoogleTaxonomyId(vertical.getGoogleTaxonomyId());
-		} else if (verticalService.isConfirmedByEprel(verticalService.getConfigById(data.getVertical()), eprelGroup,
-				eprelApplianceType, eprelCompartmentTypes)
-				&& !verticalService.isExcludedByIcecatCategory(verticalService.getConfigById(data.getVertical()),
-						icecatCategoryId)) {
+		} else if (currentConfirmedByEprel) {
 			// EPREL confirms the current vertical: category noise must not remove it
-			dedicatedLogger.warn("Keeping vertical {} for product {}: no category matches it, but EPREL group {} does",
-					data.getVertical(), data.getId(), eprelGroup);
+			if (vertical == null) {
+				dedicatedLogger.warn("Keeping vertical {} for product {}: no category matches it, but EPREL group {} does",
+						data.getVertical(), data.getId(), eprelGroup);
+			}
 		} else {
 			// No category matched a vertical: clear the association. Generated names
 			// are left intact; NamesAggregationService regenerates the URL slug.
@@ -151,6 +161,20 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 		data.setNature(data.getVertical() == null
 				? verticalService.getNatureForCategories(data.getDatasourceCategories())
 				: null);
+	}
+
+	/**
+	 * Tells whether the EPREL record of a product, of the group of the vertical, names an EPREL category that the
+	 * vertical admits ({@code excludedEprelCategories}): {@code TELEVISION} for tv, not {@code MONITOR}. A record
+	 * without category says nothing (GOU-5623).
+	 */
+	@SuppressWarnings("deprecation")
+	private boolean isFiledByEprel(final Product data, final VerticalConfig vertical) {
+		return StringUtils.isNotBlank(data.getEprelDatas().getEprelCategory())
+				&& verticalService.isConfirmedByEprel(vertical, data.getEprelDatas().getProductGroup(),
+						eprelApplianceType(data), eprelCompartmentTypes(data))
+				&& (vertical.getImpactScoreConfig() == null || ExclusionRules.excludedEprelCategory(data.getEprelDatas(),
+						vertical.getImpactScoreConfig()) == null);
 	}
 
 	/**

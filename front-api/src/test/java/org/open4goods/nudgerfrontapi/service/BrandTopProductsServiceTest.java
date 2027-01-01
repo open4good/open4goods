@@ -34,18 +34,24 @@ import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.VariantAxis;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandTopProductDto;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.CacheKey;
 import org.open4goods.nudgerfrontapi.service.BrandTopProductsService.TopProduct;
@@ -75,6 +81,7 @@ class BrandTopProductsServiceTest {
     private ProductRepository repository;
     private BrandScoreService brandScoreService;
     private MasterCanonicalProperties masterCanonical;
+    private VariantsProperties variants;
     private BrandTopProductsService service;
 
     @BeforeEach
@@ -88,12 +95,13 @@ class BrandTopProductsServiceTest {
         VerticalsConfigService verticals = mock(VerticalsConfigService.class);
         when(verticals.getConfigById("dishwasher")).thenReturn(vertical);
         masterCanonical = new MasterCanonicalProperties();
+        variants = new VariantsProperties();
         OfferFreshnessService freshness = new OfferFreshnessService(new OfferFreshnessProperties());
         EditionIndexingService indexing = new EditionIndexingService(new ApiProperties(), freshness,
                 new ProductSeoMetaService(freshness, new ProductCommercialNameService(new CommercialNameProperties())),
                 new ProductDuplicateGroupService(masterCanonical));
         service = new BrandTopProductsService(brandScoreService, repository, indexing, freshness, masterCanonical,
-                verticals, new BrandsProperties(), Ticker.systemTicker(), Clock.fixed(NOW, ZoneOffset.UTC),
+                verticals, variants, new BrandsProperties(), Ticker.systemTicker(), Clock.fixed(NOW, ZoneOffset.UTC),
                 Runnable::run);
     }
 
@@ -250,6 +258,35 @@ class BrandTopProductsServiceTest {
         List<TopProduct> kept = service.select(List.of(head, twin), vertical, Edition.FR_FR);
 
         assertThat(kept).extracting(TopProduct::gtin).containsExactly(20L, 30L);
+    }
+
+    /** GOU-5763: with the variants on, the capacities and colours of one proven model take one place. */
+    @Test
+    void keepsOnePagePerCommercialModelWhenTheVariantsAreOn() {
+        vertical.setAttributesConfig(new AttributesConfig(List.of(storageAxis())));
+        List<Product> pages = List.of(joined(product(30L, 13.0), 30L), joined(product(20L, 14.0), 20L),
+                joined(product(10L, 12.0), 10L));
+        pages.forEach(page -> {
+            page.getModelGroup().setCandidateKey("dishwasher|VALBERG|975370");
+            page.getModelGroup().setConfidence(Confidence.CERTAIN);
+            page.getModelGroup().setLineKey("dishwasher|VALBERG|975370|" + page.getId());
+        });
+        pages.getLast().getModelGroup().setConfidence(Confidence.UNPROVEN);
+
+        assertThat(service.select(pages, vertical, Edition.FR_FR)).extracting(TopProduct::gtin)
+                .containsExactly(20L, 30L, 10L);
+        variants.setEnabledVerticals(Set.of("dishwasher"));
+        assertThat(service.select(pages, vertical, Edition.FR_FR)).extracting(TopProduct::gtin)
+                .containsExactly(20L, 10L);
+    }
+
+    private static AttributeConfig storageAxis() {
+        AttributeConfig storage = new AttributeConfig();
+        storage.setKey("STORAGE_CAPACITY");
+        AttributeGovernance governance = mock(AttributeGovernance.class);
+        when(governance.variantAxis()).thenReturn(new VariantAxis(VariantAxis.Role.PRIMARY, 1, false, false));
+        storage.setGovernance(governance);
+        return storage;
     }
 
     @Test

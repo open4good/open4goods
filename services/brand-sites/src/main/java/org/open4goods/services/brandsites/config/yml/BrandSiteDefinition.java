@@ -19,6 +19,8 @@ public record BrandSiteDefinition(String brand, List<Site> sites) {
      *
      * @param id short site identifier, for the logs and the report
      * @param hosts the origins (scheme, host and port) the reader may contact, redirects included
+     * @param imageHosts the origins the images of the pages may be downloaded from, redirects included; none, the
+     *        default, downloads no image of the site
      * @param sitemaps the sitemap addresses, on a declared host
      * @param productUrl regular expression of a product page address, with a named group {@code ref}
      * @param delayMs minimum delay between two requests to one host, at least 1000 ms
@@ -30,7 +32,8 @@ public record BrandSiteDefinition(String brand, List<Site> sites) {
      * @param ranges plausible range of a numeric key, in the unit of the catalog, for the keys that the vertical
      *        does not bound (ADR 0028, section 6); a value outside is not projected
      */
-    public record Site(String id, List<String> hosts, List<String> sitemaps,
+    public record Site(String id, List<String> hosts, @JsonProperty("image-hosts") List<String> imageHosts,
+            List<String> sitemaps,
             @JsonProperty("product-url") String productUrl,
             @JsonProperty("delay-ms") Long delayMs,
             FieldSpec category,

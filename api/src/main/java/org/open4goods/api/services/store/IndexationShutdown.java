@@ -21,7 +21,7 @@ import org.springframework.scheduling.concurrent.ExecutorConfigurationSupport;
  *
  * <p>That property does bound the phases before this one. A scheduled task still running at its end (a long batch) is
  * no longer waited for: the products it queues afterwards are refused. The threads the api starts outside Spring
- * (reference projection) are not waited for either.
+ * (reference projection, batch of a vertical on demand) are not waited for either.
  */
 public class IndexationShutdown implements SmartLifecycle {
 

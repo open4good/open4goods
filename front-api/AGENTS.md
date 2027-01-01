@@ -73,7 +73,8 @@ The module exposes configurable security settings via
 
 `impactscore.brand-reliability-verticals` (GOU-4406, GOU-4408) lists the verticals whose V2 matrix takes
 `BRAND_RELIABILITY`. It must equal the api value in every profile (`BrandCriteriaVerticalsParityTest`): the api
-stores the score and its `methodologyRevision`, front-api exposes the matrix. Never set it in one module only.
+stores the score and its `methodologyRevision`, front-api exposes the matrix, `ui` compares the
+revision to write the sitemap (GOU-5922). Never set it in one module only.
 Beta overrides live in `application-beta.yml` (profile `beta` of `jvm-launch.sh`, `spring.profiles.active=nudger,beta`);
 wave 1 (GOU-4442) lists `tv,smartphones,dishwasher` there, prod keeps the blank `application.yml` value.
 The brand part of the ImpactScore (`impactScore.brandCriteria`, `ImpactScoreConfigDto.brandCriteriaEnabled` and
@@ -83,6 +84,12 @@ imputed, and absent from the JSON while no brand criterion is active (`@JsonIncl
 `docs/impactscore/v2-design.md`, 4.1. Its source per vertical (`ImpactScoreConfigDto.brandCriteria` and
 `BrandVerticalDto.brandCriteria`, GOU-4438) is built only by `ImpactScoreBrandSourceService`, with the api batch's
 edition rule (`ServiceBarometerEdition.inForce`): never a second rule in front-api.
+
+`impactscore.score-without-offers-verticals` (GOU-5820) lists the verticals in ImpactScore version 3 whose products
+without offers nor score are scored too, out of the ranking (`docs/impactscore/v3-design.md`, 9). It must equal the api and ui
+values in every profile (`BrandCriteriaVerticalsParityTest`). Such a page is `RATED` with a `null` position and
+`ratedCount`. Whether a stored score is current goes through `ImpactScoreConfig.isCurrentMethodology` or
+`ProductRepository.currentImpactScoreQuery`: never compare the revision of a product without offers yourself.
 
 `impactscore.reserved-places-verticals` (GOU-5744) lists the verticals whose first places go to the products whose
 criteria are filled in enough (`docs/impactscore/v2-design.md`, 2.4). It must equal the api value in every profile
@@ -211,8 +218,22 @@ and the alerts never send it.
 - The list and the page may differ in one case: the best offer of the page itself has expired, others of its own are
   fresh, and its twins count. The list then ignores every offer of the page itself until `PriceExpirySweepService` (api,
   every 30 minutes) writes the new best offer.
+- The exact duplicates of a smartphone (ADR 0031) join the same way outside the lists with one entry per line:
+  `SameProductViewService.joinsDuplicates`. Never widen `isEnabled` for them: the Google CSS feed reads it, next to its own
+  rule for these offers (`CssDuplicateOffers.carriesDuplicates`: `variants.enabled` or `variants.google` of the YAML, not
+  the lists of the environment). An entry of a line shows `modelGroup.line`, which already holds these offers: never add
+  them on top.
 - `ProductController` passes `joinedOffers` through `SameProductViewService.applies`: where no joined offer can show, the
   one-hour caches of `SearchService` hold a single answer.
+
+`base.variants` (`ProductVariantsService.page`, GOU-5764) lists the pages of the model of a phone, by capacity then colour,
+for its swatches and its price grid. Product page only, with `joinedOffers=true`, when `variants.enabled` or
+`variants.enabled-verticals` lists the vertical, and only on a page whose proof is `CERTAIN`. It shares its single
+multiget (`VariantLines.LINE_NAME_FIELDS`) with `base.productGroup`: never add a read of the variants elsewhere, and
+read nothing when both flags are off. New and used prices stay apart (`newPrice`, `usedPrice`); the entry of the page
+(`current`) has the prices of its buy box, offers of its exact duplicates included, which the page joins under the same
+flag, like the searches with a text and never an entry of a line. `color` is a code, `shade` a French phrase of the
+vocabulary for the tint of the swatch, `colorLabel` the text to show.
 
 `base.nearModel` (`ProductNearModelService`, GOU-5753) links a page that the batch left separate to another one of its
 model, on the product page only and when the caller sends `joinedOffers=true`. It has its own flag, whatever the joined
@@ -221,7 +242,7 @@ default), tested with `SameProductViewService.isNearModelEnabled`. Never compute
 An `UNPROVEN` page never carries a `difference`; unknown or incomplete evidence gives none. The proof of a correction is
 never served. The other pages are read in one request limited to the useful fields (`ProductRepository.multiGetFields`),
 never when the flag is off, the parameter absent or the answer a list. A new measure of the model needs its
-`near-model.<KEY>` texts. Rules in `docs/architecture/duplicate-product-pages.md`, "Near model".
+`near-model.<KEY>` texts, a new colour family of `sameProduct.colors` its `near-model.COLOR.<FAMILY>` ones. Rules in `docs/architecture/duplicate-product-pages.md`, "Near model".
 
 The brand score per vertical (GOU-3473) is computed only by `BrandScoreService`: mean ImpactScore of the rated
 products of the category page (current methodology only, `ProductRepository.currentImpactScoreQuery`), brand keys merged through `BrandService.resolve` (never string equality), threshold

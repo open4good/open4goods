@@ -20,12 +20,20 @@ export const STYLE_CHUNKS = {
   reading: 'styles-reading',
   admin: 'styles-admin',
   compare: 'styles-compare',
+  homeVitrine: 'styles-home-vitrine',
   codeHighlight: 'styles-code-highlight',
   onDemand: 'styles-on-demand',
 } as const
 
 type Area =
-  'core' | 'product' | 'category' | 'content' | 'reading' | 'admin' | 'compare'
+  | 'core'
+  | 'product'
+  | 'category'
+  | 'content'
+  | 'reading'
+  | 'admin'
+  | 'compare'
+  | 'homeVitrine'
 
 const STYLE_MODULE = /\.(css|sass|scss)(\?|$)|[?&]type=style/
 // `?inline` imports return the CSS as a string (PDF reader): not a stylesheet.
@@ -50,6 +58,12 @@ const AREA_ROOTS: ReadonlyArray<{ pattern: RegExp; area: Area }> = [
   {
     pattern: /[\\/]app[\\/]components[\\/]pages[\\/]CategoryPage\.vue$/,
     area: 'category',
+  },
+  // Behind a flag: the current home page does not link its styles (GOU-5944).
+  {
+    pattern:
+      /[\\/]app[\\/]components[\\/]home[\\/]vitrine[\\/]HomeVitrine\.vue$/,
+    area: 'homeVitrine',
   },
 ]
 
@@ -136,9 +150,11 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
   if (areas.size > 1) {
     areas.delete('admin')
   }
-  // Shared by the comparator and another page: the comparator is then a content page like the others.
-  if (areas.size > 1 && areas.delete('compare')) {
-    areas.add('content')
+  // The comparator and the "Vitrine" home page are content pages like the others for what they share.
+  for (const area of ['compare', 'homeVitrine'] as const) {
+    if (areas.size > 1 && areas.delete(area)) {
+      areas.add('content')
+    }
   }
   if (areas.has('core')) {
     return STYLE_CHUNKS.core
@@ -178,11 +194,13 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
  *   another page follows that page's rule (GOU-4792);
  * - `styles-compare`: styles of the comparator only; a style it shares with
  *   another page stays where a content page puts it (GOU-4981);
+ * - `styles-home-vitrine`: same rule for the "Vitrine" home page, loaded only
+ *   when its flag is on (GOU-5944);
  * - `styles-content`: styles of the other pages only.
  * A product page links core, catalog and product; a category page core,
  * catalog, category and listing; a reading page core and reading; any other
  * page core and content, plus listing when it lists products (search) or
- * compare on the comparator. Vite drops a chunk
+ * compare on the comparator, or home-vitrine on that home page. Vite drops a chunk
  * holding only styles and links its sheet from the chunks that import it, so
  * JavaScript chunks are unchanged. The highlight.js theme stays a separate
  * sheet, loaded with the code viewer. What a layout or the error page loads on
