@@ -168,7 +168,8 @@
   `app/utils/home-vitrine-visuals.ts`; a category without one shows `imageSmall`, then its icon. The LCP element is a
   product of the banner from 960 px on. Below, these products are neither shown nor downloaded (`<picture>`, GOU-5948):
   it is the image of `HomeVitrineProduct` where the screen is tall enough to show it (412 x 915, 768 x 1024), else the
-  title of the banner (390 x 844). None of them is `lazy` nor inside a `SectionReveal`. The `home-vitrine` project of
+  title of the banner (390 x 844). That image is `lazy` with a `preload` limited to these screens. None of them is inside
+  a `SectionReveal`, and the products of the banner are never `lazy`. The `home-vitrine` project of
   `playwright.ci.config.ts` runs the checks of `/` again with the flag on (port 4101).
   Questions and search (`HomeVitrineQuestions`, GOU-5948): the answers are in native `<details>`, hence in the server
   HTML. The wine cooler overhangs the footer by 65 px at most, movement included: the footer's texts start there.

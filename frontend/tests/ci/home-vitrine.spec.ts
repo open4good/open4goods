@@ -196,8 +196,10 @@ for (const { width, count } of [
         )
       ).toEqual([])
     }
-    expect(preloads.join()).not.toContain('/homepage/vitrine/')
-    expect(response!.headers().link ?? '').not.toContain('/homepage/vitrine/')
+    const preloaded = `${preloads.join()}${response!.headers().link ?? ''}`
+    expect(
+      candidates.filter(url => preloaded.includes(new URL(url).pathname))
+    ).toEqual([])
   })
 }
 
@@ -228,16 +230,9 @@ test.describe('product and figures, without script', () => {
     for (const image of await page
       .locator(`:is(${PRODUCT}, ${FIGURES}) img`)
       .all()) {
+      await expect(image).toHaveAttribute('loading', 'lazy')
       await expect(image).toHaveAttribute('width', /^\d+$/)
       await expect(image).toHaveAttribute('height', /^\d+$/)
-    }
-    // The LCP element of a tall phone and of a tablet (GOU-5948).
-    await expect(page.locator(`${PRODUCT} img`)).not.toHaveAttribute(
-      'loading',
-      'lazy'
-    )
-    for (const image of await page.locator(`${FIGURES} img`).all()) {
-      await expect(image).toHaveAttribute('loading', 'lazy')
     }
 
     // Read back from the payload: each object holds the index of its values.
@@ -468,34 +463,41 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
-// GOU-5948: under 960 px, the image of the product enters the first screen where the phone is tall enough.
-for (const { width, height, largest } of [
-  { width: 390, height: 844, largest: '.home-banner h1' },
-  { width: 412, height: 915, largest: `${PRODUCT} img` },
-  { width: 768, height: 1024, largest: `${PRODUCT} img` },
-  { width: 1440, height: 900, largest: '.home-banner img' },
+// GOU-5948: under 960 px, the image of the product enters the first screen where it is tall enough, and only there is it
+// preloaded.
+for (const { width, height, largest, preloaded } of [
+  { width: 390, height: 844, largest: '.home-banner h1', preloaded: false },
+  { width: 412, height: 915, largest: `${PRODUCT} img`, preloaded: true },
+  { width: 768, height: 1024, largest: `${PRODUCT} img`, preloaded: true },
+  { width: 1440, height: 900, largest: '.home-banner img', preloaded: false },
 ]) {
-  test(`${width} x ${height}: the LCP element is ${largest}, never lazy`, async ({
+  test(`${width} x ${height}: the LCP element is ${largest}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/', { waitUntil: 'networkidle' })
     const found = await page.evaluate(
-      selector =>
-        new Promise<[matches: boolean, loading: string | null]>(resolve => {
+      ([largestSelector, productSelector]) =>
+        new Promise<[matches: boolean, preloaded: boolean]>(resolve => {
           new PerformanceObserver(list => {
             const { element } = list.getEntries().at(-1) as PerformanceEntry & {
               element: Element
             }
+            const { currentSrc } = document.querySelector<HTMLImageElement>(
+              productSelector!
+            )!
+            const [request] = performance.getEntriesByName(
+              currentSrc
+            ) as PerformanceResourceTiming[]
             resolve([
-              element.matches(selector),
-              element.getAttribute('loading'),
+              element.matches(largestSelector!),
+              request?.initiatorType === 'link',
             ])
           }).observe({ type: 'largest-contentful-paint', buffered: true })
         }),
-      largest
+      [largest, `${PRODUCT} img`]
     )
-    expect(found).toEqual([true, null])
+    expect(found).toEqual([true, preloaded])
   })
 }
 
