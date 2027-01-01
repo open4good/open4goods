@@ -1685,7 +1685,7 @@ public class BatchService {
 
 	/**
 	 * The second scoring of a vertical scored by model (GOU-5878). A product without offers that its model does not rate
-	 * takes back the scores and the assessment it has alone: the next batches may not score it
+	 * takes back the scores and the assessment it has alone: as without the models, the next batches no longer score it
 	 * ({@link #ratedWithoutOffers}), and it would keep the values of its model even once it has left it.
 	 */
 	private Map<String, AppliedScale> scoreByModel(VerticalConfig vertical, Collection<Product> allProducts,
@@ -1781,10 +1781,13 @@ public class BatchService {
 	 * <p>None when there is no scale to measure them on (empty cohort, vertical without ImpactScore weights): they keep
 	 * their last score.
 	 *
+	 * <p>A product that is not rated but holds a value of its model (it had offers at the last batch) is scored once more,
+	 * to lose that value (GOU-5878).
+	 *
 	 * @param products every product of the vertical, before scoring
 	 * @param scorable the cohort
 	 * @param vertical the batched vertical
-	 * @return the products in the vertical, not excluded, without offers, holding an ImpactScore
+	 * @return the products in the vertical, not excluded, without offers, holding an ImpactScore or a value of their model
 	 */
 	static Set<Product> ratedWithoutOffers(Collection<Product> products, Collection<Product> scorable,
 			VerticalConfig vertical) {
@@ -1795,7 +1798,9 @@ public class BatchService {
 		return products.stream()
 				.filter(product -> belongsTo(product, vertical) && !product.isExcluded())
 				.filter(product -> !offeredInCohort(product, vertical))
-				.filter(product -> product.ecoscore() != null)
+				.filter(product -> product.ecoscore() != null || product.getScores().values().stream()
+						.anyMatch(score -> score.getMetadatas() != null
+								&& score.getMetadatas().containsKey(Score.TWIN_GTIN_METADATA)))
 				.collect(Collectors.toSet());
 	}
 

@@ -1821,6 +1821,17 @@ class ImpactScoreRealVerticalsTest {
             assertThat(former.getScores().values()).as(run).allSatisfy(
                     score -> assertThat(score.getMetadatas()).doesNotContainKey(Score.TWIN_GTIN_METADATA));
         }
+
+        // With an offer it is not rated either, on the values of its model. Then the offer goes, and the setting too
+        String alone = scores(former);
+        former.setOffersCount(1);
+        batchModels(vertical, folder.resolve("offered"), pages, byModel, Set.of());
+        assertNotRated(former, ImpactScoreMeta.NotRatedReason.LOW_COVERAGE);
+        assertThat(former.getScores().get("NOISE_LEVEL").getMetadatas())
+                .containsEntry(Score.TWIN_GTIN_METADATA, offered.gtin());
+        former.setOffersCount(0);
+        batchModels(vertical, folder.resolve("offer lost"), pages, Set.of(), Set.of());
+        assertSameContent("offer lost", scores(former), alone);
     }
 
     /**

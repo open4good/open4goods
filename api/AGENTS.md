@@ -197,7 +197,8 @@ jumelles. Hors de la liste, l'ordre et les appels ci-dessus.
   valeur, à la meilleure source.
 - L'historique quotidien écrit le modèle dans `modelGroup`, seulement dans ce cas : `ImpactScoreHistoryIndexer` compte une
   fois les lignes d'un même modèle, comme `position` et `ratedCount`.
-- Une fiche sans offre que son modèle ne note pas reprend ses propres scores : les batchs suivants ne la voient plus.
+- Une fiche sans offre que son modèle ne note pas reprend ses propres scores (`BatchService.scoreByModel`) : les batchs
+  suivants ne la voient plus. `ratedWithoutOffers` reprend une fois celle qui porte encore une valeur de jumelle.
 - Échec de la preuve ou de la seconde note : rien n'est indexé. Échec des jumelles : log, le batch continue.
 
 ## Sauvegarde produits

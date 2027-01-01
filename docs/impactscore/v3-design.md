@@ -430,8 +430,8 @@ follows the matrix too, before a merchant's; on a single page it only fills a mi
 **Positions.** One page per model enters the count, the statistics and the ranks: the head of
 the group, or the lowest GTIN when the head has no offer. The other pages with offers get the
 same position. A page without offers has no position, and is rated only in the two cases of
-section 9. When its model does not rate it either, it holds what it has alone, and nothing of its
-twins: no later batch may score it again.
+section 9. When its model does not rate it either, the batch gives it back what it has alone,
+with nothing of its twins: no later batch may score it again.
 
 **Order of the batch.** The proof elects the page it judges first with the score each page has
 alone. So the batch scores page by page, proves the models, scores again with them, then runs
