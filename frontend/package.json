@@ -127,7 +127,7 @@
       "unrs-resolver"
     ],
     "overrides": {
-      "glob": "^14.0.6",
+      "glob": "^15.0.0",
       "tar": "^8.0.2",
       "lodash": "^4.17.23",
       "lodash-es": "^4.17.23",
