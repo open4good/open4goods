@@ -95,6 +95,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private static final Logger MERCHANT_REFERENCE_LOGGER =
 			LoggerFactory.getLogger(EprelMatchMetrics.MERCHANT_REFERENCE_LOGGER);
 
+	/** Matches the final "+" guard refuses or replaces, written to {@code eprel-match.log} (GOU-5954). */
+	private static final Logger PLUS_SIGN_LOGGER = LoggerFactory.getLogger(EprelMatchMetrics.PLUS_SIGN_LOGGER);
+
 	private static final long HOUR_MS = 3600L * 1000;
 	private static final long DAY_MS = 24 * HOUR_MS;
 	/** Zone of the batch day, which gives the refresh day of a matched product. */
@@ -1989,9 +1992,10 @@ public class EprelCompletionService extends AbstractCompletionService {
             }
             other = Optional.empty();
         }
-        logger.info("EPREL {} ({}) not kept for {}: its labels read {}, {}", selected.getEprelRegistrationNumber(),
-                selected.getModelIdentifier(), product, reading,
-                other.map(record -> "replaced by " + record.getEprelRegistrationNumber()).orElse("no match"));
+        PLUS_SIGN_LOGGER.info("EPREL {} ({}) not kept for {}: its labels read {}, {}, vertical {}",
+                selected.getEprelRegistrationNumber(), selected.getModelIdentifier(), product, reading,
+                other.map(record -> "replaced by " + record.getEprelRegistrationNumber()).orElse("no match"),
+                vertical == null ? null : vertical.getId());
         return other;
     }
 

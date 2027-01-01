@@ -12,10 +12,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.open4goods.api.config.yml.EprelMatchingProperties;
+import org.open4goods.api.services.EprelMatchMetrics;
 import org.open4goods.api.services.completion.EprelTitleReferenceMatchingTest.FrozenEprelSearchService;
 import org.open4goods.api.services.completion.PlusSignMatcher.Reading;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Two EPREL models that only a final "+" tells apart (GOU-5914): {@code Tab A9} and {@code Tab A9+}. Records and
@@ -72,6 +80,36 @@ class EprelPlusSignMatchingTest {
         String plus = eprelOf(product("6923740268155", "DOOGEE", "TABA9", "Tablette Doogee Tab A9+ 64 Go"), off);
 
         assertThat(plain).as("the titles change nothing").isEqualTo(plus);
+    }
+
+    /** GOU-5954: the logger of the guard, whose lines go to eprel-match.log, gives each decision and its vertical. */
+    @Test
+    void theDecisionsAreLoggedForTheEprelMatchLog() {
+        VerticalConfig tablets = vertical(TABLETS);
+        tablets.setId("tablets");
+        Logger metricsLogger = (Logger) LoggerFactory.getLogger(EprelMatchMetrics.class);
+        Logger plusSignLogger = (Logger) LoggerFactory.getLogger(EprelMatchMetrics.PLUS_SIGN_LOGGER);
+        Level previous = metricsLogger.getLevel();
+        metricsLogger.setLevel(Level.INFO);
+        ListAppender<ILoggingEvent> events = new ListAppender<>();
+        events.start();
+        plusSignLogger.addAppender(events);
+        try {
+            EprelCompletionService service = service(matching(p -> {}), new FrozenEprelSearchService(RECORDS));
+            service.processProduct(tablets,
+                    product("6923740268148", "DOOGEE", "TABT9", "Tablette Doogee Tab T9 64 Go"));
+            service.processProduct(tablets,
+                    product("6923740268148", "Anyreal", "TABA9", "Tablette Anyreal Tab A9 64 Go"));
+
+            assertThat(events.list).extracting(ILoggingEvent::getFormattedMessage).satisfiesExactly(
+                    line -> assertThat(line).startsWith("EPREL 900001 (Tab T9+) not kept for ")
+                            .endsWith(": its labels read PLAIN, no match, vertical tablets"),
+                    line -> assertThat(line).startsWith("EPREL 2725125 (Tab A9+) not kept for ")
+                            .endsWith(": its labels read PLAIN, replaced by 2724850, vertical tablets"));
+        } finally {
+            plusSignLogger.detachAppender(events);
+            metricsLogger.setLevel(previous);
+        }
     }
 
     @Test

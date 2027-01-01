@@ -1816,7 +1816,9 @@ Taux d'appariement EPREL (GOU-3418) : les lignes `eprel_match vertical=... byGti
 (`EprelMatchLogFile`, propriété `api.batch.eprel-match-log-file`, mêmes chemin par défaut et rétention, classe
 commune `DedicatedLogFile`). Les équivalences de marque acceptées sur modèle égal (GOU-3280) y vont aussi
 (GOU-3629) : ligne `EPREL supplier ... of <n° EPREL> accepted for brand ... on an equal model, vertical ...`, écrite
-par le logger enfant `EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER`, qui hérite du niveau INFO et du fichier.
+par le logger enfant `EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER`, qui hérite du niveau INFO et du fichier. Les fiches
+que la garde `plus-sign-guard` refuse ou remplace (GOU-5954) y vont de même, par `EprelMatchMetrics.PLUS_SIGN_LOGGER` : ligne
+`EPREL <n° EPREL> (<modèle>) not kept for ...: its labels read ..., replaced by <n° EPREL>` ou `no match`, puis `, vertical ...`.
 Dernier import réussi du catalogue EPREL (GOU-5092) : jauge `eprel.catalogue.last.success.timestamp`
 (`/actuator/metrics`), en secondes depuis 1970, NaN tant qu'aucun import n'a réussi depuis le démarrage de l'api. Elle
 n'avance que si au moins un produit a été lu et qu'aucun groupe ni aucune écriture Elasticsearch n'a échoué ; un groupe
