@@ -168,6 +168,7 @@ const openWizard = async (id: string) => {
 .vitrine-assistant
   position: relative
   display: grid
+  row-gap: 60px
   padding: 80px var(--home-vitrine-gutter, 20px) 60px
 
   &__oven
@@ -249,9 +250,11 @@ const openWizard = async (id: string) => {
     clip-path: inset(50%)
     white-space: nowrap
 
-  // Room of the wizard from the click on: neither its code nor the questions of the category move what follows.
+  // Room of the wizard from the click on: neither its code nor the questions of the category move what follows. Height
+  // of the tallest first question of the nine categories: 665 px from 360 to 960 px wide, 566 beyond. The wizard caps
+  // itself at the window minus 32 px.
   &--open &__place
-    min-height: min(640px, calc(100vh - 32px))
+    min-height: min(666px, calc(100vh - 32px))
 
 @media (min-width: 960px)
   .vitrine-assistant
@@ -269,10 +272,17 @@ const openWizard = async (id: string) => {
     &__inner
       grid-column: 2
 
+    &__choice
+      font-size: 17px
+
     // The questions need more than half of the page.
     &--open &__inner
       grid-column: 1 / -1
       width: 100%
       max-width: 960px
       margin-inline: auto
+
+@media (min-width: 961px)
+  .vitrine-assistant--open .vitrine-assistant__place
+    min-height: min(568px, calc(100vh - 32px))
 </style>

@@ -293,19 +293,23 @@ test.describe('"Vitrine" buttons', () => {
     }
   }
 
-  /** Usage events, caught before they leave: the tracker sends nothing from 127.0.0.1. */
+  /** Usage events, caught before they leave: the privacy guard turns the tracker off in an automated browser. */
   const catchEvents = (page: Page) =>
     page.evaluate(() => {
-      type Tracker = {
-        trackEvent: (name: string, options: { props: unknown }) => void
+      const root = window as unknown as {
+        __events: unknown[]
+        useNuxtApp: () => {
+          $config: { public: { plausible: { enabled: boolean } } }
+          $plausible: unknown
+        }
       }
-      const root = document.querySelector('#__nuxt') as unknown as {
-        __vue_app__: { $nuxt: { $plausible: Tracker } }
-      }
-      const events: unknown[] = []
-      Object.assign(window, { __events: events })
-      root.__vue_app__.$nuxt.$plausible.trackEvent = (name, { props }) => {
-        if (name.startsWith('assistant-')) events.push([name, props])
+      const app = root.useNuxtApp()
+      root.__events = []
+      app.$config.public.plausible.enabled = true
+      app.$plausible = {
+        trackEvent: (name: string, { props }: { props: unknown }) => {
+          if (name.startsWith('assistant-')) root.__events.push([name, props])
+        },
       }
     })
   const readEvents = (page: Page) =>
@@ -433,7 +437,7 @@ test.describe('"Vitrine" buttons', () => {
     const { assistant, category, title } = await reachSection(page)
     await category.click()
 
-    const message = assistant.getByRole('status')
+    const message = assistant.locator('.vitrine-assistant__status')
     await expect(message).toContainText("L'assistant ne s'est pas chargé")
     await expect(message.getByRole('link')).toHaveAttribute(
       'href',

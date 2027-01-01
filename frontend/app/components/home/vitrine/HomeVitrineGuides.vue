@@ -202,6 +202,11 @@ const blocks = computed(() => {
     --block-fill: rgb(var(--v-theme-surface-inverse))
     --block-text: rgb(var(--v-theme-text-on-inverse))
 
+  // In dark, `brand-ink` is too close to the end of the gradient to tell two neighbours apart.
+  .v-theme--dark-v1 &__block--tone-1
+    --block-fill: rgba(var(--v-theme-gradient-end), 0.4)
+    --block-text: rgb(var(--v-theme-text-primary))
+
   &__category
     margin: 0 0 var(--space-12)
     padding-right: calc(var(--object-width) - 4px)
@@ -230,12 +235,12 @@ const blocks = computed(() => {
       padding-block: 9px
       font-weight: 600
       line-height: 1.3
+      text-decoration-thickness: 1px
       text-wrap: pretty
 
   a
     color: inherit
     text-underline-offset: 4px
-    text-decoration-thickness: 1px
 
     &:focus-visible
       outline: 2px solid currentColor
@@ -292,6 +297,9 @@ const blocks = computed(() => {
 
     &__block--large &__category
       padding-right: var(--object-width)
+
+    &__list
+      font-size: 17px
 
     &__object
       right: 22px
