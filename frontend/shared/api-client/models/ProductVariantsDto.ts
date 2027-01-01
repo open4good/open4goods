@@ -32,7 +32,7 @@ export interface ProductVariantsDto {
    */
   count?: number
   /**
-   * Whether the model has too many variants for the grid, which then shows one price per capacity. The list then holds the first variants only: its lowest price may not be that of the capacity.
+   * Whether the model has too many variants for the grid, which then shows one price per capacity. The list then lacks some colours, but holds the cheapest variant of each capacity.
    */
   linesOnly?: boolean
   /**

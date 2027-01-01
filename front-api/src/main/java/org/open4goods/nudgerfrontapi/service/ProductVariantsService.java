@@ -115,7 +115,7 @@ public class ProductVariantsService {
      * The products of a model, by line.
      *
      * @param count     products of the model
-     * @param linesOnly whether the batch stored the first ones only (more than 60): the grid then shows the lines
+     * @param linesOnly whether the stored list lacks a cell ({@link VariantList#showsLinesOnly()}): the grid then shows the lines
      * @param lines     the lines, by storage then memory
      */
     public record Model(int count, boolean linesOnly, List<ModelLine> lines) {
@@ -354,7 +354,7 @@ public class ProductVariantsService {
         VariantList stored = group.getVariants();
         return shown < 2 ? null
                 : new Model(stored.count() - stored.pages().size() + shown,
-                        stored.count() > stored.pages().size(),
+                        stored.showsLinesOnly(),
                         lines.entrySet().stream().map(line -> new ModelLine(line.getKey().getFirst(),
                                 line.getKey().getLast(), line.getValue())).toList());
     }

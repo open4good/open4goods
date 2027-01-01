@@ -235,8 +235,8 @@ public final class VariantLines {
 	 * stored on the page give the slugs of the head. Whatever the indexability of the head: the CSS feed reads this
 	 * rule, the canonical {@link #canonicalHead}.
 	 *
-	 * <p>The batch keeps the head of a page in its list when it cuts the list at {@link VariantSummaries#MAX_VARIANTS}
-	 * (the variant of the page is its head). A head missing from a cut list is logged at {@code WARN} with the
+	 * <p>The batch keeps the head of a page in its list when it cuts the list ({@link VariantSummaries#LISTED_VARIANTS};
+	 * the variant of the page is its head). A head missing from a cut list is logged at {@code WARN} with the
 	 * model.</p>
 	 *
 	 * @param product              page, may be {@code null}
@@ -262,7 +262,7 @@ public final class VariantLines {
 				.findFirst().orElse(null);
 		if (head == null && group.getVariants().count() > group.getVariants().pages().size()) {
 			LOGGER.warn("Variant head {} of page {} is not in its list cut at {} variants, model {}: the page keeps "
-					+ "its own canonical", headId, product.getId(), VariantSummaries.MAX_VARIANTS,
+					+ "its own canonical", headId, product.getId(), group.getVariants().pages().size(),
 					group.getCandidateKey());
 		}
 		return head;

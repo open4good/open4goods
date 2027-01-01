@@ -210,7 +210,8 @@ class ProductIndexModelGroupIT {
                         Map.of("fr", "galaxy-s25-bleu-nuit"), null),
                 new VariantList.Variant(light.gtin(), 128.0, 12.0, "Bleu clair", "BLEU CLAIR", null, null)));
         night.getModelGroup().setVariants(variants);
-        light.getModelGroup().setVariants(variants);
+        // GOU-5978: a cut list, next to one stored before linesOnly
+        light.getModelGroup().setVariants(new VariantList(94, variants.pages(), false));
         assertThatThrownBy(() -> operations.save(night)).hasMessageContaining("dynamic introduction of [");
 
         assertThat(new ProductIndexMappingRunner(operations, client, Duration.ZERO).applyMapping())
@@ -267,6 +268,8 @@ class ProductIndexModelGroupIT {
                     .containsExactly(id(night.getId()));
             assertThat(idsWith(index, "modelGroup.line.colors", "Bleu clair")).as(index)
                     .containsExactly(id(night.getId()));
+            assertThat(read.getVariants().linesOnly()).as(index).isFalse();
+            assertThat(head.getVariants().linesOnly()).as(index).isNull();
             // Stored, never indexed
             assertThat(fields.get("variants").object().enabled()).as(index).isFalse();
             assertThat(idsWith(index, "modelGroup.variants.color", "Bleu nuit")).as(index).isEmpty();
