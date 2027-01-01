@@ -503,3 +503,35 @@ Lenovo 42 → 197, no product lost or changed, no other brand changed, no diagon
 
 The search signature does not change: the products left without match get the rule at their next miss refresh
 (`api.eprel-miss-refresh-days`, 7), so the batch is not lengthened. Out of scope: MSI, LG, Philips, Asus.
+
+## Amendment (GOU-5914, 01/01/2027): the "+" that ends a model name
+
+`ProductModelCandidateHelper.compactModel` leaves the "+" out, and the stored catalogue model has lost its final "+".
+`Tab A9` and `Tab A9+` were therefore equal for every rule, and the freshest record won: 14 of the 582 matched prod
+tablets had the record of the other model. The helper also serves the URLs and other matchings, so it does not change.
+
+Switch `eprel-matching.plus-sign-guard` (default `true`, off in prod until the beta proof), after the conflicting code
+guard and before the curated table, on a record given neither by the GTIN nor by its reference (`PlusSignMatcher`):
+
+1. The name is the EPREL model without its final "+" or "Plus", and without its supplier. Only what directly follows the
+   name in a label counts: `Tab A9+`, `TAB A9 + - GRIS`, `Tab A9 Plus` and `Pro+5G` are "+" models; `8+256 Go`,
+   `Tab A9 + étui` and `plus de 300 litres` are not; `Tab A9 + 128 Go` and `Tab A9 Pro+` say nothing of `Tab A9`.
+2. A strict majority of the offer titles that hold the name decides. Otherwise a model, alternate model or MPN written
+   with the "+" does; one written without it proves nothing. Such a reference against titles without "+" leaves the
+   question open.
+3. Read as the record is: the record is kept. Read the other way: the record of the same name and the same supplier
+   replaces it, or none. Nothing read: a "+" record is removed, a record without "+" is removed only when the supplier
+   also registers the "+" model.
+
+An energy class that ends a model (`KG39 A+`) is no part of its name. Split systems are left out: their "+" joins two
+units. The search signature does not change: a matched product gets the rule at its next refresh
+(`api.eprel-refresh-days`, 2), a product without match at its next miss refresh (7).
+
+Measured offline on the matched prod tablets of 01/01/2027: 582 matches before and after, none gained, none lost, 14
+changed (Doogee Tab A9, A9+, A9 Pro, A9 Pro+, Tab E3+ and Tab G6+), all read and right. On the 14,265 prod smartphones
+with offers: 5,114 matches become 5,105, none gained, none changed, 9 lost (Ulefone Armor 34 Plus, 34 Pro Plus and 27T
+Plus, Logicom Orion E2 Plus, Brondi Amico Vero 4G+, none registered under that name; and three Blackview BV6200 whose
+model `BV6200 PLUS` came from the record itself).
+
+Out of scope: a "+" inside the identifier, as in `The Fairphone (Gen.6+) Model: FP6`. The six Fairphone products matched
+to the Gen.6 and Gen.6+ records are right without this rule.

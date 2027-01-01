@@ -73,6 +73,8 @@ class EprelSupplierModelsIT {
                 record("2466010", "GOODTEL", "G7", SMARTPHONES),
                 record("2083217", "OUKITEL", "G7", "lightsources"),
                 record("2368936", "ulefone", "Armor X31 Pro", SMARTPHONES),
+                record("2391862", "DOOGEE", "Tab A9 Pro", SMARTPHONES),
+                record("2391875", "DOOGEE", "Tab A9 Pro+", SMARTPHONES),
                 record("1450128", "VALBERG", "978931 WF 714 A W566C", WASHERS),
                 record("2459082", "VALBERG", "10012651 WD 12814 A/E W566C ", WASHER_DRIERS),
                 record("218083", "Daikin", "FTXZ25NV1B / RXZ25NV1B", AIR_CONDITIONERS),
@@ -293,6 +295,25 @@ class EprelSupplierModelsIT {
         assertThat(monitorOf(matching, "9582618434091", "HP", "1JS05A4ABB", List.of(),
                 "Ecran Ordinateur - HP - HP Z22n G2 1920x1080 1JS05A4ABB 1JS05A4ABB"))
                 .isNull();
+    }
+
+    /** GOU-5914: the "+" of the model identifier is found by the exact search, and no other rule reads it. */
+    @Test
+    void theTitlesTellTheModelWithAPlusFromTheOther() {
+        assertThat(tabletOf("6923740279106", "DOOGEE TAB A9 PRO+ Tablette Android 16 36 Go+ 128 Go"))
+                .isEqualTo("2391875");
+        assertThat(tabletOf("6923740258194", "DOOGEE Tablette Tab A9 Pro 10 Pouces Android 15 20Go+128Go"))
+                .isEqualTo("2391862");
+        assertThat(tabletOf("6923740258194", "DOOGEE Tablette Tactile 10 Pouces Android 15")).isNull();
+    }
+
+    private static String tabletOf(String gtin, String offerName) {
+        Product product = EprelTitleReferenceMatchingTest.product(gtin, "DOOGEE", "TABA9PRO", offerName);
+
+        EprelTitleReferenceMatchingTest.service(new EprelMatchingProperties(), service)
+                .processProduct(EprelTitleReferenceMatchingTest.vertical(SMARTPHONES), product);
+
+        return product.getExternalIds().getEprel();
     }
 
     private static String monitorOf(String gtin, String brand, String model, List<String> akaModels,
