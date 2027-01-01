@@ -1074,7 +1074,8 @@
           "exact": "{value} scores {note}/20",
           "more": "{value} or more scores {note}/20",
           "less": "{value} or less scores {note}/20",
-          "fixed": "This scale is fixed for version {version}: it does not change when a product arrives or leaves."
+          "fixed": "This scale is fixed for version {version}: it does not change when a product arrives or leaves.",
+          "fixedAll": "These scales are fixed for version {version}: they do not change when a product arrives or leaves."
         },
         "method": {
           "version": "Method version {version}",

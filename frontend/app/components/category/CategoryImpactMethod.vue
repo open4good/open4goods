@@ -165,10 +165,11 @@
                 </td>
               </template>
               <td v-else role="cell">{{ row.directionLabel }}</td>
-              <td role="cell">
+              <td v-if="row.v3" role="cell">
                 {{ row.rationale }}
-                <ImpactWeightSources v-if="row.v3" :sources="row.v3.sources" />
+                <ImpactWeightSources :sources="row.v3.sources" />
               </td>
+              <td v-else role="cell">{{ row.rationale }}</td>
             </tr>
           </tbody>
         </table>
@@ -725,6 +726,9 @@ const sourceLinks = computed(() =>
 
     .impact-method__cell-head
       display: inline
+
+      &::after
+        content: " · "
 
     &--v3 td:nth-child(4)
       font-size: 0.875rem

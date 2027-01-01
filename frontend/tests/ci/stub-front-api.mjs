@@ -285,6 +285,20 @@ const EDITION_DATA = {
     // The other dishwasher stays under version 2.
     scores: {
       ...body.scores,
+      // The recorded product has no warranty; version 3 knows one.
+      scores: {
+        ...body.scores.scores,
+        WARRANTY: {
+          ...body.scores.scores.NOISE_LEVEL,
+          id: 'WARRANTY',
+          name: 'Garantie',
+          value: 2,
+          absoluteValue: '2',
+          relativ: { value: 2 },
+          absolute: { min: 1, max: 10, avg: 2.1, stdDev: 0.9, value: 2 },
+          on20: 8,
+        },
+      },
       impactScore: {
         ...body.scores.impactScore,
         ...V3_STATUS,

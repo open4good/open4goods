@@ -33,3 +33,10 @@ const links = computed(() =>
   (props.sources ?? []).filter(({ title, url }) => title || url)
 )
 </script>
+
+<style scoped>
+a {
+  color: rgb(var(--v-theme-text-link));
+  text-decoration: underline;
+}
+</style>

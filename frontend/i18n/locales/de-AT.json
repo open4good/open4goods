@@ -1074,7 +1074,8 @@
           "exact": "{value} ergibt {note}/20",
           "more": "{value} oder mehr ergibt {note}/20",
           "less": "{value} oder weniger ergibt {note}/20",
-          "fixed": "Diese Skala ist für Version {version} festgelegt: Sie ändert sich nicht, wenn ein Produkt hinzukommt oder wegfällt."
+          "fixed": "Diese Skala ist für Version {version} festgelegt: Sie ändert sich nicht, wenn ein Produkt hinzukommt oder wegfällt.",
+          "fixedAll": "Diese Skalen sind für Version {version} festgelegt: Sie ändern sich nicht, wenn ein Produkt hinzukommt oder wegfällt."
         },
         "method": {
           "version": "Methode Version {version}",

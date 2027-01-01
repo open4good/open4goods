@@ -1074,7 +1074,8 @@
           "exact": "{value} vaut {note}/20",
           "more": "{value} ou plus valent {note}/20",
           "less": "{value} ou moins valent {note}/20",
-          "fixed": "Cette échelle est fixée pour la version {version} : elle ne change pas quand un produit arrive ou part."
+          "fixed": "Cette échelle est fixée pour la version {version} : elle ne change pas quand un produit arrive ou part.",
+          "fixedAll": "Ces échelles sont fixées pour la version {version} : elles ne changent pas quand un produit arrive ou part."
         },
         "method": {
           "version": "Méthode version {version}",

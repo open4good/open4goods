@@ -45,7 +45,7 @@
     </ul>
 
     <p v-if="hasScale" class="impact-why-v3__muted">
-      {{ t('components.impactScore.v3.scale.fixed', { version }) }}
+      {{ t('components.impactScore.v3.scale.fixedAll', { version }) }}
     </p>
     <!-- A file, not a page: no router link. -->
     <p v-if="rows.length && gtin">
@@ -181,17 +181,15 @@ const rows = computed(() =>
       const id = criterion.criterion ?? ''
       const score = scoresById.value.get(id.trim().toUpperCase())
       const config = score?.frozen?.config
+      const counts = criterion.status !== 'notApplicable'
       const format = { t, n, locale: locale.value, unit: score?.frozen?.unit }
       return {
         id,
         label: score?.label ?? id,
         value: formatCriterionValue(score?.frozen, format),
         ...describePoints(criterion),
-        scale:
-          criterion.status === 'notApplicable'
-            ? ''
-            : formatScale(config, format),
-        reason: config?.reason?.trim() ?? '',
+        scale: counts ? formatScale(config, format) : '',
+        reason: counts ? (config?.reason?.trim() ?? '') : '',
         sources: config?.sources ?? [],
       }
     })
