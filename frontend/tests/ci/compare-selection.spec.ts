@@ -89,3 +89,54 @@ for (const theme of ['light', 'dark']) {
     expect(errors).toEqual([])
   })
 }
+
+// The panel opens over the cards after the first click (GOU-5951): it grew between the press and the release of the
+// next one, which then landed on it, and the browser sent no click to the button.
+test('a press on a second product is kept when the opening panel reaches it', async ({
+  page,
+}) => {
+  await page.goto('/televiseurs')
+  await waitForHydration(page)
+
+  // A long opening, set before it starts: Vue reads its duration to know when it ends. The test then moves it by hand.
+  await page.addStyleTag({
+    content: '.category-compare-panel { transition-duration: 60s !important; }',
+  })
+  const toggles = page.locator('[data-test="product-compare-toggle"]')
+  await toggles.nth(0).click()
+  const panel = page.locator('.category-compare-panel')
+  await expect
+    .poll(() => panel.evaluate(element => element.getAnimations().length))
+    .toBe(1)
+  await panel.evaluate(element => element.getAnimations()[0]!.pause())
+
+  const second = (await toggles.nth(1).boundingBox())!
+  const x = second.x + second.width / 2
+  const y = second.y + second.height / 2
+  expect((await panel.boundingBox())!.y).toBeGreaterThan(y)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  // End of the opening: the panel is over the button.
+  await panel.evaluate(element => {
+    const opening = element.getAnimations()[0]!
+    opening.currentTime =
+      Number(opening.effect!.getComputedTiming().endTime) - 1
+  })
+  const box = (await panel.boundingBox())!
+  expect(box.y).toBeLessThan(y)
+  expect(box.x).toBeLessThan(x)
+  expect(box.x + box.width).toBeGreaterThan(x)
+  await page.mouse.up()
+
+  await expect(toggles.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(toggles.nth(0)).toHaveAttribute('aria-pressed', 'true')
+
+  // Once open, the panel takes the pointer again.
+  await panel.evaluate(element => element.getAnimations()[0]!.finish())
+  await expect(panel).toHaveCSS('pointer-events', 'auto')
+  await panel
+    .getByRole('button', { name: /^Retirer / })
+    .first()
+    .click()
+  await expect(toggles.nth(0)).toHaveAttribute('aria-pressed', 'false')
+})

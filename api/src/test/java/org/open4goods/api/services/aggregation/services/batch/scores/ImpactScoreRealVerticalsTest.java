@@ -72,6 +72,7 @@ import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -1174,6 +1175,8 @@ class ImpactScoreRealVerticalsTest {
                 } else {
                     known += weight.getValue();
                     sum += weight.getValue() * score.getRelativ().getValue();
+                    assertThat(config.relative(vertical.getAttributesConfig().getAttributeConfigByKey(criterion), score.getValue()))
+                            .as("%s, the note a reader finds again", criterion).isEqualTo(score.getRelativ().getValue());
                 }
             }
             assertThat(meta.getRealWeightCoverage()).isCloseTo(known / total, within(1e-9));
@@ -1187,6 +1190,8 @@ class ImpactScoreRealVerticalsTest {
             assertThat(product.ecoscore()).as("ImpactScore of product %s", product.getId()).isNotNull();
             assertThat(product.ecoscore().getValue()).as("ImpactScore of product %s", product.getId())
                     .isCloseTo(4.0 * sum / total, within(1e-9));
+            assertThat(ImpactScoreBreakdown.ofStored(product, config))
+                    .as("the batch stores what a reader needs to explain product %s", product.getId()).isPresent();
             assertThat(product.ecoscore().getMetadatas())
                     .containsExactly(Map.entry("scaleRevision", config.getScaleRevision()));
         }
@@ -1213,6 +1218,14 @@ class ImpactScoreRealVerticalsTest {
         List<String> first = v3Notes(products, vertical);
         batch.batch(vertical);
         assertThat(v3Notes(products, vertical)).as("a second batch").isEqualTo(first);
+
+        // An EPREL completion run outside the batch changes the type, not the score
+        products.stream().filter(product -> product.getId() == V3_OTHER_TYPE).forEach(product -> {
+            assertThat(ImpactScoreBreakdown.ofStored(product, config)).isPresent();
+            product.getAttributes().getAll().get("DUCTEDTYPE").setValue("SINGLE_DUCT");
+            assertThat(ImpactScoreBreakdown.ofStored(product, config)).as("the detail is no longer the one of the score")
+                    .isEmpty();
+        });
     }
 
     /** GOU-5820: with a frozen scale, neither an extreme product nor a missing one changes the score of the others. */
@@ -1270,6 +1283,7 @@ class ImpactScoreRealVerticalsTest {
             if (product.ecoscore() != null) {
                 assertThat(product.ecoscore().getMetadatas())
                         .containsExactly(Map.entry("scaleRevision", config.getScaleRevision()));
+                assertThat(ImpactScoreBreakdown.ofStored(product, config)).as("explained to a reader").isPresent();
             }
         });
     }

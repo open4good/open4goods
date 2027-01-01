@@ -795,7 +795,8 @@ public class ProductRepository implements DisposableBean {
 	 * <p>Only an impact score of the vertical's current methodology counts (design
 	 * {@code docs/impactscore/v2-design.md}, section 4.2), so that the sitemap keeps no product the site shows as
 	 * not rated: in version 1, a score without {@code impactScoreMeta.methodologyVersion} (legacy) or of version 1;
-	 * from version 2, a score of that version only; without offers, a score of the current revision only
+	 * from version 2, a score of that version only, and in version 3 one of version 2 too until the batch
+	 * ({@link ImpactScoreConfig#currentMethodologyVersions(int)}); without offers, a score of the current revision only
 	 * ({@link #currentImpactScoreQuery(int, String, Collection)}).
 	 *
 	 * @param vertical                   vertical id
@@ -832,7 +833,8 @@ public class ProductRepository implements DisposableBean {
 	 * methodology, 1 otherwise. Same rule as {@link #currentImpactScoreQuery(Map)} and
 	 * {@code ImpactScoreConfig.isCurrentMethodology}: a vertical missing from the map has no rule (any score counts),
 	 * a product without recorded version is of version 1, a product without offers on a market of the cohort needs the
-	 * current revision ({@code offersCounts}: the paths of their offers counts, by vertical).
+	 * current revision ({@code offersCounts}: the paths of their offers counts, by vertical). {@code %s} is
+	 * {@link #OTHER_VERSION} or {@link #NOT_ACCEPTED_VERSION}.
 	 */
 	private static final String CURRENT_IMPACT_SCORE_SCRIPT = """
 	    if (!doc.containsKey('scores.ECOSCORE.value') || doc['scores.ECOSCORE.value'].size() == 0) { return 1; }
@@ -840,7 +842,7 @@ public class ProductRepository implements DisposableBean {
 	    if (current == null) { return 0; }
 	    int version = (!doc.containsKey('impactScoreMeta.methodologyVersion')
 	        || doc['impactScoreMeta.methodologyVersion'].size() == 0) ? 1 : (int) doc['impactScoreMeta.methodologyVersion'].value;
-	    if (version != (int) current) { return 1; }
+	    if (%s) { return 1; }
 	    def revision = params.revisions.get(doc['vertical'].value);
 	    if (revision == null) { return 0; }
 	    for (def field : params.offersCounts.get(doc['vertical'].value)) {
@@ -851,15 +853,31 @@ public class ProductRepository implements DisposableBean {
 	        && doc['impactScoreMeta.methodologyRevision'].value == revision ? 0 : 1;
 	    """;
 
+	/** Version clause of {@link #CURRENT_IMPACT_SCORE_SCRIPT} while no vertical accepts another version than its own. */
+	private static final String OTHER_VERSION = "version != (int) current";
+
+	/** The same, once a vertical accepts several versions ({@link ImpactScoreConfig#currentMethodologyVersions(int)}). */
+	private static final String NOT_ACCEPTED_VERSION =
+	    "!params.acceptedVersions.get(doc['vertical'].value).contains(version)";
+
 	/**
 	 * Products of the given methodology version, rated or not (design section 4.2): version 1 also takes the products
-	 * without recorded version.
+	 * without recorded version, version 3 those of version 2
+	 * ({@link ImpactScoreConfig#currentMethodologyVersions(int)}). To keep to products with offers, or to complete with
+	 * the revision: alone, it lets in the scores of version 2 no batch will ever replace.
 	 *
 	 * @param methodologyVersion the vertical's effective ImpactScore methodology version
 	 * @return the version clause alone, without any condition on the score
 	 */
 	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentMethodologyQuery(int methodologyVersion) {
 	    var versionField = METHODOLOGY_VERSION_FIELD;
+	    var accepted = ImpactScoreConfig.currentMethodologyVersions(methodologyVersion);
+	    if (accepted.size() > 1) {
+	        var values = accepted.stream().map(version -> co.elastic.clients.elasticsearch._types.FieldValue.of((long) version))
+	            .toList();
+	        return co.elastic.clients.elasticsearch._types.query_dsl.Query
+	            .of(q -> q.terms(t -> t.field(versionField).terms(v -> v.value(values))));
+	    }
 	    var sameVersion = co.elastic.clients.elasticsearch._types.query_dsl.Query
 	        .of(q -> q.term(t -> t.field(versionField).value(methodologyVersion)));
 	    return methodologyVersion == 1
@@ -871,25 +889,16 @@ public class ProductRepository implements DisposableBean {
 	}
 
 	/**
-	 * Products holding an impact score of the given methodology version (design section 4.2): the products a page
-	 * shows as rated. Shared by the sitemap and the brand score of the front-api (GOU-3556).
-	 *
-	 * @param methodologyVersion the vertical's effective ImpactScore methodology version
-	 * @return version 1: a score and no recorded version or version 1; otherwise a score of that version
-	 */
-	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(int methodologyVersion) {
-	    return currentImpactScoreQuery(methodologyVersion, null, List.of(Market.FR));
-	}
-
-	/**
-	 * {@link #currentImpactScoreQuery(int)}, and for a product without offers on a market of the cohort
-	 * ({@code offersCount} 0 or missing) a score of the given revision of the matrix (GOU-4734): until the batch
-	 * rescores it (GOU-5912), it keeps the score of an older matrix. Same rule as
+	 * Products holding an impact score of the given methodology version ({@link #currentMethodologyQuery(int)}), and
+	 * for a product without offers on a market of the cohort ({@code offersCount} 0 or missing) a score of the given
+	 * revision of the matrix (GOU-4734): until the batch rescores it (GOU-5912), it keeps the score of an older matrix.
+	 * Same rule as
 	 * {@code ImpactScoreConfig.isCurrentMethodology(ImpactScoreConfig, Product)}.
 	 *
 	 * @param methodologyVersion  the vertical's effective ImpactScore methodology version
 	 * @param methodologyRevision the vertical's {@code ImpactScoreConfig.getMethodologyRevision()}, {@code null} for no
-	 *                            revision rule
+	 *                            revision rule; never {@code null} in version 3, where it alone keeps out the scores
+	 *                            of version 2 of the products without offers
 	 * @param cohortMarkets       markets of the cohort ({@code ImpactScoreConfig.getCohortMarkets()}), not empty
 	 * @return the products a page shows as rated
 	 */
@@ -1020,19 +1029,27 @@ public class ProductRepository implements DisposableBean {
 	    Map<String, Integer> versionByVertical = new HashMap<>();
 	    Map<String, String> revisionByVertical = new HashMap<>();
 	    Map<String, List<String>> offersCountsByVertical = new HashMap<>();
+	    Map<String, List<Integer>> acceptedByVertical = new HashMap<>();
 	    if (configByVertical != null) {
 	        configByVertical.forEach((vertical, config) -> {
 	            versionByVertical.put(vertical, config.effectiveMethodologyVersion());
+	            acceptedByVertical.put(vertical,
+	                ImpactScoreConfig.currentMethodologyVersions(config.effectiveMethodologyVersion()));
 	            revisionByVertical.put(vertical, config.getMethodologyRevision());
 	            offersCountsByVertical.put(vertical, config.getCohortMarkets().stream()
 	                .map(market -> MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT)).toList());
 	        });
 	    }
-	    var script = co.elastic.clients.elasticsearch._types.Script.of(s -> s
-	        .source(src -> src.scriptString(CURRENT_IMPACT_SCORE_SCRIPT))
-	        .params("versions", co.elastic.clients.json.JsonData.of(versionByVertical))
-	        .params("revisions", co.elastic.clients.json.JsonData.of(revisionByVertical))
-	        .params("offersCounts", co.elastic.clients.json.JsonData.of(offersCountsByVertical)));
+	    boolean severalAccepted = acceptedByVertical.values().stream().anyMatch(versions -> versions.size() > 1);
+	    var script = co.elastic.clients.elasticsearch._types.Script.of(s -> {
+	        s.source(src -> src.scriptString(CURRENT_IMPACT_SCORE_SCRIPT
+	                .formatted(severalAccepted ? NOT_ACCEPTED_VERSION : OTHER_VERSION)))
+	            .params("versions", co.elastic.clients.json.JsonData.of(versionByVertical))
+	            .params("revisions", co.elastic.clients.json.JsonData.of(revisionByVertical))
+	            .params("offersCounts", co.elastic.clients.json.JsonData.of(offersCountsByVertical));
+	        return severalAccepted
+	            ? s.params("acceptedVersions", co.elastic.clients.json.JsonData.of(acceptedByVertical)) : s;
+	    });
 	    return SortOptions.of(o -> o.script(ss -> ss
 	        .script(script)
 	        .type(co.elastic.clients.elasticsearch._types.ScriptSortType.Number)

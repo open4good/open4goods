@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
+import org.open4goods.model.StandardiserService;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.ImpactScoreMeta;
@@ -155,15 +156,29 @@ public class ImpactScoreConfig {
 	}
 
 	/**
-	 * Whether an ImpactScore of the given methodology version may be shown: only a score of the vertical's current
-	 * version is (design {@code docs/impactscore/v2-design.md}, 4.2).
+	 * The methodology versions a score may have to be current under an effective version: that version, and under
+	 * version 3 version 2 too. A deployment changes the configuration at once and the scores at the next batch only:
+	 * without version 2, a whole vertical would read "Not rated" in between ({@code docs/impactscore/v3-design.md}, 8).
+	 *
+	 * @param effectiveVersion {@link #effectiveMethodologyVersion()} of the vertical
+	 * @return the accepted versions, the effective one first
+	 */
+	public static List<Integer> currentMethodologyVersions(int effectiveVersion) {
+		return effectiveVersion == METHODOLOGY_V3 ? List.of(METHODOLOGY_V3, METHODOLOGY_V2) : List.of(effectiveVersion);
+	}
+
+	/**
+	 * Whether an ImpactScore of the given methodology version may be shown: only a score of one of the
+	 * {@link #currentMethodologyVersions(int)} is (design {@code docs/impactscore/v2-design.md}, 4.2). Not enough for a
+	 * product without offers: see {@link #isCurrentMethodology(ImpactScoreConfig, Product)}.
 	 *
 	 * @param config             the vertical's configuration, {@code null} when unknown (no rule applied)
 	 * @param methodologyVersion the version the product was assessed with ({@code Product.impactScoreMethodologyVersion()})
 	 * @return {@code true} when the score may be shown
 	 */
 	public static boolean isCurrentMethodology(ImpactScoreConfig config, int methodologyVersion) {
-		return config == null || config.effectiveMethodologyVersion() == methodologyVersion;
+		return config == null
+				|| currentMethodologyVersions(config.effectiveMethodologyVersion()).contains(methodologyVersion);
 	}
 
 	/**
@@ -171,7 +186,11 @@ public class ImpactScoreConfig {
 	 * without offers, of its current revision too (GOU-4734). "Offers" are those of a market of the cohort
 	 * ({@link #isInCohort}, GOU-4375). The batch rescores both (GOU-5912): between a revision change and that batch, a
 	 * product without offers is stale, one with offers stays current, so that a configuration deployed before its batch
-	 * does not hide a whole vertical.
+	 * does not hide a whole vertical. A revision belongs to one version: under version 3, a score of version 2 is never
+	 * current without offers.
+	 *
+	 * <p>{@code ProductRepository.currentImpactScoreQuery} and {@code currentImpactScoreSort} hold the same rule for
+	 * Elasticsearch.
 	 *
 	 * @param config  the vertical's configuration, {@code null} when unknown (no rule applied)
 	 * @param product the product, its methodology read from {@code impactScoreMeta}
@@ -569,6 +588,41 @@ public class ImpactScoreConfig {
 	 */
 	public String getScaleRevision() {
 		return isV3Active() ? scaleRevision : null;
+	}
+
+	/**
+	 * The frozen bounds and the low value of a weighted criterion in V3.
+	 *
+	 * @param key the criterion
+	 * @return its entry in {@link #getScale()}
+	 * @throws IllegalStateException without scale, or when the scale does not hold the criterion: refused at load time,
+	 *                               so only a configuration built in code can reach it
+	 */
+	public ImpactScoreScale.Criterion frozenCriterion(String key) {
+		ImpactScoreScale.Criterion criterion = scale == null ? null : scale.getCriteria().get(key);
+		if (criterion == null) {
+			throw new IllegalStateException("ImpactScore version 3 has no frozen scale for " + key);
+		}
+		return criterion;
+	}
+
+	/**
+	 * The note of a value on the frozen scale of its criterion, in V3: its place between the bounds, clamped, in the
+	 * direction of the criterion. The batch stores it in {@code scores.<KEY>.relativ.value}. Not for a brand criterion,
+	 * which has its own scale.
+	 *
+	 * @param criterion the attribute configuration of the criterion
+	 * @param rawValue  the value, in the unit of {@code scores.<KEY>.value}: for a class its value in
+	 *                  {@code numericMapping}, for a value table the value of the table
+	 * @return the note, from 0 to 5, 5 for the best
+	 * @throws IllegalStateException before version 3, where no scale is loaded, and when the scale does not hold the
+	 *                               criterion
+	 */
+	public double relative(AttributeConfig criterion, double rawValue) {
+		ImpactScoreScale.Criterion bounds = frozenCriterion(criterion.getKey());
+		double best = StandardiserService.DEFAULT_MAX_RATING;
+		double place = ImpactScoreScale.place(rawValue, bounds.getMin(), bounds.getMax(), 0.0, best);
+		return criterion.getImpactBetterIs() == AttributeComparisonRule.LOWER ? best - place : place;
 	}
 
 	/**
