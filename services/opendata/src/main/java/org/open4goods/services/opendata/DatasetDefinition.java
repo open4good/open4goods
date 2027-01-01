@@ -8,6 +8,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import org.open4goods.services.opendata.model.ColumnManifest;
+import org.open4goods.services.opendata.model.ImpactScaleFile;
 import org.open4goods.services.opendata.model.ImpactScoreManifest;
 import org.open4goods.model.product.Product;
 
@@ -27,6 +28,7 @@ import org.open4goods.model.product.Product;
  * @param rowMapper      conversion of a product into a CSV row of {@code header.length} cells
  * @param impactScore    what the manifest says of the ImpactScore of the file, read once the rows are written; gives
  *                       {@code null} for a dataset without ImpactScore
+ * @param scale          scale file published with the dataset, {@code null} for a dataset without ImpactScore
  */
 public record DatasetDefinition(
             String id,
@@ -40,7 +42,8 @@ public record DatasetDefinition(
             LongSupplier indexCount,
             List<ColumnManifest> columnDocs,
             Function<Product, String[]> rowMapper,
-            Supplier<ImpactScoreManifest> impactScore) {
+            Supplier<ImpactScoreManifest> impactScore,
+            ImpactScaleFile scale) {
 
     /**
      * Dataset without ImpactScore.
@@ -49,7 +52,7 @@ public record DatasetDefinition(
             String publicFilename, String[] header, Predicate<Product> selector, LongSupplier indexCount,
             List<ColumnManifest> columnDocs, Function<Product, String[]> rowMapper) {
         this(id, filename, zipFile, finalZipFile, manifestFile, publicFilename, header, selector, indexCount, columnDocs,
-                rowMapper, () -> null);
+                rowMapper, () -> null, null);
     }
 
     /** Number of data rows of the sample published with each dataset. */
@@ -64,6 +67,22 @@ public record DatasetDefinition(
             return null;
         }
         return publicFilename.replaceFirst("\\.zip$", "") + "-sample.csv";
+    }
+
+    /**
+     * @return public object name of the scale file ({@code impact-oven-scale.json}), null for a dataset without
+     *         ImpactScore
+     */
+    public String scaleFilename() {
+        return scale == null ? null : finalScaleFile().getName();
+    }
+
+    /**
+     * @return where the scale file is published next to the manifest, whether the dataset has one or not: a vertical
+     *         that leaves version 3 leaves a file there
+     */
+    public File finalScaleFile() {
+        return new File(manifestFile.getParentFile(), publicFilename.replaceFirst("\\.zip$", "") + "-scale.json");
     }
 
     /**

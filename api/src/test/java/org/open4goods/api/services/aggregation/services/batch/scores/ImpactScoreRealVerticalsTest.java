@@ -2122,7 +2122,7 @@ class ImpactScoreRealVerticalsTest {
      * derived from it), one with a single criterion, one excluded, and for the air conditioners one of type
      * {@code OTHER} that declares its hourly consumption all the same.
      */
-    private static List<Product> v3Products(VerticalConfig vertical) {
+    static List<Product> v3Products(VerticalConfig vertical) {
         List<String> criteria = new ArrayList<>(
                 new TreeSet<>(vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet()));
         Map<Long, Set<String>> cohort = new java.util.LinkedHashMap<>();
@@ -2191,8 +2191,13 @@ class ImpactScoreRealVerticalsTest {
     private static BatchService batchService(VerticalConfig vertical, Path logs, ProductRepository repository) {
         VerticalsConfigService configs = mock(VerticalsConfigService.class);
         when(configs.getConfigByIdOrDefault(vertical.getId())).thenReturn(vertical);
-        AggregationFacadeService scoring = aggregationFacadeService(logs, mock(BrandService.class),
-                mock(ProductRepository.class), configs);
+        return batchService(vertical, aggregationFacadeService(logs, mock(BrandService.class),
+                mock(ProductRepository.class), configs), repository);
+    }
+
+    /** The same batch on a given scoring chain; also for the open data sample ({@code ImpactScoreOpenDataSampleTest}). */
+    static BatchService batchService(VerticalConfig vertical, AggregationFacadeService scoring,
+            ProductRepository repository) {
         AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
         when(aggregation.score(eq(vertical), anySet(), anySet()))
                 .thenAnswer(call -> scoring.score(vertical, call.getArgument(1), call.getArgument(2)));
@@ -2474,7 +2479,7 @@ class ImpactScoreRealVerticalsTest {
     }
 
     /** Real brand referential where ACME has a reliability of 150 in the only family of the vertical, in force. */
-    private static BrandService barometerBrandService(String verticalId) throws Exception {
+    static BrandService barometerBrandService(String verticalId) throws Exception {
         String referential = """
                 { "version": 3,
                   "serviceBarometerEditions": [ { "edition": "current", "publishedAt": "%s", "publisherBrands": ["PROLINE"],
@@ -2556,7 +2561,7 @@ class ImpactScoreRealVerticalsTest {
                 BrandReliabilityFlag.DISABLED);
     }
 
-    private static AggregationFacadeService aggregationFacadeService(Path logs, BrandService brandService,
+    static AggregationFacadeService aggregationFacadeService(Path logs, BrandService brandService,
             ProductRepository repository, VerticalsConfigService verticalsConfigService, BrandReliabilityFlag flag) {
         ApiProperties apiProperties = new ApiProperties();
         apiProperties.setRootFolder(logs + "/");

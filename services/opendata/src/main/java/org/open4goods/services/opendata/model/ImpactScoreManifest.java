@@ -12,7 +12,18 @@ package org.open4goods.services.opendata.model;
  *                            scale above do not give the score they store: another version, other weights, another
  *                            scale, or an attribute changed since the batch. 0 right after a batch. A rated product
  *                            without offers is not counted: no batch scores it again
+ * @param scaleFile           public object name of the scale file of the dataset ({@link ImpactScaleFile}), published
+ *                            by the same pass
  */
 public record ImpactScoreManifest(int methodologyVersion, String methodologyRevision, String scaleRevision,
-        long publishedScores, long unexplainedScores) {
+        long publishedScores, long unexplainedScores, String scaleFile) {
+
+    /**
+     * @param name public object name of the scale file
+     * @return this manifest with that name
+     */
+    public ImpactScoreManifest withScaleFile(String name) {
+        return new ImpactScoreManifest(methodologyVersion, methodologyRevision, scaleRevision, publishedScores,
+                unexplainedScores, name);
+    }
 }
