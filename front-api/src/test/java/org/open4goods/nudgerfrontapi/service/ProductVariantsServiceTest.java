@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.clearInvocations;
@@ -24,25 +25,31 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ReferentielKey;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.LineSummary;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
+import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.TwinPrices;
 import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.VariantList;
-import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.VariantPrices.BestPrice;
+import org.open4goods.model.product.VariantPrices;
+import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
+import org.open4goods.nudgerfrontapi.dto.product.ProductLineDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
@@ -136,6 +143,159 @@ class ProductVariantsServiceTest {
         properties.setEnabledVerticals(Set.of(VERTICAL));
         assertThat(service.page(page, vertical, Edition.FR_FR).model()).isNull();
         verifyNoInteractions(repository);
+    }
+
+    /** GOU-5763: the card of a line head, from its stored summary and variants alone. */
+    @Test
+    void theCardOfALineShowsItsPricesItsOffersAndOnePagePerColour() {
+        VerticalConfig smartphones = smartphones();
+        Product head = page(PAGE);
+        ProductModelGroup group = head.getModelGroup();
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHead(true);
+        group.setLine(new LineSummary(Map.of(Market.FR,
+                new VariantPrices(best(699.0, 5, FRESH, null), best(520.0, 2, FRESH, null))), List.of("BLACK", "BLUE")));
+        group.setVariants(new VariantList(5, List.of(
+                variant(PAGE, 128, 12.0, "BLACK", null, new VariantPrices(best(799.0, 2, FRESH, null), null)),
+                variant(PAGE + 5, 128, 12.0, "BLUE", null, new VariantPrices(best(750.0, 1, FRESH, null), null)),
+                variant(BLUE, 128, 12.0, "BLUE", null, new VariantPrices(best(699.0, 2, FRESH, null), best(520.0, 2, FRESH, null))),
+                variant(PAGE + 6, 128, 12.0, null, null, null),
+                new VariantList.Variant(String.valueOf(GONE), 256.0, 12.0, "GREEN", null, Map.of("fr", "other"), null))));
+
+        ProductLineDto card = service.card(head, smartphones, Edition.FR_FR, null);
+        assertThat(card.offersCount()).isEqualTo(7);
+        assertThat(card.bestPrice()).isEqualTo(card.usedPrice());
+        assertThat(card.newPrice().price()).isEqualTo(699.0);
+        assertThat(card.newPrice().fullSlug()).as("the page that has the price").contains("/" + BLUE + "-");
+        assertThat(card.colors()).extracting(ProductLineDto.Color::color, ProductLineDto.Color::label,
+                ProductLineDto.Color::gtin).containsExactly(tuple("BLACK", "Noir", String.valueOf(PAGE)),
+                        tuple("BLUE", "Bleu", String.valueOf(BLUE)));
+
+        ProductLineDto onlyNew = service.card(head, smartphones, Edition.FR_FR, ProductCondition.NEW);
+        assertThat(onlyNew.offersCount()).isEqualTo(5);
+        assertThat(onlyNew.bestPrice()).isEqualTo(onlyNew.newPrice());
+        assertThat(service.card(head, smartphones, Edition.DE_AT, null)).as("no price in Austria").isNull();
+
+        // Several memories for this model and capacity: the line has one of them
+        group.setLineKey("smartphones|SAMSUNG|S25|128|8");
+        assertThat(service.card(head, smartphones, Edition.FR_FR, null).colors()).isEmpty();
+        group.setLineKey("smartphones|SAMSUNG|S25|128|12");
+        assertThat(service.card(head, smartphones, Edition.FR_FR, null).colors()).hasSize(2);
+
+        // Alone on its line, which has its barcode for key: the id has lost the leading zero, the barcode keeps it
+        Product alone = page(Long.parseLong("0840023292187"));
+        alone.getModelGroup().setConfidence(Confidence.UNPROVEN);
+        alone.getModelGroup().setLineKey("0840023292187");
+        alone.getModelGroup().setLineHead(true);
+        alone.getModelGroup().setLine(group.getLine());
+        alone.getModelGroup().setVariants(new VariantList(2, List.of(variant(PAGE, 128, 12.0, "BLACK", null, null),
+                new VariantList.Variant("840023292187", 128.0, null, "BLUE", null, Map.of("fr", "moto"), null))));
+        assertThat(service.card(alone, smartphones, Edition.FR_FR, null).colors())
+                .extracting(ProductLineDto.Color::color).containsExactly("BLUE");
+        verifyNoInteractions(repository);
+    }
+
+    /** GOU-5763: two blues of one model are two swatches, as on the mockup; a page that only says "bleu" adds none. */
+    @Test
+    void theCardShowsOneSwatchPerShade() {
+        VerticalConfig smartphones = smartphones();
+        Product head = page(PAGE);
+        ProductModelGroup group = head.getModelGroup();
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHead(true);
+        group.setLine(new LineSummary(Map.of(Market.FR, new VariantPrices(best(699.0, 5, FRESH, null), null)),
+                List.of("BLACK", "BLUE")));
+        group.setVariants(new VariantList(6, List.of(shade(PAGE, "BLACK", "NOIRE", 720),
+                shade(PAGE + 1, "BLUE", "BLEU NUIT", 750), shade(PAGE + 2, "BLUE", "BLEU NUIT", 740),
+                shade(PAGE + 3, "BLUE", "BLEU CLAIR", 760), shade(PAGE + 4, "BLUE", "BLEU", 699),
+                shade(PAGE + 5, "BLUE", null, 710))));
+
+        assertThat(service.card(head, smartphones, Edition.FR_FR, null).colors())
+                .extracting(ProductLineDto.Color::color, ProductLineDto.Color::shade, ProductLineDto.Color::label,
+                        ProductLineDto.Color::gtin)
+                .containsExactly(tuple("BLACK", null, "Noir", String.valueOf(PAGE)),
+                        tuple("BLUE", "bleu clair", "Bleu clair", String.valueOf(PAGE + 3)),
+                        tuple("BLUE", "bleu nuit", "Bleu nuit", String.valueOf(PAGE + 2)));
+    }
+
+    /** GOU-5763: a list of new offers opens the page of a colour that sells new, not the cheapest second-hand one. */
+    @Test
+    void theSwatchesOpenThePageOfTheConditionFiltered() {
+        VerticalConfig smartphones = smartphones();
+        Product head = page(PAGE);
+        ProductModelGroup group = head.getModelGroup();
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHead(true);
+        VariantPrices usedOnly = new VariantPrices(null, best(400.0, 1, FRESH, null));
+        group.setLine(new LineSummary(Map.of(Market.FR,
+                new VariantPrices(best(699.0, 1, FRESH, null), best(400.0, 2, FRESH, null))), List.of("BLACK", "BLUE")));
+        group.setVariants(new VariantList(3, List.of(shade(PAGE, "BLUE", null, 699),
+                variant(PAGE + 1, 128, 12.0, "BLUE", null, usedOnly),
+                variant(PAGE + 2, 128, 12.0, "BLACK", null, usedOnly))));
+
+        assertThat(service.card(head, smartphones, Edition.FR_FR, null).colors()).as("no filter: the cheapest")
+                .extracting(ProductLineDto.Color::color, ProductLineDto.Color::gtin)
+                .containsExactly(tuple("BLACK", String.valueOf(PAGE + 2)), tuple("BLUE", String.valueOf(PAGE + 1)));
+        assertThat(service.card(head, smartphones, Edition.FR_FR, ProductCondition.NEW).colors())
+                .as("new only: a colour without new offer stays")
+                .extracting(ProductLineDto.Color::color, ProductLineDto.Color::gtin)
+                .containsExactly(tuple("BLACK", String.valueOf(PAGE + 2)), tuple("BLUE", String.valueOf(PAGE)));
+        assertThat(service.card(head, smartphones, Edition.FR_FR, ProductCondition.OCCASION).colors())
+                .extracting(ProductLineDto.Color::color, ProductLineDto.Color::gtin)
+                .containsExactly(tuple("BLACK", String.valueOf(PAGE + 2)), tuple("BLUE", String.valueOf(PAGE + 1)));
+    }
+
+    /** GOU-5763: German names no shade. Two blacks are one "Schwarz", that opens the cheapest page and has no shade. */
+    @Test
+    void theAustrianCardShowsOneSwatchPerLabel() {
+        VerticalConfig smartphones = smartphones();
+        Product head = page(PAGE);
+        ProductModelGroup group = head.getModelGroup();
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHead(true);
+        group.setLine(new LineSummary(Map.of(Market.AT, new VariantPrices(best(699.0, 5, FRESH, null), null)),
+                List.of("BLACK", "BLUE")));
+        group.setVariants(new VariantList(5, List.of(austrian(PAGE, "BLACK", "NOIRE", 720),
+                austrian(PAGE + 1, "BLACK", "NOIR MINUIT", 699), austrian(PAGE + 2, "BLUE", "BLEU NUIT", 750),
+                austrian(PAGE + 3, "BLUE", "BLEU NUIT", 740), austrian(PAGE + 4, "GREEN", null, 800))));
+
+        assertThat(service.card(head, smartphones, Edition.DE_AT, null).colors())
+                .extracting(ProductLineDto.Color::color, ProductLineDto.Color::shade, ProductLineDto.Color::label,
+                        ProductLineDto.Color::gtin)
+                .containsExactly(tuple("BLACK", null, "Schwarz", String.valueOf(PAGE + 1)),
+                        tuple("BLUE", "bleu nuit", "Blau", String.valueOf(PAGE + 3)),
+                        tuple("GREEN", null, "Grün", String.valueOf(PAGE + 4)));
+    }
+
+    /**
+     * GOU-5763: a model sold with 8 and 12 GB, and a blue page whose 8 GB is in its titles only. Its line has its price
+     * and its colour: the card must link to it and show its swatch.
+     */
+    @Test
+    void theCardKeepsAPageWhoseMemoryIsInItsTitlesOnly() {
+        VerticalConfig smartphones = smartphones();
+        Product black = phone(PAGE, "BLACK", 8.0, "Samsung Galaxy S25 128 Go 8 Go RAM Noir", 500);
+        Product blue = phone(BLUE, "BLUE", null, "Samsung Galaxy S25 128 Go 8 Go RAM Bleu", 400);
+        Product white = phone(GONE, "WHITE", 12.0, "Samsung Galaxy S25 128 Go 12 Go RAM Blanc", 700);
+        List<Product> model = List.of(black, blue, white);
+        Duration maxAge = new OfferFreshnessProperties().getMaxAge();
+        VariantLines.assign(model, smartphones, SameProductCorrections.NONE, NOW.toEpochMilli(), maxAge);
+        VariantSummaries.assign(model, smartphones, NOW.toEpochMilli(), maxAge);
+
+        assertThat(blue.getModelGroup().getLineKey()).isEqualTo(black.getModelGroup().getLineKey()).endsWith("|128|8");
+        Product head = Boolean.TRUE.equals(black.getModelGroup().getLineHead()) ? black : blue;
+        ProductLineDto card = service.card(head, smartphones, Edition.FR_FR, null);
+
+        assertThat(card.offersCount()).isEqualTo(2);
+        assertThat(card.newPrice().price()).isEqualTo(400.0);
+        assertThat(card.newPrice().fullSlug()).as("the page that sells at 400").contains("/" + BLUE + "-");
+        assertThat(card.colors()).extracting(ProductLineDto.Color::color).containsExactly("BLACK", "BLUE");
+        assertThat(service.card(white, smartphones, Edition.FR_FR, null).colors())
+                .extracting(ProductLineDto.Color::color).containsExactly("WHITE");
     }
 
     /** One request serves the swatches, the grid and the Google group; nothing is read when both flags are off. */
@@ -335,6 +495,50 @@ class ProductVariantsServiceTest {
                         new VariantPrices(best(899.0, 1, FRESH, null), best(610.0, 1, FRESH, null))),
                 variant(GONE, 256, 12.0, "GREEN", null, new VariantPrices(best(700.0, 1, FRESH, null), null)))));
         return page;
+    }
+
+    private static VerticalConfig smartphones() {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver()).getConfigById(VERTICAL);
+    }
+
+    private static VariantList.Variant shade(long gtin, String color, String shade, double price) {
+        return new VariantList.Variant(String.valueOf(gtin), 128.0, 12.0, color, shade, Map.of("fr", gtin + "-galaxy-s25"),
+                Map.of(Market.FR, new VariantPrices(best(price, 1, FRESH, null), null)));
+    }
+
+    private static VariantList.Variant austrian(long gtin, String color, String shade, double price) {
+        return new VariantList.Variant(String.valueOf(gtin), 128.0, 12.0, color, shade, Map.of("de", gtin + "-galaxy-s25"),
+                Map.of(Market.AT, new VariantPrices(best(price, 1, FRESH, null), null)));
+    }
+
+    /** A page of the Galaxy S25 128 GB as the feeds give it, not linked yet. */
+    private static Product phone(long id, String color, Double memory, String title, double price) {
+        Product page = page(id);
+        page.setModelGroup(null);
+        page.setOfferNames(Set.of(title));
+        page.getNames().getUrl().put("fr", id + "-galaxy-s25");
+        page.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "SAMSUNG");
+        page.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", color));
+        capacity(page, "STORAGE_CAPACITY", 128.0);
+        capacity(page, "RAM_CAPACITY", memory);
+        AggregatedPrice offer = new AggregatedPrice();
+        offer.setDatasourceName("shop");
+        offer.setPrice(price);
+        offer.setCurrency(Currency.EUR);
+        offer.setProductState(ProductCondition.NEW);
+        offer.setTimeStamp(FRESH);
+        page.setPrice(new AggregatedPrices());
+        page.getPrice().addOffer(offer);
+        return page;
+    }
+
+    private static void capacity(Product page, String key, Double value) {
+        if (value != null) {
+            IndexedAttribute attribute = new IndexedAttribute(key, String.valueOf(value.intValue()));
+            attribute.setNumericValue(value);
+            page.getAttributes().getIndexed().put(key, attribute);
+        }
     }
 
     private static Product page(long id) {

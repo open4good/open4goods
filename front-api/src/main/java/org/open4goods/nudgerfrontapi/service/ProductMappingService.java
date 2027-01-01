@@ -88,6 +88,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductVariantDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductVariantLineDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductVariantsDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductGroupVariantDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductLineDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPdfDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPriceHistoryDto;
@@ -263,10 +264,31 @@ public class ProductMappingService {
      */
     public ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
             boolean resolveProductReferences, boolean joinedOffers) {
-        // The page of a variant shows the offers its price counts, those of its joined pages (ADR 0031); the lists have
-        // their own rule
-        boolean joined = joinedOffers && (sameProductViewService.isEnabled(product.getVertical())
-                || (resolveProductReferences && productVariantsService.isEnabled(product.getVertical())));
+        return mapProduct(product, includes, edition, resolveProductReferences, joinedOffers, false, null);
+    }
+
+    /**
+     * {@link #mapProduct(Product, Set, Edition, boolean)} for an entry of a list with one entry per line (ADR 0031,
+     * GOU-5763): the offers also hold the line that the product heads, and its names leave the colour out, even without
+     * offer of the line on the market of the edition.
+     *
+     * @param product  line head, or page alone on its line
+     * @param includes requested components
+     * @param edition  edition of the site
+     * @param bucket   {@link ProductCondition#NEW} or {@link ProductCondition#OCCASION} when the filters of the list
+     *                 ask for one, {@code null} for both
+     * @return the product
+     */
+    public ProductDto mapLine(Product product, Set<String> includes, Edition edition, ProductCondition bucket) {
+        return mapProduct(product, includes, edition, false, false, true, productVariantsService.card(product,
+                resolveVerticalConfig(product.getVertical()), edition, bucket));
+    }
+
+    private ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
+            boolean resolveProductReferences, boolean joinedOffers, boolean lineEntry, ProductLineDto line) {
+        // The page of a variant shows the offers its price counts, those of its joined pages (ADR 0031), and so does its
+        // entry in a search with a text; the entry of a line has them in its summary and never asks for them
+        boolean joined = joinedOffers && sameProductViewService.joinsDuplicates(product.getVertical());
 
     	io.micrometer.core.instrument.Timer.Sample sample = io.micrometer.core.instrument.Timer.start(io.micrometer.core.instrument.Metrics.globalRegistry);
 
@@ -283,7 +305,7 @@ public class ProductMappingService {
                 ? mapIdentity(product, edition)
                 : null;
         ProductNamesDto names = components.contains(ProductDtoComponent.names)
-                ? mapNames(product, edition, vConfig, joined)
+                ? mapNames(product, edition, vConfig, joined, lineEntry)
                 : null;
         ProductAttributesDto attributes = components.contains(ProductDtoComponent.attributes)
                 // Only the page of a product resolves its references: the lists never carry the values of the twins
@@ -305,7 +327,7 @@ public class ProductMappingService {
                 ? mapEprel(product)
                 : null;
         ProductOffersDto offers = components.contains(ProductDtoComponent.offers)
-                ? mapOffers(product, edition, joined)
+                ? mapOffers(product, edition, joined, line)
                 : null;
         ProductTimelineDto timeline = components.contains(ProductDtoComponent.timeline)
                 ? productTimelineService.mapTimeline(product, edition.market(), vConfig)
@@ -654,9 +676,11 @@ public class ProductMappingService {
      * @param edition edition of the site
      * @param vConfig        resolved vertical configuration
      * @param joined         whether the page also shows the offers of its twins
+     * @param line           whether the product stands for its line in a list
      * @return localised names or {@code null} when the product has no names
      */
-    private ProductNamesDto mapNames(Product product, Edition edition, VerticalConfig vConfig, boolean joined) {
+    private ProductNamesDto mapNames(Product product, Edition edition, VerticalConfig vConfig, boolean joined,
+            boolean line) {
         if (product.getNames() == null) {
             return null;
         }
@@ -664,7 +688,9 @@ public class ProductMappingService {
         String metaDescription = productSeoMetaService.buildMetaDescription(product, seoName, vConfig, edition,
                 joined);
         // A model that does not name the product (APPLE A3094, SAMSUNG SM-A175F/DSB) gives way to the commercial name
-        String commercialLabel = productSeoMetaService.commercialLabel(product, seoName, vConfig, edition);
+        String lineLabel = line ? productSeoMetaService.lineLabel(product, edition) : null;
+        String commercialLabel = lineLabel != null ? lineLabel
+                : productSeoMetaService.commercialLabel(product, seoName, vConfig, edition);
         String pageTitleLabel = commercialLabel == null ? null
                 : productSeoMetaService.pageTitleLabel(product, seoName, vConfig, edition);
         return new ProductNamesDto(
@@ -1261,7 +1287,7 @@ public class ProductMappingService {
      * In the joined view, the offers of the twins are mapped with those of the page. The histories stay those of the
      * page, and its trends compare them with its own best offer.
      */
-    private ProductOffersDto mapOffers(Product product, Edition edition, boolean joined) {
+    private ProductOffersDto mapOffers(Product product, Edition edition, boolean joined, ProductLineDto line) {
         Market market = edition.market();
         AggregatedPrices own = offerFreshnessService.freshPrices(product, market);
         AggregatedPrices aggregatedPrices = joined ? offerFreshnessService.freshPrices(product, market, true) : own;
@@ -1334,7 +1360,8 @@ public class ProductMappingService {
                 amazonSearchLink,
                 offerFreshnessService.lastOfferSeen(product, market, ProductCondition.NEW),
                 offerFreshnessService.lastOfferSeen(product, market, ProductCondition.OCCASION),
-                headlineOffer);
+                headlineOffer,
+                line);
     }
 
     /**

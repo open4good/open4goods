@@ -142,7 +142,7 @@ class ProductCardMappingServiceTest {
         ProductDto bare = new ProductDto(42L, null, null, null, null, null, null, null, null,
                 new ProductScoresDto(null, null, null, null), null,
                 new ProductOffersDto(0, false, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                        null),
+                        null, null),
                 null);
 
         ProductCardDto card = service.toCard(bare, Set.of("WEIGHT"));

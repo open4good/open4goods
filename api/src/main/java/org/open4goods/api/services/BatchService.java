@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -45,6 +46,8 @@ import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.rating.Cardinality;
+import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -1330,6 +1333,7 @@ public class BatchService {
 						vertical.getId(), withoutOffers.size(),
 						withoutOffers.stream().filter(product -> product.ecoscore() == null).count());
 			}
+			scoreWithoutOffers(vertical, allProducts, scorable, withoutOffers);
 			clearObsoleteScores(allProducts, vertical);
 			ImpactScoreBatchGuard.Report checks = impactScoreChecks(vertical, scorable);
 			alerts = checks.violations();
@@ -1603,6 +1607,66 @@ public class BatchService {
 				clearRanks(product);
 			}
 		}
+	}
+
+	/**
+	 * In a vertical of {@code impactscore.score-without-offers-verticals} (version 3, GOU-5820), scores the products of
+	 * the vertical without offers that {@link #ratedWithoutOffers} leaves out: those that hold no ImpactScore, and all of
+	 * them when the cohort is empty. A frozen scale gives them the criteria and the ImpactScore they would have in the
+	 * cohort, with the same revisions. They get no rank, and the statistics of the cohort, which they do not enter. Their
+	 * scores that no frozen scale gives (data quality, attributes out of the matrix) stay as stored; the composites,
+	 * which would contradict the new criteria, are removed. Nothing is done, and no product changes, in any other
+	 * vertical.
+	 *
+	 * @param vertical    the vertical being batched
+	 * @param allProducts every product loaded by the batch
+	 * @param cohort      the products with offers the batch has just scored: none of them changes
+	 * @param rescored    the rated products without offers it has just rescored: none of them changes either
+	 */
+	private void scoreWithoutOffers(VerticalConfig vertical, Collection<Product> allProducts,
+			Set<Product> cohort, Set<Product> rescored) {
+		ImpactScoreConfig config = vertical.getImpactScoreConfig();
+		if (config == null || !config.isScoredWithoutOffers()) {
+			return;
+		}
+		long start = System.nanoTime();
+		Map<Product, Map<String, Score>> stored = new IdentityHashMap<>();
+		for (Product product : allProducts) {
+			if (belongsTo(product, vertical) && !product.isExcluded() && !cohort.contains(product)
+					&& !rescored.contains(product)) {
+				stored.put(product, new HashMap<>(product.getScores()));
+			}
+		}
+		aggregationFacadeService.score(vertical, new HashSet<>(stored.keySet()), Set.of());
+
+		Set<String> frozen = new HashSet<>(config.activeCriteriasPonderation().keySet());
+		frozen.add(Product.ECOSCORE_NAME);
+		Map<String, Score> ofCohort = new HashMap<>();
+		cohort.forEach(product -> product.getScores().forEach(ofCohort::putIfAbsent));
+		stored.forEach((product, before) -> {
+			product.getScores().keySet().retainAll(frozen);
+			product.getScores().forEach((name, score) -> {
+				Score reference = ofCohort.get(name);
+				score.setAbsolute(statistics(reference == null ? null : reference.getAbsolute(), score.getAbsolute()));
+				score.setRelativ(statistics(reference == null ? null : reference.getRelativ(), score.getRelativ()));
+			});
+			before.keySet().removeAll(frozen);
+			before.keySet().removeAll(vertical.getCompositeScores());
+			product.getScores().putAll(before);
+			clearRanks(product);
+		});
+		timings.info("Batch of vertical {} : {} other products without offers scored too, out of the ranking, in {} s",
+				vertical.getId(), stored.size(), seconds(start));
+	}
+
+	/** The value of a product with the statistics of the cohort, none when no product of the cohort has the score. */
+	private static Cardinality statistics(Cardinality ofCohort, Cardinality ofProduct) {
+		if (ofProduct == null) {
+			return null;
+		}
+		Cardinality ret = ofCohort == null ? new Cardinality() : new Cardinality(ofCohort);
+		ret.setValue(ofProduct.getValue());
+		return ret;
 	}
 
 	/**

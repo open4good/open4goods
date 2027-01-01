@@ -232,3 +232,22 @@ cycle lavage et séchage, ou kWh d'un seul cycle.
 | `ram_upgradeable_source` | - | Sources qui confirment la valeur publiée de Mémoire vive extensible, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `RAM_UPGRADEABLE` |
 | `weight_kg` | kg | Poids | Attribut `WEIGHT` (Icecat, marchands) |
 | `weight_source` | - | Sources qui confirment la valeur publiée de Poids, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `WEIGHT` |
+
+## monitor (`impact-monitor.zip`)
+
+Verticale masquée (`enabled: false`) : le fichier n'est publié qu'à son ouverture, la publication ne lisant que les verticales activées (GOU-5623). La consommation par surface d'écran, critère noté, se calcule à partir de `power_consumption_sdr_w` et de `diagonale_pouces`.
+
+| Colonne | Unité | Définition | Source |
+|---|---|---|---|
+| `classe_energy_sdr` | - | Classe énergétique (SDR) | Attribut `CLASSE_ENERGY_SDR` (EPREL) |
+| `classe_energy_sdr_source` | - | Sources qui confirment la valeur publiée de Classe énergétique (SDR), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `CLASSE_ENERGY_SDR` |
+| `power_consumption_sdr_w` | W | Consommation électrique (SDR) | Attribut `POWER_CONSUMPTION_SDR` (EPREL) |
+| `power_consumption_sdr_source` | - | Sources qui confirment la valeur publiée de Consommation électrique (SDR), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `POWER_CONSUMPTION_SDR` |
+| `minguaranteedsupportyears_year` | Year(s) | Durée garantie du support | Attribut `MINGUARANTEEDSUPPORTYEARS` (EPREL) |
+| `minguaranteedsupportyears_source` | - | Sources qui confirment la valeur publiée de Durée garantie du support, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `MINGUARANTEEDSUPPORTYEARS` |
+| `warranty_year` | Year(s) | Durée de garantie | Attribut `WARRANTY` (EPREL, sinon marchands) |
+| `warranty_source` | - | Sources qui confirment la valeur publiée de Durée de garantie, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `WARRANTY` |
+| `tco_certified` | - | TCO Certified | Attribut `TCO_CERTIFIED` (registre TCO, génération 9 ou 10, 0 si non certifié) |
+| `tco_certified_source` | - | Sources qui confirment la valeur publiée de TCO Certified, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `TCO_CERTIFIED` |
+| `diagonale_pouces` | " | Diagonale (en pouces) | Attribut `DIAGONALE_POUCES` (EPREL, Icecat, marchands) |
+| `diagonale_pouces_source` | - | Sources qui confirment la valeur publiée de Diagonale (en pouces), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `DIAGONALE_POUCES` |

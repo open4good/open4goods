@@ -3,6 +3,7 @@ import { createI18n } from 'vue-i18n'
 import {
   AFFILIATE_LINK_REL,
   formatBestPrice,
+  formatOffersCount,
   formatOfferPrice,
   formatPrice,
   openAffiliateLinkInNewTab,
@@ -110,6 +111,33 @@ describe('formatBestPrice', () => {
     const result = formatBestPrice(product, translate, frNumberFormatter)
 
     expect(result).not.toMatch(/\d\.\d/)
+  })
+})
+
+describe('values of a line in a list (GOU-5763)', () => {
+  const page = {
+    offers: { offersCount: 3, bestPrice: { price: 700, currency: 'EUR' } },
+  } as ProductDto
+  const line = {
+    offers: {
+      ...page.offers,
+      line: {
+        offersCount: 60,
+        bestPrice: { price: 424.98, currency: 'EUR' },
+      },
+    },
+  } as ProductDto
+  const count = (_key: string, value: number) => String(value)
+
+  it('reads the line before the page', () => {
+    expect(formatBestPrice(line, key => key, frNumberFormatter)).toContain(
+      '424'
+    )
+    expect(formatOffersCount(line, count)).toBe('60')
+    expect(formatBestPrice(page, key => key, frNumberFormatter)).toContain(
+      '700'
+    )
+    expect(formatOffersCount(page, count)).toBe('3')
   })
 })
 

@@ -85,7 +85,7 @@ Rules:
   measure of C and of the date before any switch.
 - Cleared together with the scores for excluded or unmatched products
   (`clearObsoleteScores`).
-- A product without offers keeps it, like its value of score, but loses its ranks (`ranking`, `scores.*.ranking`), which belong to an earlier cohort (GOU-2071).
+- A product without offers keeps it until the batch rescores it (GOU-5912), like its value of score, but loses its ranks (`ranking`, `scores.*.ranking`), which belong to an earlier cohort (GOU-2071).
 
 ### 1.2 `ImpactScoreConfig`: active version and `v2` block
 
@@ -633,7 +633,8 @@ offers it for ovens (rule of 2.5).
   `tv`: `[MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE, OTHER]`, cause
   `eprel_category_<CATEGORY>`. `OTHER` (GOU-3536): 13 TV products on 04/12,
   professional and interactive displays, mobile screens and monitors, no
-  consumer television. A blank category or `TELEVISION` stays. No reclassification: there is no monitor vertical. Applied in V1
+  consumer television. A blank category or `TELEVISION` stays. No reclassification. The hidden
+  `monitor` vertical (GOU-5623) has its own list, `[TELEVISION, SIGNAGE, OTHER]`, and takes no `tv` product. Applied in V1
   too (GOU-3490): a scope rule, not a rating rule.
 - **Hotel televisions** (GOU-5744): `v2.excludedModels`, a map from brand to
   full references, empty by default, cause `excluded_model`. EPREL files these
@@ -720,8 +721,9 @@ every client:
 - shown when the product's effective version equals the vertical's current
   version; otherwise `scores.ECOSCORE`, `ecoscore` and `ranking` are not
   exposed and `impactScore.status = NOT_RATED` (`OUTDATED_METHOD`). One
-  exception: in version 3, a version 2 score of a product with offers is shown
-  until the batch ([`v3-design.md`](v3-design.md), section 8);
+  exception: in version 3, a version 2 score is shown until the batch when the
+  product has offers, or is in a vertical that scores the products without
+  offers too ([`v3-design.md`](v3-design.md), sections 8 and 9);
 - in V1 a score without version is still shown, so nothing changes before the
   switch. In V2 a score without version (a product without offers never
   rescored) is "Not rated", as decided. After a rollback to V1, a V2 score is
@@ -738,7 +740,9 @@ every client:
   new configuration and its batch. A
   product **with offers** stays current whatever its revision: the next batch
   rescores it, and a configuration deployed before its batch (or a batch
-  stopped by `ImpactScoreBatchGuard`) must not hide a whole vertical. Until
+  stopped by `ImpactScoreBatchGuard`) must not hide a whole vertical. The same
+  holds without offers in a vertical of `impactscore.score-without-offers-verticals`
+  (version 3, [`v3-design.md`](v3-design.md), section 9). Until
   that batch the stale score is kept in the index (decision GOU-4667, option A),
   it is only not shown as current.
 
@@ -779,7 +783,8 @@ currentVersion)` replaces `exists scores.ECOSCORE.value` with:
 - with the vertical's revision (`exportVerticalForSitemap(vertical,
   currentVersion, currentRevision)`, `currentImpactScoreQuery(int, String)`,
   GOU-4734): AND (`offersCount > 0` OR `impactScoreMeta.methodologyRevision`
-  equals the revision). `currentImpactScoreQuery(Map)` and
+  equals the revision); a `null` revision (`requiredRevisionWithoutOffers()`)
+  removes that clause. `currentImpactScoreQuery(Map)` and
   `currentImpactScoreSort` take each vertical's `ImpactScoreConfig`, so the
   sort, the filters, the histogram, the brand scores and the sitemap apply
   the same rule.

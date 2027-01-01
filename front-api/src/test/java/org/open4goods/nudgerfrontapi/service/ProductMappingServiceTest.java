@@ -59,6 +59,7 @@ import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.GtinInfo;
 import org.open4goods.model.product.ImpactScoreMeta;
+import org.open4goods.model.product.LineSummary;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.model.product.ProductCanonicalUrl;
@@ -66,6 +67,7 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.product.TwinPrices;
+import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
@@ -104,6 +106,8 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductScoreDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductSourceDto;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.product.TwinAttribute;
@@ -120,6 +124,7 @@ import org.open4goods.nudgerfrontapi.service.css.CssEligibilityService;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.format.support.DefaultFormattingConversionService;
 import org.springframework.format.support.FormattingConversionService;
 import org.springframework.http.MediaType;
@@ -177,7 +182,8 @@ class ProductMappingServiceTest {
         ProductSeoMetaService seoMetaService = new ProductSeoMetaService(offerFreshnessService,
                 new ProductCommercialNameService(commercialNameProperties));
         ProductDuplicateGroupService duplicateGroupService = new ProductDuplicateGroupService(masterCanonicalProperties);
-        SameProductViewService viewService = new SameProductViewService(verticalsConfigService, sameProductProperties);
+        SameProductViewService viewService = new SameProductViewService(verticalsConfigService, sameProductProperties,
+                variantsProperties);
         return new ProductMappingService(repository, apiProperties,
                 verticalsConfigService, searchService, affiliationService, icecatService, cacheManager,
                 productTimelineService, seoMetaService, offerFreshnessService,
@@ -1514,9 +1520,9 @@ class ProductMappingServiceTest {
         variantsProperties.setEnabledVerticals(Set.of("smartphones"));
         assertThat(productJson(gtin, "")).as("not asked for").isEqualTo(without);
         ObjectMapper json = new ObjectMapper();
-        assertThat(json.writeValueAsString(service.mapProduct(product, null, Edition.FR_FR, false, true)))
-                .as("a list").isEqualTo(json.writeValueAsString(
-                        service.mapProduct(product, null, Edition.FR_FR, false, false)));
+        ProductDto listed = service.mapProduct(product, null, Edition.FR_FR, false, true);
+        assertThat(listed.offers().bestNewOffer().price()).as("found by a text: the price of the page").isEqualTo(480.0);
+        assertThat(json.writeValueAsString(listed)).as("a list has no swatch").doesNotContain("\"variants\"");
         verify(repository, never()).multiGetFields(anyCollection(), any(String[].class));
 
         String answer = productJson(gtin, "?joinedOffers=true");
@@ -2626,6 +2632,32 @@ class ProductMappingServiceTest {
         assertNotRated(mapScoredProduct(v1, verticalWithMethodology(3)), "OUTDATED_METHOD");
     }
 
+    /**
+     * GOU-5820: when the batch also scores the products without offers, their score of version 2 stays shown until it,
+     * then the page has a score of version 3 without position.
+     */
+    @Test
+    void aProductScoredWithoutOffersIsShownWithoutPosition() throws Exception {
+        VerticalConfig vertical = verticalWithMethodology(3);
+        vertical.getImpactScoreConfig().setScoredWithoutOffers(true);
+        for (int stored : List.of(2, 3)) {
+            Product product = scoredProduct(stored);
+            product.setRanking(new EcoScoreRanking());
+
+            ProductDto dto = mapScoredProduct(product, vertical);
+
+            assertThat(dto.scores().ecoscore()).as("version %s", stored).isNotNull();
+            assertThat(dto.base().ecoscoreValue()).isEqualTo(12.0);
+            assertThat(dto.base().indexable()).isTrue();
+            ProductImpactScoreStatusDto impactScore = dto.scores().impactScore();
+            assertThat(impactScore.status()).isEqualTo("RATED");
+            assertThat(impactScore.position()).as("never 'first of 0'").isNull();
+            assertThat(impactScore.ratedCount()).isNull();
+            assertThat(impactScore.betterThanPercent()).isNull();
+            assertThat(impactScore.level()).isNull();
+        }
+    }
+
     @Test
     void v2VerticalHidesAV3ScoreAfterARollback() throws Exception {
         Product product = scoredProduct(3);
@@ -2891,6 +2923,79 @@ class ProductMappingServiceTest {
     }
 
     /** A V2 vertical whose matrix takes BRAND_RELIABILITY at 0.05 (flag impactscore.brand-reliability-verticals). */
+    /**
+     * GOU-5763: an entry of a list with one entry per line has the name of its line, without colour, and the line in its
+     * offers, whose own offers do not change; mapped as a page, the same product has neither.
+     */
+    @Test
+    void anEntryPerLineHasTheNameAndTheOffersOfItsLine() {
+        Product product = namedProduct(8806095000001L, "smartphones", "SAMSUNG", "SM-S931B",
+                "Samsung Galaxy S25 SM-S931B Bleu nuit", 128.0, "Samsung Galaxy S25 128 Go Bleu nuit");
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("smartphones");
+        group.setConfidence(ProductModelGroup.Confidence.CERTAIN);
+        group.setName("Galaxy S25");
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHead(true);
+        group.setLine(new LineSummary(Map.of(Market.FR, new VariantPrices(new VariantPrices.BestPrice(699.0, 5,
+                System.currentTimeMillis(), null), null)), List.of("BLUE")));
+        product.setModelGroup(group);
+        Set<String> components = ProductCardMappingService.CARD_COMPONENTS;
+
+        ProductDto line = service.mapLine(product, components, Edition.FR_FR, null);
+        ProductDto page = service.mapProduct(product, components, Edition.FR_FR, false, true);
+
+        assertThat(line.names().cardName()).isEqualTo("Samsung Galaxy S25 128 Go");
+        assertThat(line.names().displayName()).isEqualTo("Samsung Galaxy S25 128 Go");
+        assertThat(line.offers().line().offersCount()).isEqualTo(5);
+        assertThat(line.offers().line().newPrice().price()).isEqualTo(699.0);
+        assertThat(line.offers().line().bestPrice()).isEqualTo(line.offers().line().newPrice());
+        assertThat(line.offers().offersCount()).isEqualTo(page.offers().offersCount());
+        assertThat(page.names().cardName()).isNotEqualTo("Samsung Galaxy S25 128 Go");
+        assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(page)).doesNotContain("\"line\"");
+
+        // Without an offer in Belgium, the entry still names its line and not the colour of its head
+        ProductDto belgian = service.mapLine(product, components, Edition.FR_BE, null);
+        assertThat(belgian.offers() == null ? null : belgian.offers().line()).isNull();
+        assertThat(belgian.names().cardName()).isEqualTo("Samsung Galaxy S25 128 Go");
+        // Two memories for this capacity: the name tells their lines apart
+        group.setLineKey("smartphones|SAMSUNG|S25|128|8");
+        assertThat(service.mapLine(product, components, Edition.FR_FR, null).names().cardName())
+                .isEqualTo("Samsung Galaxy S25 128 Go, 8 Go RAM");
+        // Moved since the batch: the line it had there no longer names it
+        group.setVertical("tablets");
+        assertThat(service.mapLine(product, components, Edition.FR_FR, null).names().cardName())
+                .isEqualTo(page.names().cardName());
+    }
+
+    /** GOU-5763: a smartphone found by a text shows the offers of its exact duplicates, once its lines are on. */
+    @Test
+    void aSmartphoneFoundByATextShowsTheOffersOfItsExactDuplicates() {
+        VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+                .getConfigById("smartphones");
+        when(verticalsConfigService.getConfigById("smartphones")).thenReturn(smartphones);
+        Product page = productWithOffers(8806095000001L, offer("darty.com", 500, ProductCondition.NEW),
+                offer("fnac.com", 510, ProductCondition.NEW));
+        page.setVertical("smartphones");
+        Product duplicate = productWithOffers(8806095000002L, offer("boulanger.com", 480, ProductCondition.NEW));
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("smartphones");
+        group.setTwins(TwinOffers.of(page, List.of(page, duplicate), System.currentTimeMillis(),
+                new OfferFreshnessProperties().getMaxAge()));
+        page.setModelGroup(group);
+
+        ProductDto off = service.mapProduct(page, null, Edition.FR_FR, false, true);
+        variantsProperties.setEnabledVerticals(Set.of("smartphones"));
+        ProductDto on = service.mapProduct(page, null, Edition.FR_FR, false, true);
+
+        assertThat(off.offers().bestPrice().price()).isEqualTo(500);
+        assertThat(off.offers().offersCount()).isEqualTo(2);
+        assertThat(on.offers().bestPrice().price()).isEqualTo(480);
+        assertThat(on.offers().offersCount()).isEqualTo(3);
+    }
+
     private static VerticalConfig verticalWithBrandCriterion() {
         VerticalConfig vertical = verticalWithMethodology(2);
         vertical.getImpactScoreConfig().getV2().setBrandCriteriasPonderation(new HashMap<>(Map.of("BRAND_RELIABILITY", 0.05)));

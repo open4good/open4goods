@@ -564,6 +564,12 @@
     }
   },
   "category": {
+    "lines": {
+      "colors": "Couleurs",
+      "colorLink": "{name}, {color}",
+      "from": "dès",
+      "priceLink": "{name}, {condition} : dès {price}"
+    },
     "pagination": {
       "ariaLabel": "Pagination des produits",
       "previous": "Page précédente",
@@ -1208,6 +1214,12 @@
         },
         "laptop": {
           "name": "ordinateurs portables",
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
+        },
+        "monitor": {
+          "name": "écrans d'ordinateur",
           "rated": "notés",
           "first": "Le mieux classé",
           "tiedFirst": "Premier ex æquo"
@@ -2196,6 +2208,7 @@
         "dishwasher": "Lave-vaisselle",
         "freezer": "Congélateurs",
         "laptop": "Ordinateurs portables",
+        "monitor": "Écrans d'ordinateur",
         "oven": "Fours",
         "refrigerator": "Réfrigérateurs",
         "smartphones": "Smartphones",

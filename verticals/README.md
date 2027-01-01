@@ -600,6 +600,34 @@ mvn --offline -pl verticals -am test -Dtest=TitleExclusionReplayTest -Dsurefire.
   -Dtitles.replay.input=/abs/path/export.json -Dtitles.replay.output=/abs/path/report.md
 ```
 
+## Vertical for unclassified products only (GOU-5623)
+
+`unclassifiedProductsOnly: true` in a vertical YAML (`monitor` only, `false` by default) makes its `matchingCategories`
+count only for a product that no other vertical takes. A monitor and a television share one EPREL group
+(`electronicdisplays`), and some merchant categories mix both: without this rule, a television with one row in a monitor
+category could leave `tv`, on EPREL or on a tie of votes.
+
+- **Two passes** (`VerticalsConfigService`, vote and historical rule). The first one ignores the vertical, as if its YAML
+  did not exist: its rows abstain. The second one reads it, only when the first gives no vertical.
+- **Tie**: in the second pass of the vote, as many rows for the vertical as against it give no vertical, whatever the
+  order of the rows. The historical rule still depends on that order, as for every vertical.
+- **Current vertical** (`TaxonomyRealTimeAggregationService`), when EPREL confirms it by its group:
+  - in another vertical (`tv`), a product without any matching category stays there, also against the categories of
+    `monitor`;
+  - in `monitor`, a product stays there although the first pass now gives `tv`: its EPREL record is only found by the
+    batch of `monitor`, after its classification. It leaves for `tv` only when its EPREL category is one that `tv`
+    admits (`TELEVISION`, not in its `excludedEprelCategories`). A record without category keeps it in `monitor`.
+    Without EPREL record, the rows alone decide at each aggregation.
+- **Invariant**: a product that has a vertical without `monitor`, from its rows or kept by EPREL, is never taken by
+  `monitor`. Proof:
+  `CategoryVoteTest#monitorTakesNoProductFromAnotherVertical`, on every fixture of `category-vote`, in both rules and
+  several orders of the categories (every one up to six rows, a sample beyond), and
+  `TaxonomyRealTimeAggregationServiceCategoryVoteTest#aMonitorStaysAMonitorOnceItsEprelRecordIsFound`.
+- **Consequence**: a real monitor already in `tv` stays there, where the EPREL category rule leaves it unrated, as
+  before.
+- A merchant category still belongs to one vertical only
+  (`VerticalYamlValidationTest#noMerchantCategoryOfMonitorIsClaimedByAnotherVertical`).
+
 ## Refine your choice (GOU-5126)
 
 Three keys of a vertical describe the "Refine your choice" column of its category page and the end of its banner
@@ -771,7 +799,8 @@ names another model, to `followingWords` when it does not, to `shades` when it i
 
 - `variants.enabled` (vertical YAML, `false` in `_default.yml` and `smartphones.yml`): turns the variants on.
   The batch then carries the offers of the `SAME_PRODUCT` pages (`modelGroup.twins`, lot 1 code), the product page
-  shows them with its own, and its answer carries `base.variants` (GOU-5764).
+  shows them with its own, and its answer carries `base.variants` (GOU-5764). The cards and counts of the category hold
+  one entry per line (GOU-5763, `front-api/README.md`, "One entry per line").
 - `variants.google` (`false`): sends the variants to Google (GOU-5765). The page of a line of two variant heads or more
   carries `base.productGroup`, which the frontend renders as a `ProductGroup` (`productGroupID` =
   `VariantLines.productGroupId`, 32 hexadecimal characters of the SHA-256 of the line key; `variesBy` color;
@@ -782,12 +811,12 @@ names another model, to `followingWords` when it does not, to `shades` when it i
   capacities keep their own. Every page of a line publishes the name of its line head (`VariantLines.lineName`). The
   CSS feed sends `item_group_id` and `color`, leaves out the non-head pages (`NOT_VARIANT_HEAD`) and sends their
   head with their offers, by the YAML flag only.
-- `variants.enabled-verticals` (api and front-api, same value, empty everywhere) turns a vertical on in one
-  environment; `variants.google-verticals` (front-api and ui, same value; `smartphones` in beta, empty in prod)
+- `variants.enabled-verticals` (api and front-api, same value; `smartphones` in beta, empty in prod) turns a vertical on
+  in one environment; `variants.google-verticals` (front-api and ui, same value; `smartphones` in beta, empty in prod)
   likewise for the page and the sitemap, not for the CSS feed. `BrandCriteriaVerticalsParityTest` checks both
   lists. An unknown vertical in the api list stops the startup.
 - The lot 1 readers (lists, near model, Google CSS feed, page) stay off for `smartphones`, which
-  `SameProductGroups` never concerns; the brand top keeps the pages of a line apart.
+  `SameProductGroups` never concerns; the brand top keeps one page per named model, once the variants are on.
 
 **Line summary and variants (GOU-5760, `VariantSummaries`, model).** The batch also stores, from the pages of the
 named model:
@@ -805,7 +834,8 @@ A fresh offer is valid now and seen in the last `maxOfferAge`, as for the twins.
 `variants.enabled-verticals` turns on, and writes a page only when a value changed or an expiry is near; its
 script does nothing when the line of the page changed since the read. In front-api, `ProductVariantsService` reads
 them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. The product page calls it
-once, for `base.productGroup` and `base.variants`.
+once, for `base.productGroup` and `base.variants`. Its `card` gives the lists the line of a head from the stored summary,
+without that read.
 
 **Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
 unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product,
