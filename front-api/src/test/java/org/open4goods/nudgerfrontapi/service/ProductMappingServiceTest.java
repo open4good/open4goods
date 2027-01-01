@@ -2583,6 +2583,56 @@ class ProductMappingServiceTest {
         assertNotRated(mapScoredProduct(scoredProduct(2), verticalWithMethodology(1)), "OUTDATED_METHOD");
     }
 
+    // GOU-5820: between the deployment of version 3 and its batch, a V2 score stays shown, and says it is a V2 score
+
+    @Test
+    void v3VerticalShowsAV2ScoreOfAProductWithOffersUntilTheBatch() throws Exception {
+        Product product = scoredProduct(2);
+        product.setOffersCount(2);
+
+        ProductDto dto = mapScoredProduct(product, verticalWithMethodology(3));
+
+        assertThat(dto.scores().ecoscore()).isNotNull();
+        assertThat(dto.base().ecoscoreValue()).isEqualTo(12.0);
+        ProductImpactScoreStatusDto impactScore = dto.scores().impactScore();
+        assertThat(impactScore.status()).isEqualTo("RATED");
+        assertThat(impactScore.position()).isEqualTo(2L);
+        assertThat(impactScore.methodologyVersion()).isEqualTo(2);
+        assertThat(impactScore.currentMethodologyVersion()).isEqualTo(3);
+    }
+
+    @Test
+    void v3VerticalKeepsTheReasonOfAProductNotRatedInV2UntilTheBatch() throws Exception {
+        Product product = scoredProduct(2);
+        product.setOffersCount(2);
+        product.getScores().remove("ECOSCORE");
+        product.getImpactScoreMeta().setStatus("NOT_RATED");
+        product.getImpactScoreMeta().setNotRatedReason("LOW_COVERAGE");
+
+        ProductImpactScoreStatusDto impactScore = mapScoredProduct(product, verticalWithMethodology(3)).scores()
+                .impactScore();
+        assertThat(impactScore.status()).isEqualTo("NOT_RATED");
+        assertThat(impactScore.notRatedReason()).as("not OUTDATED_METHOD").isEqualTo("LOW_COVERAGE");
+    }
+
+    @Test
+    void v3VerticalHidesAV2ScoreWithoutOffersAndAV1Score() throws Exception {
+        ProductDto withoutOffers = mapScoredProduct(scoredProduct(2), verticalWithMethodology(3));
+        assertNotRated(withoutOffers, "OUTDATED_METHOD");
+        assertThat(withoutOffers.base().indexable()).isFalse();
+
+        Product v1 = scoredProduct(1);
+        v1.setOffersCount(2);
+        assertNotRated(mapScoredProduct(v1, verticalWithMethodology(3)), "OUTDATED_METHOD");
+    }
+
+    @Test
+    void v2VerticalHidesAV3ScoreAfterARollback() throws Exception {
+        Product product = scoredProduct(3);
+        product.setOffersCount(2);
+        assertNotRated(mapScoredProduct(product, verticalWithMethodology(2)), "OUTDATED_METHOD");
+    }
+
     // GOU-4666: the _default fallback (V1) of a vertical without configuration decides no methodology, as the search
 
     @Test

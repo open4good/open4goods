@@ -233,3 +233,41 @@ The reader loads the product with `scores`, `impactScoreMeta` and `attributes.al
 Without the attributes, "not applicable" reads as "unknown": the sum differs, and the
 result is empty. An empty result means "show the score without its detail", never "not
 rated".
+
+## 8. Between the deployment and the batch
+
+A deployment moves the configuration to version 3 at once. The scores follow at the next
+batch, or later when `ImpactScoreBatchGuard` stops it. In between, "current version only"
+(`v2-design.md`, 4.2) would show a whole vertical as "Not rated". So version 3 also
+accepts a version 2 score:
+
+| Stored assessment | Shown in version 3 |
+|---|---|
+| version 3 | as in version 2: with offers whatever the revision, without offers when the revision is the current one |
+| version 2, product with offers | yes, with its rank or its "Not rated" reason, until the batch rescores it |
+| version 2, product without offers | no, from the deployment until the batch rescores it: its revision is not the current one |
+| version 1 or none | no |
+
+"With offers" means on a market of the cohort (`ImpactScoreConfig.isInCohort`), the test
+the batch uses to choose what it scores. Versions 1 and 2 accept only themselves.
+
+`ImpactScoreConfig.currentMethodologyVersions(int)` lists the accepted versions.
+`isCurrentMethodology`, `ProductRepository.currentImpactScoreQuery` and
+`currentImpactScoreSort` read it; `ProductRepositorySitemapExportIT` compares the three
+with one table.
+
+Limits:
+
+- the page, the search and the statistics show version 2 scores next to the weights and
+  the texts of version 3. `impactScore.methodologyVersion` and `currentMethodologyVersion`
+  then differ. A reader must not explain such a score with the configuration:
+  `ImpactScoreBreakdown.ofStored` is empty;
+- a product without offers that gets one back before the batch shows its version 2 score,
+  without a rank, until the batch; after the batch, its version 3 score, without a rank
+  either;
+- the other way is not covered. Back to version 2 after a batch in version 3, the vertical
+  is "Not rated", with or without offers, until it is batched again
+  (`POST /batch/{vertical}`). A product without offers that version 3 stopped rating has no
+  score left: the batch in version 2 does not score it before it gets an offer;
+- the statistics of a vertical and the brand scores are cached: they can show version 2
+  figures for one cache period after the batch.

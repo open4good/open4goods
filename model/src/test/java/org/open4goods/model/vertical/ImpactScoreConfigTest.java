@@ -283,6 +283,37 @@ class ImpactScoreConfigTest {
         assertThat(config.getMethodologyRevision()).as("the cohort is not part of the matrix").isEqualTo(revision);
     }
 
+    /**
+     * GOU-5820: between the deployment of version 3 and its batch, a score of version 2 stays current for a product the
+     * batch will rescore, never for a product without offers. No other pair of versions.
+     */
+    @Test
+    void versionThreeKeepsAScoreOfVersionTwoUntilTheBatch() {
+        Map<Integer, List<Integer>> accepted = Map.of(1, List.of(1), 2, List.of(2), 3, List.of(2, 3));
+        for (int configured : List.of(1, 2, 3)) {
+            ImpactScoreConfig config = configWithV3();
+            config.setMethodologyVersion(configured);
+            for (int stored : List.of(1, 2, 3)) {
+                ImpactScoreConfig former = configWithV3();
+                former.setMethodologyVersion(stored);
+                Product product = new Product(1L);
+                ImpactScoreMeta meta = new ImpactScoreMeta();
+                meta.setMethodologyVersion(stored);
+                meta.setMethodologyRevision(former.getMethodologyRevision());
+                product.setImpactScoreMeta(meta);
+
+                product.setOffersCount(2);
+                assertThat(ImpactScoreConfig.isCurrentMethodology(config, product))
+                        .as("version %s, score of version %s", configured, stored)
+                        .isEqualTo(accepted.get(configured).contains(stored));
+                product.setOffersCount(0);
+                assertThat(ImpactScoreConfig.isCurrentMethodology(config, product))
+                        .as("version %s, score of version %s, without offers", configured, stored)
+                        .isEqualTo(configured == stored);
+            }
+        }
+    }
+
     /** V3 block next to {@link #config()}: criterion B replaced by C, a table of its own on A, one kept from v2 on C. */
     private static ImpactScoreConfig configWithV3() {
         ImpactScoreConfig config = config();

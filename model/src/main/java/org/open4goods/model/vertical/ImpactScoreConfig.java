@@ -156,15 +156,29 @@ public class ImpactScoreConfig {
 	}
 
 	/**
-	 * Whether an ImpactScore of the given methodology version may be shown: only a score of the vertical's current
-	 * version is (design {@code docs/impactscore/v2-design.md}, 4.2).
+	 * The methodology versions a score may have to be current under an effective version: that version, and under
+	 * version 3 version 2 too. A deployment changes the configuration at once and the scores at the next batch only:
+	 * without version 2, a whole vertical would read "Not rated" in between ({@code docs/impactscore/v3-design.md}, 8).
+	 *
+	 * @param effectiveVersion {@link #effectiveMethodologyVersion()} of the vertical
+	 * @return the accepted versions, the effective one first
+	 */
+	public static List<Integer> currentMethodologyVersions(int effectiveVersion) {
+		return effectiveVersion == METHODOLOGY_V3 ? List.of(METHODOLOGY_V3, METHODOLOGY_V2) : List.of(effectiveVersion);
+	}
+
+	/**
+	 * Whether an ImpactScore of the given methodology version may be shown: only a score of one of the
+	 * {@link #currentMethodologyVersions(int)} is (design {@code docs/impactscore/v2-design.md}, 4.2). Not enough for a
+	 * product without offers: see {@link #isCurrentMethodology(ImpactScoreConfig, Product)}.
 	 *
 	 * @param config             the vertical's configuration, {@code null} when unknown (no rule applied)
 	 * @param methodologyVersion the version the product was assessed with ({@code Product.impactScoreMethodologyVersion()})
 	 * @return {@code true} when the score may be shown
 	 */
 	public static boolean isCurrentMethodology(ImpactScoreConfig config, int methodologyVersion) {
-		return config == null || config.effectiveMethodologyVersion() == methodologyVersion;
+		return config == null
+				|| currentMethodologyVersions(config.effectiveMethodologyVersion()).contains(methodologyVersion);
 	}
 
 	/**
@@ -172,7 +186,11 @@ public class ImpactScoreConfig {
 	 * without offers, of its current revision too (GOU-4734). "Offers" are those of a market of the cohort
 	 * ({@link #isInCohort}, GOU-4375). The batch rescores both (GOU-5912): between a revision change and that batch, a
 	 * product without offers is stale, one with offers stays current, so that a configuration deployed before its batch
-	 * does not hide a whole vertical.
+	 * does not hide a whole vertical. A revision belongs to one version: under version 3, a score of version 2 is never
+	 * current without offers.
+	 *
+	 * <p>{@code ProductRepository.currentImpactScoreQuery} and {@code currentImpactScoreSort} hold the same rule for
+	 * Elasticsearch.
 	 *
 	 * @param config  the vertical's configuration, {@code null} when unknown (no rule applied)
 	 * @param product the product, its methodology read from {@code impactScoreMeta}

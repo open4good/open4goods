@@ -2,8 +2,10 @@ package org.open4goods.services.productrepository.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -199,5 +201,104 @@ class ProductRepositorySitemapExportIT {
                 .build();
         assertThat(operations.search(sorted, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS))
                 .stream().map(hit -> hit.getContent().getId()).toList()).containsExactly(21L, 24L, 23L, 22L);
+    }
+
+    /**
+     * GOU-5820: the rule "is this score current" is written in Java ({@code isCurrentMethodology}), as a query and as a
+     * sort script. Each reader is compared with the same table, written by hand, over every configured version, stored
+     * version, offer and revision. Version 3 accepts a score of version 2 until the batch, for a product with offers.
+     */
+    @Test
+    void everyReaderOfTheRuleKeepsTheSameScores() {
+        // configured version / stored version ("-": none), with offers: whatever the revision
+        Set<String> currentWithOffers = Set.of("1/-", "1/1", "2/2", "3/2", "3/3");
+        // without offers: configured version / stored version / stored revision; "real" is the one of the stored version
+        Set<String> currentWithoutOffers = Set.of("1/1/real", "2/2/real", "3/3/real");
+
+        Map<String, ImpactScoreConfig> configs = new java.util.HashMap<>();
+        List<Product> products = new ArrayList<>();
+        Map<Long, String> cases = new java.util.TreeMap<>();
+        Set<String> expected = new TreeSet<>();
+        for (int configured = 1; configured <= 3; configured++) {
+            ImpactScoreConfig config = new ImpactScoreConfig();
+            config.setMethodologyVersion(configured);
+            configs.put("rule" + configured, config);
+        }
+        for (int configured = 1; configured <= 3; configured++) {
+            for (String stored : List.of("-", "1", "2", "3")) {
+                for (boolean offers : new boolean[] { true, false }) {
+                    for (String revision : stored.equals("-") ? List.of("none") : List.of("real", "other", "none")) {
+                        Product product = product(1_000L + products.size(), "rule" + configured, offers, 5.0, false);
+                        if (!stored.equals("-")) {
+                            scoredWith(product, Integer.parseInt(stored), switch (revision) {
+                            case "real" -> configs.get("rule" + stored).getMethodologyRevision();
+                            case "other" -> "0123abcd";
+                            default -> null;
+                            });
+                        }
+                        String name = configured + "/" + stored + "/" + revision + (offers ? "/offers" : "");
+                        products.add(product);
+                        cases.put(product.getId(), name);
+                        if (offers ? currentWithOffers.contains(configured + "/" + stored)
+                                : currentWithoutOffers.contains(configured + "/" + stored + "/" + revision)) {
+                            expected.add(name);
+                        }
+                    }
+                }
+            }
+        }
+        operations.save(products, IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
+
+        Set<String> page = new TreeSet<>();
+        products.stream()
+                .filter(p -> ImpactScoreConfig.isCurrentMethodology(configs.get(p.getVertical()), p))
+                .forEach(p -> page.add(cases.get(p.getId())));
+        assertThat(page).as("the page, the search cards and the sitemap filter").isEqualTo(expected);
+
+        Query ruled = Query.of(q -> q.terms(t -> t.field("vertical").terms(v -> v.value(configs.keySet().stream()
+                .map(co.elastic.clients.elasticsearch._types.FieldValue::of).toList()))));
+        assertThat(names(cases, ruled, ProductRepository.currentImpactScoreQuery(configs)))
+                .as("the filter over several verticals").isEqualTo(expected);
+
+        Set<String> oneByOne = new TreeSet<>();
+        Set<String> sitemap = new TreeSet<>();
+        configs.forEach((vertical, config) -> {
+            Query own = Query.of(q -> q.term(t -> t.field("vertical").value(vertical)));
+            oneByOne.addAll(names(cases, own, ProductRepository.currentImpactScoreQuery(config)));
+            try (var stream = repository.exportVerticalForSitemap(vertical, Market.FR, config.effectiveMethodologyVersion(),
+                    config.getMethodologyRevision(), config.getCohortMarkets())) {
+                stream.map(p -> cases.get(p.getId())).forEach(sitemap::add);
+            }
+            // The figures of a vertical only read products with offers
+            var stats = repository.impactScoreVerticalStats(vertical, config.effectiveMethodologyVersion(),
+                    config.getCohortMarkets());
+            List<String> offered = cases.values().stream().filter(name -> name.endsWith("/offers")
+                    && name.startsWith(vertical.substring(4) + "/")).toList();
+            assertThat(stats.outdatedCount()).as("outdated products of %s", vertical)
+                    .isEqualTo(offered.stream().filter(name -> !expected.contains(name)).count());
+        });
+        assertThat(oneByOne).as("the filter of one vertical").isEqualTo(expected);
+        assertThat(sitemap.stream().filter(name -> !name.endsWith("/offers")))
+                .as("the sitemap, which lists every product with an offer")
+                .containsExactlyInAnyOrderElementsOf(expected.stream().filter(name -> !name.endsWith("/offers")).toList());
+
+        var sorted = new NativeQueryBuilder().withQuery(ruled)
+                .withSort(ProductRepository.currentImpactScoreSort(configs))
+                .withPageable(PageRequest.of(0, 200)).build();
+        Set<String> first = new TreeSet<>();
+        operations.search(sorted, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS)).forEach(hit -> {
+            if (((Number) hit.getSortValues().getFirst()).intValue() == 0) {
+                first.add(cases.get(hit.getContent().getId()));
+            }
+        });
+        assertThat(first).as("the sort key").isEqualTo(expected);
+    }
+
+    private static Set<String> names(Map<Long, String> cases, Query scope, Query rule) {
+        var query = new NativeQueryBuilder().withQuery(Query.of(q -> q.bool(b -> b.filter(scope).filter(rule))))
+                .withPageable(PageRequest.of(0, 200)).build();
+        return operations.search(query, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS)).stream()
+                .map(hit -> cases.get(hit.getContent().getId())).collect(Collectors.toCollection(TreeSet::new));
     }
 }
