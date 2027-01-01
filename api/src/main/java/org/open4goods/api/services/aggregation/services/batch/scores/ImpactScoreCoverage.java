@@ -4,6 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
+import org.open4goods.api.services.aggregation.services.batch.scores.Attribute2ScoreAggregationService.DerivedValue;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.product.ImpactScoreMeta;
@@ -116,48 +117,48 @@ public final class ImpactScoreCoverage {
 					|| vConf.getImpactScoreConfig().isNotApplicable(weight.getKey(), product)) {
 				continue;
 			}
-			AttributeConfig attribute = attributesConfig.getAttributeConfigByKey(weight.getKey());
-			if (attribute == null || !attribute.isAsScore()) {
-				continue;
-			}
-			ImpactScoreCriterionValueTable table = vConf.getImpactScoreConfig().criterionValueTable(weight.getKey());
-			boolean hasValue = table != null ? hasTableValue(table, attribute, attributesByKey, attributesConfig)
-					: hasValue(attribute, attributesByKey, attributesConfig);
-			if (hasValue) {
+			if (criterionValue(weight.getKey(), attributesByKey, vConf) != null) {
 				real.add(weight.getKey());
 			}
 		}
 		return real;
 	}
 
-	private static boolean hasTableValue(ImpactScoreCriterionValueTable table, AttributeConfig attribute,
-			Map<String, IndexedAttribute> attributesByKey, AttributesConfig attributesConfig) {
-		try {
-			Attribute2ScoreAggregationService.DerivedValue value = Attribute2ScoreAggregationService.tableValue(table,
-					attributesByKey, attributesConfig);
-			return value != null && Attribute2ScoreAggregationService.applyTransform(value.raw(), attribute) != null;
-		} catch (ValidationException | RuntimeException e) {
-			// The scoring cannot read it either
-			return false;
+	/**
+	 * The raw value of a criterion, before the transform of its attribute, as the scoring reads it from the indexed
+	 * attributes of a product. Pure: shared with the choice of one value per model ({@link ImpactScoreModels}).
+	 *
+	 * @param criterion       the criterion
+	 * @param attributesByKey the product attributes, by configured key
+	 * @param vConf           the vertical configuration
+	 * @return the value and the attributes it is read from, {@code null} when the scoring would find none
+	 */
+	static DerivedValue criterionValue(String criterion, Map<String, IndexedAttribute> attributesByKey,
+			VerticalConfig vConf) {
+		AttributesConfig attributesConfig = vConf.getAttributesConfig();
+		AttributeConfig attribute = attributesConfig.getAttributeConfigByKey(criterion);
+		if (attribute == null || !attribute.isAsScore()) {
+			return null;
 		}
-	}
-
-	private static boolean hasValue(AttributeConfig attribute, Map<String, IndexedAttribute> attributesByKey,
-			AttributesConfig attributesConfig) {
 		try {
-			Double raw;
-			if (attribute.isDerivedScore()) {
-				Attribute2ScoreAggregationService.DerivedValue value = Attribute2ScoreAggregationService
-						.derivedValue(attribute, attributesByKey, attributesConfig);
-				raw = value == null ? null : value.raw();
+			DerivedValue value;
+			ImpactScoreCriterionValueTable table = vConf.getImpactScoreConfig().criterionValueTable(criterion);
+			if (table != null) {
+				value = Attribute2ScoreAggregationService.tableValue(table, attributesByKey, attributesConfig);
+			} else if (attribute.isDerivedScore()) {
+				value = Attribute2ScoreAggregationService.derivedValue(attribute, attributesByKey, attributesConfig);
 			} else {
 				IndexedAttribute aga = attributesByKey.get(attribute.getKey());
-				raw = aga == null ? null : Attribute2ScoreAggregationService.rawValue(attribute.getKey(), aga, attributesConfig);
+				Double raw = aga == null ? null
+						: Attribute2ScoreAggregationService.rawValue(attribute.getKey(), aga, attributesConfig);
+				value = raw == null ? null : new DerivedValue(raw, attribute.getKey());
 			}
-			return raw != null && Attribute2ScoreAggregationService.applyTransform(raw, attribute) != null;
+			return value != null && Attribute2ScoreAggregationService.applyTransform(value.raw(), attribute) != null
+					? value
+					: null;
 		} catch (ValidationException | RuntimeException e) {
 			// The scoring cannot read it either
-			return false;
+			return null;
 		}
 	}
 }

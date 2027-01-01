@@ -126,7 +126,7 @@ In a vertical where both flags are on, the lists hide a page only when it is joi
 page comes back as its own line, or its offers would be shown nowhere. Its canonical does not change. Where
 `masterCanonical` is off, no page leaves the lists.
 
-### 5. Attributes: gaps are filled, scores do not move
+### 5. Attributes: gaps are filled, one score per model in version 3
 
 A joined page shows the value of a twin for an attribute **it does not have**, chosen by the source order and
 confidence of the matrix (ADR 0024), with its provenance and its GTIN. Its own value always wins. Colour and other
@@ -144,7 +144,13 @@ attributes that differ between twins are excluded in the matrix (`scope: VARIANT
   in the group, or for which the page now has its own.
 
 These values live in `modelGroup`, never in `attributes.indexed`: scoring, exclusion causes, filters and open data do
-not see them. No ImpactScore changes.
+not see them.
+
+**Amended (GOU-5878).** The joined view changes no ImpactScore. In ImpactScore version 3, in the verticals of
+`impactscore.score-by-model-verticals` only (none by default), the joined pages share one score and one position. The
+value of each criterion is then chosen for the model by a rule of its own, not read from `modelGroup.twinAttributes`:
+[ImpactScore version 3, section 10](../impactscore/v3-design.md#10-one-score-per-model). Elsewhere, each page keeps the
+score of its own attributes.
 
 ### 6. Flags
 
@@ -158,8 +164,9 @@ not see them. No ImpactScore changes.
 
 ## What changes in ADR 0024
 
-"One value per GTIN; product families are out of scope" becomes: **one stored and scored value per GTIN; a page may
-display a value of a proven twin, marked as such.** Product families stay out of scope.
+"One value per GTIN; product families are out of scope" becomes: **one stored value per GTIN; a page may display a value
+of a proven twin, marked as such, and, where section 5 turns it on, be scored with it.** Product families stay out of
+scope.
 
 ## Consequences
 

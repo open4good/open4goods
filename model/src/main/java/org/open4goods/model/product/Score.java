@@ -17,6 +17,20 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 public class Score implements Validable {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Score.class);
 
+	/**
+	 * {@link #getMetadatas() Metadata} of a criterion scored with the value of another page of the same model
+	 * (GOU-5878, ADR 0027, section 5): the GTIN of that page. Absent when the product itself gives the value from the
+	 * best source; present when it holds the same value from a lesser one.
+	 */
+	public static final String TWIN_GTIN_METADATA = "twinGtin";
+
+	/**
+	 * Metadata that comes with {@link #TWIN_GTIN_METADATA}: the datasource the other page keeps its value from, or those
+	 * of the attributes the criterion combines, comma separated. Absent when it is not known, and for the brand
+	 * criterion, whose other metadata name the source.
+	 */
+	public static final String TWIN_SOURCE_METADATA = "twinSource";
+
 	private String name;;
 
 	private Boolean virtual = false;

@@ -71,6 +71,7 @@ const GRAPH: Record<string, [string[], string[]]> = {
       `${APP}/components/category/CategoryResultsList.vue`,
       `${VUETIFY}/VCheckbox/VCheckbox.js`,
       `${APP}/components/product/ListProductGrid.vue`,
+      `${APP}/components/shared/CategoryIllustratedGrid.vue`,
     ],
     [],
   ],
@@ -155,14 +156,27 @@ const GRAPH: Record<string, [string[], string[]]> = {
     [
       `${APP}/components/shared/ImpactScore.vue`,
       `${APP}/components/home/HomeSection.vue`,
+      `${APP}/components/shared/CategoryIllustratedGrid.vue`,
     ],
     [`${APP}/components/home/vitrine/HomeVitrine.vue`],
   ],
+  // Shared by the home page and the search page, then by the "Vitrine" home page and the blog index (GOU-5948).
+  [`${APP}/components/shared/CategoryIllustratedGrid.vue`]: [
+    [style(`${APP}/components/shared/CategoryIllustratedGrid.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/shared/CategoryIllustratedGrid.vue`)]: [[], []],
+  [`${APP}/components/shared/BlogCover.vue`]: [
+    [style(`${APP}/components/shared/BlogCover.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/shared/BlogCover.vue`)]: [[], []],
   [`${APP}/components/home/vitrine/HomeVitrine.vue`]: [
     [
       style(`${APP}/components/home/vitrine/HomeVitrine.vue`),
       `${APP}/components/home/vitrine/HomeVitrineBanner.vue`,
       `${APP}/components/home/HomeSection.vue`,
+      `${APP}/components/shared/BlogCover.vue`,
     ],
     [],
   ],
@@ -181,6 +195,7 @@ const GRAPH: Record<string, [string[], string[]]> = {
     [
       style(`${APP}/pages/blog/index.vue`),
       `${APP}/components/shared/BlogAndCompare.vue`,
+      `${APP}/components/shared/BlogCover.vue`,
       `${APP}/components/shared/hero/PageBanner.vue`,
     ],
     [`${APP}/utils/highlight-loader.ts`],
@@ -306,7 +321,7 @@ describe('createStyleChunkResolver', () => {
     )
   })
 
-  it('keeps the styles only /metriks renders off the content sheet the home and the blog link (GOU-4792)', () => {
+  it('keeps the styles only /metriks renders off the content sheet (GOU-4792)', () => {
     expect(chunkOf(style(`${APP}/components/metriks/MetriksShell.vue`))).toBe(
       'styles-admin'
     )
@@ -319,7 +334,7 @@ describe('createStyleChunkResolver', () => {
     ).toBe('styles-core')
   })
 
-  it('keeps the styles only the comparator renders off the content sheet the home and the blog link (GOU-4981)', () => {
+  it('keeps the styles only the comparator renders off the content sheet (GOU-4981)', () => {
     expect(chunkOf(style(`${APP}/pages/compare/index.vue`))).toBe(
       'styles-compare'
     )
@@ -338,10 +353,20 @@ describe('createStyleChunkResolver', () => {
         chunkOf(style(`${APP}/components/home/vitrine/${component}.vue`))
       ).toBe('styles-home-vitrine')
     }
-    // Shared with the current home page: no third sheet for it.
+    // Shared with the current home page: `pages/index.vue` links its sheet with or without the flag.
     expect(chunkOf(style(`${APP}/components/home/HomeSection.vue`))).toBe(
-      'styles-content'
+      'styles-home'
     )
+  })
+
+  it('keeps the home page on the core and home sheets (GOU-5948)', () => {
+    // Shared with the search page, or with the blog index by the "Vitrine" home page only: in core, the home page does
+    // not link the content sheet.
+    for (const component of ['CategoryIllustratedGrid', 'BlogCover']) {
+      expect(chunkOf(style(`${APP}/components/shared/${component}.vue`))).toBe(
+        'styles-core'
+      )
+    }
   })
 
   it('keeps app styles shared by content pages and the category page off the core sheet', () => {

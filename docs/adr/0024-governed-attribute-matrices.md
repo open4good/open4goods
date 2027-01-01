@@ -33,8 +33,8 @@ matrix** in the manner of Icecat: Icecat is a starting list, each chosen attribu
 unit, admitted values and a source order. The matrix is versioned in the repository and **replaces
 `attributesConfig` with no coexistence**. One value per GTIN; product families are out of scope.
 
-Amended by [ADR 0027](0027-same-product-link-and-proof.md) (2026-12-29): one stored and scored value per GTIN, but a
-page may display a value of a proven twin.
+Amended by [ADR 0027](0027-same-product-link-and-proof.md) (2026-12-29): one stored value per GTIN, but a page may
+display a value of a proven twin and, in ImpactScore version 3 where its vertical is listed, be scored with it.
 
 Amended by [ADR 0028](0028-manufacturer-sites-as-a-source.md) (2026-12-29): `MANUFACTURER` has a datasource, ranked between EPREL
 and Icecat.

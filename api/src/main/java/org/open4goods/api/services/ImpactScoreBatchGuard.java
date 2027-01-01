@@ -323,7 +323,9 @@ public class ImpactScoreBatchGuard implements HealthIndicator {
 				if (check.isOutOfRange(raw)) {
 					implausible.add(p.gtin() + "=" + raw);
 				}
-				String skipped = check.isOfficialSource() ? overriddenOfficialValue(p, criterion, score, vertical, config)
+				// The attributes of the page say nothing of a value taken from another page of its model (GOU-5878)
+				boolean own = !score.getMetadatas().containsKey(Score.TWIN_GTIN_METADATA);
+				String skipped = own && check.isOfficialSource() ? overriddenOfficialValue(p, criterion, score, vertical, config)
 						: null;
 				if (skipped != null) {
 					overridden.add(p.gtin() + " (" + skipped + ")");

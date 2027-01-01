@@ -83,6 +83,8 @@ class TwinOffersSweepConfigTest {
 				"--spring.docker.compose.enabled=false", "--logging.register-shutdown-hook=false")) {
 			assertThat(context.getEnvironment().getProperty(SameProductGroups.ENABLED_VERTICALS_PROPERTY))
 					.isEqualTo(profiles.endsWith("beta") ? "washing-machine,dishwasher,tv,refrigerator" : "");
+			assertThat(context.getEnvironment().getProperty(SameProductSettings.MODEL_SCORE_VERTICALS_PROPERTY))
+					.as("GOU-5878, shipped off everywhere").isEmpty();
 			assertThat(context.getEnvironment().getProperty("api.twin-offers-sweep.interval")).isEqualTo("PT10M");
 		}
 	}
