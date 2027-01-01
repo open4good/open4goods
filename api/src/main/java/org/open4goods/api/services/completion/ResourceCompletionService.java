@@ -35,6 +35,7 @@ import org.open4goods.api.config.yml.ResourceCompletionConfig;
 import org.open4goods.api.config.yml.ResourceCompletionUrlTemplate;
 import org.open4goods.api.services.imagetext.AddedTextDetector;
 import org.open4goods.api.services.reference.ReferenceProjectionService;
+import org.open4goods.api.services.resource.ImageIdentity;
 import org.open4goods.api.services.resource.SourceImageCap;
 import org.open4goods.commons.services.AbstractCompletionService;
 import org.open4goods.commons.services.ResourceService;
@@ -252,6 +253,8 @@ public class ResourceCompletionService extends AbstractCompletionService
     @Override
     public void processProduct(VerticalConfig vertical, Product data)
     {
+        // Before the choice below, where the copy retained could be another one than the cover (GOU-5712)
+        boolean copiesRemoved = ImageIdentity.dropDuplicates(data) > 0;
         Resource coverInPlace = coverResource(data).orElse(null);
         // Before the choice: an image of the brand left out changes the order of the set too
         boolean withBrandImages = data.getResources().stream().anyMatch(ResourceCompletionService::isBrandImage);
@@ -277,7 +280,7 @@ public class ResourceCompletionService extends AbstractCompletionService
 
         data.getResources().forEach(r -> normalizeFileNameIfNeeded(r, data));
 
-        List<Resource> retainedResources = filterRetainedResources(data, vertical, coverInPlace);
+        List<Resource> retainedResources = filterRetainedResources(data, vertical, coverInPlace, copiesRemoved);
         int analysed = analyseChosenImages(imagesToAnalyse, knownAnalyses, vertical);
         retainedResources = retainedResources.stream().filter(r -> !r.isEvicted()).toList();
         data.setResources(retainedResources.stream().collect(Collectors.toSet()));
@@ -308,7 +311,7 @@ public class ResourceCompletionService extends AbstractCompletionService
                 data.gtin(), data.getResources().size(), resourcesToProcess.size(), analysed, trimmed, clusters.size());
 
         if (!keepCoverInPlace(data, isBrandImage(coverInPlace) ? null : coverInPlace, representativeImages,
-                withBrandImages))
+                withBrandImages, copiesRemoved))
         {
             setCoverImage(data, representativeImages);
         }
@@ -483,16 +486,18 @@ public class ResourceCompletionService extends AbstractCompletionService
      * the groups, which must not change the cover (GOU-5019). A {@code PRIMARY} image still replaces a cover that is
      * not one: only the hard tag counts here, as in {@link #setCoverImage}, otherwise the election would run and could
      * pick a third image. A cover without added text is kept the same way on a product with images of its brand
-     * (GOU-5536). The election is unchanged for any other product.
+     * (GOU-5536). The copies of Awin images removed in this pass change the same weight, and keep the cover the same
+     * way (GOU-5712). The election is unchanged for any other product.
      *
      * @param data product to update
      * @param coverInPlace image used as cover before this completion, may be null
      * @param representativeImages one image per image cluster
      * @param withBrandImages whether the product held images of the site of its brand before this completion
+     * @param copiesRemoved whether this completion removed copies of Awin images
      * @return true when the cover was kept
      */
     private boolean keepCoverInPlace(Product data, Resource coverInPlace, List<Resource> representativeImages,
-            boolean withBrandImages)
+            boolean withBrandImages, boolean copiesRemoved)
     {
         if (coverInPlace == null || !data.getResources().contains(coverInPlace))
         {
@@ -502,7 +507,7 @@ public class ResourceCompletionService extends AbstractCompletionService
         // without added text is not elected again (GOU-5536)
         boolean correct = coverInPlace.getImageInfo() != null
                 && !Boolean.TRUE.equals(coverInPlace.getImageInfo().getAddedText());
-        if (!imageCap.isReached(data) && !(withBrandImages && correct))
+        if (!copiesRemoved && !imageCap.isReached(data) && !(withBrandImages && correct))
         {
             return false;
         }
@@ -864,15 +869,17 @@ public class ResourceCompletionService extends AbstractCompletionService
      * @param data product resources to filter
      * @param vertical vertical resource rules
      * @param coverInPlace image used as cover before this completion, may be null
+     * @param copiesRemoved whether this completion removed copies of Awin images
      * @return non-evicted resources
      */
-    private List<Resource> filterRetainedResources(Product data, VerticalConfig vertical, Resource coverInPlace)
+    private List<Resource> filterRetainedResources(Product data, VerticalConfig vertical, Resource coverInPlace,
+            boolean copiesRemoved)
     {
         Set<String> md5s = new HashSet<>();
         ResourcesAggregationConfig resourcesConfig = vertical.getResourcesConfig();
 
         List<Resource> candidates = new ArrayList<>(data.getResources());
-        if (imageCap.isReached(data))
+        if (copiesRemoved || imageCap.isReached(data))
         {
             // Of two identical files, keep the cover, else the one its source declares as the main one (GOU-5019)
             candidates.sort(Comparator.comparing((Resource resource) -> resource != coverInPlace)

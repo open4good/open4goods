@@ -123,7 +123,8 @@ public final class SourceImageCap {
 	/**
 	 * Bounds the images never downloaded, for the products that no completion reads (without vertical or offer): above
 	 * the cap, those the source no longer sends leave first. The images of the last fragment always stay: only the
-	 * completion can choose between them.
+	 * completion can choose between them. An image sent again under another address is still sent
+	 * ({@link ImageIdentity}).
 	 *
 	 * @param source   source of the fragment just merged
 	 * @param sentUrls URLs of this fragment
@@ -137,10 +138,11 @@ public final class SourceImageCap {
 		if (images.size() <= max) {
 			return 0;
 		}
+		Set<String> sentKeys = sentUrls.stream().map(ImageIdentity::key).collect(Collectors.toSet());
 		Set<String> stale = images.stream()
 				.filter(SourceImageCap::isPendingImage)
 				.map(Resource::getUrl)
-				.filter(url -> !sentUrls.contains(url))
+				.filter(url -> !sentKeys.contains(ImageIdentity.key(url)))
 				.sorted()
 				.limit(images.size() - max)
 				.collect(Collectors.toSet());
