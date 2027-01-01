@@ -135,6 +135,18 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   pages already joined. Letters and digits only are compared. Up to 3 last characters may be missing, with at least 5
   kept, when the title has no letter or digit right after: `WFQP90141` proves `WFQP901418VM`, `WFQP901414VM` does
   not. A base model under 5 characters is never proven by a title.
+- **Product number** (GOU-5881): the titles are compared with the model without its final product number (8 digits or
+  more) nor its leading article number (6 digits or more), when they are written apart in `MODEL`: `BDFN26440WC` for
+  `BDFN26440WC 7650303977`, `GKP41521` for `GKP415-21_090246151`, `ELVF44C` for `8012098 ELVF44C`. The model stays whole
+  when only digits or fewer than 5 characters would be left. The numbers are read by `DuplicateGroupOutsiders`, for both
+  uses. The candidate key does not change: two product numbers are two groups. The doubts below are read on the short
+  model.
+- **Shortened model next to the whole one** (GOU-5887), only in a group with such a number: when a title of any page,
+  proven or not, holds the whole cited model, the pages that only cite it shortened are not proven. `BM34WFU48411`
+  (white) leaves `BM34WFU48411A` (anthracite). They are `UNPROVEN` without evidence, or `CONTRADICTED` when a measure
+  also differs (`BBIE12100X`, 72 L, from `BBIE12100XC`, 66 L). When no title holds the whole model, the shortened one
+  still proves (`BDIN38560C` for `BDIN38560CF 7690303877`). The start of a word written after a space does not complete
+  the model: `EW6S326A blanc` does not hold `EW6S326ABL`.
 - **Titles that disagree** (GOU-5550, GOU-5746): a page is never proven, and stays `UNPROVEN` with the title as
   evidence, when
   - one title cites **another model**: at least 4 characters of the base model at a word start, then any other
@@ -145,12 +157,14 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
     letters and digits where the rest of the model has them (`ELF814-3b` for `ELF8142B7158448000`, `ELF1014-4b` for
     `ELF10142N8009875`); `OLED83G6 4K` still cites `OLED83G64LW`. A word of letters as long as the rest of the model
     (`CI-54177 ST` for `CI54177NF`) cites nothing. A word as long as the model, with letters and digits at the same
-    places and one character apart, is another model wherever it differs (`50qv01v` for `50UV01V`).
+    places and one character apart, is another model wherever it differs (`50qv01v` for `50UV01V`). So is another
+    product number of the same series, as long and with the same first 4 digits (`EW6S326A 914342347` for
+    `EW6S326ABL 914342346`).
     Evidence `TITLE`, name `OTHER_MODEL`.
   - some titles sell a **lot** and others the appliance alone. Evidence `TITLE`, name `BUNDLE`.
   - two titles differ on inches, kilograms or place settings, and no title holds both values. Evidence `MEASURE` with
-    the page's own GTIN. Volumes are not compared within a page (total, fridge alone, usable volume). `9/5 kg` and
-    `250/100 L` give both values; on a washer-dryer, the kilograms of all its titles count for each title.
+    the page's own GTIN. Volumes are not compared within a page (total, fridge alone, usable volume). `9/5 kg`, `9+6kg`
+    and `250/100 L` give both values; on a washer-dryer, the kilograms of all its titles count for each title.
 - **Lot**, in a vertical that lists `sameProduct.bundleTerms` (oven only: hood, hob): a title names one of these
   appliances, or a `+` or `ET` right after the base model adds another model: a word holding a digit within the next 3, after
   short words of letters only (`EH 6427 AD+KCT 97 FI`, `GCH E 610 BL+GCH S 482 60 IS`). A combined
@@ -166,7 +180,28 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   over 30 are not read, so a washer at `9 kg` and a washer-dryer page at `9/6 kg` agree. Between two
   different EPREL numbers, a label value also contradicts: attributes of `sameProduct.labelAttributes` in the vertical
   YAML. The same EPREL number proves nothing, since it is often found through the model name.
-- **`UNPROVEN`**: no title cites the model, or the titles disagree, and nothing contradicts a joined page.
+  Two values that do not measure the same thing contradict nothing (GOU-5856):
+  - **washer-dryer**: when a title of either page names one, a page that gives a single capacity does not contradict the
+    other on kilograms (`9 kg` washing, `6 kg` drying). Two pages that give both capacities, with none in common, still do.
+  - **two label scales**: when only one of the two energy classes has a `+` (`A+++` before 2021, `D` since), the
+    attributes of `sameProduct.rescaledLabelAttributes` (class and consumption) are not compared; the others, such as the
+    capacity, are. Ovens and air conditioners declare none: their label still runs from A+++ to D.
+- **Colour** (GOU-5890), in a vertical that lists `sameProduct.colors` (dishwasher, washing machine, refrigerator,
+  oven: white, grey, black and bright colours; `tv`: white and black only): two pages whose titles give two colours are
+  `CONTRADICTED`, evidence `MEASURE` named `COLOR` with the family of each page and the other GTIN
+  (`SameProductColors`, model).
+  - A word may belong to two families: `anthracite` is grey and black, and contradicts neither. A title with several
+    colour words keeps the families of the word that covers all the others (`gris anthracite`: grey and black);
+    without one it says nothing (`inox et noir`).
+  - Each page is compared by the family that most of its titles give, several on a tie (GOU-5894). The pages agree when
+    one of these families is common: a single wrong title does not join a white page (5 white titles, 1 grey) with a
+    grey one, and a tie agrees with each of its families. A page without a read colour is not contradicted. The evidence
+    names the most frequent family of each page, the first of the vertical on a tie.
+  - The colour comes after the other evidence, and a joined page that differs by more than its colour is preferred as
+    witness: when the first evidence from another page is `COLOR`, the two pages are the same model in another colour.
+  - It never replaces the proof: a page whose titles do not cite the model stays `UNPROVEN` when only its colour differs.
+  - The pages of the second colour are not joined with each other: a candidate group has one group of joined pages.
+- **`UNPROVEN`**: no title cites the model, or the titles disagree, and nothing but a colour contradicts a joined page.
 - **Order**: the master page first when it cites the model without doubt, then by GTIN. A doubtful page leaves without
   breaking the group. Only the pages joined by the rule are witnesses against the next ones.
 - **Head** (`headId`, `head`): the master page when it is joined, else the first joined page by the master order. A
@@ -198,10 +233,11 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
 ### Offers of the twins
 
 In a vertical whose flag is on, each joined page carries in `modelGroup.twins.<MARKET>` the active offers of the other
-joined pages, each with its GTIN, and their summary: `minPrice` (price, date, condition), `offersCount`, `conditions`
-(GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are stored only. `price` and `offersCount` stay
-the offers of the page itself, and `gtin` is never set on them. front-api reads the twins when the caller sends
-`joinedOffers=true` (`front-api/AGENTS.md`), as the site does, except for open data (`frontend/AGENTS.md`).
+joined pages, except those out of stock (GOU-5853), each with its GTIN, and their summary: `minPrice` (price, date,
+condition), `offersCount`, `conditions` (GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are
+stored only. `price` and `offersCount` stay the offers of the page itself, and `gtin` is never set on them. front-api
+reads the twins when the caller sends `joinedOffers=true` (`front-api/AGENTS.md`), as the site does, except for open
+data (`frontend/AGENTS.md`).
 
 - **Batch**: computed right after the verdicts, from the offers loaded.
 - **Pass**: `TwinOffersSweepService` (api, every 10 minutes) computes them again from the index of the vertical and
@@ -244,6 +280,8 @@ gives it in `base.nearModel` (`ProductNearModelService`), on the product page on
   - `MEASURE`: name and unit from `texts/edition_<language>.properties` (`near-model.<KEY>`). `LABEL`: name, unit and
     value labels from the attribute matrix, the name without its brackets when they repeat the unit
     (`DIAGONALE_POUCES` only). The numbers are in the format of the edition.
+  - `MEASURE` / `COLOR`: the colours differ and nothing else does, so the site says "same model, another colour". Name
+    and families from the same texts (`near-model.COLOR.<FAMILY>`).
   - `TITLE` / `BUNDLE`: the stored title of each page, in the French editions only. The batch does not store which page
     sells the lot, sometimes both do, so nothing tells it.
   - `CORRECTION` / `SEPARATE`: the fact only, never its proof.
@@ -260,7 +298,7 @@ gives it in `base.nearModel` (`ProductNearModelService`), on the product page on
 - **Cost**: one request for the other pages, limited to the useful fields, and none when the flag is off, when the caller
   does not ask for it or when the verdict gives no link.
 - **Flags**: `sameProduct.nearModel` (vertical YAML, `false` everywhere) or `same-product.near-model-verticals`
-  (front-api only, empty everywhere), whatever `sameProduct.enabled`. `smartphones` and `laptop` are never concerned.
+  (front-api only; `washing-machine,dishwasher,tv,refrigerator` in beta, empty in prod), whatever `sameProduct.enabled`. `smartphones` and `laptop` are never concerned.
   Rollback: turn the flag off.
 
 ## Follow-up after activation

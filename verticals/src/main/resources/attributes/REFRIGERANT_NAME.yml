@@ -2,7 +2,7 @@ key: "REFRIGERANT_NAME"
 faIcon: "mdi-molecule"
 name:
   default: "Refrigerant"
-  fr: "Fluide refrigerant"
+  fr: "Fluide réfrigérant"
   de: "Kältemittel"
 filteringType: "TEXT"
 asScore: false

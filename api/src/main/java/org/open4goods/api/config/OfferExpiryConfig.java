@@ -2,11 +2,14 @@ package org.open4goods.api.config;
 
 import org.open4goods.api.config.yml.OfferExpiryProperties;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.services.BatchPause;
+import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.FeedReadSweepService;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -35,14 +38,24 @@ public class OfferExpiryConfig {
 		return new OfferExpiryByFeedRead(properties.getByFeedRead(), properties.getMinVolumeRatio(), feedReadJournal);
 	}
 
+	/**
+	 * Pause of the long works while a batch runs (GOU-5871). The batch service is asked for at each check only: a work that
+	 * this service depends on can use the pause too.
+	 */
+	@Bean
+	BatchPause batchPause(ObjectProvider<BatchService> batchService) {
+		return new BatchPause(() -> batchService.getObject().runningBatch());
+	}
+
 	@Bean
 	@Conditional(SweepEnabled.class)
 	FeedReadSweepService feedReadSweepService(ProductRepository productRepository, ElasticsearchClient elasticsearchClient,
 			OfferExpiryProperties properties, @Value(Product.INDEX_NAME) String productIndex,
-			FeedReadJournalService feedReadJournal, OfferExpiryByFeedRead offerExpiryByFeedRead) {
+			FeedReadJournalService feedReadJournal, OfferExpiryByFeedRead offerExpiryByFeedRead,
+			BatchPause batchPause) {
 		return new FeedReadSweepService(productRepository, elasticsearchClient, productIndex,
 				properties.getSweepPageSize(), properties.getByFeedRead(), properties.getSweepDelay(),
-				feedReadJournal, offerExpiryByFeedRead);
+				feedReadJournal, offerExpiryByFeedRead, batchPause);
 	}
 
 	/**

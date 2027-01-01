@@ -242,7 +242,8 @@ const heroTitle = computed(() => {
 // Product Gallery Logic
 const { galleryItems } = useProductGallery(
   computed(() => props.product),
-  heroTitle.value
+  heroTitle.value,
+  t
 )
 const showInlineGallery = ref(false)
 const activeInlineGalleryIndex = ref(0)

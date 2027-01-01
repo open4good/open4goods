@@ -17,15 +17,19 @@ datasource per feed. Feeds are still read in the order of the queue, by the sing
 - The read starts (`readStarted`, `startedAt`) for the listener when the worker takes the feed, but is dated from the
   start of its download, even made ahead: this is the date of the picture of the feed. The offers are dated when they
   are processed, so always later. A file can be older when it is processed, at most by the time the previous file took.
-- A failed download is not tried again: the read of that feed, and of no other, ends `FAILED`.
-- At the api shutdown the download stops and its file is deleted; its feed was never started for the listener. The file
-  is also deleted when its feed is not read.
+- A download that fails for a passing reason is tried again, ahead or not (GOU-5870, `remote-file-caching.*`, see the
+  [remotefilecaching README](../remotefilecaching/README.md#new-attempts-gou-5870)): 3 attempts at most by default, one
+  WARN per new attempt in the main log. After several downloads in a row that used up their attempts on one host, a
+  single attempt until it answers. The read keeps the date of its first attempt. After the last one, the read of that
+  feed, and of no other, ends `FAILED`.
+- As soon as the context closes the downloads stop, ahead or not, and their files are deleted; the feed of a download
+  ahead was never started for the listener. The file is also deleted when its feed is not read.
 - With the setting on, once the api stops, the remaining URLs of the datasource are not started.
 
 Each feed URL logs, in the log of its feed and with the setting on or off,
 `Feed timings: download=...ms wait=...ms processing=...ms ahead=... - <feed label>` (WARN). `download` is the time
-taken by the download and the decompression made with it, `wait` the time the worker waited for the file, `processing`
-the rest. With the setting off, `wait` equals `download`.
+taken by the download, its new attempts and their pauses, and the decompression made with it, `wait` the time the worker
+waited for the file, `processing` the rest. With the setting off, `wait` equals `download`.
 
 ### Excluded feeds (GOU-5308)
 
@@ -213,8 +217,9 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
 - `feed.indexation.resume-pass` (GOU-5539): `enabled` (`false` by default, `true` in beta), `max-age` (16 h) and
   `max-resumes` (3). At startup the api queues again the feeds that its last full pass had not finished, with the
   original start of the pass. Rules, limits and rollback: `api/AGENTS.md`.
-- `feed.indexation.line-registry` (GOU-5704, ADR 0030): `off` by default, `measure` in beta; `on` is refused at startup
-  until lots 3a and 3b. See [Feed line registry](#feed-line-registry-gou-5704-adr-0030).
+- `feed.indexation.line-registry` (GOU-5704, ADR 0030): `off` by default, `measure` in beta; `on` skips the unchanged
+  lines and lets the registry of the api decide when their offers go (GOU-5708). See
+  [Feed line registry](#feed-line-registry-gou-5704-adr-0030) and `docs/operations/feed-line-registry.md`.
 
 ## Interrupted imports
 
@@ -224,7 +229,8 @@ import, so a deployment defers the api restart instead of cutting the import
 (GOU-3118). If the api stops anyway, the worker leaves its file as soon as the
 context closes and logs `Feed import interrupted by the api shutdown` in the main
 log and in the feed log, instead of the `Done` line (GOU-5092).
-`FeedIndexingService.destroy()` logs it for a worker still downloading, and the
+A download in progress, or the pause before its next attempt, stops at the same time, with the same line;
+`FeedIndexingService.destroy()` logs it for a worker still blocked on a silent server, and the
 number of queued feeds left. An `Error` (`OutOfMemoryError`...)
 during an import is logged as a `Critical exception` in the feed log, the run
 ends with its `Done` line and the worker keeps importing the next feeds.
@@ -283,8 +289,15 @@ from the columns the CSV configuration of the feed gives to these fields, then t
 the fingerprint; the api uses them in its sample of lines only.
 
 Without a registry (`FeedLineRegistry.NONE`, setting `off`) no fingerprint is computed. An exception of the registry
-never stops a read: it is logged once and the read goes on without it. The fragments are the same with and without a
-registry.
+never stops a read: it is logged once, the registry is told (`abandoned()`) and the read goes on without it. The
+fragments are the same with and without a registry, except in mode `on`.
+
+In mode `on` (GOU-5707), the worker first asks `skips(line, market)`. A skipped line is
+neither parsed nor sent; it counts in `offersIndexed` and in the stock values like a line read, so that the volume of the
+feed does not seem to drop. The other counters of the feed log (presumed stock, refurbished...) only count the lines
+parsed. Before a line is sent, `sending(fragment, line)` lets the registry set `expiresAt` and a callback run once the
+product is written with the offer of that line. A column of noise would leave the fingerprint in one place, `FeedLineFingerprint.IGNORED_COLUMNS`,
+empty today.
 
 ## Presumed stock (GOU-5306)
 

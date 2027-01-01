@@ -1,12 +1,14 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
@@ -98,13 +100,16 @@ class PriceExpirySweepExpiresAtIT {
     void onKeepsTheOffersOfAFutureExpiresAtAndOffDropsThem() {
         ProductRepository repository = new ProductRepository(operations);
 
+        // The feed line registry skips lines (GOU-5708): it follows the offers, none of which it says gone
+        OfferExpiryByFeedRead skipping = new OfferExpiryByFeedRead(Mode.OFF, 0, null);
+        skipping.follow(mock(OfferExpiryByFeedRead.FollowedOffers.class));
         PriceExpirySweepService.SweepReport on = new PriceExpirySweepService(repository, client, Product.INDEX_ALIAS,
-                10, 100, OfferExpiryByFeedRead.OFF, true).sweep(NOW);
+                10, 100, skipping).sweep(NOW);
         assertThat(on.selected()).isZero();
         assertThat(get(SKIPPED).getOffersCount()).isEqualTo(1);
         assertThat(get(RECENT).getOffersCount()).isEqualTo(1);
 
-        // Off by default: the 2 days apply to every offer, whatever its expiresAt
+        // Without the registry skipping lines: the 2 days apply to every offer, whatever its expiresAt
         PriceExpirySweepService.SweepReport off = new PriceExpirySweepService(repository, client, Product.INDEX_ALIAS,
                 10, 100).sweep(NOW);
         assertThat(off.selected()).isEqualTo(2);

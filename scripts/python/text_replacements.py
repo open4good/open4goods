@@ -51,6 +51,8 @@ EXCLUDED_FILES = {
     Path("verticals/src/test/resources/wine-cooler/refrigerator-wine-categories-2026-12-05.json"),
     # The same for the products of freezer replayed by FreezerEprelCompartmentTest (GOU-5274).
     Path("verticals/src/test/resources/freezer/eprel-compartments-2026-12-26.json"),
+    # Offer titles of ovens as stored in production: the rule reads them as they are (GOU-5910)
+    Path("api/src/test/resources/exclusion/oven-titles-2027-01-01.json"),
 }
 
 # Generated content committed by CI (release notes built from PR titles), and front-api answers
