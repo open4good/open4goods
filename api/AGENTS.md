@@ -193,8 +193,8 @@ jumelles. Hors de la liste, l'ordre et les appels ci-dessus.
   changerait les fiches réunies.
 - Une valeur de jumelle n'entre dans la note que par `ImpactScoreModels`, jamais par `modelGroup.twins` ni
   `twinAttributes`. Le générateur d'échelles passe par le même code.
-- Origine lisible dans `scores.<CRITERE>.metadatas` : `twinGtin` et `twinSource`, absents quand la valeur est celle de la
-  fiche.
+- Origine lisible dans `scores.<CRITERE>.metadatas` : `twinGtin` et `twinSource`, absents quand la fiche donne elle-même la
+  valeur, à la meilleure source.
 - Échec de la preuve ou de la seconde note : rien n'est indexé. Échec des jumelles : log, le batch continue.
 
 ## Sauvegarde produits

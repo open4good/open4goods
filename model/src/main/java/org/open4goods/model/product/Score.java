@@ -19,7 +19,8 @@ public class Score implements Validable {
 
 	/**
 	 * {@link #getMetadatas() Metadata} of a criterion scored with the value of another page of the same model
-	 * (GOU-5878, ADR 0027, section 5): the GTIN of that page. Absent when the value is the one of the product.
+	 * (GOU-5878, ADR 0027, section 5): the GTIN of that page. Absent when the product itself gives the value from the
+	 * best source; present when it holds the same value from a lesser one.
 	 */
 	public static final String TWIN_GTIN_METADATA = "twinGtin";
 

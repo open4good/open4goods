@@ -11,8 +11,14 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreModels.Value;
+import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
+import org.open4goods.brand.service.BrandService;
+import org.open4goods.icecat.services.IcecatFeatureResolver;
+import org.open4goods.model.attribute.Attribute;
 import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.product.Product;
@@ -23,6 +29,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
@@ -42,6 +49,7 @@ class ImpactScoreModelsTest {
 			WARRANTY    | 2@shop-a ; 1@eprel                             | 1 | whatever the order of the pages
 			WARRANTY    | 1@eprel ; 2@shop-a+shop-b+shop-c ; 2@shop-d    | 1 | a better source beats any number of pages
 			WARRANTY    | ; 2@shop-a                                     | 2 | a page without value gives nothing
+			WARRANTY    | 5@icecat.biz ; 2@shop-a                        | 5 | the matrix order again, unlike on a single page
 			NOISE_LEVEL | 40@shop-a ; 40@shop-a ; 44@shop-b+shop-c+shop-d | 40 | the value most pages give
 			NOISE_LEVEL | 40@shop-a+shop-b ; 44@shop-c                   | 40 | then the one with the most sources
 			NOISE_LEVEL | 40@shop-a ; 44@shop-b                          | 44 | then the least favourable, lower is better
@@ -78,6 +86,34 @@ class ImpactScoreModelsTest {
 				assertThat(taken.page()).isNotSameAs(pages[i]);
 			}
 		}
+	}
+
+	/**
+	 * The same warranties through the real aggregation, in the words of the sources: one year in the EPREL register, two
+	 * on a merchant site.
+	 */
+	@Test
+	void theWarrantyOfEprelWinsOverTheOneOfAMerchantOnceAggregated() throws Exception {
+		AttributeRealtimeAggregationService aggregation = new AttributeRealtimeAggregationService(mock(BrandService.class),
+				LoggerFactory.getLogger(ImpactScoreModelsTest.class), mock(IcecatFeatureResolver.class),
+				ShippedSourceClasses.RESOLVER);
+		Product merchant = page(0);
+		Product official = page(1);
+		raw(merchant, "Garantie", "2 ans", "shop-a");
+		raw(official, "MINGUARANTEEDGUARANTEE", "1", "eprel");
+		aggregation.onProduct(merchant, DISHWASHER);
+		aggregation.onProduct(official, DISHWASHER);
+		// The aggregation excludes these pages, which have no brand: an excluded page would give nothing
+		List.of(merchant, official).forEach(page -> page.setExcluded(false));
+		assertThat(merchant.getAttributes().getIndexed().get("WARRANTY").getNumericValue()).isEqualTo(2.0);
+		assertThat(official.getAttributes().getIndexed().get("WARRANTY").getNumericValue()).isEqualTo(1.0);
+
+		ImpactScoreModels models = models(merchant, official);
+
+		Value taken = models.taken(merchant).get("WARRANTY");
+		assertThat(taken.raw()).isEqualTo(1.0);
+		assertThat(taken.electedFrom()).isEqualTo("eprel");
+		assertThat(models.taken(official)).isEmpty();
 	}
 
 	/** A merchant gives the same warranty as EPREL: the merchant page is no longer its own source. */
@@ -169,6 +205,13 @@ class ImpactScoreModelsTest {
 		Product product = new Product(index == 0 ? 400_000_000_001L : 4_000_000_000_000L + index);
 		product.setVertical("dishwasher");
 		return product;
+	}
+
+	private static void raw(Product page, String name, String value, String datasource) {
+		ProductAttribute attribute = new ProductAttribute();
+		attribute.setName(name);
+		attribute.addSourceAttribute(new SourcedAttribute(new Attribute(name, value), datasource));
+		page.getAttributes().getAll().put(name, attribute);
 	}
 
 	private static IndexedAttribute give(Product page, String key, String value, String... datasources) {

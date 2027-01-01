@@ -1651,6 +1651,9 @@ class ImpactScoreRealVerticalsTest {
         }
         assertThat(changed).as("models whose first page has another score, or none, page by page").isGreaterThan(1);
 
+        assertThat(brokenRules(vertical, alone)).as("no check breaks by model only")
+                .containsAll(brokenRules(vertical, byModel));
+
         List<Product> others = byModel.stream().filter(page -> page.getId() < MODEL).toList();
         assertThat(v3Notes(others, vertical)).isEqualTo(
                 v3Notes(alone.stream().filter(page -> page.getId() < MODEL).toList(), vertical));
@@ -1810,6 +1813,58 @@ class ImpactScoreRealVerticalsTest {
         assertThat(merchant.getAttributes().getIndexed().get("NOISE_LEVEL").getValue()).isEqualTo("40");
     }
 
+    /**
+     * GOU-5878: a page without capacity joins the one of the two others that is judged first, elected on the score each
+     * page has alone. The shared score never changes that choice, from one batch to the next, not even when the other page
+     * comes first: the proof is at each batch the one of a vertical scored page by page.
+     */
+    @Test
+    void theSharedScoreNeverChangesWhichPagesAreJoined(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = modelScoreVerticals().filter(v -> "dishwasher".equals(v.getId())).findFirst().orElseThrow();
+        Set<String> all = vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet();
+        List<List<Product>> runs = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            List<Product> pages = new ArrayList<>(v3Products(vertical));
+            // The lowest GTIN: it would be elected if it had the score of its model
+            pages.add(modelPage(vertical, 1, 0, "WFQP901418VM", true, Set.of()));
+            pages.add(modelPage(vertical, 1, 1, "WFQP901418VM", true, all));
+            pages.add(modelPage(vertical, 1, 2, "WFQP901418VM", true, all));
+            pages.get(pages.size() - 2).setOfferNames(new LinkedHashSet<>(List.of("Hisense WFQP901418VM 13 couverts")));
+            pages.getLast().setOfferNames(new LinkedHashSet<>(List.of("Hisense WFQP901418VM 14 couverts")));
+            runs.add(pages);
+        }
+        List<Product> alone = runs.getFirst();
+        List<Product> byModel = runs.getLast();
+        Set<List<String>> joined = new LinkedHashSet<>();
+        for (int run = 1; run <= 4; run++) {
+            // From the second batch, the page judged first has worse values than the other one
+            String gtin = joined.isEmpty() ? null : joined.iterator().next().getLast();
+            for (List<Product> pages : runs) {
+                pages.stream().filter(page -> page.gtin().equals(gtin)).forEach(
+                        page -> sourced(sourced(page, "NOISE_LEVEL", "90", "shop"), "WATER_CONSUMPTION", "90", "shop"));
+            }
+            batchModels(vertical, folder.resolve("alone" + run), alone, Set.of(), Set.of());
+            List<String> lines = batchModels(vertical, folder.resolve("by-model" + run), byModel,
+                    Set.of(vertical.getId()), Set.of());
+
+            for (int i = 0; i < alone.size(); i++) {
+                assertThat(proof(byModel.get(i))).as("batch %s, page %s", run, alone.get(i).getId())
+                        .isEqualTo(proof(alone.get(i)));
+            }
+            Map<Long, Product> on = byId(byModel);
+            Product silent = on.get(MODEL + 10);
+            List<String> gtins = silent.getModelGroup().getGtins();
+            assertThat(gtins).as("batch %s", run).hasSize(2).contains(silent.gtin());
+            joined.add(gtins);
+            assertThat(lines).contains("Batch of vertical dishwasher : scored again with one value per model, 1 models of 2 "
+                    + "pages, 1 groups where another order of the pages would join others");
+            Product other = byModel.stream().filter(page -> page.gtin().equals(gtins.getLast())).findFirst().orElseThrow();
+            assertThat(silent.ecoscore().getValue()).isEqualTo(other.ecoscore().getValue());
+            assertThat(byId(alone).get(MODEL + 10).ecoscore()).as("it knows nothing alone").isNull();
+        }
+        assertThat(joined).as("it ends with the values of the other page").hasSize(2);
+    }
+
     /** The cohort of {@link #v3Products} and, for each criterion, the two pages of a model: one lacks it, one is complete. */
     private static List<Product> modelsPerCriterion(VerticalConfig vertical, List<String> criteria) {
         List<Product> pages = new ArrayList<>(v3Products(vertical));
@@ -1871,6 +1926,7 @@ class ImpactScoreRealVerticalsTest {
         ProductRepository repository = mock(ProductRepository.class);
         when(repository.getProductsMatchingVerticalId(vertical)).thenAnswer(call -> pages.stream());
         BatchService batch = batchService(vertical, folder, repository);
+        batch.setImpactScoreGuard(guard());
         batch.setSameProduct(new SameProductSettings(joined, SameProductCorrections.NONE, Set.of(), byModel));
         ch.qos.logback.classic.Logger timings = (ch.qos.logback.classic.Logger) LoggerFactory
                 .getLogger(BatchService.TIMINGS_LOGGER);
@@ -1887,6 +1943,17 @@ class ImpactScoreRealVerticalsTest {
         }
         verify(repository, atLeastOnce()).addToFullindexationQueue(anyCollection());
         return lines.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+    }
+
+    private static ImpactScoreBatchGuard guard() {
+        return new ImpactScoreBatchGuard(new ImpactScoreGuardProperties(), null, null, ShippedSourceClasses.RESOLVER);
+    }
+
+    /** The rules of the real checks that the scored products of a batch break. */
+    private static Set<String> brokenRules(VerticalConfig vertical, List<Product> pages) {
+        List<Product> scored = pages.stream().filter(page -> !page.isExcluded() && page.getOffersCount() > 0).toList();
+        return guard().verify(vertical, scored).violations().stream().map(ImpactScoreBatchGuard.Violation::rule)
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     private static Map<Long, Product> byId(List<Product> pages) {

@@ -416,12 +416,14 @@ others; an excluded page gives nothing.
 
 Examples: a warranty of 1 year from EPREL wins over 2 years from a merchant. Two merchants that
 give 40 and 44 dB on one page each: 44. The warranty is shared although the matrix declares it
-`scope: VARIANT`, which only keeps it out of the joined view.
+`scope: VARIANT`, which only keeps it out of the joined view. Between pages, an Icecat warranty
+follows the matrix too, before a merchant's; on a single page it only fills a missing one.
 
 - A criterion is unknown, hence at the low value, only when no page of the model knows it. The
   coverage and the "not rated" thresholds are those of the model.
 - A criterion computed from several attributes is read whole on one page. When no page holds all
-  of them, it is unknown.
+  of them, it is unknown. When it has several possible attributes, their order in the
+  configuration (`scoreSources`) comes before the order of the sources.
 - The brand criterion takes the most frequent value of the pages, then the lowest.
 - The attributes do not change. The scores out of the matrix stay those of each page.
 
@@ -442,8 +444,9 @@ first decides which one the third page joins, and so whose values it takes.
 
 **Origin of a value.** `scores.<KEY>.metadatas` of a page whose value comes from another one has
 `twinGtin`, the GTIN of that page, and `twinSource`, the datasources it was kept from, when they
-are known. Both are absent when the page holds the value itself. `metadatas` is not indexed: the
-mapping does not change, and `front-api` returns it as it is.
+are known. Both are absent when the page itself gives the value from the best source. A page that
+holds the same value from a lesser source has them. `metadatas` is not indexed: the mapping does
+not change, and `front-api` returns it as it is.
 
 **Scale.** A frozen scale counts each model once, with the same code as the batch
 (`ImpactScoreModels`). Before a vertical is listed, generate its scale again with
