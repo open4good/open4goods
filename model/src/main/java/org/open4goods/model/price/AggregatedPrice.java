@@ -60,7 +60,7 @@ public class AggregatedPrice extends Price {
 	/**
 	 * End of validity of the offer (epoch ms, GOU-5705): the offer stays valid until then, even when it was seen more
 	 * than 2 days ago ({@link OfferValidity}). {@code null}, the default, keeps the 2-day rule. Written only beyond 2
-	 * days, for a feed row skipped because unchanged (GOU-5542, lot 3); nothing writes it before. Searchable on the
+	 * days, for a feed row the api may skip while unchanged ({@link DataFragment#getExpiresAt()}, GOU-5707). Searchable on the
 	 * best offer ({@code price.minPrice.expiresAt}). Not {@link Price#validUntil()}, the date of the microdata.
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
@@ -149,6 +149,7 @@ public class AggregatedPrice extends Price {
 		datasourceName = df.getDatasourceName();
 		feedKey = df.getFeedKey();
 		importedAt = df.getImportedAt();
+		expiresAt = df.getExpiresAt();
 		market = df.getMarket();
 		language = languageOn(market, df.getLanguage());
 		url = df.affiliatedUrlIfPossible();

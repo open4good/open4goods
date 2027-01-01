@@ -71,6 +71,7 @@ sub-category dishwasher /lave-vaisselles/lave-vaisselle-encastrable-60-cm
 sub-category dishwasher /lave-vaisselles/lave-vaisselle-moins-de-40-db
 sub-category dishwasher /lave-vaisselles/lave-vaisselle-pose-libre
 sub-category oven /fours/four-catalyse
+sub-category oven /fours/four-encastrable
 sub-category oven /fours/four-pyrolyse
 sub-category refrigerator /frigos/refrigerateur-100-150-litres
 sub-category refrigerator /frigos/refrigerateur-150-250-litres

@@ -221,17 +221,29 @@ class AttributeValueDerivationsTest {
 	}
 
 	/**
-	 * GOU-4448: a built-in merchant category replaces the "Pose libre" of rakuten.com alone; not a title alone, not a
-	 * value another datasource also carries, not when the signals disagree, not another value (GOU-4462). Legitimate
-	 * free-standing values stay.
+	 * GOU-4448: a built-in merchant category replaces the "Pose libre" of rakuten.com alone, and a cooker category its
+	 * "Intégré" or "Encastrable" (GOU-5911); not a title alone, not a value another datasource also carries, not when
+	 * the signals disagree. Legitimate free-standing values stay.
 	 */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = {
 			// Bosch 3HB4841G2, prod 18/12/2026
 			"rakuten.com=Pose libre|Rakuten=GROS ELECTROMENAGER > FOUR ENCASTRABLE||BUILT_IN",
 			"rakuten.com=Pose libre|Darty FR=GROS ELECTROMENAGER / FOUR ENCASTRABLE / FOUR VAPEUR||BUILT_IN",
-			// GOU-4462: only the free-standing value is replaced, fully integrated is a more precise built-in
-			"rakuten.com=Intégré|Rakuten=GROS ELECTROMENAGER > FOUR ENCASTRABLE||FULLY_INTEGRATED",
+			// GOU-5911: "Intégré" is built-in for an oven (Indesit IO 275P X, 8050147705254), with or without a category
+			"rakuten.com=Intégré|Darty FR=GROS ELECTROMENAGER / FOUR / FOUR ENCASTRABLE||BUILT_IN",
+			"rakuten.com=Intégré|||BUILT_IN",
+			"rakuten.com=FULLY_INTEGRATED|||BUILT_IN",
+			// GOU-5911: Proline PIC5060 (3615993771041) and Falcon NEX 90 (5028683106258) are cookers
+			"rakuten.com=Intégré|Darty FR=GROS ELECTROMENAGER / CUISINIERES / CUISINIERE INDUCTION|Cuisinière Induction Proline Pic5060;Proline PIC5060 - Blanc|FREE_STANDING",
+			"rakuten.com=Intégré|MDA Electromenager=PIANO DE CUISSON||FREE_STANDING",
+			// Cooker titles alone, or next to a built-in category (Samsung NV7B41403BS, 8806094477504): unchanged
+			"rakuten.com=Intégré||Cuisinière Proline PIC5060;Cuisinière induction Proline PIC5060|BUILT_IN",
+			"rakuten.com=Intégré|Darty FR=FOUR ENCASTRABLE|Samsung - Four & cuisinière NV7B41403BS;Four et plaque, cuisinière Samsung NV7B41403BS|BUILT_IN",
+			"rakuten.com=Intégré|Darty FR=FOUR ENCASTRABLE;Boulanger=GROS ELECTROMENAGER>CUISSON>CUISINIERE||BUILT_IN",
+			"rakuten.com=Intégré|Rakuten=ELECTROMENAGER > FOURS ET CUISINIERES||BUILT_IN",
+			// Another datasource carries the built-in value
+			"rakuten.com=Intégré;darty.com=Encastrable|Boulanger=GROS ELECTROMENAGER>CUISSON>CUISINIERE||BUILT_IN",
 			// A title alone does not replace a datasource value
 			"rakuten.com=Pose libre||Four encastrable Bosch HBA534BS0;Bosch HBA534BS0 four encastrable multifonction|FREE_STANDING",
 			// Another datasource carries the value
@@ -242,9 +254,8 @@ class AttributeValueDerivationsTest {
 			"rakuten.com=Pose libre|Boulanger=GROS ELECTROMENAGER>CUISSON>CUISINIERE INDUCTION||FREE_STANDING",
 			"rakuten.com=Pose libre|Rakuten=ELECTROMENAGER > FOURS ET CUISINIERES||FREE_STANDING",
 			"rakuten.com=Encastrable|Rakuten=FOUR ENCASTRABLE||BUILT_IN",
-			// No overridesSources on the free-standing entry
-			"rakuten.com=Encastrable|Boulanger=GROS ELECTROMENAGER>CUISSON>CUISINIERE||BUILT_IN" })
-	void aBuiltInCategoryOverridesRakuten(String sources, String categories, String titles, String expected)
+			"rakuten.com=Encastrable|Boulanger=GROS ELECTROMENAGER>CUISSON>CUISINIERE||FREE_STANDING" })
+	void aMerchantCategoryOverridesRakuten(String sources, String categories, String titles, String expected)
 			throws Exception {
 		Product product = product(categories, titles);
 		ProductAttribute attribute = new ProductAttribute();

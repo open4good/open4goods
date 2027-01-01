@@ -73,7 +73,8 @@ The module exposes configurable security settings via
 
 `impactscore.brand-reliability-verticals` (GOU-4406, GOU-4408) lists the verticals whose V2 matrix takes
 `BRAND_RELIABILITY`. It must equal the api value in every profile (`BrandCriteriaVerticalsParityTest`): the api
-stores the score and its `methodologyRevision`, front-api exposes the matrix. Never set it in one module only.
+stores the score and its `methodologyRevision`, front-api exposes the matrix, `ui` compares the
+revision to write the sitemap (GOU-5922). Never set it in one module only.
 Beta overrides live in `application-beta.yml` (profile `beta` of `jvm-launch.sh`, `spring.profiles.active=nudger,beta`);
 wave 1 (GOU-4442) lists `tv,smartphones,dishwasher` there, prod keeps the blank `application.yml` value.
 The brand part of the ImpactScore (`impactScore.brandCriteria`, `ImpactScoreConfigDto.brandCriteriaEnabled` and
@@ -211,7 +212,7 @@ default), tested with `SameProductViewService.isNearModelEnabled`. Never compute
 An `UNPROVEN` page never carries a `difference`; unknown or incomplete evidence gives none. The proof of a correction is
 never served. The other pages are read in one request limited to the useful fields (`ProductRepository.multiGetFields`),
 never when the flag is off, the parameter absent or the answer a list. A new measure of the model needs its
-`near-model.<KEY>` texts. Rules in `docs/architecture/duplicate-product-pages.md`, "Near model".
+`near-model.<KEY>` texts, a new colour family of `sameProduct.colors` its `near-model.COLOR.<FAMILY>` ones. Rules in `docs/architecture/duplicate-product-pages.md`, "Near model".
 
 The brand score per vertical (GOU-3473) is computed only by `BrandScoreService`: mean ImpactScore of the rated
 products of the category page (current methodology only, `ProductRepository.currentImpactScoreQuery`), brand keys merged through `BrandService.resolve` (never string equality), threshold

@@ -1,6 +1,10 @@
 import { computed, type Ref } from 'vue'
 import type { ProductDto } from '~~/shared/api-client'
 import { buildProductImageAlt } from '~/utils/images/product-image-alt'
+import {
+  displayedProductSource,
+  indexProductSources,
+} from './useProductSources'
 
 export interface ProductGalleryItem {
   id: string
@@ -27,9 +31,14 @@ const DEFAULT_VIDEO_WIDTH = 1280
 const DEFAULT_VIDEO_HEIGHT = 720
 const LOCAL_FALLBACK_IMAGE_SRC = '/images/no-image.png'
 
+/**
+ * Items of the product gallery. `t` names the source of a brand image ("Site
+ * de Bosch"): the technical name shared by the brand sites is never shown.
+ */
 export const useProductGallery = (
   product: Ref<ProductDto> | ProductDto,
-  title?: string
+  title: string | undefined,
+  t: (key: string, named: Record<string, unknown>) => string
 ) => {
   // Handle both ref and raw object
   const productData = computed(() => {
@@ -80,6 +89,16 @@ export const useProductGallery = (
       buildProductImageAlt(productData.value, { fallback: fallbackTitle }) ||
       fallbackTitle
 
+    const sources = indexProductSources(productData.value.datasources?.sources)
+    const sourceCaption = (name: string | null | undefined) =>
+      name?.trim()
+        ? displayedProductSource(
+            name,
+            sources.get(name.trim().toLowerCase()),
+            t
+          ).label
+        : fallbackTitle
+
     const fallbackPoster =
       coverImageRaw.value ?? images[0]?.url ?? images[0]?.originalUrl ?? ''
 
@@ -126,7 +145,7 @@ export const useProductGallery = (
       if (!original) return
 
       const source = normalizeImageSource(image.url) || original
-      const caption = image.datasourceName ?? fallbackTitle
+      const caption = sourceCaption(image.datasourceName)
       const width = fallbackDimension(image.width, DEFAULT_IMAGE_WIDTH)
       const height = fallbackDimension(image.height, DEFAULT_IMAGE_HEIGHT)
 
@@ -151,7 +170,7 @@ export const useProductGallery = (
       const url = video.url ?? ''
       if (!url) return
 
-      const caption = video.datasourceName ?? fallbackTitle
+      const caption = sourceCaption(video.datasourceName)
       const poster = normalizeImageSource(fallbackPoster || coverImageRaw.value)
 
       videoItems.push({

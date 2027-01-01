@@ -106,18 +106,17 @@ The `VerticalsConfigService` is responsible for loading these files.
 
 ## Generation API
 
-`VerticalsGenerationController` (api, admin role) drafts configuration. Every endpoint is read-only: the caller writes
-the YAML files.
+`VerticalsGenerationController` (api, admin role) drafts configuration. No endpoint writes the YAML
+files: the caller does.
 
 ### Impact Scores
 
-- `GET /verticals/{vertical}/ecoscore` runs the `impactscore-generation` prompt and returns YAML for
-  `impactscores/{vertical}.yml`: weights (`criteriasPonderation`), `aiResult`, prompt and raw answer. Cached for one
-  hour; `force=true` runs it again.
-- `GET /verticals/{vertical}/suggestions/impact-prompt` returns the resolved prompt without running it;
-  `POST /verticals/{vertical}/suggestions/impact-config` turns the JSON answer of a model into the same configuration.
-- The result holds neither the `v2` block nor `auditTextsByEdition`: keep those of the file, and review the texts
-  against the new audit.
+- `POST /verticals/{vertical}/impactscore/proposals` asks several models for weights, checks their answers and writes
+  each one as a separate proposal, outside the configuration. `impactscores/{vertical}.yml` only changes in a reviewed
+  pull request.
+- `GET /verticals/{vertical}/impactscore/proposal-prompt` returns the resolved prompt without running it.
+
+Parameters, checks and files: [ai_impact_score_generation.md](ai_impact_score_generation.md).
 
 ### Attributes and Categories
 

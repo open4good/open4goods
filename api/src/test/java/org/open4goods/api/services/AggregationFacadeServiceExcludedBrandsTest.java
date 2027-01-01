@@ -41,6 +41,7 @@ import org.open4goods.icecat.services.IcecatFeatureResolver;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.workers.ProductWrite;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -123,7 +124,7 @@ class AggregationFacadeServiceExcludedBrandsTest {
 	}
 
 	private List<Product> fullQueue() {
-		return new ArrayList<>(repository.getFullProductQueue());
+		return repository.getFullProductQueue().stream().map(ProductWrite::product).toList();
 	}
 
 	@Test

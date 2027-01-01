@@ -16,7 +16,9 @@ factualSummary:
 
 # Laptops have no EPREL label: a laptop with brand and model is not excluded for missing_eprel (GOU-4202). Since the
 # ImpactScore criteria (GOU-4311), a laptop that the V2 thresholds would not rate is excluded for
-# missing_eprel_low_coverage (docs/impactscore/v2-design.md, section 3), unless lowCoverageExclusion is false.
+# missing_eprel_low_coverage (docs/impactscore/v2-design.md, section 3): only the rated laptops stay (owner decision of
+# 01/01/2027, GOU-5928). Applied while the vertical is still hidden, so that no unrated laptop is indexable when it opens.
+# Rollback: lowCoverageExclusion: false (the rule was lifted that way from GOU-4532 to GOU-5928), then a batch.
 eprelRequired: false
 
 # Laptops have no EPREL record to take a model from: a laptop left without model by the model rules takes the family of
@@ -30,11 +32,6 @@ modelFamilyAsModelFallback: true
 brandsWithoutModelReference:
   - VANWIN
   - MICREAR
-
-# GOU-4532: while the vertical is hidden, the coverage rule is lifted. The thresholds excluded 18,748 of the 20,452
-# laptops with offers, out of search too. A laptop under the thresholds stays, not rated (FEW_CRITERIA,
-# NO_REAL_CRITERIA...). Set back to true (or remove) when the vertical opens.
-lowCoverageExclusion: false
 
 # Criteria of impactscores/laptop.yml (DATA_QUALITY comes from _default.yml). EPEAT_TIER and PCF_TOTAL_KGCO2E are not
 # weighted: only Icecat, LOW, projects them.

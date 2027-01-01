@@ -165,11 +165,11 @@ Before version 3 the rule does nothing: such a criterion counts as unknown.
   scale and the next batch, it tells which scale a score comes from. It is also the
   `scaleId` of the daily history ([snapshots.md](snapshots.md)).
 
-**No scale change unless the products without offers are scored again too.** The
-batch only scores the products with offers. One without offers keeps its note as
-long as its `methodologyRevision` is current, and a new scale alone does not
-change that revision: its note would come from the former scale, shown next to
-notes of the new one.
+**A new scale reaches the scores at the next batch.** Alone, it does not change the
+`methodologyRevision`: until that batch, every score still comes from the former
+scale and is shown as current. The batch then scores the products with offers and
+the rated products without offers (`v2-design.md`, 2.5). Without any product with
+offers in the vertical, the latter keep the score of the former scale.
 
 ## 6. Stored fields in version 3
 
@@ -196,8 +196,10 @@ product with offers that is not excluded, rated or not. Two cases differ:
 
 - an excluded product has no `impactScoreMeta`, no score and no rank: the batch clears
   them;
-- a product without offers is not scored: it keeps the assessment of its last batch
-  with offers, so possibly version 2.
+- a product without offers is scored only when it already holds a score, as in version 2
+  (`v2-design.md`, 2.5): same score and same revisions as with offers, without a rank. Its
+  criteria are measured on the frozen scale, even those no product with offers holds. The
+  others keep the assessment of their last batch, so possibly version 2.
 
 ## 7. Explaining a stored score
 

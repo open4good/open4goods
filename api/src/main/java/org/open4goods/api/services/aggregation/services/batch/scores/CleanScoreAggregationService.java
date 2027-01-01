@@ -25,7 +25,16 @@ public class CleanScoreAggregationService extends AbstractScoreAggregationServic
 	@Override
 	public void init(Collection<Product> datas) {
 		super.init(datas);
-		
+		clearScores(datas);
+	}
+
+	@Override
+	public void initOutsideCohort(Collection<Product> products) {
+		super.initOutsideCohort(products);
+		clearScores(products);
+	}
+
+	private static void clearScores(Collection<Product> datas) {
 		for (Product d : datas) {
 			d.getScores().clear();
 		}

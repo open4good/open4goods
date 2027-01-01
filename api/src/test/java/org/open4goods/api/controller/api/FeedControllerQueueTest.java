@@ -2,6 +2,7 @@ package org.open4goods.api.controller.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -80,7 +81,7 @@ class FeedControllerQueueTest {
 		@Bean
 		FeedIndexingService feedIndexingService() throws IOException {
 			RemoteFileCachingService downloads = mock(RemoteFileCachingService.class);
-			when(downloads.downloadToTmpFile(anyString(), anyString())).thenAnswer(invocation -> {
+			when(downloads.downloadToTmpFile(anyString(), anyString(), any())).thenAnswer(invocation -> {
 				DOWNLOAD_STARTED.countDown();
 				DOWNLOAD_RELEASED.await(10, TimeUnit.SECONDS);
 				return null;
