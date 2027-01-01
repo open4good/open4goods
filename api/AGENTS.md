@@ -184,6 +184,19 @@ dans `attributes.indexed` : les notes, les causes d'exclusion, les filtres et l'
 
 `same-product.enabled-verticals` doit avoir la même valeur dans front-api (`BrandCriteriaVerticalsParityTest`).
 
+**Une note par modèle** (GOU-5878, `docs/impactscore/v3-design.md`, 10) : dans une verticale en version 3 ET listée dans
+`impactscore.score-by-model-verticals` (vide, lu par l'api seule), l'ordre du batch change : note fiche par fiche,
+groupes et preuve, `ImpactScoreModels`, seconde note complète, contrôles et historique, puis offres et attributs des
+jumelles. Hors de la liste, l'ordre et les appels ci-dessus.
+
+- La preuve lit la note propre de chaque fiche (fiche maître jugée en premier) : ne jamais lui donner la note partagée, elle
+  changerait les fiches réunies.
+- Une valeur de jumelle n'entre dans la note que par `ImpactScoreModels`, jamais par `modelGroup.twins` ni
+  `twinAttributes`. Le générateur d'échelles passe par le même code.
+- Origine lisible dans `scores.<CRITERE>.metadatas` : `twinGtin` et `twinSource`, absents quand la valeur est celle de la
+  fiche.
+- Échec de la preuve ou de la seconde note : rien n'est indexé. Échec des jumelles : log, le batch continue.
+
 ## Sauvegarde produits
 
 `BackupService.backupProducts()` écrit `products-backup-{N}.gz` dans `api.backup.data-backup-folder`, puis

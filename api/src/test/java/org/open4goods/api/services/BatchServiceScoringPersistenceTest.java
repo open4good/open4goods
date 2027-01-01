@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -30,11 +31,17 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ImpactScoreGuardProperties;
+import org.open4goods.api.config.yml.SameProductSettings;
+import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreModels;
 import org.open4goods.commons.services.ResourceService;
+import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductModelGroup.Relation;
+import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.ImpactScoreConfig;
@@ -43,6 +50,7 @@ import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
+import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -409,6 +417,130 @@ class BatchServiceScoringPersistenceTest {
 		verify(repository, never()).addToFullindexationQueue(anyCollection());
 	}
 
+	/**
+	 * GOU-5878: unless a vertical is both in version 3 and listed, the batch scores once, before the proof of the same
+	 * products and the writing of the twins, by the same calls as without the setting.
+	 */
+	@Test
+	void outsideTheListOrTheVersion3TheBatchScoresOnceBeforeTheProof() {
+		VerticalConfig version3 = v3Vertical();
+		for (Map.Entry<VerticalConfig, SameProductSettings> off : List.of(
+				Map.entry(version3, SameProductSettings.DEFAULT),
+				Map.entry(version3, sameProduct(Set.of("tv"), Set.of())),
+				Map.entry(version3, sameProduct(Set.of("tv"), Set.of("oven"))),
+				Map.entry(v2Vertical(), sameProduct(Set.of("tv"), Set.of("tv"))),
+				Map.entry(vertical(), sameProduct(Set.of("tv"), Set.of("tv"))))) {
+			VerticalConfig vertical = off.getKey();
+			Product[] pages = twins();
+			AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
+			when(aggregation.score(eq(vertical), anySet(), anySet())).thenAnswer(call -> {
+				assertThat(pages).as("scored before the proof").allSatisfy(page -> {
+					assertThat(page.getDuplicateGroup()).isNull();
+					assertThat(page.getModelGroup()).isNull();
+				});
+				return Map.of();
+			});
+			BatchService batch = batchService(aggregation, mock(CompletionFacadeService.class), repository(vertical, pages));
+			batch.setSameProduct(off.getValue());
+
+			batch.batch(vertical);
+
+			verify(aggregation).score(eq(vertical), anySet(), anySet());
+			verify(aggregation, never()).score(any(), any(), any(), any());
+			assertThat(pages).allSatisfy(page -> {
+				assertThat(page.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
+				assertThat(page.getModelGroup().getTwins() != null).as("joined view")
+						.isEqualTo(!off.getValue().enabledVerticals().isEmpty());
+			});
+		}
+	}
+
+	/**
+	 * GOU-5878: a listed vertical in version 3 is scored, proven, then scored again with the models, the products without
+	 * offers rated before the batch included both times; the twins are written last. The checks, the snapshot and the
+	 * history see the second scores only.
+	 */
+	@Test
+	void aVerticalScoredByModelIsScoredAgainBetweenTheProofAndTheTwins() throws Exception {
+		VerticalConfig vertical = v3Vertical();
+		Product[] pages = twins();
+		Product former = scoredProduct(4_000_000_000_009L);
+		former.setOffersCount(0);
+		List<Product> all = List.of(pages[0], pages[1], former);
+		AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
+		when(aggregation.score(eq(vertical), anySet(), anySet())).thenAnswer(call -> {
+			// As a product that only its model makes rated: the second list must not be read again
+			former.getScores().remove("ECOSCORE");
+			all.forEach(page -> assertThat(page.getModelGroup()).isNull());
+			return Map.of();
+		});
+		when(aggregation.score(eq(vertical), anySet(), anySet(), any())).thenAnswer(call -> {
+			assertThat(ids(call.getArgument(1))).containsExactlyInAnyOrder(pages[0].getId(), pages[1].getId());
+			assertThat(ids(call.getArgument(2))).containsExactly(former.getId());
+			assertThat(((ImpactScoreModels) call.getArgument(3)).pageCount()).isEqualTo(2);
+			assertThat(pages).allSatisfy(page -> {
+				assertThat(page.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
+				assertThat(page.getModelGroup().getTwins()).as("the score must not see the twins").isNull();
+				assertThat(page.getModelGroup().getTwinAttributes()).isNull();
+			});
+			all.forEach(page -> page.getScores().put("ECOSCORE", new Score("ECOSCORE", 15.0)));
+			return Map.of();
+		});
+		ProductRepository repository = repository(vertical, all.toArray(Product[]::new));
+		BatchService batch = batchService(aggregation, mock(CompletionFacadeService.class), repository);
+		batch.setSameProduct(sameProduct(Set.of("tv"), Set.of("tv")));
+		ImpactScoreBatchGuard guard = mock(ImpactScoreBatchGuard.class);
+		when(guard.verify(eq(vertical), anyCollection())).thenAnswer(call -> {
+			Collection<Product> checked = call.getArgument(1);
+			assertThat(checked).allSatisfy(page -> assertThat(page.ecoscore().getValue()).isEqualTo(15.0));
+			return new ImpactScoreBatchGuard.Report("tv", null, List.of());
+		});
+		batch.setImpactScoreGuard(guard);
+		ImpactScoreHistoryWriter history = mock(ImpactScoreHistoryWriter.class);
+		batch.setImpactScoreHistoryWriter(history);
+
+		batch.batch(vertical);
+
+		InOrder order = inOrder(aggregation, guard, history, repository);
+		order.verify(aggregation).score(eq(vertical), anySet(), anySet());
+		order.verify(aggregation).score(eq(vertical), anySet(), anySet(), any());
+		order.verify(guard).verify(eq(vertical), anyCollection());
+		order.verify(history).write(eq(vertical), anyCollection(), any());
+		order.verify(repository).addToFullindexationQueue(anyCollection());
+		assertThat(pages).allSatisfy(page -> assertThat(page.getModelGroup().getTwins()).as("joined view").isNotNull());
+	}
+
+	/** GOU-5878: no half-written state. A failure of the proof or of the second scoring leaves everything as indexed. */
+	@Test
+	void nothingIsIndexedWhenTheProofOrTheSecondScoringFails() throws Exception {
+		VerticalConfig vertical = v3Vertical();
+		SameProductSettings failingProof = new SameProductSettings(Set.of(), (id, otherId) -> {
+			throw new IllegalStateException("proof failure");
+		}, Set.of(), Set.of("tv"));
+		for (SameProductSettings settings : List.of(failingProof, sameProduct(Set.of(), Set.of("tv")))) {
+			AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
+			when(aggregation.score(eq(vertical), anySet(), anySet(), any()))
+					.thenThrow(new IllegalStateException("second scoring failure"));
+			ProductRepository repository = repository(vertical, twins());
+			BatchService batch = batchService(aggregation, mock(CompletionFacadeService.class), repository);
+			batch.setSameProduct(settings);
+			ImpactScoreBatchGuard guard = mock(ImpactScoreBatchGuard.class);
+			batch.setImpactScoreGuard(guard);
+			ImpactScoreSnapshotRepository snapshots = mock(ImpactScoreSnapshotRepository.class);
+			batch.setImpactScoreSnapshotRepository(snapshots);
+			ImpactScoreHistoryWriter history = mock(ImpactScoreHistoryWriter.class);
+			batch.setImpactScoreHistoryWriter(history);
+
+			OnDemandBatchStatus status = onDemand(batch, vertical);
+
+			assertThat(status.state()).isEqualTo(OnDemandBatchStatus.State.NOT_INDEXED);
+			assertThat(status.error()).contains(settings == failingProof ? "proof failure" : "second scoring failure");
+			verify(repository, never()).addToFullindexationQueue(anyCollection());
+			verifyNoInteractions(snapshots, history);
+			verify(guard, never()).verify(eq(vertical), anyCollection());
+		}
+	}
+
 	/** GOU-5867: the state of a batch on demand tells that nothing was indexed, whichever of both causes. */
 	@Test
 	void theStateOfTheBatchOnDemandTellsThatNothingWasIndexed() {
@@ -556,6 +688,35 @@ class BatchServiceScoringPersistenceTest {
 		VerticalConfig vertical = new VerticalConfig();
 		vertical.setId("tv");
 		vertical.setImpactScoreConfig(impactScoreConfig);
+		return vertical;
+	}
+
+	private static SameProductSettings sameProduct(Set<String> joined, Set<String> scoredByModel) {
+		return new SameProductSettings(joined, SameProductCorrections.NONE, Set.of(), scoredByModel);
+	}
+
+	/** Two offered pages of the same model. */
+	private static Product[] twins() {
+		return Stream.of(4_000_000_000_001L, 4_000_000_000_002L).map(id -> {
+			Product page = scoredProduct(id);
+			page.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "HISENSE");
+			page.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "WFQP901418VM");
+			page.setOfferNames(Set.of("Hisense WFQP901418VM"));
+			AggregatedPrice offer = new AggregatedPrice();
+			offer.setPrice(400.0);
+			offer.setDatasourceName("shop");
+			offer.setTimeStamp(System.currentTimeMillis());
+			page.getPrice().getOffers().add(offer);
+			return page;
+		}).toArray(Product[]::new);
+	}
+
+	private static VerticalConfig v3Vertical() {
+		VerticalConfig vertical = v2Vertical();
+		ImpactScoreV3Config v3 = new ImpactScoreV3Config();
+		v3.setCriteriasPonderation(Map.of("WARRANTY", 1.0));
+		vertical.getImpactScoreConfig().setV3(v3);
+		vertical.getImpactScoreConfig().setMethodologyVersion(ImpactScoreConfig.METHODOLOGY_V3);
 		return vertical;
 	}
 
