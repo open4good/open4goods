@@ -28,6 +28,9 @@ public record ProductCardOffersDto(
         @Schema(description = "Price trend of new offers", nullable = true)
         ProductPriceTrendDto newTrend,
         @Schema(description = "Price trend of second-hand offers", nullable = true)
-        ProductPriceTrendDto occasionTrend
+        ProductPriceTrendDto occasionTrend,
+        @Schema(description = "Line of the product in a list with one entry per model and capacity. Absent everywhere "
+                + "else, and on a product whose line has no fresh price.", nullable = true)
+        ProductLineDto line
 ) {
 }

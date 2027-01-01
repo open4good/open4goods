@@ -51,7 +51,7 @@ class BrandCriteriaVerticalsParityTest {
 
     /** {@code impactscore.reserved-places-verticals} of both application-beta.yml (GOU-5766). */
     private static final String RESERVED_PLACES_BETA =
-            "dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler";
+            "dishwasher,freezer,laptop,monitor,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler";
 
     private static final Path UI_APPLICATION_YML = Path.of("..", "ui", "src", "main", "resources", "application.yml");
 
@@ -142,8 +142,8 @@ class BrandCriteriaVerticalsParityTest {
     }
 
     /**
-     * ADR 0031 (GOU-5759): the variants are off in every environment, in both modules, until a lot turns them on in
-     * beta.
+     * ADR 0031 (GOU-5763): the lines of the smartphones are on in beta only, in both modules: the pass of the api keeps
+     * up to date the summaries that the lists of the front-api read.
      */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
@@ -151,7 +151,7 @@ class BrandCriteriaVerticalsParityTest {
         String placeholder = "${" + VariantLines.ENABLED_VERTICALS_PROPERTY + "}";
         String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder);
 
-        assertThat(api).as("api %s", profiles).isEmpty();
+        assertThat(api).as("api %s", profiles).isEqualTo(profiles.endsWith("beta") ? "smartphones" : "");
         assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
                 .isEqualTo(api);
     }

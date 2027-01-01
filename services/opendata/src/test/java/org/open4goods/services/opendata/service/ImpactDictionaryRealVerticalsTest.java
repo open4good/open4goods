@@ -109,7 +109,7 @@ class ImpactDictionaryRealVerticalsTest {
     void impactHeadersShouldMatchTheDictionaryForEveryRealVertical() throws IOException {
         List<VerticalConfig> verticals = realVerticals();
         Map<String, Map<String, String>> dictionary = dictionary();
-        assertThat(verticals).hasSize(10);
+        assertThat(verticals).hasSize(11);
         for (VerticalConfig config : verticals) {
             ImpactDataset impact = new ImpactDataset(config, "https://nudger.fr");
             Map<String, String> actual = new LinkedHashMap<>();
@@ -138,7 +138,7 @@ class ImpactDictionaryRealVerticalsTest {
 
         assertThat(verticals).extracting(VerticalConfig::getId).contains("laptop");
         assertThat(service.impactDatasets()).extracting(ImpactDataset::vertical).containsExactlyInAnyOrder(
-                "air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "smartphones", "tv",
+                "air-conditioner", "dishwasher", "freezer", "monitor", "oven", "refrigerator", "smartphones", "tv",
                 "washing-machine", "wine-cooler");
     }
 

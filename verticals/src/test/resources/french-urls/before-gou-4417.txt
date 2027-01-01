@@ -126,6 +126,9 @@ subset freezer impact_medium milieu-de-classement
 subset laptop impact_high moins-bien-classes
 subset laptop impact_low mieux-classes
 subset laptop impact_medium milieu-de-classement
+subset monitor impact_high moins-bien-classes
+subset monitor impact_low mieux-classes
+subset monitor impact_medium milieu-de-classement
 subset oven capacity_compact fours-compacts
 subset oven capacity_large grande-capacite
 subset oven capacity_standard capacite-standard
@@ -179,6 +182,7 @@ vertical air-conditioner /climatiseurs
 vertical dishwasher /lave-vaisselles
 vertical freezer /congelateurs
 vertical laptop /ordinateurs-portables
+vertical monitor /ecrans-pc
 vertical oven /fours
 vertical refrigerator /frigos
 vertical smartphones /smartphones

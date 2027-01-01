@@ -1,0 +1,74 @@
+# Impact score configuration of the monitor vertical, hidden (enabled: false). Weights, thresholds and excluded EPREL
+# categories set by GOU-5623 from the measures of GOU-5576: docs/impactscore/decisions.md, "Moniteurs : note".
+# Criteria, in the direction of the impact:
+#   CLASSE_ENERGY_SDR          EPREL. Regulatory class, neutral to the size.
+#   POWER_CONSUMPTION_SDR      EPREL. Raw watts: a larger screen consumes more.
+#   POWER_DENSITY_SDR          Computed, SDR watts per dm2 of screen (attributes/POWER_DENSITY_SDR.yml).
+#   MINGUARANTEEDSUPPORTYEARS  EPREL. Support guaranteed by the supplier.
+#   WARRANTY                   EPREL, else the merchants (parsers.warranty.eprelOnlyWhenPresent).
+#   TCO_CERTIFIED              TCO registry: generation 10 gives 2, 9 gives 1, "not certified" 0. No value when the
+#                              model is not found with certainty or when the certificate has expired.
+# Displayed, not rated: spare parts, software updates, HDR class, off mode, standby, diagonal, panel, refresh rate.
+# V1 matrix: the V2 weights x 0.90, with DATA_QUALITY 0.10. The vertical starts directly on the V2 methodology; no AI
+# audit stored (aiResult, yamlPrompt).
+criteriasPonderation:
+  CLASSE_ENERGY_SDR: 0.18
+  POWER_CONSUMPTION_SDR: 0.135
+  POWER_DENSITY_SDR: 0.09
+  MINGUARANTEEDSUPPORTYEARS: 0.135
+  WARRANTY: 0.135
+  TCO_CERTIFIED: 0.225
+  DATA_QUALITY: 0.10
+methodologyVersion: 2
+# The energy block covers 0.45, below minRealWeightCoverage: energy alone never rates a monitor.
+v2:
+  criteriasPonderation:
+    CLASSE_ENERGY_SDR: 0.20
+    POWER_CONSUMPTION_SDR: 0.15
+    POWER_DENSITY_SDR: 0.10
+    MINGUARANTEEDSUPPORTYEARS: 0.15
+    WARRANTY: 0.15
+    TCO_CERTIFIED: 0.25
+  minRealWeightCoverage: 0.5
+  minRealCriteriaCount: 3
+  # First places reserved to the products whose criteria are filled in enough (GOU-5744): the order changes, no score
+  # does. On only where impactscore.reserved-places-verticals lists the vertical.
+  reservedPlaces:
+    places: 10
+    minRealWeightCoverage: 0.80
+  eprelRequired: true
+  # PROFESSIONAL_DISPLAY stays admitted: EPREL files gaming monitors there (Samsung Odyssey OLED). The signage displays
+  # sold as monitors (BenQ SL, Philips BDL) are SIGNAGE.
+  excludedEprelCategories: [TELEVISION, SIGNAGE, OTHER]
+  minRatedForPositionLabel: 100
+  positionLabels:
+    - level: excellent
+      minBetterThan: 0.90
+    - level: good
+      minBetterThan: 0.50
+    - level: fair
+      minBetterThan: 0.10
+    - level: poor
+      minBetterThan: 0.0
+  criteriaScoring:  # robust bounds 2 % / 98 %, as in tv
+    POWER_CONSUMPTION_SDR:
+      normalization:
+        method: MINMAX_QUANTILE
+        params:
+          quantileLow: 0.02
+          quantileHigh: 0.98
+    POWER_DENSITY_SDR:
+      normalization:
+        method: MINMAX_QUANTILE
+        params:
+          quantileLow: 0.02
+          quantileHigh: 0.98
+  # Post-batch checks (GOU-4773), read by ImpactScoreBatchGuard only: a failed check is a WARNING, no score changes.
+  criteriaChecks:
+    # W: 9.8 to 33 between the 5th and 95th percentiles (GOU-5576).
+    POWER_CONSUMPTION_SDR: {min: 3.0, max: 300.0, officialSource: true}
+    # W/dm2: 0.7 to 1.35 between the 5th and 95th percentiles (GOU-5576).
+    POWER_DENSITY_SDR: {min: 0.1, max: 5.0}
+    CLASSE_ENERGY_SDR: {officialSource: true}
+    MINGUARANTEEDSUPPORTYEARS: {officialSource: true}
+    TCO_CERTIFIED: {officialSource: true}
