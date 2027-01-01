@@ -39,7 +39,9 @@ Un refus rend le run rouge, avec sa raison dans l'annotation et dans le résumé
 
   Après 13:05 et 20:05, un batch complet qui dure encore donne le refus "place prise".
 - **Fin prévue** après la prochaine de ces limites (12:45, 19:45 ou 23:00), ou après la durée maximale du run (285 min).
-- **Source** inconnue, désactivée en bêta, ou dont une passe tourne déjà.
+- **Projection en cours**, de n'importe quelle source, passage à blanc compris : elle réécrit des fiches entières, comme
+  un batch, et l'un peut effacer l'autre. Le refus nomme la source et son état. Attendre `IDLE` dans `GET /reference-datasets`.
+- **Source** inconnue ou désactivée en bêta.
 
 La fin prévue additionne :
 
@@ -86,6 +88,8 @@ ImpactScore, verticales non lancées. Copier les alertes utiles sur la carte : l
 - **Redémarrage différé** : un déploiement arrivé pendant un batch redémarre l'api dans la minute qui suit sa fin. Le
   script attend 70 s entre deux verticales pour le laisser passer. Un run lancé juste après la fin d'un autre batch peut
   encore être coupé par lui.
+- **Projection lancée après le contrôle**, donc pendant un batch, à la main ou par son horaire : le workflow ne la voit
+  pas, et l'api ne la refuse pas. Ne pas en lancer tant qu'un batch tourne.
 - Le batch d'une verticale ne nettoie pas les fiches sorties des verticales : seul le batch complet le fait.
 
 ## Clé admin

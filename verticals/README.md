@@ -742,8 +742,10 @@ A vertical without a `PRIMARY` axis has no name and no line.
 **Vocabulary, in the vertical YAML** (`variants` block of `smartphones.yml`): generic words skipped before a name,
 optional and kept words by brand, the pattern of a clean manufacturer code, name suffixes, network words, measure and
 capacity units, plausible storage steps, largest memory, memory card and virtual memory words, colour phrases (shades)
-and their `COLOR`, `packWords` (phrases of a title that sells the phone with something else) and `followingWords` (words
-that may follow a name without changing the model). Any other word right after a name, in at least half of the titles of
+and their `COLOR`, `packWords` (phrases of a title that sells the phone with something else), `plusWords` (words after a
+`+` that do not make a pack: "+ eSIM"; any other word after a `+` that does not touch the word before it does, except a
+network, a memory, a memory card or a shade), `otherProductWords` (words that name another product wherever they are:
+"leitzphone", "factice") and `followingWords` (words that may follow a name without changing the model). Any other word right after a name, in at least half of the titles of
 a page that give a name, may be a missing suffix: the page is `UNPROVEN`, evidence `UNKNOWN_WORD`, a line of its own. The
 "Variant lines" log of the batch gives the number of these pages and the most frequent words. Add the word to `suffixes` when it
 names another model, to `followingWords` when it does not, to `shades` when it is a colour.
@@ -754,7 +756,8 @@ names another model, to `followingWords` when it does not, to `shades` when it i
   ("Galaxy S25", not "GALAXY S25"); `candidateKey`: vertical, brand and name.
 - `confidence`: `CONTRADICTED` when a title gives another storage or memory than the stored one, or when the stored
   storage is not a plausible step (12 GB is a memory); `UNPROVEN` when a title names another model, when an unknown word
-  follows the name, when storage is missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
+  follows the name, when at least half of the titles have a word of `otherProductWords` (evidence `OTHER_PRODUCT`), when
+  storage is missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
 - `lineKey` and `lineHead`: a line is one name and one storage, and one memory when the name comes with several
   (`onlyWhenSeveral`). A page that is not `CERTAIN` is a line of its own. The line head follows
   `ProductDuplicateGroups.MASTER_ORDER` with its stability rule (`lineHeadId`, `lineChallengerId`).
@@ -767,7 +770,8 @@ names another model, to `followingWords` when it does not, to `shades` when it i
 **Flags.** Names, proof and lines are computed whatever the flags; nothing reads them while they are off:
 
 - `variants.enabled` (vertical YAML, `false` in `_default.yml` and `smartphones.yml`): turns the variants on.
-  Today it only lets the batch carry the offers of the `SAME_PRODUCT` pages (`modelGroup.twins`, lot 1 code).
+  The batch then carries the offers of the `SAME_PRODUCT` pages (`modelGroup.twins`, lot 1 code), the product page
+  shows them with its own, and its answer carries `base.variants` (GOU-5764).
 - `variants.google` (`false`): sends the variants to Google (GOU-5765). The page of a line of two variant heads or more
   carries `base.productGroup`, which the frontend renders as a `ProductGroup` (`productGroupID` =
   `VariantLines.productGroupId`, 32 hexadecimal characters of the SHA-256 of the line key; `variesBy` color;
@@ -800,7 +804,8 @@ A fresh offer is valid now and seen in the last `maxOfferAge`, as for the twins.
 (`TwinOffersSweepService`, every 10 minutes) recomputes both for the verticals that `variants.enabled` or
 `variants.enabled-verticals` turns on, and writes a page only when a value changed or an expiry is near; its
 script does nothing when the line of the page changed since the read. In front-api, `ProductVariantsService` reads
-them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. No page calls it yet.
+them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. The product page calls it
+once, for `base.productGroup` and `base.variants`.
 
 **Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
 unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product,

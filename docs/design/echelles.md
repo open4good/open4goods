@@ -48,6 +48,17 @@ Détail et inventaires : [`maquettes/echelles/README.md`](maquettes/echelles/REA
 - Règles : `currentColor`, contour par défaut et plein pour l'état actif, `aria-hidden` si l'icône est décorative.
 - Existant : 180 icônes, 22 tailles différentes, 115 imports directs de `@mdi/js` hors du registre.
 
+## Exception : l'accueil seul (GOU-5943)
+
+L'accueil " Vitrine " ([maquette](maquettes/accueil/README.md), `frontend/app/components/home/vitrine/`) s'écarte des règles ci-dessus. Aucune autre page ne reprend ces écarts.
+
+- **Parallaxe** permise, par `useHomeParallax` à partir de 960 px et par `animation-timeline: view()` en dessous. Avec `prefers-reduced-motion`, rien ne bouge et tout est visible.
+- **Aplats vifs et formes découpées** (fond en biais, bandes), toujours par les rôles du thème. Les textes posés dessus gardent le contraste AA au point le plus défavorable, en clair et en sombre.
+- **Ombres au repos** sur les tuiles, le champ de recherche et les produits détourés (niveaux 2 et 3).
+- **Tailles de titre** au-dessus de l'échelle : jusqu'à 67 px sur ordinateur et 46 px sur mobile.
+
+Les arrondis ne changent pas : 8 et 16 px.
+
 ## Notes pour le lot Fondations
 
 - **Nommage des espacements.** `--space-5` vaut 24 px, alors que la classe Vuetify `pa-5` vaut 20 px. Deux options : nommer les jetons en px (`--space-24`), ou réduire `$spacers` aux 8 crans en les renumérotant. À trancher au lot Fondations.

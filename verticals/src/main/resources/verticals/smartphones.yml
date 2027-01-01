@@ -118,6 +118,13 @@ variants:
   packWords: ["pack", "bundle", "montre", "smartwatch", "watch", "écouteurs", "écouteur", "earbuds", "buds", "+ casque",
     "+ enceinte", "mini enceinte", "+ coque", "avec coque", "+ chargeur", "+ batterie externe", "powerbank",
     "verre trempé", "bracelet", "avec original", "avec xiaomi"]
+  # Words after a "+" that do not make a pack ("nano SIM + eSIM", "+ SD 8 Go"). Any other word after a "+" that does not
+  # touch the word before it makes one, except a network word, a memory, a memory card or a shade.
+  plusWords: ["sim", "esim", "e sim", "nano sim", "micro sim", "double sim", "dual sim", "single sim", "mémoire", "ext",
+    "sd", "carte mémoire"]
+  # Words that name another product wherever they are in a title: a page with one in at least half of its titles is not
+  # proven (OTHER_PRODUCT). The Leica Leitzphone is not the Xiaomi 17 Ultra; "factice" is a dummy phone.
+  otherProductWords: ["leitzphone", "factice"]
   # Part of the name only where both follow the same name in the vertical (Redmi Note 14 4G and 5G).
   networkWords: ["5g", "4g"]
   # A number followed by one of these units is a measure, not a name.

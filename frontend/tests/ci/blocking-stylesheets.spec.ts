@@ -58,11 +58,16 @@ const inlinedSheets = (html: string): string[] =>
 for (const { path, sheets, inlineSheets = [] } of PAGES) {
   test(`${path} links the ${sheets.join(', ')} sheets only`, async ({
     request,
-  }) => {
+  }, { project }) => {
+    // `/` runs in the `home-vitrine` project too: one sheet more, of its own (GOU-5944).
+    const expected =
+      project.name === 'home-vitrine'
+        ? [...sheets, 'styles-home-vitrine']
+        : sheets
     const response = await request.get(path)
     expect(response.status()).toBe(200)
     const html = await response.text()
-    expect(linkedSheets(html).sort()).toEqual([...sheets].sort())
+    expect(linkedSheets(html).sort()).toEqual([...expected].sort())
     expect(inlinedSheets(html)).toEqual(inlineSheets)
     if (inlineSheets.length) {
       expect(html.indexOf('data-inline-sheet=')).toBeLessThan(
