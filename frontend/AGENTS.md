@@ -147,6 +147,15 @@
   former step in the flow for a few frames, so `in-page` hides every step but the active one in CSS (GOU-5113). The
   highlights show once (`#home-promises`, no emoji, texts of `home.promises`). A code scanned in the banner runs the
   search on a small screen (`scan-search-mobile` of `SearchSuggestField`) and opens `/<code>` otherwise.
+- "Vitrine" home page (GOU-5944, mockup in `docs/design/maquettes/accueil/`), behind `homeVitrineEnabled`
+  (`NUXT_PUBLIC_HOME_VITRINE_ENABLED`, off by default). `pages/index.vue` keeps the data, the SEO and the JSON-LD for both
+  renders and loads `components/home/vitrine/HomeVitrine.vue` only with the flag: no code nor style of it otherwise
+  (`styles-home-vitrine`). The shell holds the order of the sections. An element moves on scroll with `data-parallax-scroll`
+  (banner) or `data-parallax` (other sections) (speed, from 960 px, `useHomeParallax`: one measure, again when the window or the page height changes) or
+  `data-parallax-drift` (CSS `view()` timeline, under 960 px), never with reduced motion. The cut-out products come from
+  `app/utils/home-vitrine-visuals.ts`; a category without one shows `imageSmall`, then its icon. The LCP element is a
+  product of the banner: never `lazy` nor inside a `SectionReveal`. The `home-vitrine` project of
+  `playwright.ci.config.ts` runs the checks of `/` again with the flag on (port 4101).
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
   categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key
