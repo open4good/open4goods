@@ -538,7 +538,7 @@ guard and before the curated table, on a record given neither by the GTIN nor by
    question open.
 3. Read as the record is: the record is kept. Read the other way: the record of the same name and the same supplier
    replaces it, or none. Nothing read: a "+" record is removed, a record without "+" is removed only when the supplier
-   also registers the "+" model.
+   also registers the "+" model. The correction below (GOU-5957) narrows the first case.
 
 An energy class that ends a model (`KG39 A+`) is no part of its name. Split systems are left out: their "+" joins two
 units. The search signature does not change: a matched product gets the rule at its next refresh
@@ -549,6 +549,25 @@ changed (Doogee Tab A9, A9+, A9 Pro, A9 Pro+, Tab E3+ and Tab G6+), all read and
 with offers: 5,114 matches become 5,105, none gained, none changed, 9 lost (Ulefone Armor 34 Plus, 34 Pro Plus and 27T
 Plus, Logicom Orion E2 Plus, Brondi Amico Vero 4G+, none registered under that name; and three Blackview BV6200 whose
 model `BV6200 PLUS` came from the record itself).
+
+### Correction (GOU-5957, 01/01/2027): appliances
+
+In beta the guard removed the right record of four Miele dishwashers ("Active Plus") and of a Frigelux freezer
+(`CUBECV40A++`). The guard chooses between two models that only a "+" tells apart; three cases are not that choice:
+
+1. **Energy class.** An EPREL model that ends with `A+`, `A++` or `A+++`, glued to a digit or apart, ends with a class of
+   the former scale: the record is kept. The smartphones and tablets group is left out, its label never had these
+   classes. A class glued to another letter (`RF218RRA++`) is not read as one: the guard still judges that record.
+2. **"P" for "Plus".** Merchants cut "Active Plus" to "Active P". The word "P" right after the name, in a title or a
+   reference, is read "Plus" only when the supplier registers this name with the word "Plus" in full, in the record or
+   in another one.
+3. **Name absent.** When no title and no reference holds the name of a "+" record, there is nothing to compare: the
+   record is kept, unless the supplier also registers the model without "+". No title of the G 5812 SC says "SC Front
+   Active". Labels that hold the name and say nothing of the "+", or disagree, still remove the record: the three
+   Blackview BV6200 stay without match.
+
+Offline replay, guard off then on: on 5,114 matched smartphones (prod, 01/01/2027) 9 lose their record, and on 3,622
+tablets 14 change record and none loses it. Both lists are the same as before this correction.
 
 Out of scope: a "+" inside the identifier, as in `The Fairphone (Gen.6+) Model: FP6`. The six Fairphone products matched
 to the Gen.6 and Gen.6+ records are right without this rule.

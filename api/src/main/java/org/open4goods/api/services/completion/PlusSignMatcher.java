@@ -4,8 +4,10 @@ import java.text.Normalizer;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.open4goods.model.util.ProductModelCandidateHelper;
 
@@ -36,6 +38,12 @@ final class PlusSignMatcher
     /** Energy class that ends a model ({@code KG39 A+}): no part of its name. */
     private static final Pattern FINAL_ENERGY_CLASS = Pattern.compile("(?:^|[^a-z0-9])a\\s?\\+\\s*$");
 
+    /**
+     * Energy class of the former scale that ends a model of any group but the smartphones, glued to a digit or apart
+     * ({@code CUBECV40A++}, GOU-5957).
+     */
+    private static final Pattern FORMER_ENERGY_CLASS = Pattern.compile("(?:^|[^a-z])a\\s?\\+{1,3}\\s*$");
+
     /** Final word "Plus" of a model, glued to a digit at most ({@code C1Plus}). */
     private static final Pattern FINAL_WORD = Pattern.compile("(?:(?<=\\d)|(?<=[^a-z0-9]))plus\\s*$");
 
@@ -57,6 +65,9 @@ final class PlusSignMatcher
             + "|\\+(?=[45]g(?![a-z0-9]))"
             + "|\\s+\\+(?=\\s*(?:$|[-,;:()/|]))"
             + "|(?:(?<=\\d)|[^a-z0-9+]{1,3})plus(?![a-z0-9])(?!\\s+" + COMPARED + ")");
+
+    /** "Plus" cut to its first letter by merchants ({@code G 5812 SCi Active P Noir}). */
+    private static final Pattern SHORT_PLUS_AFTER = Pattern.compile("[^a-z0-9+]{1,3}p(?![a-z0-9+])");
 
     /** A "+" of the offer, not of the name, with goods that leave the name without "+". */
     private static final Pattern BUNDLE_AFTER = Pattern.compile("\\s+\\+" + BUNDLED);
@@ -80,6 +91,21 @@ final class PlusSignMatcher
     static boolean isPlus(String model)
     {
         return model != null && !withoutPlus(lower(model)).equals(lower(model));
+    }
+
+    /** Tells whether a model ends with the word "Plus" in full, as {@code G 5812 SCi Active Plus}. */
+    static boolean endsWithPlusWord(String model)
+    {
+        return model != null && FINAL_WORD.matcher(lower(model)).find();
+    }
+
+    /**
+     * Tells whether a model ends with an energy class of the former scale, glued to a digit or apart. Not for
+     * smartphones: their label never had such a class, and {@code 5A+} would be a name there.
+     */
+    static boolean endsWithFormerEnergyClass(String model)
+    {
+        return model != null && FORMER_ENERGY_CLASS.matcher(lower(model)).find();
     }
 
     /**
@@ -106,20 +132,24 @@ final class PlusSignMatcher
      * <p>A strict majority of the offer titles that hold the name decides. A reference of the product written with the
      * "+" decides when the titles do not, and contradicts titles that leave it out: nothing is known then.
      *
-     * @param name       compact name given by {@link #name(String, String)}
-     * @param supplier   supplier left out of the references
-     * @param offerNames offer titles of the product
-     * @param references model, alternate models and MPN of the product
+     * @param name               compact name given by {@link #name(String, String)}
+     * @param supplier           supplier left out of the references
+     * @param offerNames         offer titles of the product
+     * @param references         model, alternate models and MPN of the product
+     * @param plusWordRegistered whether the supplier registers the name with the word "Plus" in full: a "P" after the
+     *                           name is then read "Plus"; asked only when a label has this "P"
      * @return the reading
      */
-    static Reading read(String name, String supplier, Collection<String> offerNames, Collection<String> references)
+    static Reading read(String name, String supplier, Collection<String> offerNames, Collection<String> references,
+            BooleanSupplier plusWordRegistered)
     {
         Pattern pattern = pattern(name);
         int plus = 0;
         int plain = 0;
         for (String offerName : offerNames)
         {
-            Reading reading = offerName == null ? Reading.UNKNOWN : readTitle(pattern, lower(offerName));
+            Reading reading = offerName == null ? Reading.UNKNOWN
+                    : readTitle(pattern, lower(offerName), plusWordRegistered);
             plus += reading == Reading.PLUS ? 1 : 0;
             plain += reading == Reading.PLAIN ? 1 : 0;
         }
@@ -128,7 +158,8 @@ final class PlusSignMatcher
             return Reading.PLUS;
         }
         boolean plusReference = references.stream().filter(Objects::nonNull)
-                .anyMatch(reference -> isPlus(reference) && name.equals(name(reference, supplier)));
+                .anyMatch(reference -> isPlus(reference) && name.equals(name(reference, supplier))
+                        || hasShortPlus(pattern, lower(reference)) && plusWordRegistered.getAsBoolean());
         if (plusReference)
         {
             return plain > plus ? Reading.UNKNOWN : Reading.PLUS;
@@ -136,9 +167,34 @@ final class PlusSignMatcher
         return plain > plus ? Reading.PLAIN : Reading.UNKNOWN;
     }
 
-    /** A title that names the product twice is a "+" one as soon as one of them is. */
-    private static Reading readTitle(Pattern name, String title)
+    /**
+     * Tells whether a label of the product holds the name, whatever follows it.
+     *
+     * @param name       compact name given by {@link #name(String, String)}
+     * @param supplier   supplier left out of the references
+     * @param offerNames offer titles of the product
+     * @param references model, alternate models and MPN of the product
+     * @return false when the labels have nothing to compare with the name
+     */
+    static boolean isNamed(String name, String supplier, Collection<String> offerNames, Collection<String> references)
     {
+        Pattern pattern = pattern(name);
+        return Stream.concat(offerNames.stream(), references.stream()).filter(Objects::nonNull)
+                .anyMatch(label -> pattern.matcher(lower(label)).find() || name.equals(name(label, supplier)));
+    }
+
+    private static boolean hasShortPlus(Pattern name, String label)
+    {
+        return name.matcher(label).results().anyMatch(match -> follows(SHORT_PLUS_AFTER, label, match.end()));
+    }
+
+    /** A title that names the product twice is a "+" one as soon as one of them is. */
+    private static Reading readTitle(Pattern name, String title, BooleanSupplier plusWordRegistered)
+    {
+        if (hasShortPlus(name, title) && plusWordRegistered.getAsBoolean())
+        {
+            return Reading.PLUS;
+        }
         Reading reading = Reading.UNKNOWN;
         Matcher matcher = name.matcher(title);
         while (matcher.find())
