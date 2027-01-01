@@ -57,43 +57,76 @@ const handleIntersect = (isIntersecting: boolean) => {
   }
 }
 
-const chosenId = ref<string | null>(null)
-const failedId = ref<string | null>(null)
-const failedCategory = computed(() =>
-  categories.value.find(({ id }) => id === failedId.value)
-)
-const place = useTemplateRef<HTMLElement>('place')
-
-const openWizard = async (id: string) => {
-  failedId.value = null
-  chosenId.value = id
+// As for the detail of a category, in the wizard. The code may still come later: the next click finds it.
+const WIZARD_TIMEOUT_MS = 10000
+const waitForWizard = async () => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<boolean>(resolve => {
+    timer = setTimeout(() => resolve(false), WIZARD_TIMEOUT_MS)
+  })
   const loaded = loadWizard().then(
     () => true,
     () => false
   )
-  // The button leaves with the others: the focus waits on their place, then the wizard takes it.
-  await nextTick()
+  const isReady = await Promise.race([loaded, timeout])
+  clearTimeout(timer)
+  return isReady
+}
+
+// Whether the visitor scrolls from now on. The opening may itself move the page (scroll anchoring), once it is drawn.
+const followScroll = () => {
+  let start = window.scrollY
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      start = window.scrollY
+    })
+  )
+  return () => Math.abs(window.scrollY - start) > 1
+}
+
+const state = ref<'choice' | 'loading' | 'open' | 'failed'>('choice')
+const chosenId = ref('')
+const keepScroll = ref(false)
+const failedCategory = computed(() =>
+  state.value === 'failed'
+    ? categories.value.find(({ id }) => id === chosenId.value)
+    : undefined
+)
+const place = useTemplateRef<HTMLElement>('place')
+
+const openWizard = async (id: string) => {
+  chosenId.value = id
   if (!wizard.value) {
+    state.value = 'loading'
+    // The button leaves with the others: the focus waits on their place, then the wizard takes it.
+    await nextTick()
     place.value?.focus({ preventScroll: true })
+    const hasScrolled = followScroll()
+
+    if (!(await waitForWizard())) {
+      const hasFocus = document.activeElement === place.value
+      state.value = 'failed'
+      await nextTick()
+      if (hasFocus) {
+        place.value
+          ?.querySelector<HTMLElement>(`[data-category="${CSS.escape(id)}"]`)
+          ?.focus({ preventScroll: true })
+      }
+      return
+    }
+    keepScroll.value = hasScrolled()
   }
-  if (await loaded) {
-    return
-  }
-  chosenId.value = null
-  failedId.value = id
-  await nextTick()
-  place.value
-    ?.querySelector<HTMLElement>(`[data-category="${CSS.escape(id)}"]`)
-    ?.focus({ preventScroll: true })
+  state.value = 'open'
 }
 </script>
 
 <template>
   <section
+    v-if="categories.length"
     id="home-assistant"
     v-intersect.once="handleIntersect"
     class="vitrine-assistant"
-    :class="{ 'vitrine-assistant--open': chosenId }"
+    :class="{ 'vitrine-assistant--open': state !== 'choice' }"
     aria-labelledby="home-assistant-title"
   >
     <img
@@ -117,14 +150,15 @@ const openWizard = async (id: string) => {
       <div ref="place" class="vitrine-assistant__place" tabindex="-1">
         <component
           :is="wizard"
-          v-if="chosenId && wizard"
+          v-if="state === 'open'"
           placement="home"
           :verticals="verticals"
           :initial-category-id="chosenId"
           initial-category-chosen
+          :keep-scroll="keepScroll"
           in-page
         />
-        <div v-else-if="chosenId" class="vitrine-assistant__holder">
+        <div v-else-if="state === 'loading'" class="vitrine-assistant__holder">
           <v-progress-circular indeterminate size="48" aria-hidden="true" />
         </div>
         <div
@@ -146,19 +180,19 @@ const openWizard = async (id: string) => {
             {{ category.title }}
           </v-btn>
         </div>
-      </div>
 
-      <p class="vitrine-assistant__status" role="status">
-        <span v-if="chosenId && !wizard" class="vitrine-assistant__loading">
-          {{ t('nudge-tool.steps.category.loading') }}
-        </span>
-        <template v-else-if="failedCategory">
-          {{ t('home.assistant.loadError') }}
-          <NuxtLink :to="failedCategory.href">{{
-            failedCategory.title
-          }}</NuxtLink>
-        </template>
-      </p>
+        <p class="vitrine-assistant__status" role="status">
+          <span v-if="state === 'loading'" class="d-sr-only">
+            {{ t('nudge-tool.steps.category.loading') }}
+          </span>
+          <template v-else-if="failedCategory">
+            {{ t('home.assistant.loadError') }}
+            <NuxtLink :to="failedCategory.href">{{
+              failedCategory.title
+            }}</NuxtLink>
+          </template>
+        </p>
+      </div>
     </div>
   </section>
 </template>
@@ -168,7 +202,7 @@ const openWizard = async (id: string) => {
 .vitrine-assistant
   position: relative
   display: grid
-  row-gap: 60px
+  gap: 60px
   padding: 80px var(--home-vitrine-gutter, 20px) 60px
 
   &__oven
@@ -197,7 +231,7 @@ const openWizard = async (id: string) => {
 
   &__place
     display: grid
-    align-items: start
+    place-content: start stretch
 
     &:focus-visible
       outline: 2px solid rgb(var(--v-theme-focus-ring))
@@ -226,7 +260,7 @@ const openWizard = async (id: string) => {
   &__holder
     display: grid
     place-items: center
-    align-self: stretch
+    min-height: inherit
     border: 1px solid rgb(var(--v-theme-border-subtle))
     border-radius: var(--radius-card, 16px)
     background: rgb(var(--v-theme-surface-card))
@@ -241,25 +275,15 @@ const openWizard = async (id: string) => {
     a
       color: rgb(var(--v-theme-text-link))
 
-  // Read by assistive technologies only: the spinner shows it.
-  &__loading
-    position: absolute
-    width: 1px
-    height: 1px
-    overflow: hidden
-    clip-path: inset(50%)
-    white-space: nowrap
-
-  // Room of the wizard from the click on: neither its code nor the questions of the category move what follows. The
-  // tallest first question of the nine categories takes 665 px up to 960 px wide and 566 beyond, and about ten more
-  // when the steps are animated. The wizard caps itself at the window minus 32 px.
+  // Room of the wizard from the click on: nothing that follows moves, when its code is late or missing as when the
+  // questions of the category come. The tallest first question of the nine categories takes 665 px up to 960 px wide
+  // and 566 beyond, and about ten more when the steps are animated. The wizard caps itself at the window minus 32 px.
   &--open &__place
     min-height: min(690px, calc(100vh - 32px))
 
 @media (min-width: 960px)
   .vitrine-assistant
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr)
-    column-gap: 60px
     padding: 90px max(var(--home-vitrine-gutter, 20px), (100% - var(--home-vitrine-width, 1240px)) / 2) 130px
 
     &__oven

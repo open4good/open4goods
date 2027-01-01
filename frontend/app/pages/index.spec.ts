@@ -563,6 +563,16 @@ describe.each([
     }
   )
 
+  it.runIf(vitrine)('hides the assistant without any category', async () => {
+    const categories = categoriesMockData.value
+    categoriesMockData.value = []
+    const wrapper = await mountHomePage()
+    categoriesMockData.value = categories
+
+    expect(wrapper.find('[data-testid="home-vitrine"]').exists()).toBe(true)
+    expect(wrapper.find('#home-assistant').exists()).toBe(false)
+  })
+
   it('shows the image of the first section from the server render, with priority', async () => {
     const wrapper = await mountHomePage()
 

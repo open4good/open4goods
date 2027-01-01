@@ -148,6 +148,51 @@ test.describe('assistant and guides without script', () => {
   })
 })
 
+// The page cuts what is wider than it: no scrollbar shows that a long name pushed its block out of the screen.
+for (const width of [320, 375, 390, 960, 1240]) {
+  test(`${width} px: the longest names of category fit in their block of guides`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    const names = [
+      'Réfrigérateurs',
+      'Geschirrspüler',
+      'Waschmaschinen',
+      'Weinkühlschränke',
+    ]
+    const faults = await page.getByTestId('home-guides').evaluate(
+      (section, names) =>
+        [...section.querySelectorAll('h3 a')].flatMap(link => {
+          const block = link.closest('.vitrine-guides__block')!
+          const product = block
+            .querySelector('.vitrine-guides__object')!
+            .getBoundingClientRect()
+          return names.flatMap(name => {
+            link.textContent = name
+            const lines = link.getClientRects()
+            const { left, right, top } = link.getBoundingClientRect()
+            const panel = block
+              .querySelector('.vitrine-guides__panel')!
+              .getBoundingClientRect()
+            return [
+              lines.length > 1 && `${name} is cut`,
+              right > product.left &&
+                left < product.right &&
+                top < product.bottom &&
+                `${name} is under the product`,
+              panel.right > block.getBoundingClientRect().right + 1 &&
+                `${name} widens its block`,
+            ].filter(Boolean)
+          })
+        }),
+      names
+    )
+    expect(faults).toEqual([])
+  })
+}
+
 test.describe('movement on scroll', () => {
   const product = '.home-banner [data-parallax-drift]'
   const movement = (selector: string) => {

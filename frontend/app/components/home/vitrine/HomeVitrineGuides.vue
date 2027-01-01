@@ -47,10 +47,8 @@ const blocks = computed(() => {
       object: resolveObject(id),
       image: props.verticals.find(vertical => vertical.id === id)?.imageSmall,
       icon: icon || 'mdi-shape-outline',
-      classes: [
-        `vitrine-guides__block--tone-${tone}`,
-        { 'vitrine-guides__block--large': span === 7 },
-      ],
+      isLarge: span === 7,
+      tone,
       style: { '--span': span, '--medium-span': mediumSpan },
       guides: guides.map(guide => ({
         href: guide.href,
@@ -80,10 +78,13 @@ const blocks = computed(() => {
           v-for="block in blocks"
           :key="block.id"
           class="vitrine-guides__block"
-          :class="block.classes"
+          :class="{ 'vitrine-guides__block--large': block.isLarge }"
           :style="block.style"
         >
-          <div class="vitrine-guides__panel">
+          <div
+            class="vitrine-guides__panel"
+            :class="`vitrine-guides__panel--tone-${block.tone}`"
+          >
             <h3 class="vitrine-guides__category">
               <NuxtLink :to="block.href">{{ block.title }}</NuxtLink>
             </h3>
@@ -165,52 +166,51 @@ const blocks = computed(() => {
   &__block
     position: relative
     display: grid
-    min-width: 0
+    // Never the width of a long name: the page would cut the block.
+    grid-template-columns: minmax(0, 1fr)
+    container-type: inline-size
 
   // The fill is that of the texts' own box, so that their contrast is the one they show. Its slanted edges run over
   // the grid cell by `--slant` on the right: upwards, or downwards on even blocks.
   &__panel
     margin-top: calc(-1 * var(--slant))
     padding: calc(28px + var(--slant)) 20px 32px
-    background: var(--block-fill)
-    color: var(--block-text)
+    color: rgb(var(--v-theme-text-on-gradient))
     clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%)
+
+    // Each fill with the text role made for it. Two blocks that touch never share theirs (`layoutGuideWall`).
+    &--tone-0
+      background: rgb(var(--v-theme-gradient-start))
+
+    &--tone-1,
+    &--tone-4
+      background: rgb(var(--v-theme-brand-ink))
+      color: rgb(var(--v-theme-text-on-inverse))
+
+    &--tone-2
+      background: rgb(var(--v-theme-gradient-end))
+
+    &--tone-3
+      background: rgba(var(--v-theme-gradient-start), 0.25)
+      color: rgb(var(--v-theme-text-primary))
+
+    &--tone-4
+      background: rgb(var(--v-theme-surface-inverse))
 
   &__block:nth-child(even) &__panel
     margin-block: 0 calc(-1 * var(--slant))
     padding-block: 28px calc(32px + var(--slant))
     clip-path: polygon(0 0, 100% var(--slant), 100% 100%, 0 calc(100% - var(--slant)))
 
-  // Each fill with the text role made for it. Two blocks that touch never share theirs (`layoutGuideWall`).
-  &__block--tone-0
-    --block-fill: rgb(var(--v-theme-gradient-start))
-    --block-text: rgb(var(--v-theme-text-on-gradient))
-
-  &__block--tone-1
-    --block-fill: rgb(var(--v-theme-brand-ink))
-    --block-text: rgb(var(--v-theme-text-on-inverse))
-
-  &__block--tone-2
-    --block-fill: rgb(var(--v-theme-gradient-end))
-    --block-text: rgb(var(--v-theme-text-on-gradient))
-
-  &__block--tone-3
-    --block-fill: rgba(var(--v-theme-gradient-start), 0.25)
-    --block-text: rgb(var(--v-theme-text-primary))
-
-  &__block--tone-4
-    --block-fill: rgb(var(--v-theme-surface-inverse))
-    --block-text: rgb(var(--v-theme-text-on-inverse))
-
   // In dark, `brand-ink` is too close to the end of the gradient to tell two neighbours apart.
-  .v-theme--dark-v1 &__block--tone-1
-    --block-fill: rgba(var(--v-theme-gradient-end), 0.4)
-    --block-text: rgb(var(--v-theme-text-primary))
+  .v-theme--dark-v1 &__panel--tone-1
+    background: rgba(var(--v-theme-gradient-end), 0.4)
+    color: rgb(var(--v-theme-text-primary))
 
   &__category
     margin: 0 0 var(--space-12)
     padding-right: calc(var(--object-width) - 4px)
-    font-size: 26px
+    font-size: clamp(24px, 6.2vw, 26px)
     font-weight: 700
     line-height: 1.05
     letter-spacing: -0.02em
@@ -222,7 +222,7 @@ const blocks = computed(() => {
     list-style: none
     // A long list takes two columns where the block has room for them.
     columns: 2 260px
-    column-gap: var(--space-32)
+    gap: var(--space-32)
 
     &:not(:has(li:nth-child(7)))
       columns: auto
@@ -264,6 +264,19 @@ const blocks = computed(() => {
     background: rgb(var(--v-theme-surface-card))
     color: rgb(var(--v-theme-text-accent))
 
+// The longest names ("Weinkühlschränke") do not fit beside the product: it moves up, off their line.
+@media (max-width: 389.98px)
+  .vitrine-guides
+    --object-height: 84px
+    --object-sink: 22px
+
+    &__category
+      padding-right: 0
+
+    // Its shadow would fall on the name.
+    &__object
+      filter: none
+
 @media (min-width: 960px)
   .vitrine-guides
     --object-width: 168px
@@ -293,7 +306,8 @@ const blocks = computed(() => {
 
     &__category
       padding-right: 0
-      font-size: 30px
+      // 30 px, less in the narrowest blocks: "Weinkühlschränke" keeps one line.
+      font-size: clamp(26px, 9.6cqi, 30px)
 
     &__block--large &__category
       padding-right: var(--object-width)

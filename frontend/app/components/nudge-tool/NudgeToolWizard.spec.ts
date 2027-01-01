@@ -572,6 +572,33 @@ describe('NudgeToolWizard', () => {
       }
     })
 
+    it('moves neither the page nor the focus of a visitor who went on while its code was on its way', async () => {
+      const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+      // Title above the screen: it would come back.
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, -200, 300, 20)
+      )
+      const field = document.createElement('input')
+      document.body.append(field)
+      fetchCategoryById.mockResolvedValue(detailOf('tv'))
+
+      for (const keepScroll of [false, true]) {
+        scrollIntoView.mockClear()
+        field.focus()
+        const { wrapper, activeStep } = await mountWizard(
+          { attachTo: document.body },
+          { initialCategoryId: 'tv', initialCategoryChosen: true, keepScroll }
+        )
+        await vi.waitFor(() => expect(activeStep()).toBe('group-price'))
+        await flushPromises()
+        expect(scrollIntoView.mock.calls.length > 0).toBe(!keepScroll)
+        expect(document.activeElement).toBe(field)
+        wrapper.unmount()
+      }
+      field.remove()
+      vi.restoreAllMocks()
+    })
+
     it('ignores the second click of a double click that started on a button of the page', async () => {
       fetchCategoryById.mockResolvedValue(detailOf('tv'))
       const { wrapper, activeStep } = await mountWizard(

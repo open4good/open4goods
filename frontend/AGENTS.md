@@ -160,7 +160,8 @@
   `NudgeToolWizard` is asked for when the section enters the screen, and the wizard replaces the buttons at the click, on
   the category chosen: `initial-category-chosen` sends the `category` step once and brings the focus (without it,
   `initial-category-id` is the category of the page, not a choice). The place keeps the height of the tallest first
-  question from the click on: measure it again when a question changes. Guides (`HomeVitrineGuides`): every published
+  question from the click on, also when the code is missing or 10 s late: measure it again when a question changes.
+  `keep-scroll` leaves the page where a visitor has scrolled meanwhile. Guides (`HomeVitrineGuides`): every published
   guide, in full rows of two or three blocks for any number of categories, two blocks that touch never of the same
   colour (`layoutGuideWall`, five colours at least).
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets

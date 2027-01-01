@@ -328,6 +328,8 @@ const props = defineProps<{
   // The visitor chose `initialCategoryId` on a button of the page that mounts the wizard (GOU-5947): the choice counts
   // in the usage events, and the keyboard focus comes to the wizard.
   initialCategoryChosen?: boolean
+  // The visitor has scrolled since that choice: the page stays where they are.
+  keepScroll?: boolean
   initialSubsets?: string[]
   assistantConfig?: NudgeToolConfigDto
   assistantCategoryId?: string | null
@@ -901,7 +903,10 @@ const loadCategoryDetail = async (categoryId: string) => {
 
 // The first question is known once the config of the category is there. Until then the wizard shows the `loading` step,
 // at once: a height that changes later would move the page. On failure that step offers to try again.
-const onCategorySelect = async (categoryId: string) => {
+const onCategorySelect = async (
+  categoryId: string,
+  focusOptions: FocusOptions = { preventScroll: true }
+) => {
   if (isAssistantMode.value || pendingCategoryId.value === categoryId) {
     return
   }
@@ -938,18 +943,21 @@ const onCategorySelect = async (categoryId: string) => {
   if (selection === lastSelection) {
     hasLoadingStep.value = false
     if (hasFocusOnFrame) {
-      headerRef.value?.querySelector('h2')?.focus()
+      headerRef.value?.querySelector('h2')?.focus(focusOptions)
     }
   }
 }
 
 const selectCategory = (categoryId: string) => {
   // The step also emits the category it is mounted with (category page): not a choice of the visitor.
-  if (categoryId !== selectedCategoryId.value) {
+  const isChoice = categoryId !== selectedCategoryId.value
+  if (isChoice) {
     trackAssistantStep({ step: 'category', vertical: categoryId })
   }
   void onCategorySelect(categoryId)
-  void showStepTitle()
+  if (isChoice || !props.keepScroll) {
+    void showStepTitle()
+  }
 }
 
 // The second click of a double click on a category lands on what took its place, such as the bubble that goes back to
@@ -971,11 +979,16 @@ const ignoreDoubleClickOnCategory = (event: MouseEvent) => {
 const takeOverChoice = async () => {
   trackAssistantStep({ step: 'category', vertical: props.initialCategoryId })
   await nextTick()
-  const target = pendingCategoryId.value
-    ? windowWrapperRef.value
-    : headerRef.value?.querySelector('h2')
-  target?.focus({ preventScroll: true })
-  void showStepTitle()
+  // Not from another part of the page, where the visitor may have gone while the code of the wizard was on its way.
+  if (document.activeElement?.contains(headerRef.value ?? null)) {
+    const target = pendingCategoryId.value
+      ? windowWrapperRef.value
+      : headerRef.value?.querySelector('h2')
+    target?.focus({ preventScroll: true })
+  }
+  if (!props.keepScroll) {
+    void showStepTitle()
+  }
 }
 
 const retryCategory = () => {
@@ -983,7 +996,7 @@ const retryCategory = () => {
     trackInteraction()
     // The button leaves with the error: the focus stays in the wizard, on the frame that holds every step.
     windowWrapperRef.value?.focus({ preventScroll: true })
-    void onCategorySelect(selectedCategoryId.value)
+    void onCategorySelect(selectedCategoryId.value, { preventScroll: false })
   }
 }
 
