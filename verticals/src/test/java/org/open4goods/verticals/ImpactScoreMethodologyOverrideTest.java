@@ -15,6 +15,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.vertical.ImpactScoreLowValueRule;
 import org.open4goods.model.vertical.ImpactScoreScale;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -49,7 +50,7 @@ class ImpactScoreMethodologyOverrideTest {
         assertThatThrownBy(() -> ImpactScoreMethodology.parseOverrides("tv")).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> ImpactScoreMethodology.parseOverrides("tv:")).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> ImpactScoreMethodology.parseOverrides("tv:two")).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> ImpactScoreMethodology.parseOverrides("tv:3"))
+        assertThatThrownBy(() -> ImpactScoreMethodology.parseOverrides("tv:4"))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("not one of");
         assertThatThrownBy(() -> ImpactScoreMethodology.parseOverrides("tv:0")).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> ImpactScoreMethodology.parseOverrides("tv:1,tv:2"))
@@ -161,7 +162,33 @@ class ImpactScoreMethodologyOverrideTest {
 
     @Test
     void outOfRangeVersionFailsTheStartup() {
-        assertThatThrownBy(() -> load("tv:3")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> load("tv:4")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void versionThreeStartsOnlyWithAScaleGeneratedFromProduction() {
+        // GOU-5820: the shipped scales come from the open data, so no environment can switch a vertical on them
+        List<String> rated = load(null).getConfigsWithoutDefault().stream().map(VerticalConfig::getId)
+                .filter(id -> !"laptop".equals(id)).sorted().toList();
+        assertThat(rated).hasSize(9);
+        for (String id : rated) {
+            assertThatThrownBy(() -> load(id + ":3")).as(id).isInstanceOf(IllegalStateException.class)
+                    .hasMessageEndingWith("is unusable: the scale is provisional: generate it from a production export");
+        }
+        assertThatThrownBy(() -> load("laptop:3")).as("not enough known values for a scale")
+                .hasMessageContaining("requires the scale file scales/laptop.v3.yml");
+
+        // A simulation or a test accepts them: each file is complete for its matrix
+        VerticalsConfigService simulation = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(),
+                String.join(":3,", rated) + ":3", Set.of(), Set.of(), true);
+        for (String id : rated) {
+            var config = simulation.getConfigById(id).getImpactScoreConfig();
+            assertThat(config.effectiveMethodologyVersion()).as(id).isEqualTo(3);
+            assertThat(config.getScale().getCriteria()).as(id)
+                    .containsOnlyKeys(config.activeCriteriasPonderation().keySet().toArray(String[]::new));
+            assertThat(config.getScaleRevision()).as(id).matches("[0-9a-f]{8}");
+        }
     }
 
     @Test
@@ -205,8 +232,9 @@ class ImpactScoreMethodologyOverrideTest {
                 for (int i = 0; i < resources.length; i++) {
                     String added = replaced.get(resources[i].getFilename());
                     if (added != null) {
-                        resources[i] = named(resources[i].getFilename(),
-                                resources[i].getContentAsString(StandardCharsets.UTF_8) + added);
+                        // The v3 block is the last one of a file: the given one replaces it
+                        resources[i] = named(resources[i].getFilename(), resources[i]
+                                .getContentAsString(StandardCharsets.UTF_8).split("(?m)^v3:", 2)[0] + added);
                     }
                 }
             }
@@ -298,7 +326,7 @@ class ImpactScoreMethodologyOverrideTest {
         assertThat(scale.getLowValueRule()).isEqualTo(ImpactScoreLowValueRule.P25);
         assertThat(scale.getCriteria().get("WARRANTY").getMax()).isEqualTo(5.0);
         assertThat(scale.getCriteria().get("WARRANTY").getLowValue()).isEqualTo(2.0);
-        assertThat(service.readScale("refrigerator")).as("no file").isNull();
+        assertThat(service.readScale("laptop")).as("no file").isNull();
         assertThatThrownBy(() -> service.readScale("oven")).as("unknown rule").isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("oven");
     }

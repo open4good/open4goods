@@ -13,10 +13,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
@@ -115,6 +117,24 @@ class ImpactScoreTablesTest {
         weights.put("WEIGHT", weights.get("WEIGHT") + 0.0000001);
 
         assertThat(new ImpactScoreTables(List.of(oven)).fill(document)).isNotEqualTo(before);
+    }
+
+    /** GOU-5820: version 3 reads the scale file, never the normalization of the attribute. */
+    @Test
+    void theScalesOfVersion3AreTheFrozenOnes() {
+        VerticalConfig dishwasher = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(), "dishwasher:3",
+                Set.of(), Set.of(), true).getConfigById("dishwasher");
+        ImpactScoreScale scale = dishwasher.getImpactScoreConfig().getScale();
+        scale.getCriteria().get("WEIGHT").setMin(12.5);
+        scale.getCriteria().get("WEIGHT").setMax(98.0);
+        scale.getCriteria().get("WEIGHT").setLowValue(1.25);
+
+        assertThat(new ImpactScoreTables(List.of(dishwasher)).fill(block("echelles", "dishwasher", "")).lines())
+                .contains("| Critère | Méthode | Bornes | Unité | Sens | Note | Note si la valeur est inconnue |")
+                .anyMatch(row -> row.contains("| bornes fixes | 12,5 à 98 | kg |") && row.endsWith("| 0 à 5 | 1,25 |"))
+                .noneMatch(row -> row.contains("de la catégorie"));
+        assertThat(tables.fill(block("echelles", "dishwasher", ""))).doesNotContain("inconnue");
     }
 
     @Test

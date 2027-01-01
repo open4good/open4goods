@@ -45,14 +45,12 @@ public class ImpactScoreConfig {
 	/** The ImpactScore V3 methodology: V2 with frozen scales and a published low value for an unknown criterion. */
 	public static final int METHODOLOGY_V3 = 3;
 
-	/**
-	 * Methodology versions a configuration may declare or an environment override may force. Version 3 has its
-	 * configuration but no scoring yet: it is refused at load time.
-	 */
-	public static final List<Integer> SUPPORTED_METHODOLOGY_VERSIONS = List.of(METHODOLOGY_V1, METHODOLOGY_V2);
+	/** Methodology versions a configuration may declare or an environment override may force. */
+	public static final List<Integer> SUPPORTED_METHODOLOGY_VERSIONS = List.of(METHODOLOGY_V1, METHODOLOGY_V2,
+			METHODOLOGY_V3);
 
 	/**
-	 * Active methodology version declared by the file: 1 (default) or 2. The only key a switch to V2 changes.
+	 * Active methodology version declared by the file: 1 (default), 2 or 3. The only key a switch of version changes.
 	 */
 	private Integer methodologyVersion = METHODOLOGY_V1;
 
@@ -147,7 +145,7 @@ public class ImpactScoreConfig {
 	/**
 	 * The version applied to the vertical: the environment override, else {@link #getMethodologyVersion()}, else 1.
 	 *
-	 * @return 1 or 2 once the configuration is validated
+	 * @return 1, 2 or 3 once the configuration is validated
 	 */
 	public int effectiveMethodologyVersion() {
 		if (methodologyVersionOverride != null) {

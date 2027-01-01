@@ -87,6 +87,27 @@ v2:
     REPAIRABILITY_OR_DURABILITY_INDEX: {min: 0.0, max: 10.0}
     NOISE_LEVEL: {officialSource: true}
     CLASSE_ENERGY: {officialSource: true}
+# ImpactScore version 3 (GOU-5820, docs/impactscore/v3-design.md), dormant: read only when the effective version is 3.
+# Weights of the v2 block, provisional. criteriaScoring chooses the bounds of
+# scales/washing-machine.v3.yml when that file is generated; the batch reads the file, never these methods.
+v3:
+  criteriasPonderation:
+    WATER_CONSUMPTION: 0.2045455
+    WARRANTY: 0.1136364
+    ENERGY_EFFICIENCY_INDEX: 0.2500000
+    NOISE_LEVEL: 0.0340909
+    POWER_CONSUMPTION_OFF: 0.0227273
+    WEIGHT: 0.0340909
+    REPAIRABILITY_OR_DURABILITY_INDEX: 0.1363636
+    CLASSE_ENERGY: 0.2045455
+  brandCriteriasPonderation:
+    BRAND_RELIABILITY: 0.05
+  criteriaScoring:
+    WATER_CONSUMPTION: {normalization: {method: MINMAX_QUANTILE, params: {quantileLow: 0.02, quantileHigh: 0.98}}}
+    ENERGY_EFFICIENCY_INDEX: {normalization: {method: MINMAX_QUANTILE, params: {quantileLow: 0.02, quantileHigh: 0.98}}}
+    POWER_CONSUMPTION_OFF: {normalization: {method: MINMAX_FIXED, params: {fixedMin: 0.0, fixedMax: 1.0}}}
+    # A year is worth one point, whatever the other products have; above 5 years, nothing more.
+    WARRANTY: {normalization: {method: MINMAX_FIXED, params: {fixedMin: 0.0, fixedMax: 5.0}}}
 yamlPrompt: "---\nkey: \"impactscore-generation\"\naiService: \"GEMINI\"\nsystemPrompt: \"Tu es un agent expert en évaluation\
   \ environnementale des produits électriques et electroniques.\\nAdopte une démarche d'expert en analyse du cycle de vie\
   \ des produits.\\nNous allons travailler sur des Machines à laver\\nNe fournir en réponse que du JSON, conformément à la\

@@ -21,6 +21,7 @@ import org.open4goods.model.vertical.AttributeComparisonRule;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalConfig.NumericBoundsConfig;
 import org.open4goods.model.vertical.VerticalConfig.WarrantyParserConfig;
@@ -130,7 +131,11 @@ final class ImpactScoreTables {
     }
 
     private static String scales(VerticalConfig vertical) {
-        return markdown(List.of("Critère", "Méthode", "Bornes", "Unité", "Sens", "Note"),
+        List<String> header = new ArrayList<>(List.of("Critère", "Méthode", "Bornes", "Unité", "Sens", "Note"));
+        if (vertical.getImpactScoreConfig().isV3Active()) {
+            header.add("Note si la valeur est inconnue");
+        }
+        return markdown(header,
                 criteria(vertical).stream().map(criterion -> {
                     ScoreNormalizationConfig normalization = normalization(vertical, criterion);
                     ScoreNormalizationParams params = normalization.getParams();
@@ -158,9 +163,13 @@ final class ImpactScoreTables {
                     default -> throw new IllegalStateException(
                             "No description of " + normalization.getMethod() + " for " + criterion.getKey());
                     }
-                    return List.of(title(criterion), method, bounds,
+                    List<String> row = new ArrayList<>(List.of(title(criterion), method, bounds,
                             criterion.getNumericMapping().isEmpty() ? unit(criterion) : "points", direction(criterion),
-                            number(scoring.getScale().getMin()) + " à " + number(scoring.getScale().getMax()));
+                            number(scoring.getScale().getMin()) + " à " + number(scoring.getScale().getMax())));
+                    if (vertical.getImpactScoreConfig().isV3Active()) {
+                        row.add(number(frozenScale(vertical, criterion).getLowValue()));
+                    }
+                    return row;
                 }).toList());
     }
 
@@ -296,14 +305,23 @@ final class ImpactScoreTables {
     }
 
     /**
-     * The normalization the api applies (AbstractScoreAggregationService.effectiveScoring): the override of the
-     * {@code v2} block when it names a method, else the one of the attribute.
+     * The normalization the api applies (AbstractScoreAggregationService.effectiveScoring): in version 3 the frozen
+     * bounds, else the override of the {@code v2} block when it names a method, else the one of the attribute.
      */
     private static ScoreNormalizationConfig normalization(VerticalConfig vertical, AttributeConfig criterion) {
         ScoreScoringConfig override = vertical.getImpactScoreConfig().criteriaScoring(criterion.getKey());
         ScoreScoringConfig scoring = criterion.getScoring();
         if (scoring == null || scoring.getTransform() != ScoreTransform.NONE) {
             throw new IllegalStateException("No description of the scoring of " + criterion.getKey());
+        }
+        if (vertical.getImpactScoreConfig().isV3Active()) {
+            ImpactScoreScale.Criterion frozen = frozenScale(vertical, criterion);
+            ScoreNormalizationConfig bounds = new ScoreNormalizationConfig();
+            bounds.setMethod(ScoreNormalizationMethod.MINMAX_FIXED);
+            bounds.setParams(new ScoreNormalizationParams());
+            bounds.getParams().setFixedMin(frozen.getMin());
+            bounds.getParams().setFixedMax(frozen.getMax());
+            return bounds;
         }
         ScoreNormalizationMethod overriding = override == null ? null : override.getNormalization().getMethod();
         ScoreNormalizationConfig normalization = overriding == null ? scoring.getNormalization()
@@ -312,6 +330,13 @@ final class ImpactScoreTables {
             throw new IllegalStateException(criterion.getKey() + " has no normalization method");
         }
         return normalization;
+    }
+
+    /** The frozen scale of a criterion, in version 3 only. */
+    private static ImpactScoreScale.Criterion frozenScale(VerticalConfig vertical, AttributeConfig criterion) {
+        return Objects.requireNonNull(
+                vertical.getImpactScoreConfig().getScale().getCriteria().get(criterion.getKey()),
+                () -> vertical.getId() + " has no frozen scale for " + criterion.getKey());
     }
 
     /** The range outside which the aggregation drops a value (AttributeRealtimeAggregationService.checkBounds). */

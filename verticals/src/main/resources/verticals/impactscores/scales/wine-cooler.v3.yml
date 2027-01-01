@@ -1,0 +1,20 @@
+# Frozen scale of ImpactScore version 3, generated: never edited by hand (docs/impactscore/v3-design.md).
+# Provisional: not a production export. No vertical can be in version 3 with it.
+# Generated again by:
+#   mvn -pl api -am test -Dtest='ImpactScoreSimulationTest#simulateV3' -Dsurefire.failIfNoSpecifiedTests=false
+#     -Dimpactscore.simulation.input=<folder of the exports> -Dimpactscore.simulation.scales=<this folder>
+#     -Dimpactscore.simulation.export-date='2026-12-27'
+#     -Dimpactscore.simulation.scale-source='open data of 2026-12-27, with the EPREL type of the air conditioners'
+#     -Dimpactscore.simulation.reparse='POWER_CONSUMPTION_OFF,POWER_CONSUMPTION_STANDBY'
+vertical: wine-cooler
+provisional: true
+source: "open data of 2026-12-27, with the EPREL type of the air conditioners"
+exportDate: 2026-12-27
+lowValueRule: P25
+ratedCount: 505
+criteria:
+  CLASSE_ENERGY: {min: 10.0, max: 100.0, lowValue: 0.0, knownCount: 505}
+  ENERGY_CONSUMPTION_ANNUAL: {min: 75.0, max: 190.0, lowValue: 1.8261, knownCount: 505}
+  NOISE_LEVEL: {min: 26.0, max: 44.0, lowValue: 1.3889, knownCount: 505}
+  WARRANTY: {min: 0.0, max: 5.0, lowValue: 2.0, knownCount: 504}
+  WEIGHT: {min: 19.81, max: 144.1, lowValue: 2.3785, knownCount: 220}
