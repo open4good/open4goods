@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -30,6 +31,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 
@@ -47,6 +49,7 @@ import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.ImpactScoreBatchGuard;
+import org.open4goods.api.services.ImpactScoreHistoryIndexer;
 import org.open4goods.api.services.ImpactScoreHistoryWriter;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
@@ -67,6 +70,7 @@ import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
+import org.open4goods.model.impactscore.ImpactScoreHistory;
 import org.open4goods.model.impactscore.ImpactScoreSnapshot;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.EcoScoreRanking;
@@ -87,6 +91,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
+import org.open4goods.services.productrepository.impactscore.ImpactScoreHistoryRepository;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -1277,7 +1282,8 @@ class ImpactScoreRealVerticalsTest {
             throws Exception {
         Map<String, AppliedScale> scales = aggregationFacadeService(folder).getScoringAggregator().score(cohort, vertical);
         new ImpactScoreHistoryWriter(folder.resolve("history"), null, null,
-                Clock.fixed(Instant.parse("2027-01-" + day + "T10:00:00Z"), ZoneOffset.UTC)).write(vertical, cohort, scales);
+                Clock.fixed(Instant.parse("2027-01-" + day + "T10:00:00Z"), ZoneOffset.UTC)).write(vertical, cohort, scales,
+                ImpactScoreModels.NONE);
         return JsonMapper.builder().build()
                 .readTree(folder.resolve("history/" + vertical.getId() + "/2027-01-" + day + ".scale.json").toFile())
                 .get("scaleId").asString();
@@ -1783,6 +1789,107 @@ class ImpactScoreRealVerticalsTest {
     }
 
     /**
+     * GOU-5878: when the whole model no longer knows enough, its page without offers loses its score for good: no batch
+     * scores it again. It must then hold what it has alone, and nothing of a model it can leave unnoticed.
+     */
+    @Test
+    void aPageWithoutOffersThatItsModelNoLongerRatesKeepsNothingOfIt(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = modelScoreVerticals().filter(v -> "dishwasher".equals(v.getId())).findFirst().orElseThrow();
+        List<Product> pages = new ArrayList<>(v3Products(vertical));
+        Product offered = modelPage(vertical, 1, 0, "WFQP901418VM", true,
+                vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet());
+        Product former = sourced(modelPage(vertical, 1, 1, "WFQP901418VM", false, Set.of()), "WARRANTY", "2", "shop-a");
+        former.getScores().put(Product.ECOSCORE_NAME, new Score(Product.ECOSCORE_NAME, 11.0));
+        pages.addAll(List.of(offered, former));
+        Set<String> byModel = Set.of(vertical.getId());
+        batchModels(vertical, folder.resolve("rated"), pages, byModel, Set.of());
+        assertThat(former.ecoscore().getValue()).isEqualTo(offered.ecoscore().getValue());
+
+        // EPREL withdraws the record: a noise level is left, and a warranty from a better source
+        offered.getAttributes().getIndexed().clear();
+        sourced(sourced(offered, "WARRANTY", "1", "eprel"), "NOISE_LEVEL", "44", "shop-a");
+        for (String run : List.of("lost", "next")) {
+            batchModels(vertical, folder.resolve(run), pages, byModel, Set.of());
+
+            assertThat(offered.getScores().keySet()).as("%s: the offered page is still scored with its model", run)
+                    .contains("WARRANTY", "NOISE_LEVEL");
+            assertNotRated(offered, ImpactScoreMeta.NotRatedReason.LOW_COVERAGE);
+            assertNotRated(former, ImpactScoreMeta.NotRatedReason.FEW_CRITERIA);
+            assertThat(former.getScores().get("WARRANTY").getValue()).as("%s: its own warranty", run).isEqualTo(2.0);
+            assertThat(former.getScores()).as(run).doesNotContainKey("NOISE_LEVEL");
+            assertThat(former.getImpactScoreMeta().getRealCriteria()).as(run).containsExactly("WARRANTY");
+            assertThat(former.getScores().values()).as(run).allSatisfy(
+                    score -> assertThat(score.getMetadatas()).doesNotContainKey(Score.TWIN_GTIN_METADATA));
+        }
+    }
+
+    /**
+     * GOU-5878: the history of a product gives the share of the ranked models placed behind it, like its page, whether
+     * the batch counts pages or models, with ties. The files name the models they count, so a rebuild finds every day
+     * again, those written before the setting, with it and after it.
+     */
+    @Test
+    void theHistoryGivesTheShareOfThePageWhetherPagesOrModelsAreCounted(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = modelScoreVerticals().filter(v -> "dishwasher".equals(v.getId())).findFirst().orElseThrow();
+        Set<String> all = vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet();
+        List<Product> pages = new ArrayList<>();
+        // Ten models, from the worst to the best: three pages for the first five, one for the others, a tie
+        for (int model = 0; model < 10; model++) {
+            int place = model == 7 ? 6 : model;
+            for (int page = 0; page < (model < 5 ? 3 : 1); page++) {
+                pages.add(sourced(sourced(
+                        modelPage(vertical, model, page, "WFQP9" + (char) ('A' + model) + "1418VM", true, all),
+                        "NOISE_LEVEL", String.valueOf(56 - place), "shop"),
+                        "WATER_CONSUMPTION", String.valueOf(16 - place), "shop"));
+            }
+        }
+        Map<String, ImpactScoreHistory> documents = new TreeMap<>();
+        ImpactScoreHistoryRepository index = mock(ImpactScoreHistoryRepository.class);
+        doAnswer(call -> {
+            List<ImpactScoreHistory> saved = call.getArgument(0);
+            saved.forEach(document -> documents.put(document.gtin(), document));
+            return null;
+        }).when(index).saveAll(any());
+        Path files = folder.resolve("history");
+        ImpactScoreHistoryIndexer indexer = new ImpactScoreHistoryIndexer(files, index);
+
+        Map<Product, List<List<Long>>> shown = new java.util.IdentityHashMap<>();
+        // One point per week: a day without the setting, one with it, then without it again
+        for (String day : List.of("2027-02-01", "2027-02-08", "2027-02-15")) {
+            boolean byModel = "2027-02-08".equals(day);
+            batchModels(vertical, folder.resolve(day), pages, byModel ? Set.of(vertical.getId()) : Set.of(), Set.of(),
+                    batch -> {
+                        batch.setImpactScoreHistoryWriter(new ImpactScoreHistoryWriter(files, null, null,
+                                Clock.fixed(Instant.parse(day + "T12:00:00Z"), ZoneOffset.UTC)));
+                        batch.setImpactScoreHistoryIndexer(indexer);
+                    });
+
+            List<String> lines = gunzip(files.resolve("dishwasher/" + day + ".csv.gz")).lines().skip(1).toList();
+            assertThat(lines).hasSize(20).allSatisfy(line -> {
+                long gtin = Long.parseLong(line.substring(0, line.indexOf(',')));
+                long model = (gtin - MODEL) / 10;
+                assertThat(line.substring(line.lastIndexOf(',') + 1)).as(line)
+                        .isEqualTo(byModel && model < 5 ? String.valueOf(MODEL + 10 * model) : "");
+            });
+            for (Product page : pages) {
+                shown.computeIfAbsent(page, key -> new ArrayList<>())
+                        .add(List.of(page.ecoscore().getRanking().longValue(), page.getRanking().getGlobalCount()));
+                assertThat(documents.get(String.valueOf(page.getId())).points()).as("page %s, %s", page.getId(), day)
+                        .extracting(point -> List.of(point.placedAfter(), point.ratedCount()))
+                        .isEqualTo(shown.get(page));
+            }
+            Product seventh = byId(pages).get(MODEL + 60);
+            assertThat(shown.get(seventh).getLast()).as("six models worse, five of them with three pages")
+                    .isEqualTo(byModel ? List.of(6L, 10L) : List.of(16L, 20L));
+        }
+
+        Map<String, ImpactScoreHistory> daily = Map.copyOf(documents);
+        documents.clear();
+        indexer.rebuild();
+        assertThat(documents).isEqualTo(daily);
+    }
+
+    /**
      * GOU-5878: EPREL says one year and a merchant two, then two merchants disagree: one value, one score, and the
      * sources of each page unchanged.
      */
@@ -1923,11 +2030,18 @@ class ImpactScoreRealVerticalsTest {
     /** One batch of a vertical on these pages; gives back the lines of its timings log. */
     private static List<String> batchModels(VerticalConfig vertical, Path folder, List<Product> pages,
             Set<String> byModel, Set<String> joined) {
+        return batchModels(vertical, folder, pages, byModel, joined, batch -> {
+        });
+    }
+
+    private static List<String> batchModels(VerticalConfig vertical, Path folder, List<Product> pages,
+            Set<String> byModel, Set<String> joined, Consumer<BatchService> settings) {
         ProductRepository repository = mock(ProductRepository.class);
         when(repository.getProductsMatchingVerticalId(vertical)).thenAnswer(call -> pages.stream());
         BatchService batch = batchService(vertical, folder, repository);
         batch.setImpactScoreGuard(guard());
         batch.setSameProduct(new SameProductSettings(joined, SameProductCorrections.NONE, Set.of(), byModel));
+        settings.accept(batch);
         ch.qos.logback.classic.Logger timings = (ch.qos.logback.classic.Logger) LoggerFactory
                 .getLogger(BatchService.TIMINGS_LOGGER);
         ListAppender<ILoggingEvent> lines = new ListAppender<>();
@@ -2093,6 +2207,12 @@ class ImpactScoreRealVerticalsTest {
                     + json.toJson(product.getImpactScoreMeta()));
         }
         return scored;
+    }
+
+    private static String gunzip(Path file) throws Exception {
+        try (InputStream in = new GZIPInputStream(Files.newInputStream(file))) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     private static void assertNotRated(Product product, ImpactScoreMeta.NotRatedReason reason) {

@@ -430,7 +430,8 @@ follows the matrix too, before a merchant's; on a single page it only fills a mi
 **Positions.** One page per model enters the count, the statistics and the ranks: the head of
 the group, or the lowest GTIN when the head has no offer. The other pages with offers get the
 same position. A page without offers has no position, and is rated only in the two cases of
-section 9.
+section 9. When its model does not rate it either, it holds what it has alone, and nothing of its
+twins: no later batch may score it again.
 
 **Order of the batch.** The proof elects the page it judges first with the score each page has
 alone. So the batch scores page by page, proves the models, scores again with them, then runs
@@ -451,7 +452,11 @@ not change, and `front-api` returns it as it is.
 **Scale.** A frozen scale counts each model once, with the same code as the batch
 (`ImpactScoreModels`). Before a vertical is listed, generate its scale again with
 `-Dimpactscore.simulation.score-by-model=<verticals>`, on an export that holds the pages without
-offers and the `modelGroup` of each page. The `ratedCount` of the daily history still counts
-pages.
+offers and the `modelGroup` of each page.
+
+**Daily history.** In the CSV file, `position` and `ratedCount` count models, as on the page, and
+`modelGroup` names the model of each line, so the index counts the models placed behind
+([snapshots.md](snapshots.md)). The counts of `scale.json`, of the monthly snapshot and of the
+batch checks still count pages.
 
 A page that leaves its model gets its own score back at the next batch.

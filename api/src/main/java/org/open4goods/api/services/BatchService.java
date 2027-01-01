@@ -38,6 +38,7 @@ import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScore
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.api.services.metriks.ProductPageClicks;
 import org.open4goods.model.product.EcoScoreRanking;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.product.TwinAttributes;
@@ -1330,18 +1331,18 @@ public class BatchService {
 			Set<Product> scorable = cohort.stream().filter(e-> !e.isExcluded()).collect(Collectors.toSet());
 			logger.info("Will score {} products on a total of {}", scorable.size(), cohort.size());
 			Set<Product> withoutOffers = ratedWithoutOffers(allProducts, scorable, vertical);
-			Map<String, AppliedScale> scales = score(vertical, allProducts, scorable, withoutOffers,
-					ImpactScoreModels.NONE);
+			ImpactScoreModels models = ImpactScoreModels.NONE;
+			Map<String, AppliedScale> scales = score(vertical, allProducts, scorable, withoutOffers, models);
 			if (scoredByModel) {
 				// The proof reads the ImpactScore each page has alone, to elect the master page that is judged first: a
 				// shared one would change which pages are joined (GOU-5878)
 				groupDuplicates(allProducts, vertical);
 				proof = proveSameProducts(allProducts, vertical, sameProduct, System.currentTimeMillis());
-				ImpactScoreModels models = ImpactScoreModels.of(allProducts, vertical);
+				models = ImpactScoreModels.of(allProducts, vertical);
 				timings.info("Batch of vertical {} : scored again with one value per model, {} models of {} pages, {} "
 						+ "groups where another order of the pages would join others", vertical.getId(), models.size(),
 						models.pageCount(), proof.ambiguous());
-				scales = score(vertical, allProducts, scorable, withoutOffers, models);
+				scales = scoreByModel(vertical, allProducts, scorable, withoutOffers, models);
 			}
 			ImpactScoreBatchGuard.Report checks = impactScoreChecks(vertical, scorable);
 			alerts = checks.violations();
@@ -1351,7 +1352,7 @@ public class BatchService {
 			}
 			snapshotImpactScore(vertical, cohort);
 			if (impactScoreHistoryWriter != null) {
-				impactScoreHistoryWriter.write(vertical, cohort, scales);
+				impactScoreHistoryWriter.write(vertical, cohort, scales, models);
 			}
 			if (impactScoreHistoryIndexer != null) {
 				impactScoreHistoryIndexer.index(vertical.getId());
@@ -1679,6 +1680,30 @@ public class BatchService {
 		}
 		scoreWithoutOffers(vertical, allProducts, scorable, withoutOffers, models);
 		clearObsoleteScores(allProducts, vertical);
+		return scales;
+	}
+
+	/**
+	 * The second scoring of a vertical scored by model (GOU-5878). A product without offers that its model does not rate
+	 * takes back the scores and the assessment it has alone: the next batches may not score it
+	 * ({@link #ratedWithoutOffers}), and it would keep the values of its model even once it has left it.
+	 */
+	private Map<String, AppliedScale> scoreByModel(VerticalConfig vertical, Collection<Product> allProducts,
+			Set<Product> scorable, Set<Product> withoutOffers, ImpactScoreModels models) {
+		Map<Product, Map<String, Score>> scoresAlone = new IdentityHashMap<>();
+		Map<Product, ImpactScoreMeta> assessmentsAlone = new IdentityHashMap<>();
+		allProducts.stream().filter(product -> !scorable.contains(product)).forEach(product -> {
+			scoresAlone.put(product, new HashMap<>(product.getScores()));
+			assessmentsAlone.put(product, product.getImpactScoreMeta());
+		});
+		Map<String, AppliedScale> scales = score(vertical, allProducts, scorable, withoutOffers, models);
+		scoresAlone.forEach((product, scores) -> {
+			if (product.ecoscore() == null) {
+				product.getScores().clear();
+				product.getScores().putAll(scores);
+				product.setImpactScoreMeta(assessmentsAlone.get(product));
+			}
+		});
 		return scales;
 	}
 

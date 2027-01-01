@@ -228,6 +228,15 @@ public final class ImpactScoreModels {
 	}
 
 	/**
+	 * @param page a page
+	 * @return the lowest GTIN of its model, the same for all its pages; {@code null} for a page alone
+	 */
+	public String id(Product page) {
+		Model model = models.get(page);
+		return model == null ? null : model.pages().getFirst().gtin();
+	}
+
+	/**
 	 * Writes on a score where its value comes from, when it is another page.
 	 *
 	 * @param score       a score of a page

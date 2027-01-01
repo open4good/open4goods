@@ -195,6 +195,9 @@ jumelles. Hors de la liste, l'ordre et les appels ci-dessus.
   `twinAttributes`. Le générateur d'échelles passe par le même code.
 - Origine lisible dans `scores.<CRITERE>.metadatas` : `twinGtin` et `twinSource`, absents quand la fiche donne elle-même la
   valeur, à la meilleure source.
+- L'historique quotidien écrit le modèle dans `modelGroup`, seulement dans ce cas : `ImpactScoreHistoryIndexer` compte une
+  fois les lignes d'un même modèle, comme `position` et `ratedCount`.
+- Une fiche sans offre que son modèle ne note pas reprend ses propres scores : les batchs suivants ne la voient plus.
 - Échec de la preuve ou de la seconde note : rien n'est indexé. Échec des jumelles : log, le batch continue.
 
 ## Sauvegarde produits

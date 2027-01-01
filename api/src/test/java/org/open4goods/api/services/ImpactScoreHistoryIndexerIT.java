@@ -16,6 +16,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreModels;
 import org.open4goods.model.impactscore.ImpactScoreHistory;
 import org.open4goods.model.impactscore.ImpactScoreHistory.Cause;
 import org.open4goods.model.impactscore.ImpactScoreHistory.Change;
@@ -122,7 +123,8 @@ class ImpactScoreHistoryIndexerIT {
 		vertical.setId(verticalId);
 		vertical.setImpactScoreConfig(config);
 		Clock clock = Clock.fixed(LocalDate.parse(day).atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
-		new ImpactScoreHistoryWriter(folder, null, null, clock).write(vertical, List.of(cohort), Map.of());
+		new ImpactScoreHistoryWriter(folder, null, null, clock).write(vertical, List.of(cohort), Map.of(),
+				ImpactScoreModels.NONE);
 		indexer().index(verticalId);
 	}
 

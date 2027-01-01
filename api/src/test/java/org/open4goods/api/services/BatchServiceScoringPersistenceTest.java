@@ -505,7 +505,7 @@ class BatchServiceScoringPersistenceTest {
 		order.verify(aggregation).score(eq(vertical), anySet(), anySet());
 		order.verify(aggregation).score(eq(vertical), anySet(), anySet(), any());
 		order.verify(guard).verify(eq(vertical), anyCollection());
-		order.verify(history).write(eq(vertical), anyCollection(), any());
+		order.verify(history).write(eq(vertical), anyCollection(), any(), any());
 		order.verify(repository).addToFullindexationQueue(anyCollection());
 		assertThat(pages).allSatisfy(page -> assertThat(page.getModelGroup().getTwins()).as("joined view").isNotNull());
 	}
