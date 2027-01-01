@@ -93,7 +93,7 @@ class BrandCriteriaVerticalsParityTest {
     /**
      * GOU-5820: the api scores the products without offers, front-api and ui tell whether a stored score is current. A
      * vertical listed by front-api and ui but not by the api would keep showing the scores of version 2 of its products
-     * without offers, with no batch to replace them. The value itself is free: turning a vertical on changes the three
+     * without offers, which the api does not plan to replace. The value itself is free: turning a vertical on changes the three
      * files, not this test.
      */
     @ParameterizedTest

@@ -85,7 +85,7 @@ Rules:
   measure of C and of the date before any switch.
 - Cleared together with the scores for excluded or unmatched products
   (`clearObsoleteScores`).
-- A product without offers keeps it, like its value of score, but loses its ranks (`ranking`, `scores.*.ranking`), which belong to an earlier cohort (GOU-2071).
+- A product without offers keeps it until the batch rescores it (GOU-5912), like its value of score, but loses its ranks (`ranking`, `scores.*.ranking`), which belong to an earlier cohort (GOU-2071).
 
 ### 1.2 `ImpactScoreConfig`: active version and `v2` block
 
@@ -720,9 +720,9 @@ every client:
 - shown when the product's effective version equals the vertical's current
   version; otherwise `scores.ECOSCORE`, `ecoscore` and `ranking` are not
   exposed and `impactScore.status = NOT_RATED` (`OUTDATED_METHOD`). One
-  exception: in version 3, a version 2 score of a product the batch rescores is
-  shown until the batch: with offers, or in a vertical that scores the products
-  without offers too ([`v3-design.md`](v3-design.md), sections 8 and 9);
+  exception: in version 3, a version 2 score is shown until the batch when the
+  product has offers, or is in a vertical that scores the products without
+  offers too ([`v3-design.md`](v3-design.md), sections 8 and 9);
 - in V1 a score without version is still shown, so nothing changes before the
   switch. In V2 a score without version (a product without offers never
   rescored) is "Not rated", as decided. After a rollback to V1, a V2 score is

@@ -865,7 +865,7 @@ public class ProductRepository implements DisposableBean {
 	 * Products of the given methodology version, rated or not (design section 4.2): version 1 also takes the products
 	 * without recorded version, version 3 those of version 2
 	 * ({@link ImpactScoreConfig#currentMethodologyVersions(int)}). To keep to products with offers, or to complete with
-	 * the revision: alone, it lets in the scores of version 2 no batch will ever replace.
+	 * the revision: alone, it lets in scores of version 2 to hide until the next batch.
 	 *
 	 * @param methodologyVersion the vertical's effective ImpactScore methodology version
 	 * @return the version clause alone, without any condition on the score

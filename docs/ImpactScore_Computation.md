@@ -35,9 +35,12 @@ Once the cohort is scored, the batch rescores the rated products without offers
 on the scales of the cohort (`ScoringBatchedAggregator.scoreOutsideCohort`,
 GOU-5912), so that an offer coming back never shows a score of an older method.
 They change nothing in the cohort and get no rank. A criterion that no product
-of the cohort holds has no scale this day: it is a missing criterion for them.
-Without cohort or weights they keep their last score. `batch-timings.log` gives
-the number of products rescored and the number no longer rated.
+of the cohort holds has no scale this day: it is a missing criterion for them,
+except in version 3 when its bounds are frozen
+([`v3-design.md`](impactscore/v3-design.md), section 6). Without cohort or
+weights they keep their last score, except in a vertical listed in
+`impactscore.score-without-offers-verticals` (section 9). `batch-timings.log`
+gives the number of products rescored and the number no longer rated.
 
 After scoring:
 

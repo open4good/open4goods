@@ -415,7 +415,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	/**
 	 * Recomputes the ImpactScore of a product from the sub-scores it already holds, outside a batch.
 	 *
-	 * <p>Used for products a batch does not rescore (no offers) whose stored ImpactScore is wrong. Their
+	 * <p>Used for products a batch does not rescore (no offers and no rating) whose stored ImpactScore is wrong. Their
 	 * sub-scores keep the relative values of the batch that produced them, so the result is the score that batch
 	 * should have stored. The ranking is restored from {@link EcoScoreRanking}, which that batch computed on the
 	 * weighted score.
