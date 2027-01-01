@@ -1943,15 +1943,15 @@ décision de Goulven du 07/12). Jamais dérivée de l'ImpactScore ; ni la répar
 score sur les produits des verticales du drapeau.
 
 - **Drapeau** : `impactscore.brand-reliability-verticals`, ids de verticales séparés par des virgules (vide ou `none` :
-  aucune), lu par l'api et par front-api avec la même valeur (GOU-4408 : sinon front-api expose une autre matrice et
-  un autre `methodologyRevision` que ceux du score stocké ; `ImpactScoreMethodology.parseBrandCriteriaVerticals`,
-  `BrandCriteriaVerticalsParityTest` de front-api compare les deux modules par profil). Déclaré vide dans
+  aucune), lu par l'api, front-api et `ui` avec la même valeur (GOU-4408 : sinon front-api expose une autre matrice et
+  un autre `methodologyRevision` que ceux du score stocké, et le sitemap de `ui` se trompe de fiches, GOU-5922 ; `ImpactScoreMethodology.parseBrandCriteriaVerticals`,
+  `BrandCriteriaVerticalsParityTest` de front-api compare les trois modules par profil). Déclaré vide dans
   `application.yml` : aucun produit n'a de valeur, le document ES ne change pas, la matrice active et son
   `methodologyRevision` sont ceux du fichier. Une verticale inconnue arrête le démarrage (`BrandReliabilityFlag`,
   `VerticalsConfigService`). Pas de variable d'environnement : l'activation en bêta est sa propre PR sur
-  `application-beta.yml` de l'api et le même profil de front-api, celle en prod sa propre PR, avec approbation board
+  `application-beta.yml` de l'api et le même profil de front-api et de `ui`, celle en prod sa propre PR, avec approbation board
   (décision du CTO du 18/12, GOU-4426). **Bêta, vague 1** (GOU-4442) : `tv,smartphones,dishwasher` dans
-  `application-beta.yml` des deux modules ; prod vide (`BrandReliabilityVerticalsProfilesTest`). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
+  `application-beta.yml` des trois modules ; prod vide (`BrandReliabilityVerticalsProfilesTest`). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
   (`application.yml` : `PROLINE`).
 - Jamais imputé, V1 compris (`imputesMissingScores`), et hors du compte V1 de `DATA_QUALITY` : actif sans poids, le
   drapeau n'ajoute que ce score et ne change aucun ImpactScore. Métadonnées du score : `edition`, `publishedAt`,

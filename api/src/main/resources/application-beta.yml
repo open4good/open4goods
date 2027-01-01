@@ -54,8 +54,8 @@ excluded-brand-cleanup:
   enabled: true
 
 # GOU-4442: BRAND_RELIABILITY (GOU-4405, GOU-4406), wave 1 of the CTO after the simulation of GOU-4410: the batch sets
-# the criterion and the V2 matrix takes it in these verticals, in beta only. front-api declares the same value in its
-# application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value (own PR, board
+# the criterion and the V2 matrix takes it in these verticals, in beta only. front-api and ui declare the same value in
+# their application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value (own PR, board
 # approval). Rollback: remove the vertical, then the next batch.
 impactscore:
   brand-reliability-verticals: tv,smartphones,dishwasher
