@@ -264,3 +264,285 @@ test.describe('back from the products', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(before)
   })
 })
+
+/**
+ * "Vitrine" home page (GOU-5947): the categories are buttons of the section, and the wizard comes at the click. The
+ * suites above run on it too, from the same button.
+ */
+test.describe('"Vitrine" buttons', () => {
+  test.beforeEach(() => {
+    test.skip(
+      test.info().project.name !== 'home-vitrine',
+      'needs homeVitrineEnabled'
+    )
+  })
+
+  /** Chunks asked for once the section is reached: the code of the wizard. */
+  const onWizardCode = async (page: Page, answer: 'late' | 'cut') => {
+    await page.route('**/_nuxt/*.js', async route => {
+      await new Promise(resolve => setTimeout(resolve, 1200))
+      await (answer === 'cut' ? route.abort() : route.continue())
+    })
+  }
+
+  /** Top of the next section in the page, at every frame from 500 ms after the click. */
+  const followNextSection = (page: Page) =>
+    page.evaluate(() => {
+      const tops = new Set<number>()
+      Object.assign(window, { __tops: tops })
+      const next = document.querySelector('[data-testid="home-guides"]')!
+      const start = performance.now()
+      const read = () => {
+        if (performance.now() - start > 500) {
+          tops.add(
+            Math.round(next.getBoundingClientRect().top + window.scrollY)
+          )
+        }
+        requestAnimationFrame(read)
+      }
+      requestAnimationFrame(read)
+    })
+  const readNextSection = (page: Page) =>
+    page.evaluate(() => [
+      ...(window as unknown as { __tops: Set<number> }).__tops,
+    ])
+
+  const reachSection = async (page: Page) => {
+    const assistant = page.locator('#home-assistant')
+    await assistant.scrollIntoViewIfNeeded()
+    return {
+      assistant,
+      category: assistant.getByRole('button', { name: 'Téléviseurs' }),
+      title: assistant.locator('h2').last(),
+    }
+  }
+
+  /** Usage events, caught before they leave: the privacy guard turns the tracker off in an automated browser. */
+  const catchEvents = (page: Page) =>
+    page.evaluate(() => {
+      const root = window as unknown as {
+        __events: unknown[]
+        useNuxtApp: () => {
+          $config: { public: { plausible: { enabled: boolean } } }
+          $plausible: unknown
+        }
+      }
+      const app = root.useNuxtApp()
+      root.__events = []
+      app.$config.public.plausible.enabled = true
+      app.$plausible = {
+        trackEvent: (name: string, { props }: { props: unknown }) => {
+          if (name.startsWith('assistant-')) root.__events.push([name, props])
+        },
+      }
+    })
+  const readEvents = (page: Page) =>
+    page.evaluate(() => (window as unknown as { __events: unknown[] }).__events)
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1000, height: 800 },
+    { width: 1440, height: 900 },
+    { width: 1440, height: 680 },
+  ]) {
+    test(`at ${viewport.width} x ${viewport.height}, nothing moves under the section once the click is over`, async ({
+      page,
+    }) => {
+      test.setTimeout(60000)
+      await page.setViewportSize(viewport)
+      await page.goto('/', { waitUntil: 'networkidle' })
+      await catchEvents(page)
+      const session = await page.context().newCDPSession(page)
+      await session.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+      // Both answers come long after the click.
+      await onWizardCode(page, 'late')
+      await page.route('**/api/categories/tv', async route => {
+        await new Promise(resolve => setTimeout(resolve, 1500))
+        await route.continue()
+      })
+
+      const { assistant, category, title } = await reachSection(page)
+      await expect(assistant.locator('.nudge-wizard')).toHaveCount(0)
+      await category.click()
+      await expect(category).toHaveCount(0)
+      await followNextSection(page)
+      const place = assistant.locator('.vitrine-assistant__place')
+      await expect(place).toBeFocused()
+
+      await expect(title).toHaveText('Budget', { timeout: 20000 })
+      await expect(title).toBeFocused()
+      expect(await isTitleShown(title)).toBe(true)
+      await page.waitForTimeout(1000)
+      expect(await readNextSection(page)).toHaveLength(1)
+      const chosen = [
+        ['assistant-start', 'category'],
+        ['assistant-step', 'category'],
+      ].map(([name, step]) => [
+        name,
+        { placement: 'home', step, vertical: 'tv' },
+      ])
+      expect(await readEvents(page)).toEqual(chosen)
+    })
+  }
+
+  for (const exit of ['Précédent', 'bubble']) {
+    test(`the way goes on, then back to the categories (${exit})`, async ({
+      page,
+    }) => {
+      await page.goto('/', { waitUntil: 'networkidle' })
+      await catchEvents(page)
+      const { assistant, category, title } = await reachSection(page)
+      await category.click()
+      await expect(title).toHaveText('Budget')
+      const event = (name: string, step: string, vertical = 'tv') => [
+        name,
+        { placement: 'home', step, vertical },
+      ]
+      const expected = [
+        event('assistant-start', 'category'),
+        event('assistant-step', 'category'),
+      ]
+      expect(await readEvents(page)).toEqual(expected)
+
+      await assistant.getByRole('button', { name: 'Suivant' }).click()
+      await expect(title).not.toHaveText('Budget')
+      await assistant.getByRole('button', { name: 'Précédent' }).click()
+      await expect(title).toHaveText('Budget')
+      const sent = (await readEvents(page)) as [string, { step: string }][]
+      expect(sent.map(([name]) => name)).toEqual([
+        'assistant-start',
+        'assistant-step',
+        'assistant-step',
+      ])
+      expect(sent[2]![1].step).toMatch(/^group-/)
+
+      await (
+        exit === 'bubble'
+          ? assistant.locator('.nudge-wizard__progress-bubble').first()
+          : assistant.getByRole('button', { name: exit })
+      ).click()
+      await expect(category).toBeVisible()
+      // It stays there: the category chosen at the start is not taken again.
+      await page.waitForTimeout(700)
+      await expect(category).toBeVisible()
+      await category.click()
+      await expect(title).toHaveText('Budget')
+      // The same category again is the same way.
+      expect(await readEvents(page)).toEqual(sent)
+    })
+  }
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`at ${viewport.width} px, without the code of the wizard, the buttons come back, nothing moves under them and the next click tries again`, async ({
+      page,
+    }) => {
+      const errors: string[] = []
+      page.on('pageerror', error => errors.push(error.message))
+      await page.setViewportSize(viewport)
+      await page.goto('/', { waitUntil: 'networkidle' })
+      await onWizardCode(page, 'cut')
+      const { assistant, category, title } = await reachSection(page)
+      await category.click()
+      await followNextSection(page)
+
+      const message = assistant.locator('.vitrine-assistant__status')
+      await expect(message).toContainText("L'assistant ne s'est pas chargé")
+      await expect(message.getByRole('link')).toHaveAttribute(
+        'href',
+        '/televiseurs'
+      )
+      await expect(category).toBeFocused()
+      await expect(assistant.locator('.nudge-wizard')).toHaveCount(0)
+      expect(errors).toEqual([])
+
+      await page.unroute('**/_nuxt/*.js')
+      await category.click()
+      await expect(title).toHaveText('Budget')
+      await expect(message).toBeEmpty()
+      await page.waitForTimeout(500)
+      expect(await readNextSection(page)).toHaveLength(1)
+    })
+  }
+
+  test('a code that comes after the time limit opens nothing by itself', async ({
+    page,
+  }) => {
+    await page.clock.install()
+    await page.goto('/', { waitUntil: 'networkidle' })
+    await catchEvents(page)
+    let answer = () => {}
+    const answered = new Promise<void>(resolve => (answer = resolve))
+    await page.route('**/_nuxt/*.js', async route => {
+      await answered
+      await route.continue()
+    })
+    const { assistant, category, title } = await reachSection(page)
+    await category.click()
+    await expect(category).toHaveCount(0)
+    const message = assistant.locator('.vitrine-assistant__status')
+    await page.clock.runFor(9000)
+    await expect(category).toHaveCount(0)
+    await page.clock.runFor(1500)
+    await expect(message).toContainText("L'assistant ne s'est pas chargé")
+
+    answer()
+    await page.waitForLoadState('networkidle')
+    await page.clock.runFor(2000)
+    await expect(category).toBeVisible()
+    await expect(assistant.locator('.nudge-wizard')).toHaveCount(0)
+    expect(await readEvents(page)).toEqual([])
+
+    await category.click()
+    await page.clock.runFor(1000)
+    await expect(title).toHaveText('Budget')
+    expect(await readEvents(page)).toHaveLength(2)
+  })
+
+  for (const late of ['code', 'questions'] as const) {
+    test(`the page stays where the visitor scrolled to while the ${late} come`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto('/', { waitUntil: 'networkidle' })
+      if (late === 'code') {
+        await onWizardCode(page, 'late')
+      }
+      await page.route('**/api/categories/tv', async route => {
+        await new Promise(resolve => setTimeout(resolve, 1500))
+        await route.continue()
+      })
+      const { category, title } = await reachSection(page)
+      if (late === 'questions') {
+        await page.waitForLoadState('networkidle')
+      }
+      await category.click()
+      await page.waitForTimeout(700)
+      await page.evaluate(() => window.scrollBy(0, 1600))
+      await page.waitForTimeout(300)
+      const scrolled = await page.evaluate(() => window.scrollY)
+      expect(await isTitleShown(title)).toBe(false)
+      await expect(title).not.toHaveText('Budget')
+
+      await expect(title).toHaveText('Budget', { timeout: 20000 })
+      await expect(title).toBeFocused()
+      await page.waitForTimeout(700)
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+    })
+  }
+
+  test('the code of the wizard waits for the section', async ({ page }) => {
+    const scripts: string[] = []
+    page.on('request', request => {
+      if (request.resourceType() === 'script') scripts.push(request.url())
+    })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    const atLoad = scripts.length
+    const { assistant } = await reachSection(page)
+    await expect.poll(() => scripts.length).toBeGreaterThan(atLoad)
+    await page.waitForLoadState('networkidle')
+    await expect(assistant.locator('.nudge-wizard')).toHaveCount(0)
+  })
+})

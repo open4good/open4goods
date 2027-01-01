@@ -15,7 +15,11 @@ const categories = (
       join(import.meta.dirname, 'fixtures/category-list.json'),
       'utf8'
     )
-  ).body as { enabled: boolean; verticalHomeUrl: string }[]
+  ).body as {
+    enabled: boolean
+    verticalHomeUrl: string
+    guides?: string[]
+  }[]
 ).filter(({ enabled }) => enabled)
 const TILES = '.home-banner .category-illustrated-grid__card'
 
@@ -114,6 +118,82 @@ test.describe('without script', () => {
     }
   })
 })
+
+test.describe('assistant and guides without script', () => {
+  test.use({ javaScriptEnabled: false })
+
+  // GOU-5947: the same guides as the former page (guide-render.spec.ts), under one block per category that has some.
+  test('the buttons of the assistant and every guide are in the HTML', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await expect(
+      page.locator('#home-assistant').getByRole('button')
+    ).toHaveCount(categories.length)
+
+    const guides = page.getByTestId('home-guides')
+    const hrefs = (selector: string) =>
+      guides
+        .locator(selector)
+        .evaluateAll(links => links.map(link => link.getAttribute('href')))
+    const withGuides = categories.filter(({ guides = [] }) => guides.length)
+    expect((await hrefs('li a')).sort()).toEqual(
+      withGuides
+        .flatMap(({ verticalHomeUrl, guides = [] }) =>
+          guides.map(slug => `/${verticalHomeUrl}/${slug}`)
+        )
+        .sort()
+    )
+    expect((await hrefs('h3 a')).sort()).toEqual(
+      withGuides.map(({ verticalHomeUrl }) => `/${verticalHomeUrl}`).sort()
+    )
+  })
+})
+
+// The page cuts what is wider than it: no scrollbar shows that a long name pushed its block out of the screen.
+for (const width of [320, 375, 390, 960, 1240]) {
+  test(`${width} px: the longest names of category fit in their block of guides`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    const names = [
+      'Réfrigérateurs',
+      'Geschirrspüler',
+      'Waschmaschinen',
+      'Weinkühlschränke',
+    ]
+    const faults = await page.getByTestId('home-guides').evaluate(
+      (section, names) =>
+        [...section.querySelectorAll('h3 a')].flatMap(link => {
+          const block = link.closest('.vitrine-guides__block')!
+          const product = block
+            .querySelector('.vitrine-guides__object')!
+            .getBoundingClientRect()
+          return names.flatMap(name => {
+            link.textContent = name
+            const lines = link.getClientRects()
+            const { left, right, top } = link.getBoundingClientRect()
+            const panel = block
+              .querySelector('.vitrine-guides__panel')!
+              .getBoundingClientRect()
+            return [
+              lines.length > 1 && `${name} is cut`,
+              right > product.left &&
+                left < product.right &&
+                top < product.bottom &&
+                `${name} is under the product`,
+              panel.right > block.getBoundingClientRect().right + 1 &&
+                `${name} widens its block`,
+            ].filter(Boolean)
+          })
+        }),
+      names
+    )
+    expect(faults).toEqual([])
+  })
+}
 
 test.describe('movement on scroll', () => {
   const product = '.home-banner [data-parallax-drift]'
