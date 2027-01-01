@@ -257,6 +257,21 @@ const formatScaleValue = (
   return unit ? `${text} ${resolveOptionalPlural(unit, value, locale)}` : text
 }
 
+/** "Rated if its known criteria weigh at least 60 % of the total, and if it has at least 3." Empty without both limits. */
+export const formatRatedThreshold = (
+  config: ImpactScoreConfigDto | null | undefined,
+  t: Translate
+): string => {
+  const coverage = config?.minRealWeightCoverage
+  const count = config?.minRealCriteriaCount
+  return coverage && count
+    ? t('components.impactScore.v3.method.threshold', {
+        percent: Math.round(coverage * 100),
+        count,
+      })
+    : ''
+}
+
 /** Sources of the reason of a weight that can be shown: a title or a link. */
 export const resolveNamedSources = (
   config: ImpactScoreCriterionConfigDto | null | undefined

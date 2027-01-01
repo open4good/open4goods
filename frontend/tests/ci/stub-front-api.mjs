@@ -63,6 +63,7 @@ const V3_LOW_VALUE = 1.2
 const V3_CONFIG = {
   methodologyVersion: 3,
   scaleRevision: 'stub-v3',
+  minRealCriteriaCount: 3,
   criteriasPonderation: Object.fromEntries(
     V3_CRITERIA.map(([criterion, weight]) => [criterion, weight])
   ),

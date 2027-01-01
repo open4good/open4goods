@@ -39,6 +39,8 @@ test.describe('server HTML', () => {
     const method = page.locator('[data-test="method-criteria"]')
     await expect(method).toContainText('0 an vaut 0/20, 5 ans ou plus valent')
     expect(await method.innerText()).not.toMatch(CATALOGUE_SCALE)
+    // Above the table of weights, then in the method: the limits are those of the category.
+    await expect(page.getByText(/s'il en a au moins 3\./)).toHaveCount(2)
   })
 })
 

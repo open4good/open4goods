@@ -80,25 +80,7 @@
           })
         }}
       </p>
-      <p
-        v-if="
-          minCoveragePercent !== null && (!isV3 || config?.minRealCriteriaCount)
-        "
-        class="impact-method__text"
-        data-test="threshold"
-      >
-        {{
-          t(
-            isV3
-              ? 'components.impactScore.v3.method.threshold'
-              : 'category.ecoscorePage.method.method.threshold',
-            {
-              percent: minCoveragePercent,
-              count: config?.minRealCriteriaCount ?? 0,
-            }
-          )
-        }}
-      </p>
+      <p v-if="threshold" class="impact-method__text">{{ threshold }}</p>
       <p class="impact-method__text">
         {{
           t(
@@ -437,6 +419,7 @@ import type {
 } from '~~/shared/api-client'
 import { resolveReservedPlaces } from '~/utils/_impact-score-v2'
 import {
+  formatRatedThreshold,
   formatScale,
   isCategoryV3,
   resolveNamedSources,
@@ -494,6 +477,15 @@ const notRatedCount = computed(
 const minCoveragePercent = computed(() => {
   const value = props.config?.minRealWeightCoverage
   return value == null ? null : Math.round(value * 100)
+})
+
+const threshold = computed(() => {
+  if (isV3.value) return formatRatedThreshold(props.config, t)
+  return minCoveragePercent.value === null
+    ? ''
+    : t('category.ecoscorePage.method.method.threshold', {
+        percent: minCoveragePercent.value,
+      })
 })
 
 const reservedPlaces = computed(() => resolveReservedPlaces(props.config))

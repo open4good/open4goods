@@ -525,7 +525,7 @@ import {
   BRAND_PART_SECTION_ID,
   resolveImpactCriterionLabel,
 } from '~/utils/_impact-score-brand-part'
-import { isCategoryV3 } from '~/utils/_impact-score-v3'
+import { formatRatedThreshold, isCategoryV3 } from '~/utils/_impact-score-v3'
 import { roundImpactWeights } from '~/utils/_impact-score-weights'
 import { nameInSentence } from '~/utils/_name-in-sentence'
 import type {
@@ -677,11 +677,11 @@ const methodologyV2Note = computed(() => {
   if (isV3.value) {
     return [
       `${t('components.impactScore.v3.method.version', { version })}.`,
-      t('components.impactScore.v3.method.threshold', {
-        percent: Math.round(coverage * 100),
-      }),
+      formatRatedThreshold(config, t),
       t('components.impactScore.v3.method.unknown'),
-    ].join(' ')
+    ]
+      .filter(Boolean)
+      .join(' ')
   }
   return t('components.impactScore.v2.methodPage', {
     version,
