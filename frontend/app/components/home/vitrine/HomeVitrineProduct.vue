@@ -81,13 +81,13 @@ const source = computed(() => {
           data-parallax="0.12"
           aria-hidden="true"
         />
-        <!-- Under the first screen: the largest image of the page stays in the banner. -->
+        <!-- Never lazy: the LCP element on a tall phone and on a tablet (412 x 915 to 959 x 1024). No high priority: under
+             the first screen of a computer. -->
         <img
           v-if="product"
           v-bind="product.image"
           :alt="product.name"
           class="vitrine-product__image"
-          loading="lazy"
           decoding="async"
           data-parallax="-0.05"
           data-parallax-drift
@@ -100,7 +100,6 @@ const source = computed(() => {
           class="vitrine-product__capture"
           width="340"
           height="384"
-          loading="lazy"
           decoding="async"
         />
       </div>

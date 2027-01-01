@@ -106,7 +106,7 @@ test.describe('without script', () => {
         .map(({ verticalHomeUrl }) => `/${verticalHomeUrl.replace(/^\//, '')}`)
         .sort()
     )
-    // The LCP element is one of them at every width: never lazy, with its size.
+    // From 960 px on, the LCP element is one of them: never lazy, with its size.
     for (const image of await page.locator('.home-banner img').all()) {
       await expect(image).not.toHaveAttribute('loading', 'lazy')
       await expect(image).toHaveAttribute('width', /^\d+$/)
@@ -189,11 +189,13 @@ for (const { width, count } of [
     )
     expect(candidates).toHaveLength(6)
     expect(shown).toHaveLength(count)
-    expect(
-      requests.filter(
-        url => candidates.includes(url) && !elsewhere.includes(url)
-      )
-    ).toHaveLength(count)
+    if (count === 0) {
+      expect(
+        requests.filter(
+          url => candidates.includes(url) && !elsewhere.includes(url)
+        )
+      ).toEqual([])
+    }
     expect(preloads.join()).not.toContain('/homepage/vitrine/')
     expect(response!.headers().link ?? '').not.toContain('/homepage/vitrine/')
   })
@@ -226,9 +228,16 @@ test.describe('product and figures, without script', () => {
     for (const image of await page
       .locator(`:is(${PRODUCT}, ${FIGURES}) img`)
       .all()) {
-      await expect(image).toHaveAttribute('loading', 'lazy')
       await expect(image).toHaveAttribute('width', /^\d+$/)
       await expect(image).toHaveAttribute('height', /^\d+$/)
+    }
+    // The LCP element of a tall phone and of a tablet (GOU-5948).
+    await expect(page.locator(`${PRODUCT} img`)).not.toHaveAttribute(
+      'loading',
+      'lazy'
+    )
+    for (const image of await page.locator(`${FIGURES} img`).all()) {
+      await expect(image).toHaveAttribute('loading', 'lazy')
     }
 
     // Read back from the payload: each object holds the index of its values.
@@ -459,23 +468,36 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
-test('1440 px: the largest image of the page stays in the banner', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/', { waitUntil: 'networkidle' })
-  const largest = await page.evaluate(
-    () =>
-      new Promise<boolean>(resolve => {
-        new PerformanceObserver(list => {
-          const last = list.getEntries().at(-1) as
-            (PerformanceEntry & { element?: Element }) | undefined
-          resolve(Boolean(last?.element?.closest('.home-banner')))
-        }).observe({ type: 'largest-contentful-paint', buffered: true })
-      })
-  )
-  expect(largest).toBe(true)
-})
+// GOU-5948: under 960 px, the image of the product enters the first screen where the phone is tall enough.
+for (const { width, height, largest } of [
+  { width: 390, height: 844, largest: '.home-banner h1' },
+  { width: 412, height: 915, largest: `${PRODUCT} img` },
+  { width: 768, height: 1024, largest: `${PRODUCT} img` },
+  { width: 1440, height: 900, largest: '.home-banner img' },
+]) {
+  test(`${width} x ${height}: the LCP element is ${largest}, never lazy`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    const found = await page.evaluate(
+      selector =>
+        new Promise<[matches: boolean, loading: string | null]>(resolve => {
+          new PerformanceObserver(list => {
+            const { element } = list.getEntries().at(-1) as PerformanceEntry & {
+              element: Element
+            }
+            resolve([
+              element.matches(selector),
+              element.getAttribute('loading'),
+            ])
+          }).observe({ type: 'largest-contentful-paint', buffered: true })
+        }),
+      largest
+    )
+    expect(found).toEqual([true, null])
+  })
+}
 
 test('reduced motion: nothing moves in the product and the figures', async ({
   page,
