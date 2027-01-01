@@ -2,6 +2,7 @@
   <nav
     v-if="items.length"
     class="category-illustrated-grid"
+    v-bind="cutoutAttrs"
     :aria-label="ariaLabel ?? t('components.categoryIllustratedGrid.ariaLabel')"
   >
     <ul class="category-illustrated-grid__list">
@@ -9,7 +10,16 @@
         <NuxtLink :to="item.url" class="category-illustrated-grid__card">
           <span class="category-illustrated-grid__media" aria-hidden="true">
             <img
-              v-if="item.image"
+              v-if="item.cutout"
+              class="category-illustrated-grid__cutout"
+              :src="item.cutout.src"
+              alt=""
+              :width="item.cutout.width"
+              :height="item.cutout.height"
+              decoding="async"
+            />
+            <img
+              v-else-if="item.image"
               :src="item.image"
               alt=""
               width="72"
@@ -51,6 +61,13 @@ const props = defineProps<{
   ariaLabel?: string
   /** Links to the method page of each category instead of the category itself (/impact-score, GOU-5335). */
   toMethodPages?: boolean
+  /**
+   * Tiles of the "Vitrine" home page (GOU-5944): a cut-out product by vertical id, the usual image or icon
+   * without one. The tiles are styled by HomeVitrineBanner.vue, so that the other pages load neither image nor style.
+   */
+  cutoutOf?: (
+    verticalId: string | undefined
+  ) => { src: string; width: number; height: number } | undefined
 }>()
 
 const { t, locale } = useI18n()
@@ -72,10 +89,23 @@ const items = computed(() =>
       order: vertical.order ?? UNORDERED,
       url: resolveUrl(vertical.verticalHomeUrl),
       title: vertical.verticalHomeTitle?.trim(),
+      cutout: props.cutoutOf?.(vertical.id),
       image: vertical.imageSmall,
       icon: vertical.mdiIcon || 'mdi-shape-outline',
     }))
     .sort((a, b) => a.order - b.order)
+)
+
+// Read by the grid of HomeVitrineBanner.vue: one row, or two balanced ones.
+const cutoutAttrs = computed(() =>
+  props.cutoutOf
+    ? {
+        style: {
+          '--category-count': items.value.length,
+          '--category-half': Math.ceil(items.value.length / 2),
+        },
+      }
+    : {}
 )
 </script>
 
