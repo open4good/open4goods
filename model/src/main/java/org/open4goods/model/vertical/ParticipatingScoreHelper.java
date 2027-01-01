@@ -52,7 +52,7 @@ public final class ParticipatingScoreHelper {
         Objects.requireNonNull(verticalConfig.getImpactScoreConfig(), "impactScoreConfig is required");
 
         Map<String, Double> criteriasPonderation = verticalConfig.getImpactScoreConfig().activeCriteriasPonderation();
-        boolean v2 = verticalConfig.getImpactScoreConfig().isV2Active();
+        boolean v2 = verticalConfig.getImpactScoreConfig().isAtLeastV2();
         Set<String> availableImpactScoreCriterias = resolveAvailableImpactScoreCriterias(verticalConfig);
         Map<String, Map<String, Double>> aggregates = new HashMap<>();
 

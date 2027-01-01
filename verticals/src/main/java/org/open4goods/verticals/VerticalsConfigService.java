@@ -39,6 +39,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.NudgeToolConfig;
 import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.NudgeToolSubsetGroup;
@@ -110,6 +111,8 @@ public class VerticalsConfigService {
 	private static final String CLASSPATH_GUIDES = "classpath*:guides/*/**/*.md";
 	private static final String CLASSPATH_EPREL_MODEL_ALIASES = "classpath*:eprel-model-aliases/*/*.yml";
 	private static final String CLASSPATH_IMPACT_SCORES_DEFAULT = "classpath:/verticals/impactscores/_default.yml";
+	/** Frozen scales of ImpactScore version 3, {@code <vertical>.v3.yml}: out of the glob of the configurations. */
+	private static final String CLASSPATH_IMPACT_SCORE_SCALES = "classpath:/verticals/impactscores/scales/";
 	private static final String CLASSPATH_ASSISTANTS = "classpath:/assistant/*.yml";
 
 	private SerialisationService serialisationService;
@@ -371,6 +374,9 @@ public class VerticalsConfigService {
 			impactScoreConfig.setReservedPlacesEnabled(reservedPlacesVerticals.contains(vertical.getId()));
 			impactScoreConfig.setMethodologyVersionOverride(methodologyVersionOverrides.get(vertical.getId()));
 			impactScoreConfig.setBrandCriteriaEnabled(brandCriteriaVerticals.contains(vertical.getId()));
+			if (impactScoreConfig.isV3Active()) {
+				impactScoreConfig.setScale(readScale(vertical.getId()));
+			}
 			List<String> errors = ImpactScoreMethodology.blockingErrors(impactScoreConfig, vertical);
 			if (!errors.isEmpty()) {
 				throw new IllegalStateException("ImpactScore methodology of vertical " + vertical.getId()
@@ -381,18 +387,44 @@ public class VerticalsConfigService {
 				logger.warn("ImpactScore v2 block of vertical {} is invalid (not active): {}", vertical.getId(),
 						String.join("; ", dormant));
 			}
-			List<String> checks = ImpactScoreMethodology.criteriaCheckErrors(impactScoreConfig.getV2());
+			List<String> dormantV3 = ImpactScoreMethodology.dormantV3Errors(impactScoreConfig, vertical);
+			if (!dormantV3.isEmpty()) {
+				logger.warn("ImpactScore v3 block of vertical {} is invalid (not active): {}", vertical.getId(),
+						String.join("; ", dormantV3));
+			}
+			List<String> checks = ImpactScoreMethodology.criteriaCheckErrors(impactScoreConfig);
 			if (!checks.isEmpty()) {
 				logger.warn("ImpactScore v2.criteriaChecks of vertical {} are invalid (post-batch guard only, not "
 						+ "blocking, no score change): {}", vertical.getId(), String.join("; ", checks));
 			}
 			impactScoreConfig.refreshMethodologyRevision();
+			impactScoreConfig.refreshScaleRevision(vertical.getAttributesConfig());
 			if (impactScoreConfig.getMethodologyVersionOverride() != null) {
 				logger.warn("ImpactScore methodology of vertical {} forced to version {} by the environment",
 						vertical.getId(), impactScoreConfig.getMethodologyVersionOverride());
 			}
 			logger.info("ImpactScore methodology of vertical {}: version {}, revision {}", vertical.getId(),
 					impactScoreConfig.effectiveMethodologyVersion(), impactScoreConfig.getMethodologyRevision());
+		}
+	}
+
+	/**
+	 * Reads the frozen scale of a vertical. Called for a vertical in version 3 only: with version 3 off, the startup
+	 * depends on no scale file.
+	 *
+	 * @param verticalId the vertical
+	 * @return the scale, {@code null} when the vertical has no scale file
+	 * @throws IllegalStateException when the file cannot be read: the service does not start
+	 */
+	ImpactScoreScale readScale(String verticalId) {
+		Resource resource = resourceResolver.getResource(CLASSPATH_IMPACT_SCORE_SCALES + verticalId + ".v3.yml");
+		if (!resource.exists()) {
+			return null;
+		}
+		try (InputStream inputStream = resource.getInputStream()) {
+			return serialisationService.fromYaml(inputStream, ImpactScoreScale.class);
+		} catch (Exception e) {
+			throw new IllegalStateException("Cannot read the ImpactScore scale of vertical " + verticalId, e);
 		}
 	}
 

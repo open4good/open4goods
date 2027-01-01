@@ -9,9 +9,10 @@ import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
 
 /**
  * The {@code v2} block of an ImpactScore configuration: the ImpactScore V2 methodology of a vertical, kept next to
- * the frozen V1 matrix so that both can coexist (simulation, rollback). It is only applied when
- * {@link ImpactScoreConfig#effectiveMethodologyVersion()} is 2. Design: {@code docs/impactscore/v2-design.md},
- * section 1.2.
+ * the frozen V1 matrix so that both can coexist (simulation, rollback). It is applied when
+ * {@link ImpactScoreConfig#effectiveMethodologyVersion()} is 2; version 3 keeps everything of it but the matrices,
+ * {@link #getCriteriaScoring()} and {@link #getReservedPlaces()} ({@link ImpactScoreV3Config}). The excluded EPREL
+ * categories and models apply in every version. Design: {@code docs/impactscore/v2-design.md}, section 1.2.
  */
 public class ImpactScoreV2Config {
 
@@ -88,7 +89,8 @@ public class ImpactScoreV2Config {
 
 	/**
 	 * Post-batch checks of the criteria, keyed by criterion (GOU-4773): plausible range of the raw value and expected
-	 * official source. Read by the api guard only, never by the scoring nor the methodology revision. Empty by default.
+	 * official source. A criterion of the {@code v3} matrix only has its check here too, read once version 3 is active.
+	 * Read by the api guard only, never by the scoring nor the methodology revision. Empty by default.
 	 */
 	private Map<String, ImpactScoreCriterionCheck> criteriaChecks = new HashMap<>();
 

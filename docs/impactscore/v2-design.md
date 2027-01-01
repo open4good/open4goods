@@ -323,7 +323,7 @@ and no `methodologyRevision` changes, and no index mapping.
   `GET /batch/status` tells when the scores are written, or why they are not.
 
 Implementation (GOU-1879): sections 2.1, 2.2, 2.4 and 2.5 apply when
-`ImpactScoreConfig.isV2Active()`. `AbstractScoreAggregationService.done()`
+`ImpactScoreConfig.isAtLeastV2()`. `AbstractScoreAggregationService.done()`
 skips virtual scores; `EcoScoreAggregationService` computes C and the score
 from one `Coverage` (criteria weighted above 0), compares C with the threshold
 within 1e-9 and treats a missing `minRealWeightCoverage` as no threshold
@@ -726,8 +726,9 @@ every client:
   "Not rated" the same way;
 - revision (GOU-4734): a product **without offers** (`offersCount` 0 or
   missing) is shown only when `impactScoreMeta.methodologyRevision` equals the
-  vertical's `ImpactScoreConfig.getMethodologyRevision()` (matrix, bounds,
-  `numericMapping`); a score of another revision, or without revision, is
+  vertical's `ImpactScoreConfig.getMethodologyRevision()` (version, active
+  weights, value tables; neither the scoring bounds nor the `numericMapping` of
+  an attribute); a score of another revision, or without revision, is
   `OUTDATED_METHOD`. Until GOU-5912 the batch only rescored the products with
   offers (on the beta, 20/12: 664 ovens rated with an older revision, none with
   an offer), and an offer coming back showed the old score until the next batch.

@@ -13,10 +13,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
+import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -24,11 +27,12 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 /**
  * ImpactScore configuration of a vertical, read from {@code verticals/impactscores/<vertical>.yml}.
  *
- * <p>The file holds the frozen V1 matrix ({@link #getCriteriasPonderation()}) and, optionally, the {@code v2} block
- * ({@link #getV2()}); {@link #effectiveMethodologyVersion()} selects the active one. Every reader of the ImpactScore
- * goes through the accessors ({@link #activeCriteriasPonderation()}, {@link #isEprelRequired()}...), never through the
- * raw blocks, except the configuration generation which stays on V1. Design: {@code docs/impactscore/v2-design.md},
- * section 1.2.
+ * <p>The file holds the frozen V1 matrix ({@link #getCriteriasPonderation()}) and, optionally, the {@code v2} and
+ * {@code v3} blocks ({@link #getV2()}, {@link #getV3()}); {@link #effectiveMethodologyVersion()} selects the active one.
+ * Every reader of the ImpactScore goes through the accessors ({@link #activeCriteriasPonderation()},
+ * {@link #isEprelRequired()}...), never through the raw blocks, except the configuration generation which stays on V1.
+ * A rule kept by the versions after 2 asks {@link #isAtLeastV2()}, never an equality with 2. Design:
+ * {@code docs/impactscore/v2-design.md}, section 1.2, and {@code docs/impactscore/v3-design.md}.
  */
 public class ImpactScoreConfig {
 
@@ -38,7 +42,13 @@ public class ImpactScoreConfig {
 	/** The ImpactScore V2 methodology: no imputation, coverage threshold, position labels. */
 	public static final int METHODOLOGY_V2 = 2;
 
-	/** Methodology versions a configuration may declare or an environment override may force. */
+	/** The ImpactScore V3 methodology: V2 with frozen scales and a published low value for an unknown criterion. */
+	public static final int METHODOLOGY_V3 = 3;
+
+	/**
+	 * Methodology versions a configuration may declare or an environment override may force. Version 3 has its
+	 * configuration but no scoring yet: it is refused at load time.
+	 */
 	public static final List<Integer> SUPPORTED_METHODOLOGY_VERSIONS = List.of(METHODOLOGY_V1, METHODOLOGY_V2);
 
 	/**
@@ -52,8 +62,19 @@ public class ImpactScoreConfig {
 	 */
 	private Map<String, Double> criteriasPonderation = new HashMap<>();
 
-	/** The V2 methodology, applied only when the effective version is 2. */
+	/** The V2 methodology, applied when the effective version is 2; version 3 keeps its thresholds and labels. */
 	private ImpactScoreV2Config v2;
+
+	/** What the V3 methodology changes from the {@code v2} block, applied only when the effective version is 3. */
+	private ImpactScoreV3Config v3;
+
+	/** Frozen scale of the vertical, set at load time in version 3 only. Never read from this file. */
+	@JsonIgnore
+	private ImpactScoreScale scale;
+
+	/** Fingerprint of the frozen scale, see {@link #getScaleRevision()}. Computed, never read from the file. */
+	@JsonIgnore
+	private String scaleRevision;
 
 	/**
 	 * Version forced by the environment ({@code impactscore.methodology-version-overrides}), set at load time.
@@ -63,7 +84,7 @@ public class ImpactScoreConfig {
 	private Integer methodologyVersionOverride;
 
 	/**
-	 * Whether the brand criteria of the {@code v2} block enter the active matrix: the vertical is listed by
+	 * Whether the brand criteria of the active block enter the active matrix: the vertical is listed by
 	 * {@code impactscore.brand-reliability-verticals} (GOU-4406), set at load time. Never read from the file.
 	 */
 	@JsonIgnore
@@ -196,26 +217,40 @@ public class ImpactScoreConfig {
 	}
 
 	/**
-	 * Whether the effective version is V2.
+	 * Whether the effective version follows the rules introduced by V2 and kept since: no imputation by the mean,
+	 * thresholds, shared ranks, position labels, value tables.
 	 *
-	 * @return {@code true} when {@link #effectiveMethodologyVersion()} is 2
+	 * @return {@code true} when {@link #effectiveMethodologyVersion()} is 2 or more
 	 */
 	@JsonIgnore
-	public boolean isV2Active() {
-		return effectiveMethodologyVersion() == METHODOLOGY_V2;
+	public boolean isAtLeastV2() {
+		return effectiveMethodologyVersion() >= METHODOLOGY_V2;
 	}
 
 	/**
-	 * The matrix of the effective version: the V1 matrix, or {@code v2.criteriasPonderation} in V2. There is no
-	 * fallback to V1 when V2 is active without a {@code v2} block (rejected at load time): the matrix is then empty.
-	 * In V2, when {@link #isBrandCriteriaEnabled()}, the brand criteria weighted above 0 are added and the other
-	 * weights are taken pro rata (each times {@code 1 - } their sum, GOU-4406); otherwise the matrix is the file's.
+	 * Whether the effective version is V3: {@code v3} matrix, frozen scale, low value of an unknown criterion.
+	 *
+	 * @return {@code true} when {@link #effectiveMethodologyVersion()} is 3
+	 */
+	@JsonIgnore
+	public boolean isV3Active() {
+		return effectiveMethodologyVersion() == METHODOLOGY_V3;
+	}
+
+	/**
+	 * The matrix of the effective version: the V1 matrix, or the {@code criteriasPonderation} of the {@code v2} or
+	 * {@code v3} block. There is no fallback to another version when the block is missing (rejected at load time): the
+	 * matrix is then empty. From V2, when {@link #isBrandCriteriaEnabled()}, the brand criteria weighted above 0 are
+	 * added and the other weights are taken pro rata (each times {@code 1 - } their sum, GOU-4406); otherwise the
+	 * matrix is the file's.
 	 *
 	 * @return the active weights, never {@code null}
 	 */
 	public Map<String, Double> activeCriteriasPonderation() {
 		Map<String, Double> active;
-		if (isV2Active()) {
+		if (isV3Active()) {
+			active = v3 == null ? null : withBrandCriteria(v3.getCriteriasPonderation());
+		} else if (isAtLeastV2()) {
 			active = v2 == null ? null : withBrandCriteria(v2.getCriteriasPonderation());
 		} else {
 			active = criteriasPonderation;
@@ -223,10 +258,21 @@ public class ImpactScoreConfig {
 		return active == null ? Map.of() : active;
 	}
 
+	/** The brand criteria of the block of the effective version, listed or not in the active matrix; empty in V1. */
+	private Map<String, Double> brandCriteriasPonderation() {
+		Map<String, Double> brand = null;
+		if (isV3Active()) {
+			brand = v3 == null ? null : v3.getBrandCriteriasPonderation();
+		} else if (isAtLeastV2()) {
+			brand = v2 == null ? null : v2.getBrandCriteriasPonderation();
+		}
+		return brand == null ? Collections.emptyMap() : brand;
+	}
+
 	private Map<String, Double> withBrandCriteria(Map<String, Double> matrix) {
 		Map<String, Double> brand = new LinkedHashMap<>();
-		if (brandCriteriaEnabled && matrix != null && v2.getBrandCriteriasPonderation() != null) {
-			v2.getBrandCriteriasPonderation().forEach((key, weight) -> {
+		if (brandCriteriaEnabled && matrix != null) {
+			brandCriteriasPonderation().forEach((key, weight) -> {
 				if (weight != null && weight > 0.0) {
 					brand.put(key, weight);
 				}
@@ -244,7 +290,7 @@ public class ImpactScoreConfig {
 
 	/**
 	 * The brand criteria of the active matrix with their weight (GOU-4406): weighted above 0 in
-	 * {@code v2.brandCriteriasPonderation}, in V2, for a vertical whose {@link #isBrandCriteriaEnabled()}.
+	 * {@code brandCriteriasPonderation} of the active block, for a vertical whose {@link #isBrandCriteriaEnabled()}.
 	 *
 	 * @return the active brand criteria, empty when the brand criteria do not enter the matrix; never {@code null}
 	 */
@@ -259,26 +305,38 @@ public class ImpactScoreConfig {
 	}
 
 	/**
-	 * Whether a criterion stays out of the coverage C and of the real criteria count: a brand criterion of the V2
+	 * Whether a criterion stays out of the coverage C and of the real criteria count: a brand criterion of the active
 	 * block (study GOU-3874, rule R1). When it is in the active matrix, it still enters the score of a rated product.
 	 *
 	 * @param key the criterion
-	 * @return true for a key of {@code v2.brandCriteriasPonderation} in V2
+	 * @return true for a key of the {@code brandCriteriasPonderation} of the active block, false in V1
 	 */
 	public boolean isOutOfCoverage(String key) {
-		return isV2Active() && v2 != null && v2.getBrandCriteriasPonderation() != null
-				&& v2.getBrandCriteriasPonderation().containsKey(key);
+		return brandCriteriasPonderation().containsKey(key);
+	}
+
+	/**
+	 * Whether a criterion does not apply to a product ({@code v3.notApplicable}): it then leaves the total of its
+	 * weights and its coverage. Always {@code false} before V3, where such a criterion counts as unknown.
+	 *
+	 * @param criterion the criterion
+	 * @param product   the product, read with its {@code attributes.all}
+	 * @return {@code true} when a rule of the criterion matches the product; {@code false} when nothing tells
+	 */
+	public boolean isNotApplicable(String criterion, Product product) {
+		return isV3Active() && v3 != null && v3.getNotApplicable() != null && v3.getNotApplicable().stream()
+				.anyMatch(rule -> criterion.equals(rule.getCriterion()) && rule.matches(product));
 	}
 
 	/**
 	 * Whether a product without EPREL data is excluded: always in V1, {@code v2.eprelRequired} (default
-	 * {@code true}) in V2. The filter cannot be lifted without V2, and going back to V1 restores it.
+	 * {@code true}) from V2. The filter cannot be lifted without V2, and going back to V1 restores it.
 	 *
 	 * @return {@code true} when the EPREL data is required
 	 */
 	@JsonIgnore
 	public boolean isEprelRequired() {
-		if (!isV2Active() || v2 == null || v2.getEprelRequired() == null) {
+		if (!isAtLeastV2() || v2 == null || v2.getEprelRequired() == null) {
 			return true;
 		}
 		return v2.getEprelRequired();
@@ -314,28 +372,28 @@ public class ImpactScoreConfig {
 	/**
 	 * The coverage threshold of the effective version.
 	 *
-	 * @return {@code v2.minRealWeightCoverage} in V2, {@code null} in V1 (no threshold)
+	 * @return {@code v2.minRealWeightCoverage} from V2, {@code null} in V1 (no threshold)
 	 */
 	public Double minRealWeightCoverage() {
-		return isV2Active() && v2 != null ? v2.getMinRealWeightCoverage() : null;
+		return isAtLeastV2() && v2 != null ? v2.getMinRealWeightCoverage() : null;
 	}
 
 	/**
 	 * The minimal number of criteria actually filled in of the effective version.
 	 *
-	 * @return {@code v2.minRealCriteriaCount} in V2, {@code null} in V1 (no minimum)
+	 * @return {@code v2.minRealCriteriaCount} from V2, {@code null} in V1 (no minimum)
 	 */
 	public Integer minRealCriteriaCount() {
-		return isV2Active() && v2 != null ? v2.getMinRealCriteriaCount() : null;
+		return isAtLeastV2() && v2 != null ? v2.getMinRealCriteriaCount() : null;
 	}
 
 	/**
 	 * The position labels of the effective version, best first.
 	 *
-	 * @return {@code v2.positionLabels} in V2, an empty list in V1 (no label)
+	 * @return {@code v2.positionLabels} from V2, an empty list in V1 (no label)
 	 */
 	public List<ImpactScorePositionLabel> positionLabels() {
-		if (!isV2Active() || v2 == null || v2.getPositionLabels() == null) {
+		if (!isAtLeastV2() || v2 == null || v2.getPositionLabels() == null) {
 			return List.of();
 		}
 		return v2.getPositionLabels();
@@ -344,11 +402,11 @@ public class ImpactScoreConfig {
 	/**
 	 * The smallest rated cohort for which a position label is exposed, in the effective version.
 	 *
-	 * @return {@code v2.minRatedForPositionLabel} in V2 (default
+	 * @return {@code v2.minRatedForPositionLabel} from V2 (default
 	 *         {@value ImpactScoreV2Config#DEFAULT_MIN_RATED_FOR_POSITION_LABEL}), {@code null} in V1 (no label)
 	 */
 	public Integer minRatedForPositionLabel() {
-		if (!isV2Active() || v2 == null) {
+		if (!isAtLeastV2() || v2 == null) {
 			return null;
 		}
 		return v2.getMinRatedForPositionLabel() == null ? ImpactScoreV2Config.DEFAULT_MIN_RATED_FOR_POSITION_LABEL
@@ -388,20 +446,22 @@ public class ImpactScoreConfig {
 	 * The first places reserved to the products whose criteria are filled in enough (GOU-5744). Not part of
 	 * {@link #getMethodologyRevision()}: the order changes, no score does.
 	 *
-	 * @return {@code v2.reservedPlaces} in V2 when the environment lists the vertical, {@code null} otherwise
+	 * @return {@code v2.reservedPlaces} in V2 when the environment lists the vertical, {@code null} otherwise: V3
+	 *         reserves no place
 	 */
 	public ImpactScoreReservedPlaces reservedPlaces() {
-		return reservedPlacesEnabled && isV2Active() && v2 != null ? v2.getReservedPlaces() : null;
+		return reservedPlacesEnabled && isAtLeastV2() && !isV3Active() && v2 != null ? v2.getReservedPlaces() : null;
 	}
 
 	/**
 	 * The scoring override of a criterion in the effective version.
 	 *
 	 * @param key the criterion
-	 * @return {@code v2.criteriaScoring[key]} in V2, {@code null} in V1 or without override
+	 * @return {@code v2.criteriaScoring[key]} in V2, {@code null} in V1, without override, and in V3, whose bounds are
+	 *         those of {@link #getScale()}
 	 */
 	public ScoreScoringConfig criteriaScoring(String key) {
-		if (!isV2Active() || v2 == null || v2.getCriteriaScoring() == null) {
+		if (!isAtLeastV2() || isV3Active() || v2 == null || v2.getCriteriaScoring() == null) {
 			return null;
 		}
 		return v2.getCriteriaScoring().get(key);
@@ -411,10 +471,22 @@ public class ImpactScoreConfig {
 	 * The value table of a criterion in the effective version (GOU-3096).
 	 *
 	 * @param key the criterion
-	 * @return {@code v2.criteriaValueTables[key]} in V2, {@code null} in V1 or without table
+	 * @return {@code v2.criteriaValueTables[key]} in V2; in V3, for a criterion of its matrix,
+	 *         {@code v3.criteriaValueTables[key]}, else the table of the {@code v2} block; {@code null} in V1 or without
+	 *         table
 	 */
 	public ImpactScoreCriterionValueTable criterionValueTable(String key) {
-		if (!isV2Active() || v2 == null || v2.getCriteriaValueTables() == null) {
+		if (isV3Active()) {
+			if (!isInV3Matrix(key)) {
+				return null;
+			}
+			ImpactScoreCriterionValueTable own = v3.getCriteriaValueTables() == null ? null
+					: v3.getCriteriaValueTables().get(key);
+			if (own != null) {
+				return own;
+			}
+		}
+		if (!isAtLeastV2() || v2 == null || v2.getCriteriaValueTables() == null) {
 			return null;
 		}
 		return v2.getCriteriaValueTables().get(key);
@@ -424,20 +496,28 @@ public class ImpactScoreConfig {
 	 * The post-batch checks of the criteria in the effective version (GOU-4773), read by the api guard only: no score
 	 * and no {@link #getMethodologyRevision()} depends on them.
 	 *
-	 * @return {@code v2.criteriaChecks} in V2, empty in V1 or without checks
+	 * @return the {@code v2.criteriaChecks} of the criteria of the active matrix from V2; empty in V1 or without checks
 	 */
 	public Map<String, ImpactScoreCriterionCheck> criteriaChecks() {
-		if (!isV2Active() || v2 == null || v2.getCriteriaChecks() == null) {
+		if (!isAtLeastV2() || v2 == null || v2.getCriteriaChecks() == null) {
 			return Map.of();
 		}
-		return v2.getCriteriaChecks();
+		Map<String, ImpactScoreCriterionCheck> checks = new LinkedHashMap<>(v2.getCriteriaChecks());
+		checks.keySet().retainAll(activeCriteriasPonderation().keySet());
+		return checks;
+	}
+
+	private boolean isInV3Matrix(String key) {
+		return v3 != null && v3.getCriteriasPonderation() != null && v3.getCriteriasPonderation().containsKey(key);
 	}
 
 	/**
 	 * Short SHA-256 fingerprint (8 hex characters) of the active methodology: the effective version and the active
-	 * matrix, entries sorted by criterion, then, in V2, the value tables of the criteria, if any. Stored on every assessed product ({@code impactScoreMeta}) to trace the
-	 * matrix that produced a score. Computed at load time by {@link #refreshMethodologyRevision()}, and on first read
-	 * for configurations built in code.
+	 * matrix, entries sorted by criterion, then, from V2, the value tables of the criteria, if any
+	 * ({@link #criterionValueTable(String)}). Neither the scoring bounds nor the {@code numericMapping} of the
+	 * attributes are part of it: in V3, {@link #getScaleRevision()} follows them. Stored on every assessed product
+	 * ({@code impactScoreMeta}) to trace the matrix that produced a score. Computed at load time by
+	 * {@link #refreshMethodologyRevision()}, and on first read for configurations built in code.
 	 *
 	 * @return the fingerprint
 	 */
@@ -453,20 +533,149 @@ public class ImpactScoreConfig {
 	 */
 	public void refreshMethodologyRevision() {
 		StringBuilder canonical = new StringBuilder("v").append(effectiveMethodologyVersion());
-		new TreeMap<>(activeCriteriasPonderation()).forEach((key, weight) -> canonical.append('|').append(key)
-				.append('=').append(weight == null ? "null" : BigDecimal.valueOf(weight).stripTrailingZeros().toPlainString()));
-		if (isV2Active() && v2 != null && v2.getCriteriaValueTables() != null) {
-			new TreeMap<>(v2.getCriteriaValueTables()).forEach((key, table) -> {
-				canonical.append("|table:").append(key).append('<').append(table == null ? "null" : table.getSource());
-				if (table != null && table.getValues() != null) {
-					new TreeMap<>(table.getValues()).forEach((sourceValue, value) -> canonical.append(',').append(sourceValue)
-							.append('=').append(value == null ? "null" : BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()));
+		new TreeMap<>(activeCriteriasPonderation())
+				.forEach((key, weight) -> canonical.append('|').append(key).append('=').append(decimal(weight)));
+		revisionValueTables().forEach((key, table) -> {
+			canonical.append("|table:").append(key).append('<').append(table == null ? "null" : table.getSource());
+			if (table != null && table.getValues() != null) {
+				appendSorted(canonical, table.getValues());
+			}
+		});
+		methodologyRevision = fingerprint(canonical);
+	}
+
+	/** The value tables of the effective version, by criterion: none in V1, those of {@code v2} in V2. */
+	private Map<String, ImpactScoreCriterionValueTable> revisionValueTables() {
+		Map<String, ImpactScoreCriterionValueTable> tables = new TreeMap<>();
+		if (isV3Active()) {
+			activeCriteriasPonderation().keySet().forEach(key -> {
+				ImpactScoreCriterionValueTable table = criterionValueTable(key);
+				if (table != null) {
+					tables.put(key, table);
 				}
 			});
+		} else if (isAtLeastV2() && v2 != null && v2.getCriteriaValueTables() != null) {
+			tables.putAll(v2.getCriteriaValueTables());
 		}
+		return tables;
+	}
+
+	/**
+	 * Short SHA-256 fingerprint (8 hex characters) of the frozen scale of a vertical in V3: for each criterion of the
+	 * matrix, its bounds, its low value and every setting of the attributes that turns an indexed value into a note
+	 * (direction, transform, output range, {@code numericMapping}, derivation and its sources, mappings read by a value
+	 * table), then the "not applicable" rules and the thresholds. The brand criteria, which have no frozen scale, the
+	 * date, the counts and the name of the low value rule are not part of it. Set at load time.
+	 *
+	 * @return the fingerprint, {@code null} before V3 or without scale
+	 */
+	public String getScaleRevision() {
+		return isV3Active() ? scaleRevision : null;
+	}
+
+	/**
+	 * Recomputes {@link #getScaleRevision()} from {@link #getScale()}, once the scale is validated.
+	 *
+	 * @param attributesConfig the attributes of the vertical, once merged
+	 */
+	public void refreshScaleRevision(AttributesConfig attributesConfig) {
+		scaleRevision = scale == null ? null : scaleFingerprint(attributesConfig);
+	}
+
+	private String scaleFingerprint(AttributesConfig attributesConfig) {
+		StringBuilder canonical = new StringBuilder("scale|coverage=").append(decimal(minRealWeightCoverage()))
+				.append("|count=").append(minRealCriteriaCount());
+		new TreeMap<>(activeCriteriasPonderation()).forEach((key, weight) -> {
+			ImpactScoreScale.Criterion criterion = scale.getCriteria().get(key);
+			if (weight == null || weight <= 0.0 || isOutOfCoverage(key) || criterion == null) {
+				return;
+			}
+			canonical.append('|').append(key).append('=').append(decimal(criterion.getMin())).append("..")
+					.append(decimal(criterion.getMax())).append(";low=").append(decimal(criterion.getLowValue()));
+			AttributeConfig attribute = attributesConfig == null ? null : attributesConfig.getAttributeConfigByKey(key);
+			if (attribute != null) {
+				ScoreScoringConfig scoring = attribute.getScoring() == null ? new ScoreScoringConfig()
+						: attribute.getScoring();
+				canonical.append(';').append(attribute.getImpactBetterIs()).append(';').append(scoring.getTransform())
+						.append(';').append(decimal(scoring.getScale().getMin())).append("..")
+						.append(decimal(scoring.getScale().getMax()));
+				appendReading(canonical, key, attribute, attributesConfig);
+			}
+		});
+		if (v3 != null && v3.getNotApplicable() != null) {
+			v3.getNotApplicable().stream()
+					.map(rule -> "|notApplicable:" + rule.getCriterion() + '<' + rule.getAttribute()
+							+ rule.getValues().stream().sorted().map(ImpactScoreConfig::delimited).collect(Collectors.joining()))
+					.sorted().forEach(canonical::append);
+		}
+		return fingerprint(canonical);
+	}
+
+	/**
+	 * Appends how the raw value of a criterion is read, by the same three ways as the scoring: from its value table,
+	 * from the sources of a derived attribute, or from the attribute itself.
+	 */
+	private void appendReading(StringBuilder canonical, String key, AttributeConfig attribute,
+			AttributesConfig attributesConfig) {
+		ImpactScoreCriterionValueTable table = criterionValueTable(key);
+		if (table != null) {
+			// The table itself is part of the methodology revision
+			AttributeConfig source = attributesConfig.getAttributeConfigByKey(table.getSource());
+			if (source != null && source.getMappings() != null) {
+				canonical.append(";mappings");
+				new TreeMap<>(source.getMappings())
+						.forEach((from, to) -> canonical.append(delimited(from)).append(delimited(to)));
+			}
+			return;
+		}
+		if (!attribute.isDerivedScore()) {
+			appendNumericReading(canonical, attribute);
+			return;
+		}
+		canonical.append(";derived=").append(attribute.scoreDerivationMethod());
+		if (attribute.scoreDerivationMethod() == ScoreDerivationMethod.SCREEN_AREA_DENSITY) {
+			canonical.append(';').append(decimal(attribute.getScoreDerivation().getAspectRatioWidth())).append(':')
+					.append(decimal(attribute.getScoreDerivation().getAspectRatioHeight()));
+		}
+		for (String sourceKey : attribute.getScoreSources()) {
+			canonical.append(";source").append(delimited(sourceKey));
+			AttributeConfig source = attributesConfig.getAttributeConfigByKey(sourceKey);
+			if (source != null) {
+				appendNumericReading(canonical, source);
+			}
+		}
+	}
+
+	/** A numeric attribute is read as it is, any other one through its {@code numericMapping}. */
+	private static void appendNumericReading(StringBuilder canonical, AttributeConfig attribute) {
+		if (attribute.getFilteringType() == AttributeType.NUMERIC) {
+			canonical.append(";numeric");
+			return;
+		}
+		canonical.append(";mapped");
+		if (attribute.getNumericMapping() != null) {
+			new TreeMap<>(attribute.getNumericMapping())
+					.forEach((value, number) -> canonical.append(delimited(value)).append(decimal(number)));
+		}
+	}
+
+	/** A free text preceded by its length: {@code [a, b]} and {@code [a,b]} never give the same characters. */
+	private static String delimited(String text) {
+		return text == null ? ",null" : "," + text.length() + ':' + text;
+	}
+
+	private static void appendSorted(StringBuilder canonical, Map<String, Double> values) {
+		new TreeMap<>(values).forEach((key, value) -> canonical.append(',').append(key).append('=').append(decimal(value)));
+	}
+
+	private static String decimal(Double value) {
+		return value == null ? "null" : BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+	}
+
+	private static String fingerprint(StringBuilder canonical) {
 		try {
 			byte[] digest = MessageDigest.getInstance("SHA-256").digest(canonical.toString().getBytes(StandardCharsets.UTF_8));
-			methodologyRevision = HexFormat.of().formatHex(digest).substring(0, 8);
+			return HexFormat.of().formatHex(digest).substring(0, 8);
 		} catch (NoSuchAlgorithmException e) {
 			throw new IllegalStateException("SHA-256 is not available", e);
 		}
@@ -486,11 +695,31 @@ public class ImpactScoreConfig {
 		this.v2 = v2;
 		this.methodologyRevision = null;
 	}
+	public ImpactScoreV3Config getV3() {
+		return v3;
+	}
+	public void setV3(ImpactScoreV3Config v3) {
+		this.v3 = v3;
+		this.methodologyRevision = null;
+	}
+	/**
+	 * @return the frozen scale of a vertical in V3, {@code null} otherwise
+	 */
+	public ImpactScoreScale getScale() {
+		return scale;
+	}
+	/**
+	 * @param scale the scale of the vertical, {@code null} for none; {@link #refreshScaleRevision} follows
+	 */
+	public void setScale(ImpactScoreScale scale) {
+		this.scale = scale;
+		this.scaleRevision = null;
+	}
 	public boolean isBrandCriteriaEnabled() {
 		return brandCriteriaEnabled;
 	}
 	/**
-	 * Lets the brand criteria of the {@code v2} block enter the active matrix. The revision is recomputed on next read.
+	 * Lets the brand criteria of the active block enter the active matrix. The revision is recomputed on next read.
 	 *
 	 * @param brandCriteriaEnabled true when {@code impactscore.brand-reliability-verticals} lists the vertical
 	 */

@@ -218,14 +218,14 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 	}
 	
 	/**
-	 * Whether the vertical applies ImpactScore methodology V2 ({@link ImpactScoreConfig#isV2Active()}). V2 imputes
-	 * no missing score and redistributes the weights over the real ones; V1 stays unchanged.
+	 * Whether the vertical applies ImpactScore methodology V2 or a later one ({@link ImpactScoreConfig#isAtLeastV2()}):
+	 * no missing score is imputed; V1 stays unchanged.
 	 *
 	 * @param vConf the vertical configuration, may be {@code null}
-	 * @return {@code true} when the effective methodology version is 2
+	 * @return {@code true} when the effective methodology version is 2 or more
 	 */
-	protected static boolean isMethodologyV2(VerticalConfig vConf) {
-		return vConf != null && vConf.getImpactScoreConfig() != null && vConf.getImpactScoreConfig().isV2Active();
+	protected static boolean isMethodologyAtLeastV2(VerticalConfig vConf) {
+		return vConf != null && vConf.getImpactScoreConfig() != null && vConf.getImpactScoreConfig().isAtLeastV2();
 	}
 
 	/**
@@ -236,7 +236,7 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 	 * @return {@code true} to impute the missing scores of this service
 	 */
 	protected boolean imputesMissingScores(VerticalConfig vConf) {
-		return !isMethodologyV2(vConf);
+		return !isMethodologyAtLeastV2(vConf);
 	}
 
 	/**
@@ -582,7 +582,7 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
          */
         protected AttributeConfig effectiveScoring(String scoreName, VerticalConfig vConf) {
                 AttributeConfig attributeConfig = resolveAttributeConfig(scoreName, vConf);
-                if (attributeConfig == null || !isMethodologyV2(vConf)) {
+                if (attributeConfig == null || !isMethodologyAtLeastV2(vConf)) {
                         return attributeConfig;
                 }
                 ScoreScoringConfig override = vConf.getImpactScoreConfig().criteriaScoring(scoreName);

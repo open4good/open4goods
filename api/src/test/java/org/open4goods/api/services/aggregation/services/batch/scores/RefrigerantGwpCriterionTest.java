@@ -48,7 +48,7 @@ class RefrigerantGwpCriterionTest {
         VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
         airConditioner = service.getConfigById("air-conditioner");
-        assertThat(airConditioner.getImpactScoreConfig().isV2Active()).as("air conditioners in V2").isTrue();
+        assertThat(airConditioner.getImpactScoreConfig().isAtLeastV2()).as("air conditioners in V2").isTrue();
     }
 
     @Test

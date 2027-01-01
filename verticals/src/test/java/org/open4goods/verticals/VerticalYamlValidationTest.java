@@ -41,9 +41,13 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionCheck;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
+import org.open4goods.model.vertical.ImpactScoreLowValueRule;
+import org.open4goods.model.vertical.ImpactScoreNotApplicableRule;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
 import org.open4goods.model.vertical.matrix.AttributeScope;
@@ -60,6 +64,7 @@ import org.open4goods.model.vertical.referential.IcecatReferential;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationParams;
+import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -1300,10 +1305,10 @@ class VerticalYamlValidationTest {
         assertThat(ImpactScoreMethodology.validate(config, tv)).containsExactlyInAnyOrder(
             "v2.criteriaChecks POWER_CONSUMPTION_SDR: min 3.0 is above max 1.0",
             "v2.criteriaChecks POWER_CONSUMPTION_OFF checks nothing",
-            "v2.criteriaChecks NOT_WEIGHTED is not weighted by v2.criteriasPonderation");
+            "v2.criteriaChecks NOT_WEIGHTED is not weighted by v2.criteriasPonderation nor by v3.criteriasPonderation");
         assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
         assertThat(ImpactScoreMethodology.dormantV2Errors(config, tv)).isEmpty();
-        assertThat(ImpactScoreMethodology.criteriaCheckErrors(config.getV2()))
+        assertThat(ImpactScoreMethodology.criteriaCheckErrors(config))
             .containsExactlyInAnyOrderElementsOf(ImpactScoreMethodology.validate(config, tv));
     }
 
@@ -1329,7 +1334,7 @@ class VerticalYamlValidationTest {
     void airConditionerV2ReadsOneGwpPerRefrigerant() {
         VerticalConfig airConditioner = verticalsConfigService.getConfigById("air-conditioner");
         ImpactScoreConfig impactScore = airConditioner.getImpactScoreConfig();
-        assertThat(impactScore.isV2Active()).isTrue();
+        assertThat(impactScore.isAtLeastV2()).isTrue();
         assertThat(impactScore.minRealWeightCoverage()).isEqualTo(0.50);
         assertThat(ImpactScoreMethodology.validate(impactScore, airConditioner)).isEmpty();
 
@@ -1565,6 +1570,170 @@ class VerticalYamlValidationTest {
         assertThat(verticalsConfigService.getVerticalForCategories(Map.of("any-merchant", "GROS ELECTROMENAGER | CONGELATEUR")))
             .extracting(VerticalConfig::getId)
             .isEqualTo("freezer");
+    }
+
+    @Test
+    void versionThreeRequiresItsBlockAndItsScale() {
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).as("configured, not scored yet")
+            .containsExactly("methodologyVersion 3 is not one of [1, 2]");
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false)).isEmpty();
+
+        config.setScale(null);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))
+            .containsExactly("methodology version 3 requires the scale file scales/tv.v3.yml");
+
+        config.setV3(null);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))
+            .containsExactly("methodology version 3 requires a v3 block");
+
+        config.setV2(null);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))
+            .contains("methodology version 3 requires a v2 block");
+    }
+
+    @Test
+    void provisionalScaleIsRefusedOutsideASimulation() {
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        config.getScale().setProvisional(true);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false)).singleElement().asString()
+            .contains("provisional");
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, true)).isEmpty();
+
+        config.getScale().setProvisional(null);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, true)).as("never silent").singleElement()
+            .asString().contains("provisional");
+    }
+
+    @Test
+    void incompleteScaleIsRefused() {
+        assertV3Refused(config -> config.getScale().setVertical("oven"), "belongs to vertical oven");
+        assertV3Refused(config -> config.getScale().setLowValueRule(null), "lowValueRule");
+        assertV3Refused(config -> config.getScale().getCriteria().remove("WARRANTY"), "no criterion WARRANTY");
+        assertV3Refused(config -> config.getScale().getCriteria().get("WARRANTY").setMin(10.0), "min below max");
+        assertV3Refused(config -> config.getScale().getCriteria().get("WARRANTY").setMax(null), "min below max");
+        assertV3Refused(config -> config.getScale().getCriteria().get("WARRANTY").setLowValue(5.1), "lowValue in [0.0, 5.0]");
+        assertV3Refused(config -> config.getScale().getCriteria().get("WARRANTY").setLowValue(Double.NaN), "lowValue in");
+
+        // The brand barometer gives its own scale: weighted, a brand criterion needs none in the file
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig branded = impactScoreWithV3(tv);
+        branded.getV3().setBrandCriteriasPonderation(Map.of("BRAND_RELIABILITY", 0.05));
+        branded.setBrandCriteriaEnabled(true);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(branded, tv, false)).isEmpty();
+    }
+
+    @Test
+    void invalidV3BlockIsRefused() {
+        assertV3Refused(config -> config.getV3().getCriteriasPonderation().replaceAll((key, weight) -> weight / 2),
+            "v3.criteriasPonderation sums to");
+        assertV3Refused(config -> config.getV3().setBrandCriteriasPonderation(Map.of("WARRANTY", 0.05)),
+            "v3.brandCriteriasPonderation WARRANTY is also in v3.criteriasPonderation");
+        assertV3Refused(config -> config.getV3().setCriteriaScoring(Map.of("NOISE_LEVEL", new ScoreScoringConfig())),
+            "v3.criteriaScoring NOISE_LEVEL");
+        assertV3Refused(config -> config.getV2().setMinRealCriteriaCount(
+            config.getV3().getCriteriasPonderation().size() + 1), "criteria weighted by v3.criteriasPonderation");
+        assertV3Refused(config -> config.getV3().setNotApplicable(List.of(notApplicable("NOISE_LEVEL", "TYPE", "OTHER"))),
+            "v3.notApplicable NOISE_LEVEL is not weighted");
+        assertV3Refused(config -> config.getV3().setNotApplicable(List.of(notApplicable("WARRANTY", "ductedType", "OTHER"))),
+            "not a raw attribute name");
+        assertV3Refused(config -> config.getV3().setNotApplicable(List.of(notApplicable("WARRANTY", "TYPE", " "))),
+            "no value or a blank value");
+        assertV3Refused(config -> config.getV3().setNotApplicable(List.of(notApplicable(null, "TYPE", "OTHER"))),
+            "v3.notApplicable has a rule without criterion");
+        assertV3Refused(config -> config.getV3().setCriteriaValueTables(Map.of("NOISE_LEVEL", panelTable())),
+            "v3.criteriaValueTables NOISE_LEVEL is not weighted by v3.criteriasPonderation");
+    }
+
+    @Test
+    void dormantV3TableChangesNeitherTheLoadingNorTheRevisionOfVersionTwo() {
+        // GOU-5821: a criterion rated only from version 3 (the TV panel) has its table in the v3 block
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        double kept = 1.0 - config.getV2().getCriteriasPonderation().remove("DIAGONALE_POUCES");
+        config.getV2().getCriteriasPonderation().replaceAll((key, weight) -> weight / kept);
+        config.setMethodologyVersion(2);
+        String revision = config.getMethodologyRevision();
+
+        config.getV3().setCriteriaValueTables(Map.of("DIAGONALE_POUCES", panelTable()));
+        config.refreshMethodologyRevision();
+        assertThat(config.getMethodologyRevision()).isEqualTo(revision);
+        assertThat(config.criterionValueTable("DIAGONALE_POUCES")).isNull();
+        // Its post-batch check too is written in advance, and read once version 3 is active
+        ImpactScoreCriterionCheck check = new ImpactScoreCriterionCheck();
+        check.setOfficialSource(true);
+        config.getV2().getCriteriaChecks().put("DIAGONALE_POUCES", check);
+        assertThat(config.criteriaChecks()).doesNotContainKey("DIAGONALE_POUCES");
+        assertThat(ImpactScoreMethodology.validate(config, tv)).isEmpty();
+
+        config.setMethodologyVersion(3);
+        assertThat(config.criterionValueTable("DIAGONALE_POUCES")).isNotNull();
+        assertThat(config.criteriaChecks()).containsEntry("DIAGONALE_POUCES", check);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false)).isEmpty();
+
+        config.setMethodologyVersion(2);
+        config.getV2().setCriteriaValueTables(Map.of("DIAGONALE_POUCES", panelTable()));
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).as("the same table in the v2 block")
+            .containsExactly("v2.criteriaValueTables DIAGONALE_POUCES is not weighted by v2.criteriasPonderation");
+    }
+
+    @Test
+    void invalidV3BlockFailsOnlyOnceActive() {
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        config.setMethodologyVersion(2);
+        config.getV3().getCriteriasPonderation().clear();
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
+        assertThat(ImpactScoreMethodology.validate(config, tv)).containsExactly("v3.criteriasPonderation is empty");
+    }
+
+    private static void assertV3Refused(Consumer<ImpactScoreConfig> breaker, String expectedError) {
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        breaker.accept(config);
+        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))
+            .as("v3 block or scale broken by the case expecting '%s'", expectedError)
+            .anyMatch(error -> error.contains(expectedError));
+    }
+
+    private static ImpactScoreNotApplicableRule notApplicable(String criterion, String attribute, String value) {
+        ImpactScoreNotApplicableRule rule = new ImpactScoreNotApplicableRule();
+        rule.setCriterion(criterion);
+        rule.setAttribute(attribute);
+        rule.setValues(List.of(value));
+        return rule;
+    }
+
+    private static ImpactScoreCriterionValueTable panelTable() {
+        ImpactScoreCriterionValueTable table = new ImpactScoreCriterionValueTable();
+        table.setSource("DISPLAY_TECHNOLOGY");
+        table.setValues(Map.of("LCD", 1.0, "OLED", 0.0));
+        return table;
+    }
+
+    /** {@link #impactScoreWithV2} in version 3: a {@code v3} block with the same weights, and a complete scale. */
+    private static ImpactScoreConfig impactScoreWithV3(VerticalConfig vertical) {
+        ImpactScoreConfig config = impactScoreWithV2(vertical, v2 -> { });
+        ImpactScoreV3Config v3 = new ImpactScoreV3Config();
+        v3.setCriteriasPonderation(new LinkedHashMap<>(config.getV2().getCriteriasPonderation()));
+        config.setV3(v3);
+        config.setMethodologyVersion(3);
+
+        ImpactScoreScale scale = new ImpactScoreScale();
+        scale.setVertical(vertical.getId());
+        scale.setProvisional(false);
+        scale.setLowValueRule(ImpactScoreLowValueRule.P25);
+        v3.getCriteriasPonderation().keySet().forEach(key -> {
+            ImpactScoreScale.Criterion bounds = new ImpactScoreScale.Criterion();
+            bounds.setMin(0.0);
+            bounds.setMax(10.0);
+            bounds.setLowValue(2.0);
+            scale.getCriteria().put(key, bounds);
+        });
+        config.setScale(scale);
+        return config;
     }
 
     private static void assertV2Refused(Consumer<ImpactScoreV2Config> breaker, String expectedError) {
