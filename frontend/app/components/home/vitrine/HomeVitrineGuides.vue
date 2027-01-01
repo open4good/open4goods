@@ -135,6 +135,9 @@ const blocks = computed(() => {
   // Part of a product inside its block: with its movement, it stays above the links, and beside the name.
   --object-sink: 40px
   --slant: 12px
+  // Slanted edges of the ground, in pixels and under the top padding: a share of the height crossed the title of a long
+  // section (GOU-5949).
+  --ground-slant: 50px
   position: relative
   isolation: isolate
   padding: 70px var(--home-vitrine-gutter, 20px) 90px
@@ -144,7 +147,12 @@ const blocks = computed(() => {
     inset: 0
     z-index: -1
     background: rgb(var(--v-theme-surface-card))
-    clip-path: polygon(0 6%, 100% 0, 100% 94%, 0 100%)
+    clip-path: polygon(0 var(--ground-slant), 100% 0, 100% calc(100% - var(--ground-slant)), 0 100%)
+
+  // Without the blog in between (Austria), it runs under the slant of the questions: 106 px at most (GOU-5949).
+  &:has(+ .vitrine-questions) &__backdrop
+    bottom: -106px
+    clip-path: polygon(0 var(--ground-slant), 100% 0, 100% 100%, 0 100%)
 
   &__inner
     max-width: var(--home-vitrine-width, 1240px)
@@ -283,6 +291,7 @@ const blocks = computed(() => {
     --object-height: 136px
     --object-sink: 16px
     --slant: 18px
+    --ground-slant: 72px
     padding-block: 130px 150px
 
     &__wall

@@ -8,10 +8,9 @@ const STUB_PORT = Number(process.env.STUB_FRONT_API_PORT ?? 4107)
 const APP_PORT = Number(process.env.CI_APP_PORT ?? 4108)
 // Same build with the other editions closed, their default: edition-guides.spec.ts and edition-indexing.spec.ts.
 const FORMER_APP_PORT = Number(process.env.CI_FORMER_APP_PORT ?? 4103)
-// Same build with the "Vitrine" home page (GOU-5944): the `home-vitrine` project below.
-const VITRINE_APP_PORT = Number(process.env.CI_VITRINE_APP_PORT ?? 4101)
+// Same build with the former home page (GOU-5949): the `home-former` project below.
+const FORMER_HOME_PORT = Number(process.env.CI_FORMER_HOME_PORT ?? 4101)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
-const VITRINE_SPEC = '**/home-vitrine.spec.ts'
 
 const appServer = (port: number, log: string) => ({
   // The server log goes to the artifact: unstubbed routes (product grids) log long stacks.
@@ -34,7 +33,10 @@ const appServer = (port: number, log: string) => ({
     // Host map of tests/ci/edition-hosts.spec.ts (GOU-4379): read at run time, not in the build.
     NUXT_PUBLIC_EDITION_HOSTS:
       'nudger.fr=fr-FR,beta.nudger.fr=fr-FR,127.0.0.1=fr-FR,nudger.at=de-AT,nudger.be=fr-BE',
-    NUXT_PUBLIC_HOME_VITRINE_ENABLED: String(port === VITRINE_APP_PORT),
+    // The other servers keep the default of the build: the "Vitrine" home page.
+    ...(port === FORMER_HOME_PORT && {
+      NUXT_PUBLIC_HOME_VITRINE_ENABLED: 'false',
+    }),
     // Open here, closed by default on the former server: tests/ci/edition-indexing.spec.ts needs both.
     ...(port !== FORMER_APP_PORT && {
       NUXT_PUBLIC_EDITION_STATUSES: 'de-AT=live,fr-BE=live',
@@ -75,19 +77,20 @@ export default defineConfig({
     },
     appServer(APP_PORT, 'ci-app-server.log'),
     appServer(FORMER_APP_PORT, 'ci-former-app-server.log'),
-    appServer(VITRINE_APP_PORT, 'ci-vitrine-app-server.log'),
+    appServer(FORMER_HOME_PORT, 'ci-former-home-app-server.log'),
   ],
   projects: [
     {
       name: 'chromium',
-      testIgnore: VITRINE_SPEC,
       use: { ...devices['Desktop Chrome'] },
     },
-    // The checks of the home page again, with the "Vitrine" one: its own suites, and its rows in the three lists of pages.
+    // The former home page stays one switch away (GOU-5949): its own suites, and its rows in the three lists of pages.
+    // Goes away with HomeFormer.vue.
     {
-      name: 'home-vitrine',
+      name: 'home-former',
       testMatch: [
-        '**/home-*.spec.ts',
+        '**/home-assistant.spec.ts',
+        '**/home-reduced-motion.spec.ts',
         '**/page-matrix.spec.ts',
         '**/mobile-overflow.spec.ts',
         '**/blocking-stylesheets.spec.ts',
@@ -95,7 +98,7 @@ export default defineConfig({
       grep: /home-[\w-]+\.spec\.ts| \/ (\(|links |is not wider than the screen)/,
       use: {
         ...devices['Desktop Chrome'],
-        baseURL: `http://127.0.0.1:${VITRINE_APP_PORT}`,
+        baseURL: `http://127.0.0.1:${FORMER_HOME_PORT}`,
       },
     },
   ],

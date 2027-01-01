@@ -37,13 +37,22 @@ const SIZES = {
 }
 const MAX_TILE_BYTES = 15 * 1024
 
+/**
+ * Transparence nette : le détourage laisse un bruit invisible (0 à 16 dehors, 240 à 254 dans l'objet), que WebP garde
+ * sans perte et qui pesait les trois quarts du fichier.
+ */
+const ALPHA = { from: 16, to: 240 }
+const alphaGain = 255 / (ALPHA.to - ALPHA.from)
+
 for (const [id, source] of Object.entries(VISUALS)) {
   const sizes = []
   for (const [size, { width, height, quality }] of Object.entries(SIZES)) {
     const file = `${FRONTEND}app/public/homepage/vitrine/${id}-${size}.webp`
     const output = await sharp(path(`../img/${source}.webp`))
       .resize({ width, height, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality, alphaQuality: 90, effort: 6, smartSubsample: true })
+      .ensureAlpha()
+      .linear([1, 1, 1, alphaGain], [0, 0, 0, -ALPHA.from * alphaGain])
+      .webp({ quality, effort: 6, smartSubsample: true })
       .toFile(file)
     const { size: bytes } = await stat(file)
     sizes.push(`${size}: [${output.width}, ${output.height}]`)

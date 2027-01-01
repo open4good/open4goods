@@ -5,7 +5,7 @@ import { THEME_COOKIE } from './page-matrix-checks'
 import { readContrastFailures } from './text-contrast'
 
 /**
- * Banner of the "Vitrine" home page (GOU-5944), `homeVitrineEnabled` on: the nine rated categories fit in the first
+ * Banner of the home page (GOU-5944), then its other sections: the nine rated categories fit in the first
  * screen, the texts of the search are whole, the largest image comes from the server HTML, and the products move on
  * scroll only where they may. Only a browser shows them.
  */
@@ -23,19 +23,28 @@ const categories = (
 ).filter(({ enabled }) => enabled)
 const TILES = '.home-banner .category-illustrated-grid__card'
 
-for (const { width, height, rows } of [
-  { width: 390, height: 844, rows: 3 },
-  { width: 960, height: 800, rows: 2 },
-  { width: 1440, height: 900, rows: 1 },
-  { width: 1440, height: 680, rows: 1 },
-]) {
-  test.describe(`${width} x ${height}`, () => {
+// The German names are the longest (GOU-5949).
+for (const [width, height, rows, host] of [
+  [390, 844, 3, '127.0.0.1'],
+  [960, 800, 2, '127.0.0.1'],
+  [1239, 800, 1, '127.0.0.1'],
+  [1440, 900, 1, '127.0.0.1'],
+  [1440, 680, 1, '127.0.0.1'],
+  [360, 800, 3, 'nudger.at'],
+  [390, 844, 3, 'nudger.at'],
+  [960, 800, 2, 'nudger.at'],
+  [1440, 900, 1, 'nudger.at'],
+] as const) {
+  test.describe(`${host}, ${width} x ${height}`, () => {
     test.use({ viewport: { width, height } })
 
     test('the first screen holds every category and a whole search text', async ({
       page,
+      baseURL,
     }) => {
-      await page.goto('/', { waitUntil: 'networkidle' })
+      await page.goto(`http://${host}:${new URL(baseURL!).port}/`, {
+        waitUntil: 'networkidle',
+      })
       const tiles = await page.locator(TILES).evaluateAll(elements =>
         elements.map(element => {
           const {
@@ -61,6 +70,23 @@ for (const { width, height, rows } of [
         expect(cut).toBe(false)
         if (width >= 960) expect(tileWidth).toBeGreaterThanOrEqual(112)
       }
+
+      // The products of the banner start after the lines of the text (GOU-5949).
+      const gap = await page.locator('.home-banner').evaluate(banner => {
+        const range = document.createRange()
+        range.selectNodeContents(
+          banner.querySelector('.vitrine-banner__subtitle')!
+        )
+        const end = Math.max(
+          ...[...range.getClientRects()].map(({ right }) => right)
+        )
+        const television = banner.querySelector('.vitrine-banner__television')!
+        return television.getClientRects()[0]
+          ? television.getBoundingClientRect().left - end
+          : null
+      })
+      if (width >= 960) expect(gap).toBeGreaterThan(8)
+      else expect(gap).toBeNull()
 
       const input = page.locator('.home-banner input')
       const label = page.locator('.home-banner .v-field-label').last()
@@ -518,31 +544,6 @@ test('the browser does not ask for the product again', async ({ page }) => {
   expect(calls).toEqual([])
 })
 
-for (const theme of ['light', 'dark']) {
-  for (const width of [390, 1440]) {
-    test(`${width} px, ${theme}: the texts pass AA on the flats`, async ({
-      page,
-      context,
-      baseURL,
-    }) => {
-      await context.addCookies([
-        { name: THEME_COOKIE, value: theme, url: baseURL! },
-      ])
-      await page.setViewportSize({ width, height: 900 })
-      await page.goto('/', { waitUntil: 'networkidle' })
-      // Only these two sections, without the style of the others.
-      await page.evaluate(selector => {
-        document
-          .querySelectorAll('.home-page > *')
-          .forEach(section => section.matches(selector) || section.remove())
-      }, `${PRODUCT}, ${FIGURES}`)
-      const { failures, measured } = await readContrastFailures(page)
-      expect(measured).toBeGreaterThan(30)
-      expect(failures).toEqual([])
-    })
-  }
-}
-
 // GOU-5948: under 960 px, the image of the product enters the first screen where it is tall enough, and only there is it
 // preloaded.
 for (const { width, height, largest, preloaded } of [
@@ -629,6 +630,46 @@ test.describe('blog and questions, without script', () => {
   })
 })
 
+// The title of an article is often drawn on its cover: a cut one shows half a word or half a number (GOU-5949).
+for (const width of [360, 390, 768]) {
+  test(`${width} px: the covers of the articles are whole`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    const ratios = await page
+      .locator('#home-knowledge-blog li img')
+      .evaluateAll(images =>
+        images.map(image => {
+          const box = image.getBoundingClientRect()
+          const frame = image
+            .closest('.vitrine-blog__media')!
+            .getBoundingClientRect()
+          const shown =
+            Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top)
+          return Math.min(box.width, frame.width) / shown
+        })
+      )
+    expect(ratios).toHaveLength(3)
+    for (const ratio of ratios) expect(ratio).toBeCloseTo(16 / 9, 1)
+  })
+}
+
+// The api in error gives no category (GOU-5949): the search keeps its room above the slanted edge.
+test('390 px: without any category, the search stays clear of the next section', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const room = await page.evaluate(() => {
+    document.querySelector('.vitrine-banner__categories')!.remove()
+    const bottomOf = (selector: string) =>
+      document.querySelector(selector)!.getBoundingClientRect().bottom
+    return bottomOf('.home-banner') - bottomOf('.home-banner form')
+  })
+  expect(room).toBeGreaterThanOrEqual(100)
+})
+
 test('nudger.be has no blog section, and the questions follow', async ({
   page,
   baseURL,
@@ -640,7 +681,7 @@ test('nudger.be has no blog section, and the questions follow', async ({
 
 for (const theme of ['light', 'dark']) {
   for (const width of [390, 960, 1440]) {
-    test(`${width} px, ${theme}: the texts of the blog and the questions pass AA`, async ({
+    test(`${width} px, ${theme}: every text of the page passes AA`, async ({
       page,
       context,
       baseURL,
@@ -651,20 +692,45 @@ for (const theme of ['light', 'dark']) {
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/', { waitUntil: 'networkidle' })
-      // Only these two sections, without the style of the others, and every answer open.
-      await page.evaluate(selector => {
-        document
-          .querySelectorAll('.home-page > *')
-          .forEach(section => section.matches(selector) || section.remove())
+      await page.evaluate(() => {
         document
           .querySelectorAll('details')
           .forEach(details => (details.open = true))
-      }, `#home-knowledge-blog, ${QUESTIONS}`)
+      })
       const { failures, measured } = await readContrastFailures(page)
-      expect(measured).toBeGreaterThan(20)
+      expect(measured).toBeGreaterThan(100)
       expect(failures).toEqual([])
     })
   }
+}
+
+// Austria has guides and no blog (GOU-5949): the ground of the guides goes on under the slanted edge of the questions.
+for (const width of [390, 960, 1440]) {
+  test(`nudger.at, ${width} px: no gap between the guides and the questions`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(`http://nudger.at:${new URL(baseURL!).port}/`, {
+      waitUntil: 'networkidle',
+    })
+    await expect(page.locator('#home-knowledge-blog')).toHaveCount(0)
+    const gap = await page.evaluate(() => {
+      const ground = document.querySelector('.vitrine-guides__backdrop')!
+      const panel = document.querySelector('.vitrine-questions__panel')!
+      // polygon(0px 0px, 100% <slant>, …): the lowest point of the upper edge.
+      const [, slant] = getComputedStyle(panel).clipPath.match(
+        /^polygon\([^,]+, 100% ([\d.]+)px/
+      )!
+      return (
+        panel.getBoundingClientRect().top +
+        Number(slant) -
+        ground.getBoundingClientRect().bottom
+      )
+    })
+    expect(gap).toBeLessThanOrEqual(0)
+  })
 }
 
 for (const [width, height, host = '127.0.0.1'] of [

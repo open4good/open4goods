@@ -73,7 +73,7 @@
 - `sizes` of `NuxtImg` takes the `@nuxt/image` syntax (`xs:360px lg:580px`, screens of `image.screens`), never the HTML one (`(max-width: 960px) 100vw, 560px`): the module keeps only its last value, without warning (GOU-5142). `100vw` offers only screen widths and their doubles: prefer the displayed width in px for a small image.
 - Always mutualize styles when possible
 - Vuetify utility classes and Material colours are generated only when the app uses them (`app/assets/sass/vuetify-settings.scss`, `app/assets/sass/base/_vuetify-colors.scss`, GOU-2934). A new class such as `mt-7`, `d-lg-flex` or `color="purple"` must be added there; `tests/vuetify-utilities.spec.ts` lists the missing ones. The same spec freezes the type scale (`TYPE_LEVELS`, `clamp()` included, GOU-3939) and fails on any v3 type class (`text-h*`, `text-body-1/2`, `text-caption`, `text-overline`, `text-subtitle-*`, `text-button`) in `app/`: use the v4 scale of `docs/design/typographie.md` (GOU-3938). Import Vuetify types with `import type` from `vuetify/components`: a value import of that barrel pulls the CSS of every component.
-- Blocking CSS is grouped by the pages that render it (`config/style-chunks.ts`): `styles-core` (entry, layout, styles shared by content pages and the product page, Vuetify styles shared with the category page), `styles-catalog` (shared by product and category pages), `styles-product`, `styles-category`, `styles-listing` (app components shared by content pages and the category page only: results list, filters, category hero; GOU-3589), `styles-reading` (reading pages only: blog article, guides, docs and CMS pages, `READING_PAGE_MODULE`; a style they share with any other page, such as the page banner, goes to core, so that a reading page links two sheets; GOU-4320; the server writes it into the page at the place of its link instead of linking it, `server/plugins/inline-stylesheets.ts`, bundled from the client output as the `inline-stylesheets` server assets by the `nitro:config` hook of `nuxt.config.ts`: one blocking request on an article, GOU-4330), `styles-admin` (the `app/pages/metriks/**` pages only, Vuetify styles included: kept off the content sheet; a style shared with another page follows that page's rule, and /metriks has no budget; GOU-4792), `styles-compare` (the comparator only, kept off the content sheet; a style it shares with another page stays where a content page puts it; GOU-4981), `styles-home` (`pages/index.vue` only, both home pages; a style the home shares with any other page goes to core, so that it does not link the content sheet: 52 KB gzip instead of 67; GOU-5948), `styles-content`, `styles-on-demand` (rendered only by what a layout or the error page loads on demand, such as the v1 error page: off the core sheet; GOU-4007). `pnpm build && pnpm check:css` checks the sheet count and gzip budget of product, category, home, blog index, article, guide, content, search and comparator pages (two sheets at most for the reading pages), and the gzip budget of `styles-on-demand`. No page carries a `<link rel="prefetch">`: the `build:manifest` hook (`config/manifest-preload.ts`) turns it off for every chunk, on-demand code loads when it is used and links prefetch on interaction (GOU-5142, `tests/ci/first-visit-loading.spec.ts`).
+- Blocking CSS is grouped by the pages that render it (`config/style-chunks.ts`): `styles-core` (entry, layout, styles shared by content pages and the product page, Vuetify styles shared with the category page), `styles-catalog` (shared by product and category pages), `styles-product`, `styles-category`, `styles-listing` (app components shared by content pages and the category page only: results list, filters, category hero; GOU-3589), `styles-reading` (reading pages only: blog article, guides, docs and CMS pages, `READING_PAGE_MODULE`; a style they share with any other page, such as the page banner, goes to core, so that a reading page links two sheets; GOU-4320; the server writes it into the page at the place of its link instead of linking it, `server/plugins/inline-stylesheets.ts`, bundled from the client output as the `inline-stylesheets` server assets by the `nitro:config` hook of `nuxt.config.ts`: one blocking request on an article, GOU-4330), `styles-admin` (the `app/pages/metriks/**` pages only, Vuetify styles included: kept off the content sheet; a style shared with another page follows that page's rule, and /metriks has no budget; GOU-4792), `styles-compare` (the comparator only, kept off the content sheet; a style it shares with another page stays where a content page puts it; GOU-4981), `styles-home-vitrine` (the home page only; a style it shares with any other page goes to core, so that it does not link the content sheet: 54 KB gzip instead of 67; GOU-5948), `styles-home` (the former home page, switched off; GOU-5949), `styles-content`, `styles-on-demand` (rendered only by what a layout or the error page loads on demand, such as the v1 error page: off the core sheet; GOU-4007). `pnpm build && pnpm check:css` checks the sheet count and gzip budget of product, category, home, blog index, article, guide, content, search and comparator pages (two sheets at most for the reading pages), and the gzip budget of `styles-on-demand`. No page carries a `<link rel="prefetch">`: the `build:manifest` hook (`config/manifest-preload.ts`) turns it off for every chunk, on-demand code loads when it is used and links prefetch on interaction (GOU-5142, `tests/ci/first-visit-loading.spec.ts`).
 
 ### components mutualisation
 
@@ -96,7 +96,7 @@
   `formatAttributeText` (`app/utils/_number-formatting.ts`, GOU-4920): radar tooltip, "Pourquoi cette note" and the
   score details table. Keep the raw value upstream: numeric checks read it.
 - Page banner (`docs/design/bandeau-en-tete.md`, GOU-3886): `components/shared/hero/PageBanner.vue` is the common v1 model (breadcrumb, left h1, one meta line, intro clamped to 2 lines, one action), tone `plain` (white with a rule) or `gradient` (category banner, `couleurs.md` § 4.2). `CategoryHero` renders it, with the tone given by the page (`banner="gradient"` on `CategoryPage.vue` only). `PageHeader` (search, compare, blog index and the other pages built on it) and `ImpactScoreHero` render it too (GOU-3887): no eyebrow, background image, animation or secondary CTA (`PageHeaderProps` still accepts the eyebrow and background props, unused), `subtitle`/`description` as the intro, `actions` or the default slot as the action, the `meta` prop as the meta line, `Accueil › title` as breadcrumb when the page gives none, and the media column moved under the banner; it reads its slots at render, not in a `computed` (`useSlots()` is not reactive), so a slot a page adds after loading still reaches the banner (`/comparer` back link, GOU-4690). The content templates render it too (GOU-4006): `TheArticle` (Accueil › Blog, author · date · reading time, the summary as intro; `pages/blog/[slug].vue` has no back button), `BuyingGuideRenderer` (Accueil › category, the category kept as a link by `breadcrumb-link-last`; the guide page builds its `BreadcrumbList` from the same trail, GOU-5011), `CmsFullPageRenderer` (its `flat` prop, off by default, puts the text on the page without the card, in the banner column and 72 characters a line at most: `/mentions-legales`, GOU-5341, and `/politique-confidentialite`, GOU-5963), `DocsPageRenderer` (over the content and the table of contents) and `/impact-score/versions`; the banner h1 replaces the header one. `/auth/login` renders it too (GOU-5341), with the intro only when the Google button is there; it has no scoped style, which would link `styles-content`. `app/error.vue` renders it too (GOU-4007), through `components/shared/error/ErrorPageV1.vue` loaded async so the entry chunk stays within its budget (when that chunk fails to load, `error.vue` renders its own section instead): the status message as meta, the description as intro and, on a 404, the search field as the action, the helper, the categories, the buttons and the debug details under it in the page column; eyebrow and status card go, and `v-main` keeps the app bar room after hydration. Its breadcrumb links are 24 px high (WCAG 2.5.8, GOU-4713), the 4 px taken from the gap under the breadcrumb. `tests/ci/page-matrix.spec.ts` checks the banner, one visible h1 per page, breadcrumb links of 24 px at least, the 213 px of the search banner at 1440 px for `/rechercher?q=lave-linge` (259 px without a query, measured with the v1 h1 on two lines; the v2 h1 takes one line, 209 px) and AA contrast of its texts (on the 404, of the category chips and buttons under it too, GOU-4141, and of the placeholder of its focused search, GOU-4147), light and dark, and that no list card of `/televiseurs` overflows its box or cuts its price or compare button at 1280 and 1440 px (GOU-4073, list card B since GOU-4362).
-- Illustrated grid of the rated categories (DA phase 4, C2, GOU-4707): `components/shared/navigation/CategoryIllustratedGrid.vue`, one link per enabled vertical with a home page (`imageSmall`, or its `mdiIcon`), in the `order` of the verticals. It takes the `VerticalConfigDto[]` the page already loads and makes no call. Its styles stay in the component, which Nuxt inlines in the server render of the page that renders it, not in a global sheet (CTO condition of GOU-4593). Measured in GOU-4710: with `inlineStyles: false` the build does not inline them, `config/style-chunks.ts` puts them in `styles-core` since the home and the search page render it (0.2 KB gzip, GOU-5948). `/categories` (GOU-4715) and the empty search state (GOU-4710) render it, and the home page behind its flag (below).
+- Illustrated grid of the rated categories (DA phase 4, C2, GOU-4707): `components/shared/navigation/CategoryIllustratedGrid.vue`, one link per enabled vertical with a home page (`imageSmall`, or its `mdiIcon`), in the `order` of the verticals. It takes the `VerticalConfigDto[]` the page already loads and makes no call. Its styles stay in the component, which Nuxt inlines in the server render of the page that renders it, not in a global sheet (CTO condition of GOU-4593). Measured in GOU-4710: with `inlineStyles: false` the build does not inline them, `config/style-chunks.ts` puts them in `styles-core` since the home and the search page render it (0.2 KB gzip, GOU-5948). `/categories` (GOU-4715) and the empty search state (GOU-4710) render it, and the home page (below).
 - `CategoryFilterNumeric.vue` (GOU-5170) applies its own grid and keys to `v-range-slider` (no `step`, `no-keyboard`):
   Vuetify emits no `end` from the keyboard, and rounds to `step` a bound set by a bar or a link. Key presses are grouped
   into one filter (400 ms, Enter or loss of focus). The step comes from the baseline aggregation, as the bounds do.
@@ -136,51 +136,51 @@
   returns only the fields shown, with the rules of the product page; outside fr-FR, no price nor count. One cache entry
   per edition, 5 minutes, without SWR (no expired price). front-api has 1.5 s for the whole list; a failure answers 503 and
   pauses the calls for 30 s, so a page calls it with `retry: 0`.
-- Product and figures of the "Vitrine" home page (GOU-5946). `pages/index.vue` starts the call of the product before its
-  other awaits, with the flag only; `HomeVitrineProduct` reads it through `useNuxtData('home-featured-product')`, writes each
-  value as the product page does (`ImpactScoreNote`, `formatPrice`) and leaves out an unknown one; no product: the capture of
-  a product page. `HomeVitrineFigures` opens a panel on words without its count (absent, zero) and outside fr-FR
-  (GOU-5208, GOU-5346). The flat of a panel is the background of its text, so that `readContrastFailures` measures it. Under
-  960 px the values keep more room under the mint shape than the 26 px the product moves.
-- Home page (DA phase 4, lots 7a to 7c, GOU-4978, GOU-4982, GOU-5267).
-  `components/home/sections/HomeBannerSection.vue` (slogan, one sentence, search with scan, `CategoryIllustratedGrid`)
-  is the same at every width: one server render, no display class, no reveal animation. The "Acheter mieux" section
-  then starts in the first screen at 1440 px, where its image is the LCP element: `HomeSolutionSection` shows a capture
-  of a product page (`public/homepage/gain/nudger-verdict-{light,dark}-{1x,2x}.webp`, one `<img>` in the page theme, no
-  price nor merchant in it) as `eager`, `fetchpriority="high"`, with its size, and its `SectionReveal` takes the `none`
-  transition, otherwise the image waits for the hydration. `SectionReveal` starts as the server renders it and reads the
-  motion preference once mounted; its CSS shows the content at once with `prefers-reduced-motion` (GOU-5284,
-  `tests/ci/home-reduced-motion.spec.ts`). Under the "Acheter mieux" section, `HomeAssistantSection` renders its title on the
-  server and asks for the code of `NudgeToolWizard` (`in-page`: no emoji, categories of the page) once its place enters
-  the screen; the place keeps the measured height of the first step at each width, to measure again when that step
-  changes. `in-page` also takes away the height and slide animations between steps, and keeps the former products,
-  greyed, during a new search: what moves more than 500 ms after a click counts in the CLS (GOU-5062,
-  `tests/ci/home-assistant.spec.ts`). `VWindow` ignores `transition`: set it on `VWindowItem`; `false` still leaves the
-  former step in the flow for a few frames, so `in-page` hides every step but the active one in CSS (GOU-5113). The
-  highlights show once (`#home-promises`, no emoji, texts of `home.promises`). A code scanned in the banner runs the
-  search on a small screen (`scan-search-mobile` of `SearchSuggestField`) and opens `/<code>` otherwise.
-- "Vitrine" home page (GOU-5944, mockup in `docs/design/maquettes/accueil/`), behind `homeVitrineEnabled`
-  (`NUXT_PUBLIC_HOME_VITRINE_ENABLED`, off by default). `pages/index.vue` keeps the data, the SEO and the JSON-LD for both
-  renders and loads `components/home/vitrine/HomeVitrine.vue` only with the flag: no code nor style of it otherwise
-  (`styles-home-vitrine`). The shell holds the order of the sections. An element moves on scroll with `data-parallax-scroll`
-  (banner) or `data-parallax` (other sections) (speed, from 960 px, `useHomeParallax`: one measure, again when the window or the page height changes) or
-  `data-parallax-drift` (CSS `view()` timeline, under 960 px), never with reduced motion. The cut-out products come from
-  `app/utils/home-vitrine-visuals.ts`; a category without one shows `imageSmall`, then its icon. The LCP element is a
-  product of the banner from 960 px on. Below, these products are neither shown nor downloaded (`<picture>`, GOU-5948):
-  it is the image of `HomeVitrineProduct` where the screen is tall enough to show it (412 x 915, 768 x 1024), else the
-  title of the banner (390 x 844). That image is `lazy` with a `preload` limited to these screens. None of them is inside
-  a `SectionReveal`, and the products of the banner are never `lazy`. The `home-vitrine` project of
-  `playwright.ci.config.ts` runs the checks of `/` again with the flag on (port 4101).
-  Assistant (`HomeVitrineAssistant`, GOU-5947): the categories are buttons of the server HTML. The code of
-  `NudgeToolWizard` is asked for when the section enters the screen, and the wizard replaces the buttons at the click, on
-  the category chosen: `initial-category-chosen` sends the `category` step once and brings the focus (without it,
-  `initial-category-id` is the category of the page, not a choice). The place keeps the height of the tallest first
-  question from the click on, also when the code is missing or 10 s late: measure it again when a question changes.
-  `keep-scroll` leaves the page where a visitor has scrolled meanwhile. Guides (`HomeVitrineGuides`): every published
-  guide, in full rows of two or three blocks for any number of categories, two blocks that touch never of the same
-  colour (`layoutGuideWall`, five colours at least).
-  Questions and search (`HomeVitrineQuestions`, GOU-5948): the answers are in native `<details>`, hence in the server
-  HTML. The wine cooler overhangs the footer by 65 px at most, movement included: the footer's texts start there.
+- Home page, called "Vitrine" (GOU-5943, mockup in `docs/design/maquettes/accueil/`). `pages/index.vue` holds the data, the
+  SEO and the JSON-LD, and renders `components/home/vitrine/HomeVitrine.vue`, which holds the order of the sections. The
+  former page stays in the code, switched off (last paragraph).
+  - Movement: `data-parallax-scroll` (banner) or `data-parallax` (other sections) gives the speed of an element from 960 px
+    on (`useHomeParallax`: one measure, again when the window or the page height changes), `data-parallax-drift` a CSS
+    `view()` timeline under 960 px. Nothing moves with reduced motion, and the page shows at once
+    (`tests/ci/home-reduced-motion.spec.ts`). `SectionReveal` starts as the server renders it and reads the preference once
+    mounted (GOU-5284).
+  - Images: the cut-out products come from `app/utils/home-vitrine-visuals.ts`; a category without one shows `imageSmall`,
+    then its icon. Write them with `outils/visuels.mjs` of the mockup: the alpha values next to 0 and 255, which no eye sees,
+    made a file four times heavier (GOU-5949).
+  - LCP element: from 960 px on, the television of the banner (`fetchpriority="high"`; the two other products are `low`, or
+    they delay it). Below, the products of the banner are neither shown nor downloaded (`<picture>`, GOU-5948): it is the
+    image of `HomeVitrineProduct` where the screen is tall enough to show it (412 x 915, 768 x 1024), else the title of the
+    banner (390 x 844). That image is `lazy` with a `preload` limited to these screens. None of them is inside a
+    `SectionReveal`, and the products of the banner are never `lazy`.
+  - Banner: the nine categories fit in the first screen at 390 x 844 and 1440 x 900. A long German name is cut between its
+    words (`GERMAN_COMPOUND`, GOU-5949). A code scanned on a small screen runs the search (`scan-search-mobile` of
+    `SearchSuggestField`) and opens `/<code>` otherwise.
+  - Product and figures (GOU-5946): `pages/index.vue` starts the call of the product before its other awaits;
+    `HomeVitrineProduct` reads it through `useNuxtData('home-featured-product')`, writes each value as the product page does
+    (`ImpactScoreNote`, `formatPrice`) and leaves out an unknown one; no product: the capture of a product page.
+    `HomeVitrineFigures` opens a panel on words without its count (absent, zero) and outside fr-FR (GOU-5208, GOU-5346). Under
+    960 px the values keep more room under the mint shape than the 26 px the product moves.
+  - Assistant (`HomeVitrineAssistant`, GOU-5947): the categories are buttons of the server HTML. The code of
+    `NudgeToolWizard` is asked for when the section enters the screen, and the wizard replaces the buttons at the click, on
+    the category chosen: `initial-category-chosen` sends the `category` step once and brings the focus (without it,
+    `initial-category-id` is the category of the page, not a choice). The place keeps the height of the tallest first
+    question from the click on, also when the code is missing or 10 s late: measure it again when a question changes.
+    `keep-scroll` leaves the page where a visitor has scrolled meanwhile. `in-page` takes away the height and slide
+    animations between steps, and keeps the former products, greyed, during a new search: what moves more than 500 ms after
+    a click counts in the CLS (GOU-5062, `tests/ci/home-assistant.spec.ts`). `VWindow` ignores `transition`: set it on
+    `VWindowItem`; `false` still leaves the former step in the flow for a few frames, so `in-page` hides every step but the
+    active one in CSS (GOU-5113).
+  - Guides (`HomeVitrineGuides`): every published guide, in full rows of two or three blocks for any number of categories,
+    two blocks that touch never of the same colour (`layoutGuideWall`, five colours at least). Without blog section
+    (Austria), their ground goes on under the slanted edge of the questions.
+  - Blog (`HomeVitrineBlog`, GOU-5948): the covers show whole, a cut one loses a digit of the number drawn on it.
+  - Questions and search (`HomeVitrineQuestions`, GOU-5948): the answers are in native `<details>`, hence in the server
+    HTML. The wine cooler overhangs the footer by 65 px at most, movement included: the footer's texts start there.
+  - Contrast: the flat of a panel is the background of its text, so that `readContrastFailures` measures it.
+  - Former page (`components/home/HomeFormer.vue`, DA phase 4, GOU-4978): `NUXT_PUBLIC_HOME_VITRINE_ENABLED=false` brings it
+    back at the next start, without a build. Each page loads only its own code and sheet (`styles-home-vitrine`,
+    `styles-home`). The `home-former` project of `playwright.ci.config.ts` runs its checks (port 4101). To remove with the
+    flag `homeVitrineEnabled`, the sections in `components/home/sections/` that it alone uses, and its texts.
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
   categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key

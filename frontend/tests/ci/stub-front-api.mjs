@@ -309,6 +309,17 @@ const withUsedOffers = (card, index) => {
   ]
   return variants[index] ? { ...card, offers: variants[index] } : card
 }
+// As front-api for de-AT: the longest names of category, which the French fixtures do not have (GOU-5949).
+const GERMAN_TITLES = {
+  tv: 'Fernseher',
+  oven: 'Backöfen',
+  dishwasher: 'Geschirrspüler',
+  'washing-machine': 'Waschmaschinen',
+  refrigerator: 'Kühlschränke',
+  'wine-cooler': 'Weinkühlschränke',
+  'air-conditioner': 'Klimageräte',
+  freezer: 'Gefriergeräte',
+}
 const EDITION_DATA = {
   '/products/cards': body => ({
     ...body,
@@ -324,11 +335,14 @@ const EDITION_DATA = {
   '/category': (body, isFrance, search) =>
     isFrance
       ? body
-      : body.map(vertical =>
-          vertical.id === 'tv'
-            ? { ...vertical, ...editionGuides(search) }
-            : vertical
-        ),
+      : body.map(vertical => ({
+          ...vertical,
+          ...(search.includes('de-AT') &&
+            GERMAN_TITLES[vertical.id] && {
+              verticalHomeTitle: GERMAN_TITLES[vertical.id],
+            }),
+          ...(vertical.id === 'tv' && editionGuides(search)),
+        })),
   '/category/tv': (body, isFrance, search) => ({
     ...body,
     ...(!isFrance && editionGuides(search)),

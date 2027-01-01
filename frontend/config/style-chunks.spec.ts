@@ -153,14 +153,23 @@ const GRAPH: Record<string, [string[], string[]]> = {
   ],
   [style(`${APP}/components/shared/BlogAndCompare.vue`)]: [[], []],
   [`${APP}/pages/index.vue`]: [
+    [],
     [
+      `${APP}/components/home/HomeFormer.vue`,
+      `${APP}/components/home/vitrine/HomeVitrine.vue`,
+    ],
+  ],
+  [`${APP}/components/home/HomeFormer.vue`]: [
+    [
+      style(`${APP}/components/home/HomeFormer.vue`),
       `${APP}/components/shared/ImpactScore.vue`,
       `${APP}/components/home/HomeSection.vue`,
       `${APP}/components/shared/CategoryIllustratedGrid.vue`,
     ],
-    [`${APP}/components/home/vitrine/HomeVitrine.vue`],
+    [],
   ],
-  // Shared by the home page and the search page, then by the "Vitrine" home page and the blog index (GOU-5948).
+  [style(`${APP}/components/home/HomeFormer.vue`)]: [[], []],
+  // Shared by the former home page and the search page, then by the home page and the blog index (GOU-5948).
   [`${APP}/components/shared/CategoryIllustratedGrid.vue`]: [
     [style(`${APP}/components/shared/CategoryIllustratedGrid.vue`)],
     [],
@@ -347,21 +356,22 @@ describe('createStyleChunkResolver', () => {
     )
   })
 
-  it('keeps the styles only the "Vitrine" home page renders off the content sheet (GOU-5944)', () => {
+  it('gives each home page its own sheet: none links that of the other (GOU-5949)', () => {
     for (const component of ['HomeVitrine', 'HomeVitrineBanner']) {
       expect(
         chunkOf(style(`${APP}/components/home/vitrine/${component}.vue`))
       ).toBe('styles-home-vitrine')
     }
-    // Shared with the current home page: `pages/index.vue` links its sheet with or without the flag.
-    expect(chunkOf(style(`${APP}/components/home/HomeSection.vue`))).toBe(
+    expect(chunkOf(style(`${APP}/components/home/HomeFormer.vue`))).toBe(
       'styles-home'
+    )
+    expect(chunkOf(style(`${APP}/components/home/HomeSection.vue`))).toBe(
+      'styles-core'
     )
   })
 
-  it('keeps the home page on the core and home sheets (GOU-5948)', () => {
-    // Shared with the search page, or with the blog index by the "Vitrine" home page only: in core, the home page does
-    // not link the content sheet.
+  it('keeps the home page off the content sheet (GOU-5948)', () => {
+    // Shared with the search page or the blog index: in core.
     for (const component of ['CategoryIllustratedGrid', 'BlogCover']) {
       expect(chunkOf(style(`${APP}/components/shared/${component}.vue`))).toBe(
         'styles-core'

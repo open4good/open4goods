@@ -4,8 +4,8 @@ import { resolveLocalizedRoutePath } from '../../shared/utils/localized-routes'
 import type { Edition } from '../../shared/utils/editions'
 
 /**
- * Content of the French market in the server HTML of each edition (GOU-5346): counts of the home cards and of the search page
- * without a query, blog, releases, Breton flag and partner merchants are on nudger.fr only.
+ * Content of the French market in the server HTML of each edition (GOU-5346): counts of the home page and of the search page
+ * without a query, blog, releases and partner merchants are on nudger.fr only.
  */
 const open = async (request: APIRequestContext, host: string, path: string) => {
   const response = await request.get(path, {
@@ -25,14 +25,19 @@ const linksTo = (html: string, routeName: string, edition: Edition) =>
     )
   ) ?? []
 
-/** Texts of the three cards under « Acheter mieux », without their tags. */
-const highlightsOf = (html: string) =>
+/** Title and text of the three panels of figures of the home page, without their tags. */
+const figuresOf = (html: string) =>
   [
     ...html.matchAll(
-      /<p class="home-hero-highlights__description[^>]*>([\s\S]*?)<\/p>/g
+      /<div class="vitrine-figures__body"[^>]*>([\s\S]*?)<\/div>/g
     ),
-  ].map(([, card]) =>
-    [...card!.matchAll(/(?:^|>)([^<]*)/g)]
+  ].map(([, panel]) =>
+    [
+      ...panel!
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace('</h3>', '</h3> ')
+        .matchAll(/(?:^|>)([^<]*)/g),
+    ]
       .map(([, text]) => text)
       .join('')
       .replace(/&#39;/g, "'")
@@ -44,18 +49,20 @@ const OTHER_EDITIONS = [
   {
     host: 'nudger.be',
     edition: 'fr-BE',
-    impact: /Note environnementale pour des produits de \d+ catégories$/,
+    impact:
+      /^ImpactScore : une note sur 20 .* publiée pour chaque catégorie notée\.$/,
     mission: 'Nudger est un comparateur de prix',
     price:
-      "Comparez les prix des marchands partenaires. Repérez le bon moment pour acheter avec l'historique du meilleur prix, neuf et occasion.",
+      "Prix : l'historique du neuf et de l'occasion Comparez les prix des marchands partenaires. Repérez le bon moment pour acheter avec l'historique du meilleur prix, neuf et occasion.",
   },
   {
     host: 'nudger.at',
     edition: 'de-AT',
-    impact: /Umweltbewertung für Produkte in \d+ Kategorien$/,
+    impact:
+      /^ImpactScore: eine Note von 0 bis 20 .* für jede bewertete Kategorie veröffentlicht\.$/,
     mission: 'Nudger ist ein Preisvergleich',
     price:
-      'Vergleichen Sie die Preise der Partnerhändler. Erkennen Sie den richtigen Kaufzeitpunkt mit dem Verlauf des besten Preises, neu und gebraucht.',
+      'Preis: Verlauf für Neu- und Gebrauchtware Vergleichen Sie die Preise der Partnerhändler. Erkennen Sie den richtigen Kaufzeitpunkt mit dem Verlauf des besten Preises, neu und gebraucht.',
   },
 ] as const
 
@@ -65,12 +72,11 @@ for (const { host, edition, impact, mission, price } of OTHER_EDITIONS) {
   }) => {
     const home = await open(request, host, '/')
 
-    expect(highlightsOf(home)).toHaveLength(3)
-    expect(highlightsOf(home)[0]).toMatch(impact)
-    expect(highlightsOf(home)[1]).toBe(price)
+    expect(figuresOf(home)).toHaveLength(3)
+    expect(figuresOf(home)[0]).toMatch(impact)
+    expect(figuresOf(home)[1]).toBe(price)
     expect(home).toContain(mission)
     expect(home).not.toContain('id="home-knowledge-blog"')
-    expect(home).not.toContain('breton-flag')
 
     for (const html of [home, await open(request, host, '/opensource')]) {
       expect(linksTo(html, 'blog', edition)).toEqual([])
@@ -160,21 +166,20 @@ test('the partners page lists the merchants of the market only (GOU-5367)', asyn
   }
 })
 
-test('nudger.fr keeps its counts, its articles, its links and the flag', async ({
+test('nudger.fr keeps its counts, its articles, and its links', async ({
   request,
 }) => {
   const home = await open(request, 'nudger.fr', '/')
   const blogSection = home.slice(home.indexOf('id="home-knowledge-blog"'))
 
-  expect(highlightsOf(home)[0]).toMatch(
-    /Note environnementale pour \d.* produits dans \d+ catégories$/
+  expect(figuresOf(home)[0]).toMatch(
+    /^\d.* produits notés sur 20 .* publiée pour \d+ catégories\.$/
   )
-  expect(highlightsOf(home)[1]).toMatch(
-    /^\d.* marchands partenaires\. .* pour \d.* produits\.$/
+  expect(figuresOf(home)[1]).toMatch(
+    /^\d.* marchands partenaires .* pour \d.* produits\.$/
   )
   expect(home).toContain('id="home-knowledge-blog"')
   expect(blogSection).toMatch(/href="\/blog\/[^"]+"/)
-  expect(home).toContain('breton-flag')
 
   expect(await open(request, 'nudger.fr', '/rechercher')).toMatch(
     /page-banner__meta[^>]*>[^<]*\d[^<]* produits notés · \d[^<]* non notés/
