@@ -8,6 +8,7 @@ import type {
 } from '~~/shared/api-client'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import { resolveAttributeRawValueByKey } from '~/utils/_product-attributes'
+import { isInListedLine, lineGtins } from '~/utils/_product-line'
 
 /**
  * Rule of the "better rated, cheaper, same use" card of the product hero.
@@ -133,9 +134,25 @@ const modelKey = (
   return normalized.length ? normalized : null
 }
 
+/**
+ * Lowest new price of a candidate and the page that has it: those of its line when it stands for one (GOU-5763),
+ * otherwise its own best new offer.
+ */
+export const resolveCandidateNewPrice = (
+  candidate: ProductCardDto
+): { price?: number | null; fullSlug?: string | null } | null | undefined =>
+  candidate.offers?.line
+    ? candidate.offers.line.newPrice
+    : candidate.offers?.bestNewOffer && {
+        price: candidate.offers.bestNewOffer.price,
+        fullSlug: candidate.fullSlug,
+      }
+
 /** The reference values of the product of the page, read once. */
 export interface HeroAlternativeReference {
   gtin: string
+  /** Barcodes of the pages of its line: another colour of it is no alternative. */
+  lineGtins: number[]
   verticalId: string
   score: number
   newPrice: number
@@ -203,6 +220,7 @@ export const buildHeroAlternativeReference = (
 
   return {
     gtin: String(product.gtin),
+    lineGtins: lineGtins(product),
     verticalId: vertical,
     score,
     newPrice,
@@ -229,6 +247,10 @@ export const pickHeroAlternative = (
       if (!candidate.gtin || String(candidate.gtin) === reference.gtin) {
         return false
       }
+      // Another colour of the product of the page.
+      if (isInListedLine(candidate, reference.lineGtins)) {
+        return false
+      }
       if (!candidate.fullSlug?.trim()) {
         return false
       }
@@ -240,7 +262,7 @@ export const pickHeroAlternative = (
       if (score == null || roundOneDecimal(score) <= referenceScore) {
         return false
       }
-      const price = candidate.offers?.bestNewOffer?.price
+      const price = resolveCandidateNewPrice(candidate)?.price
       if (typeof price !== 'number' || price >= reference.newPrice) {
         return false
       }

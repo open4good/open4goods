@@ -22,7 +22,8 @@ public record VariantList(int count, List<Variant> pages) {
 	 *
 	 * @param gtin    GTIN of the page ({@link ProductModelGroup#getHeadId()} of the joined pages)
 	 * @param storage storage, in the unit of the axis; {@code null} when not stored
-	 * @param memory  memory, in the unit of the axis; {@code null} when not stored
+	 * @param memory  memory, in the unit of the axis; {@code null} when neither stored nor part of the line
+	 *                key ({@link VariantLines#lineMemory})
 	 * @param color   {@code COLOR} value, {@code null} when not stored
 	 * @param shade   shade of the titles ({@link ProductModelGroup#getShade()}), {@code null} when unknown
 	 * @param url     slug of the page by language ({@code names.url}), {@code null} without any

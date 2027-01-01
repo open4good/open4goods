@@ -208,6 +208,11 @@ and the alerts never send it.
 - The list and the page may differ in one case: the best offer of the page itself has expired, others of its own are
   fresh, and its twins count. The list then ignores every offer of the page itself until `PriceExpirySweepService` (api,
   every 30 minutes) writes the new best offer.
+- The exact duplicates of a smartphone (ADR 0031) join the same way outside the lists with one entry per line:
+  `SameProductViewService.joinsDuplicates`. Never widen `isEnabled` for them: the Google CSS feed reads it, next to its own
+  rule for these offers (`CssDuplicateOffers.carriesDuplicates`: `variants.enabled` or `variants.google` of the YAML, not
+  the lists of the environment). An entry of a line shows `modelGroup.line`, which already holds these offers: never add
+  them on top.
 - `ProductController` passes `joinedOffers` through `SameProductViewService.applies`: where no joined offer can show, the
   one-hour caches of `SearchService` hold a single answer.
 
@@ -217,7 +222,7 @@ for its swatches and its price grid. Product page only, with `joinedOffers=true`
 multiget (`VariantLines.LINE_NAME_FIELDS`) with `base.productGroup`: never add a read of the variants elsewhere, and
 read nothing when both flags are off. New and used prices stay apart (`newPrice`, `usedPrice`); the entry of the page
 (`current`) has the prices of its buy box, offers of its exact duplicates included, which the page joins under the same
-flag (the lists do not). `color` is a code, `shade` a French phrase of the
+flag, like the searches with a text and never an entry of a line. `color` is a code, `shade` a French phrase of the
 vocabulary for the tint of the swatch, `colorLabel` the text to show.
 
 `base.nearModel` (`ProductNearModelService`, GOU-5753) links a page that the batch left separate to another one of its

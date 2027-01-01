@@ -529,6 +529,12 @@
     }
   },
   "category": {
+    "lines": {
+      "colors": "Colours",
+      "colorLink": "{name}, {color}",
+      "from": "from",
+      "priceLink": "{name}, {condition}: from {price}"
+    },
     "pagination": {
       "ariaLabel": "Product pagination",
       "previous": "Previous page",
@@ -1173,6 +1179,12 @@
         },
         "laptop": {
           "name": "laptops",
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
+        },
+        "monitor": {
+          "name": "monitors",
           "rated": "rated",
           "first": "Ranked first",
           "tiedFirst": "Tied for first"
@@ -2161,6 +2173,7 @@
         "dishwasher": "Dishwashers",
         "freezer": "Freezers",
         "laptop": "Laptops",
+        "monitor": "Monitors",
         "oven": "Ovens",
         "refrigerator": "Refrigerators",
         "smartphones": "Smartphones",

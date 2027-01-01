@@ -1,9 +1,11 @@
 # TCO_CERTIFIED: TCO Certified. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
-# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
+# Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml and matrices/monitor.yml.
 # Generation of the TCO Certified certificate, given as TCO_CERTIFIED_GENERATION by the tco-certified reference dataset
 # (TcoCertifiedProvider, GOU-4168; activated in beta by GOU-4170, in prod by GOU-5598).
-# ImpactScore criterion of laptop only (GOU-4311, plan of GOU-4297 section 3): generation 10, stricter, gives 2,
-# generation 9 gives 1, on a fixed 0-2 scale. No certificate gives no value, never 0. No other vertical lists this key.
+# ImpactScore criterion of laptop (GOU-4311, plan of GOU-4297 section 3) and of monitor (GOU-5623): generation 10,
+# stricter, gives 2, generation 9 gives 1, on a fixed 0-2 scale. A laptop without certificate has no value, never 0. A
+# monitor absent from the registry has the generation 0, "not certified", which gives 0 (GOU-5621, decision of
+# 29/12/2026): numericMappingByVertical below.
 key: "TCO_CERTIFIED"
 impactBetterIs: "GREATER"
 faIcon: "mdi-certificate"
@@ -16,6 +18,11 @@ asScore: true
 numericMapping:
   "10": 2.0
   "9": 1.0
+numericMappingByVertical:
+  monitor:
+    "10": 2.0
+    "9": 1.0
+    "0": 0.0
 scoring:
   scale:
     min: 0.0
@@ -52,6 +59,9 @@ parser:
   removeParenthesis: false
 # Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
 values:
+  "0":
+    fr: "Non certifié"
+    de: "Nicht zertifiziert"
   "9":
     fr: "9"
     de: "9"

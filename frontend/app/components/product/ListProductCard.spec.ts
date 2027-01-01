@@ -135,4 +135,47 @@ describe('ListProductCard (GOU-4357)', () => {
     expect(image.attributes('width')).toBe('96')
     expect(image.attributes('height')).toBe('96')
   })
+
+  it('shows the colours of its line, each leading to its page (GOU-5763)', async () => {
+    const colors = [
+      {
+        gtin: '1',
+        color: 'BLACK',
+        label: 'Noir',
+        fullSlug: '/smartphones/1-s25-noir',
+      },
+      {
+        gtin: '2',
+        color: 'BLUE',
+        label: 'Bleu',
+        fullSlug: '/smartphones/2-s25-bleu',
+      },
+    ]
+    const mountLine = (shown: typeof colors) =>
+      mountSuspended(ListProductCard, {
+        props: {
+          product: product({
+            names: { cardName: 'Samsung Galaxy S25 128 Go' },
+            offers: { line: { offersCount: 60, colors: shown } },
+          }),
+        },
+      })
+
+    const links = (await mountLine(colors)).findAll('.product-line-colors a')
+    expect(links.map(link => link.attributes('href'))).toEqual(
+      colors.map(color => color.fullSlug)
+    )
+    expect(links[1]!.attributes('aria-label')).toBe(
+      'Samsung Galaxy S25 128 Go, Bleu'
+    )
+    expect(links[1]!.attributes()).toHaveProperty('data-list-product-link')
+
+    // One colour is not a choice; a page without a line has none.
+    for (const wrapper of [
+      await mountLine(colors.slice(0, 1)),
+      await mountSuspended(ListProductCard, { props: { product: product() } }),
+    ]) {
+      expect(wrapper.find('.product-line-colors').exists()).toBe(false)
+    }
+  })
 })

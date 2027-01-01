@@ -53,13 +53,19 @@ export const formatOfferPrice = (
   return formatPrice(price, n, offer?.currency ?? fallbackCurrency ?? undefined)
 }
 
+/**
+ * What a list shows, sorts and filters for a product: the values of its line when it stands for one (GOU-5763),
+ * otherwise those of its page.
+ */
+const listedOffers = (product: ProductDto | ProductCardDto) =>
+  product.offers?.line ?? product.offers
+
 export const formatBestPrice = (
   product: ProductDto | ProductCardDto,
   t: TranslateFn,
   n: NumberFormatFn
 ): string => {
-  const price = product.offers?.bestPrice?.price
-  const currency = product.offers?.bestPrice?.currency
+  const { price, currency } = listedOffers(product)?.bestPrice ?? {}
 
   if (price == null) {
     return t('category.products.priceUnavailable')
@@ -72,7 +78,7 @@ export const formatOffersCount = (
   product: ProductDto | ProductCardDto,
   translatePlural: PluralizeFn
 ): string => {
-  const count = product.offers?.offersCount ?? 0
+  const count = listedOffers(product)?.offersCount ?? 0
   return translatePlural('category.products.offerCount', count, { count })
 }
 
