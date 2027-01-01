@@ -76,7 +76,6 @@
             <ProductVigilanceTeaser
               v-if="product"
               :product="product"
-              :impact-score-config="categoryDetail?.impactScoreConfig"
               class="mt-4"
               @click:alerts="scrollToSection(sectionIds.vigilance)"
             />
@@ -193,7 +192,6 @@
           >
             <ProductVigilanceSection
               :product="product"
-              :impact-score-config="categoryDetail?.impactScoreConfig"
               :attribute-configs="
                 categoryDetail?.attributesConfig?.configs ?? []
               "
@@ -305,6 +303,14 @@ import {
   resolveBrandCriterion,
   resolveImpactCriterionLabel,
 } from '~/utils/_impact-score-brand-part'
+import {
+  isCategoryV3,
+  isCodedCriterion,
+  isImpactScoreV3,
+  resolveFrozenCriterion,
+  resolveFrozenShare,
+  withFrozenCriterion,
+} from '~/utils/_impact-score-v3'
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import { resolveComputedCriterionValue } from '~/components/product/impact/impact-criterion-value'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
@@ -400,7 +406,7 @@ const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
 )
 const { $fetch: csrfFetch } = useNuxtApp()
-const { t, te, locale } = useI18n()
+const { t, te, n, locale } = useI18n()
 const { isLoggedIn } = useAuth()
 const { y: scrollY } = useWindowScroll()
 
@@ -1118,12 +1124,39 @@ const impactPanelPositionLevel = computed(() =>
   resolvePanelPositionLevel(product.value?.scores)
 )
 
+// Category in version 3: scale, points and status of a criterion (GOU-5826).
+const frozenCriterion = (key: string) =>
+  resolveFrozenCriterion(
+    impactScoreV2.value,
+    categoryDetail.value?.impactScoreConfig,
+    key,
+    attributeConfigMap.value.get(key)?.unit ??
+      attributeConfigMap.value.get(key)?.suffix
+  )
+// Version 3: unknown, or without object for this product. The score of the criterion is then not a value of the product.
+const hasNoValue = (key: string | undefined) => {
+  const status = key && frozenCriterion(key)?.criterion?.status
+  return Boolean(status) && status !== 'known'
+}
+
 // V2: a criterion of the active matrix that the product does not have is
 // listed as "not filled in" (never drawn in the radar, which skips it).
 const notFilledMatrixScores = computed(() => {
   if (!impactScoreV2.value) return []
+  // The matrix is the one of version 3: it does not tell what a score of version 2 misses.
+  if (
+    isCategoryV3(
+      impactScoreV2.value,
+      categoryDetail.value?.impactScoreConfig
+    ) &&
+    !isImpactScoreV3(impactScoreV2.value)
+  ) {
+    return []
+  }
   const present = new Set(
-    selectedProductScores.value.map(score => score.id?.trim().toUpperCase())
+    selectedProductScores.value
+      .map(score => score.id?.trim().toUpperCase())
+      .filter(key => !hasNoValue(key))
   )
   return Object.keys(scoreCoefficientMap.value)
     .filter(key => !present.has(key))
@@ -1141,7 +1174,9 @@ const notFilledMatrixScores = computed(() => {
 })
 
 const impactScores = computed(() => {
-  const desiredScores = selectedProductScores.value
+  const desiredScores = selectedProductScores.value.filter(
+    score => !hasNoValue(score.id?.trim().toUpperCase())
+  )
   const coefficients = scoreCoefficientMap.value
 
   const filledScores = desiredScores.map(score => {
@@ -1242,19 +1277,34 @@ const impactScores = computed(() => {
   })
 
   const notFilledScores: ScoreView[] = notFilledMatrixScores.value.map(
-    ({ id, name }) => ({
-      id,
-      label: name,
-      relativeValue: null,
-      value: null,
-      on20: null,
-      coefficient: coefficients[id] ?? null,
-      notFilled: true,
-      brandCriterion: resolveBrandCriterion(impactScoreV2.value, id),
-    })
+    ({ id, name }) => {
+      const frozen = frozenCriterion(id)
+      return {
+        id,
+        label: name,
+        relativeValue: null,
+        value: null,
+        on20: null,
+        coefficient: frozen
+          ? resolveFrozenShare(frozen)
+          : (coefficients[id] ?? null),
+        notFilled: true,
+        brandCriterion: resolveBrandCriterion(impactScoreV2.value, id),
+        frozen,
+      }
+    }
   )
 
-  return [...filledScores, ...notFilledScores]
+  // Version 3: the value, the score and the scale the API froze.
+  const shownScores = filledScores.map(view => {
+    const key = view.id?.trim().toUpperCase()
+    const frozen = key && key !== 'ECOSCORE' ? frozenCriterion(key) : null
+    return frozen
+      ? withFrozenCriterion(view, frozen, { n, locale: locale.value })
+      : view
+  })
+
+  return [...shownScores, ...notFilledScores]
 })
 
 const formatBrandModelLabel = (
@@ -1454,9 +1504,15 @@ const worstReferenceProduct = computed<ProductReferenceDto | null>(
 
 const radarData = computed<RadarDataset>(() => {
   const scores = selectedProductScores.value
-  const filteredScores = scores.filter(
-    score => score.id?.trim().toUpperCase() !== 'ECOSCORE'
-  )
+  // Version 3: no axis for a criterion without value, nor for a code (the panel of a TV).
+  const filteredScores = scores.filter(score => {
+    const key = score.id?.trim().toUpperCase()
+    return (
+      key !== 'ECOSCORE' &&
+      !hasNoValue(key) &&
+      !(key && isCodedCriterion(frozenCriterion(key)))
+    )
+  })
 
   const axesDetails = filteredScores
     .map(score => {
@@ -1702,10 +1758,7 @@ const hideHeroPricingPanel = computed(() => {
 const alternativesHydrated = ref(false)
 const hasAlternatives = ref(true)
 
-const { hasAlerts: showVigilanceSection } = useProductVigilance(
-  product,
-  computed(() => categoryDetail.value?.impactScoreConfig)
-)
+const { hasAlerts: showVigilanceSection } = useProductVigilance(product)
 
 const sectionIds = {
   hero: 'hero',

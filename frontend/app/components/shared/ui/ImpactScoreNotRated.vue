@@ -19,7 +19,7 @@ import { computed } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
-import { resolveNotRatedReasonKey } from '~/utils/_impact-score-v2'
+import { formatNotRated } from '~/utils/_impact-score-v3'
 
 const props = defineProps({
   status: {
@@ -32,16 +32,11 @@ const props = defineProps({
   },
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 // Neutral grey, no gauge, never a "low" level: the reason is written out.
 const reason = computed(() =>
-  resolveNotRatedReasonKey(props.status) === 'coverage'
-    ? t('components.impactScore.v2.notRatedCoverage', {
-        count: props.status.realCriteriaCount ?? 0,
-        total: props.status.totalCriteriaCount ?? 0,
-      })
-    : t('components.impactScore.v2.notRatedRecalculating')
+  formatNotRated(props.status, { t, locale: locale.value })
 )
 </script>
 

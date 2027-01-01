@@ -54,7 +54,13 @@
         {{ t('components.impactScore.v2.disclaimer') }}
       </p>
       <p class="impact-method__text">
-        {{ t('category.ecoscorePage.method.limits.static') }}
+        {{
+          t(
+            isV3
+              ? 'components.impactScore.v3.method.limits'
+              : 'category.ecoscorePage.method.limits.static'
+          )
+        }}
       </p>
     </section>
 
@@ -74,15 +80,18 @@
           })
         }}
       </p>
-      <p v-if="minCoveragePercent !== null" class="impact-method__text">
+      <p v-if="threshold" class="impact-method__text">{{ threshold }}</p>
+      <p class="impact-method__text">
         {{
-          t('category.ecoscorePage.method.method.threshold', {
-            percent: minCoveragePercent,
-          })
+          t(
+            isV3
+              ? 'components.impactScore.v3.method.unknown'
+              : 'category.ecoscorePage.method.method.redistribution'
+          )
         }}
       </p>
-      <p class="impact-method__text">
-        {{ t('category.ecoscorePage.method.method.redistribution') }}
+      <p v-if="isV3" class="impact-method__text" data-test="weights-origin">
+        {{ t('components.impactScore.v3.method.origin') }}
       </p>
       <p
         v-if="reservedPlaces"
@@ -95,12 +104,17 @@
         <!-- On a phone the rows are grids: explicit roles keep the table readable. -->
         <table
           class="impact-method__table"
+          :class="{ 'impact-method__table--v3': isV3 }"
           role="table"
           data-test="criteria-table"
         >
           <caption class="d-sr-only">
             {{
-              t('category.ecoscorePage.method.method.tableCaption')
+              t(
+                isV3
+                  ? 'components.impactScore.v3.method.tableCaption'
+                  : 'category.ecoscorePage.method.method.tableCaption'
+              )
             }}
           </caption>
           <thead role="rowgroup">
@@ -111,11 +125,25 @@
               <th scope="col" role="columnheader">
                 {{ t('category.ecoscorePage.method.method.weight') }}
               </th>
-              <th scope="col" role="columnheader">
+              <template v-if="isV3">
+                <th scope="col" role="columnheader">
+                  {{ t('components.impactScore.v3.scale.title') }}
+                </th>
+                <th scope="col" role="columnheader">
+                  {{ t('components.impactScore.v3.method.lowValue') }}
+                </th>
+              </template>
+              <th v-else scope="col" role="columnheader">
                 {{ t('category.ecoscorePage.method.method.direction') }}
               </th>
               <th scope="col" role="columnheader">
-                {{ t('category.ecoscorePage.method.method.why') }}
+                {{
+                  t(
+                    isV3
+                      ? 'components.impactScore.v3.method.reason'
+                      : 'category.ecoscorePage.method.method.why'
+                  )
+                }}
               </th>
             </tr>
           </thead>
@@ -123,8 +151,44 @@
             <tr v-for="row in criteriaRows" :key="row.key" role="row">
               <th scope="row" role="rowheader">{{ row.label }}</th>
               <td role="cell">{{ row.weightLabel }}</td>
-              <td role="cell">{{ row.directionLabel }}</td>
-              <td role="cell">{{ row.rationale }}</td>
+              <template v-if="row.v3">
+                <td role="cell">{{ row.v3.scale || '—' }}</td>
+                <td role="cell">
+                  <!-- On a phone the column heads are hidden. -->
+                  <span class="impact-method__cell-head" aria-hidden="true">
+                    {{ t('components.impactScore.v3.method.lowValue') }}
+                  </span>
+                  {{ row.v3.lowValue || '—' }}
+                </td>
+              </template>
+              <td v-else role="cell">{{ row.directionLabel }}</td>
+              <td v-if="row.v3" role="cell">
+                {{ row.rationale }}
+                <span
+                  v-if="row.v3.sources.length"
+                  class="impact-method__sources"
+                >
+                  {{ t('components.impactScore.v3.why.source') }}
+                  <template
+                    v-for="(source, index) in row.v3.sources"
+                    :key="index"
+                  >
+                    <template v-if="index">, </template>
+                    <a
+                      v-if="source.url"
+                      :href="source.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >{{ source.title || source.url }}</a
+                    >
+                    <template v-else>{{ source.title }}</template>
+                  </template>
+                </span>
+                <template v-else-if="row.v3.hasReason">{{
+                  t('components.impactScore.v3.why.noSource')
+                }}</template>
+              </td>
+              <td v-else role="cell">{{ row.rationale }}</td>
             </tr>
           </tbody>
         </table>
@@ -317,7 +381,7 @@
         {{ t('category.ecoscorePage.method.update.body') }}
       </p>
       <p
-        v-if="stats?.outdatedCount"
+        v-if="stats?.outdatedCount && !isV3"
         class="impact-method__text"
         data-test="outdated-fate"
       >
@@ -354,6 +418,12 @@ import type {
   ImpactScoreStatsDto,
 } from '~~/shared/api-client'
 import { resolveReservedPlaces } from '~/utils/_impact-score-v2'
+import {
+  formatRatedThreshold,
+  formatScale,
+  isCategoryV3,
+  resolveNamedSources,
+} from '~/utils/_impact-score-v3'
 import { resolveImpactScoreSource } from '~/utils/_impact-score-sources'
 import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
@@ -371,7 +441,7 @@ const props = defineProps<{
   idPrefix: string
 }>()
 
-const { t, locale } = useI18n()
+const { t, n, locale } = useI18n()
 const partnersPath = computed(() =>
   resolveLocalizedRoutePath('partners', locale.value)
 )
@@ -384,6 +454,8 @@ const audit = computed(() => props.config?.audit ?? null)
 // The stored AI audit was produced for the V1 matrix and was not rerun for V2:
 // from V2 on, its texts never describe the current method.
 const isV2 = computed(() => (props.config?.methodologyVersion ?? 1) >= 2)
+// The category follows version 3, whatever the score of each product (GOU-5826).
+const isV3 = computed(() => isCategoryV3(null, props.config))
 const meaningAudit = computed(() => (isV2.value ? null : audit.value))
 
 const itemsLabel = computed(() =>
@@ -405,6 +477,15 @@ const notRatedCount = computed(
 const minCoveragePercent = computed(() => {
   const value = props.config?.minRealWeightCoverage
   return value == null ? null : Math.round(value * 100)
+})
+
+const threshold = computed(() => {
+  if (isV3.value) return formatRatedThreshold(props.config, t)
+  return minCoveragePercent.value === null
+    ? ''
+    : t('category.ecoscorePage.method.method.threshold', {
+        percent: minCoveragePercent.value,
+      })
 })
 
 const reservedPlaces = computed(() => resolveReservedPlaces(props.config))
@@ -455,6 +536,34 @@ const criteriaRows = computed(() => {
     .map(([key]) => {
       const label = props.criteriaLabels[key] ?? key
       const weightLabel = props.weightLabels[key] ?? '—'
+      if (isV3.value) {
+        const config = props.config?.criteria?.find(
+          item => item.criterion === key
+        )
+        const attribute = props.criteriaAttributes?.[key]
+        return {
+          key,
+          label,
+          weightLabel,
+          rationale: config?.reason?.trim() || '—',
+          v3: {
+            scale: formatScale(config, {
+              t,
+              n,
+              locale: locale.value,
+              unit: attribute?.unit ?? attribute?.suffix,
+            }),
+            lowValue:
+              typeof config?.lowValue === 'number'
+                ? t('components.impactScore.v3.method.outOf5', {
+                    value: n(config.lowValue, { maximumFractionDigits: 2 }),
+                  })
+                : '',
+            hasReason: Boolean(config?.reason),
+            sources: config?.reason ? resolveNamedSources(config) : [],
+          },
+        }
+      }
       if (isV2.value) {
         const attribute = props.criteriaAttributes?.[key]
         return {
@@ -573,6 +682,10 @@ const sourceLinks = computed(() =>
     padding: var(--space-8)
     border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity))
 
+.impact-method__sources a
+  color: rgb(var(--v-theme-text-link))
+  text-decoration: underline
+
 .impact-method__bars
   list-style: none
   padding: 0
@@ -607,6 +720,9 @@ const sourceLinks = computed(() =>
 .impact-method a
   color: rgb(var(--v-theme-text-link))
 
+.impact-method__cell-head
+  display: none
+
 // No sideways scroll: name and weight on one line, then the direction, then the reason.
 @media (max-width: 599.98px)
   .impact-method__table
@@ -638,6 +754,16 @@ const sourceLinks = computed(() =>
 
     td:nth-child(n + 3)
       grid-column: 1 / -1
+
+    .impact-method__cell-head
+      display: inline
+
+      &::after
+        content: " · "
+
+    &--v3 td:nth-child(4)
+      font-size: 0.875rem
+      color: rgb(var(--v-theme-text-secondary))
 
     td:nth-child(3)
       font-size: 0.875rem

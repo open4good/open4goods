@@ -165,7 +165,7 @@
             {{ $t('components.impactScore.brandPart.noValue') }}
           </span>
           <span v-else-if="item.notFilled" class="text-medium-emphasis">
-            {{ $t('components.impactScore.v2.criterionNotFilled') }}
+            {{ notFilledLabel(item) }}
           </span>
           <span v-else class="text-disabled">—</span>
         </div>
@@ -292,6 +292,15 @@ const { t, n, locale } = useI18n()
 // Locale decimal separator ("11,0" in French), like the score of the hero.
 const formatScoreOn20 = (value: number) =>
   n(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** Version 3 tells an unknown criterion from one that does not apply. */
+const notFilledLabel = (item: TableRow) => {
+  const status = item.score?.frozen?.criterion?.status
+  if (status === 'unknown') return t('components.impactScore.v3.unknownShort')
+  return status === 'notApplicable'
+    ? t('components.impactScore.v3.notApplicableShort')
+    : t('components.impactScore.v2.criterionNotFilled')
+}
 
 const hasAttributeValue = (item: TableRow) =>
   item.rowType !== 'aggregate' &&

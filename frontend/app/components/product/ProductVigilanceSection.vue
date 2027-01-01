@@ -101,33 +101,6 @@
         </v-card>
       </v-col>
 
-      <!-- Data Quality Card -->
-      <v-col v-if="lowCoverage" cols="12" :md="cardColumnSize">
-        <v-card
-          class="product-vigilance__card product-vigilance__card--quality h-100"
-          color="warning"
-          variant="tonal"
-        >
-          <v-card-text class="product-vigilance__card-body">
-            <div class="product-vigilance__card-layout">
-              <v-icon
-                class="product-vigilance__card-icon"
-                size="40"
-                :icon="mdiDatabaseAlertOutline"
-              />
-              <div class="product-vigilance__card-content">
-                <p class="product-vigilance__card-title">
-                  {{ t('product.vigilance.quality.title') }}
-                </p>
-                <p class="product-vigilance__card-description">
-                  {{ t('product.vigilance.quality.description', lowCoverage) }}
-                </p>
-              </div>
-            </div>
-          </v-card-text>
-        </v-card>
-      </v-col>
-
       <!-- Competition Vigilance Card -->
       <v-col v-if="isLowCompetition" cols="12" :md="cardColumnSize">
         <v-card
@@ -233,7 +206,6 @@ import {
   mdiApproximatelyEqual,
   mdiChevronDown,
   mdiChevronUp,
-  mdiDatabaseAlertOutline,
   mdiEyeOutline,
 } from '@mdi/js'
 import { computed, toRef, ref } from 'vue'
@@ -248,7 +220,6 @@ import { resolveNearModelNotice } from '~/utils/_near-model'
 import { useProductVigilance } from '~/composables/useProductVigilance'
 import type {
   AttributeConfigDto,
-  ImpactScoreConfigDto,
   ProductAttributeDto,
   ProductDto,
 } from '~~/shared/api-client'
@@ -261,10 +232,6 @@ const props = defineProps({
   product: {
     type: Object as PropType<ProductDto>,
     required: true,
-  },
-  impactScoreConfig: {
-    type: Object as PropType<ImpactScoreConfigDto>,
-    default: undefined,
   },
   attributeConfigs: {
     type: Array as PropType<AttributeConfigDto[]>,
@@ -279,10 +246,9 @@ const product = toRef(props, 'product')
 const {
   isEndOfLife,
   hasConflictingAttributes,
-  lowCoverage,
   isLowCompetition,
   hasNearModel,
-} = useProductVigilance(product, toRef(props, 'impactScoreConfig'))
+} = useProductVigilance(product)
 
 const attributeConfigNameByKey = computed(() => {
   return props.attributeConfigs.reduce<Map<string, string>>((map, config) => {
@@ -456,7 +422,6 @@ const activeCardCount = computed(() => {
   let count = 0
   if (isEndOfLife.value) count++
   if (hasConflictingAttributes.value) count++
-  if (lowCoverage.value) count++
   if (isLowCompetition.value) count++
   return count
 })
@@ -507,10 +472,6 @@ function sanitize(content: string | null | undefined): string {
 
 .product-vigilance__card--conflicts .product-vigilance__card-icon {
   color: rgb(var(--v-theme-state-error-text));
-}
-
-.product-vigilance__card--quality .product-vigilance__card-icon {
-  color: rgb(var(--v-theme-state-warning-text));
 }
 
 .product-vigilance__card--near-model .product-vigilance__card-icon {

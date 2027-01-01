@@ -233,6 +233,11 @@ import {
   resolvePositionLevel,
 } from '~/utils/_impact-score-v2'
 import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
+import {
+  formatKnownCriteria,
+  formatMethodLine,
+  isImpactScoreV3,
+} from '~/utils/_impact-score-v3'
 import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
 
 const props = defineProps({
@@ -365,6 +370,8 @@ const qualitativeLevel = computed(() => {
 // V2: the label is computed on the position by the front-api, never on
 // fixed score thresholds.
 const qualitativeLabel = computed(() => {
+  // Version 3: the context line gives the rank in percent, the only scale of words.
+  if (!isUnrated.value && isImpactScoreV3(v2Status.value)) return ''
   if (rankLevel.value !== undefined && !isUnrated.value) {
     return rankLevel.value
       ? t(`components.impactScore.v2.positionLevels.${rankLevel.value}`)
@@ -411,6 +418,15 @@ const v2ContextText = computed(() => {
     )
   } else if (status.ratedCount === 1) {
     parts.push(t('components.impactScore.v2.onlyRated'))
+  }
+  if (isImpactScoreV3(status)) {
+    return [
+      ...parts,
+      formatKnownCriteria(status, { t, locale: locale.value }),
+      formatMethodLine(status, { t, locale: locale.value }),
+    ]
+      .filter(Boolean)
+      .join(' · ')
   }
   if (status.totalCriteriaCount != null && status.realCriteriaCount != null) {
     parts.push(

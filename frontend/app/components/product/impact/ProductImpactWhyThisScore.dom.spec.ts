@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import ProductImpactWhyThisScore from './ProductImpactWhyThisScore.vue'
+import ProductImpactWhyV3 from './ProductImpactWhyV3.vue'
 import enUS from '~~/i18n/locales/en-US.json'
 import frFR from '~~/i18n/locales/fr-FR.json'
 import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
 import type { ScoreView } from './impact-types'
+import { resolveFrozenCriterion } from '~/utils/_impact-score-v3'
 
 const mountBlock = (
   props: Record<string, unknown>,
@@ -146,6 +148,20 @@ describe('ProductImpactWhyThisScore', () => {
     expect(text).not.toContain('100%')
   })
 
+  it('says nothing of the other products without a rank', () => {
+    const text = mountBlock({
+      status: rated('good', {
+        position: null,
+        ratedCount: null,
+        betterThanPercent: null,
+      }),
+      scores,
+      score: 12,
+    }).text()
+    expect(text).not.toMatch(/only rated product|ranks|\/20/)
+    expect(text).toContain('3 of 4 criteria')
+  })
+
   it('renders in French', () => {
     const text = mountBlock(
       {
@@ -176,5 +192,146 @@ describe('ProductImpactWhyThisScore', () => {
       ).components.impactScore.why
       expect(JSON.stringify(why)).not.toMatch(forbidden)
     }
+  })
+})
+
+// Invented weights, scales, reasons and sources.
+describe('ProductImpactWhyV3 (GOU-5826)', () => {
+  const config = {
+    methodologyVersion: 3,
+    scaleRevision: 'rev-1',
+    criteria: [
+      {
+        criterion: 'WARRANTY',
+        scaleType: 'bounds' as const,
+        worstValue: 0,
+        bestValue: 5,
+        reason: 'Raison inventée.',
+        sources: [{ title: 'Source inventée', url: 'https://example.org/a' }],
+      },
+      {
+        criterion: 'POWER',
+        scaleType: 'bounds' as const,
+        worstValue: 200,
+        bestValue: 60,
+        reason: 'Autre raison inventée.',
+        sources: [],
+      },
+    ],
+  }
+  const status: ProductImpactScoreStatusDto = {
+    ...rated('good', {
+      methodologyVersion: 3,
+      currentMethodologyVersion: 3,
+      scaleRevision: 'rev-1',
+      betterThanPercent: 71,
+      possibleMin: 11.2,
+      possibleMax: 14.2,
+      realCriteriaCount: 1,
+      totalCriteriaCount: 2,
+    }),
+    criteria: [
+      { criterion: 'PARTS', status: 'notApplicable' },
+      {
+        criterion: 'POWER',
+        status: 'unknown',
+        relativeValue: 1,
+        points: 0.7,
+        maxPoints: 3.4,
+      },
+      {
+        criterion: 'WARRANTY',
+        status: 'known',
+        value: 2,
+        relativeValue: 2,
+        points: 6.64,
+        maxPoints: 16.6,
+      },
+    ],
+  }
+  const LABELS = {
+    WARRANTY: ['Garantie', 'an(s)'],
+    POWER: ['Consommation', 'kWh'],
+    PARTS: ['Pièces détachées', null],
+  } as const
+
+  const mountV3 = (shown: ProductImpactScoreStatusDto = status) =>
+    mount(ProductImpactWhyV3, {
+      props: {
+        status: shown,
+        scores: Object.entries(LABELS).map(([id, [label, unit]]) => ({
+          id,
+          label,
+          relativeValue: null,
+          frozen: resolveFrozenCriterion(shown, config, id, unit),
+        })),
+        score: 12.8,
+        itemsLabel: 'téléviseurs',
+        methodologyHref: '/tv/ecoscore',
+        gtin: '123',
+      },
+      global: {
+        plugins: [
+          createI18n<object, string>({
+            legacy: false,
+            locale: 'fr-FR',
+            messages: { 'fr-FR': frFR },
+          }),
+        ],
+        stubs: { NuxtLink: { template: '<a><slot /></a>' } },
+      },
+    })
+  const textOf = (wrapper: { text: () => string }) =>
+    wrapper.text().replace(/\s+/g, ' ')
+
+  it('gives the points, the scale and the reason of each criterion', () => {
+    const wrapper = mountV3()
+    expect(textOf(wrapper)).toContain(
+      '1 critère connu sur 2 · note possible entre 11 et 15'
+    )
+    const [warranty, power, parts] = wrapper
+      .findAll('[data-test="why-criterion"]')
+      .map(textOf)
+    expect(warranty).toMatch(/^Garantie ?2 ans/)
+    expect(warranty).toContain('6,64 points sur 16,6')
+    expect(warranty).toContain('9,96 points perdus sur ce critère')
+    expect(warranty).toContain('0 an vaut 0/20, 5 ans ou plus valent 20/20.')
+    expect(warranty).toContain('Raison inventée.Source : Source inventée')
+    expect(power).toContain(
+      'Inconnu : nous comptons 0,7 point sur 3,4, une valeur basse de la catégorie'
+    )
+    expect(power).toContain('Choix de Nudger')
+    expect(parts).toContain(
+      'Sans objet pour ce produit : ce critère ne compte pas'
+    )
+    expect(textOf(wrapper)).toContain('arrondis au centième')
+    expect(textOf(wrapper)).not.toMatch(/réparti|moins bon|undefined/)
+    // A file: a plain link, which the router leaves to the browser.
+    const link = wrapper.get('[data-test="why-calculation"]')
+    expect(link.attributes()).toMatchObject({
+      href: '/api/products/123/impact-score-calculation',
+      download: '',
+    })
+  })
+
+  it('keeps the rank and the count when the score has no detail', () => {
+    const text = textOf(mountV3({ ...status, criteria: undefined }))
+    expect(text).toContain('mieux classé que 71 %')
+    expect(text).toContain('1 critère connu sur 2')
+    expect(text).toContain('Méthode version 3 · calculée le 8 nov. 2026')
+    expect(text).not.toMatch(/Refaire le calcul|échelle|réparti|arrondis/)
+  })
+
+  it('says nothing of the other products without a position', () => {
+    const text = textOf(
+      mountV3({
+        ...status,
+        position: null,
+        ratedCount: null,
+        betterThanPercent: null,
+      })
+    )
+    expect(text).not.toMatch(/seul produit|classé|0 sur 0/i)
+    expect(text).toContain('note possible entre 11 et 15')
   })
 })

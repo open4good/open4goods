@@ -61,14 +61,17 @@ describe('toProductPageCategory', () => {
     )
   })
 
-  it('keeps the reserved places, threshold of the data quality alert (GOU-5788)', () => {
-    const reservedPlaces = { places: 10, minRealWeightCoverage: 0.8 }
+  it('keeps the frozen scales of version 3 (GOU-5826)', () => {
+    const v3 = {
+      scaleRevision: 'rev-1',
+      criteria: [{ criterion: 'WARRANTY', worstValue: 0, bestValue: 5 }],
+    }
     expect(
       toProductPageCategory({
         ...category,
-        impactScoreConfig: { ...category.impactScoreConfig, reservedPlaces },
-      }).impactScoreConfig?.reservedPlaces
-    ).toEqual(reservedPlaces)
+        impactScoreConfig: { ...category.impactScoreConfig, ...v3 },
+      }).impactScoreConfig
+    ).toMatchObject(v3)
   })
 
   it('leaves out the rest of the config, a third of its weight', () => {

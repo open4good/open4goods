@@ -1064,7 +1064,7 @@
       "v2": {
         "notRated": "Nicht bewertet",
         "notRatedCoverage": "Nicht genügend überprüfbare Daten, um dieses Produkt zu bewerten ({count} von {total} Kriterien angegeben).",
-        "notRatedRecalculating": "Die Note wird mit der Methode v2 neu berechnet.",
+        "notRatedRecalculating": "Die Note wird mit der Methode v{version} neu berechnet.",
         "positionLevels": {
           "excellent": "Unter den am besten bewerteten",
           "good": "Über dem Median",
@@ -1088,6 +1088,49 @@
         "criterionNotFilled": "Nicht angegeben",
         "methodPage": "Methode v{version}. Ein Produkt wird nur bewertet, wenn seine angegebenen Kriterien mindestens {coverage} % der Matrix ausmachen. Ein nicht angegebenes Kriterium bleibt nicht angegeben: Es wird nie durch einen Durchschnittswert ersetzt.",
         "contextAria": "Details zur Note"
+      },
+      "v3": {
+        "known": "{count} von {total} Kriterien bekannt | {count} von {total} Kriterien bekannt",
+        "range": "mögliche Note zwischen {min} und {max}",
+        "rangeHelp": "Die Note läge zwischen {min} und {max}, wenn die unbekannten Kriterien den schlechtesten oder den besten Wert hätten.",
+        "rank": "Besser eingestuft als {percent} % der {rated} {category}",
+        "rankShort": "Besser eingestuft als {percent} %",
+        "notRated": "{count} von {total} Kriterien bekannt, das reicht nicht, um dieses Produkt zu vergleichen | {count} von {total} Kriterien bekannt, das reicht nicht, um dieses Produkt zu vergleichen",
+        "unknownShort": "Unbekannt",
+        "notApplicableShort": "Nicht zutreffend",
+        "why": {
+          "points": "{points} Punkt von {max} | {points} Punkte von {max}",
+          "lost": "{points} Punkt bei diesem Kriterium verloren | {points} Punkte bei diesem Kriterium verloren",
+          "unknown": "Unbekannt: Wir zählen {points} Punkt von {max}, einen niedrigen Wert der Kategorie | Unbekannt: Wir zählen {points} Punkte von {max}, einen niedrigen Wert der Kategorie",
+          "notApplicable": "Trifft auf dieses Produkt nicht zu: Dieses Kriterium zählt nicht",
+          "weight": "Warum dieses Gewicht?",
+          "source": "Quelle:",
+          "noSource": "Entscheidung von Nudger",
+          "calculation": "Berechnung nachvollziehen",
+          "calculationHelp": "Die Werte, die Skalen und die Gewichte dieses Produkts",
+          "rounded": "Die Punkte sind auf Hundertstel gerundet: Ihre Summe kann leicht von der Note abweichen."
+        },
+        "scale": {
+          "title": "Skala",
+          "note": "Note",
+          "exact": "{value} ergibt {note}/20",
+          "more": "{value} oder mehr ergibt {note}/20",
+          "less": "{value} oder weniger ergibt {note}/20",
+          "fixed": "Diese Skala ist für Version {version} festgelegt: Sie ändert sich nicht, wenn ein Produkt hinzukommt oder wegfällt.",
+          "fixedAll": "Diese Skalen sind für Version {version} festgelegt: Sie ändern sich nicht, wenn ein Produkt hinzukommt oder wegfällt."
+        },
+        "method": {
+          "version": "Methode Version {version}",
+          "scoredAt": "berechnet am {date}",
+          "threshold": "Ein Produkt wird bewertet, wenn seine bekannten Kriterien mindestens {percent} % des Gesamtgewichts ausmachen und es mindestens {count} davon hat.",
+          "unknown": "Fehlt eine Information, zählen wir einen niedrigen Wert der Kategorie.",
+          "origin": "Ein KI-Modell schlägt die Gewichte anhand öffentlicher Quellen vor, ein zweiter Durchgang widerspricht ihm, und der Gründer von Nudger entscheidet. Das ist keine Wirkungsberechnung.",
+          "tableCaption": "Kriterien, Gewichte, Skala, gezählter Wert wenn unbekannt und Begründung",
+          "lowValue": "Gezählter Wert, wenn unbekannt",
+          "outOf5": "{value} von 5",
+          "reason": "Begründung",
+          "limits": "Die Note folgt festen Skalen. Der Rang hingegen bezieht sich auf den Nudger-Katalog, der nicht vollständig ist: Er umfasst weder alle Produkte noch alle Marken auf dem Markt."
+        }
       },
       "history": {
         "title": "Verlauf",
@@ -1606,6 +1649,52 @@
             "reason": "Eine vergleichende Rangfolge der Produkte derselben Kategorie bereitstellen."
           }
         ]
+      }
+    },
+    "corrections": {
+      "title": "Datenkorrekturen",
+      "intro": "Eine Angabe war falsch, wir haben sie korrigiert. Hier steht, welche es war und was sich dadurch geändert hat.",
+      "date": "Datum",
+      "scope": "Produkt oder Kategorie",
+      "wrong": "Was falsch war",
+      "changed": "Was sich geändert hat",
+      "report": "Falsche Angabe melden",
+      "entries": {
+        "smartphoneData": {
+          "scope": "Smartphones",
+          "wrong": "Gewichte mit Verpackung und Garantien in Monaten, die als Jahre gelesen wurden.",
+          "changed": "Diese Werte zählen nicht mehr. Laut unserer Messung ändern sich 245 Noten, um höchstens 1,76 Punkte."
+        },
+        "missingWarranty": {
+          "scope": "Alle Kategorien",
+          "wrong": "Die Garantie aus einer unserer Quellen wurde nicht gelesen.",
+          "changed": "Sie wird gelesen, wenn keine andere Quelle eine angibt. Laut unserer Messung haben nun 21 Produkte eine bekannte Garantie von 2 Jahren."
+        },
+        "standby": {
+          "scope": "Fernseher",
+          "wrong": "Fernseher wurden mit einem vernetzten Standby verglichen, das niedriger als ihr einfaches Standby oder gleich hoch war. Einer der beiden Werte kann falsch sein, und wir wissen nicht, welcher. Auch Support-Zeiträume von mehr als 12 Jahren zählten.",
+          "changed": "Diese Werte für das vernetzte Standby und diese Support-Zeiträume zählen nicht mehr."
+        },
+        "impossibleValues": {
+          "scope": "Fernseher, Waschmaschinen und Geschirrspüler",
+          "wrong": "Unmögliche Werte, etwa ein Geräuschpegel anstelle der Leistung im ausgeschalteten Zustand.",
+          "changed": "Sie zählen nicht mehr. Laut unserer Messung ändern sich 10 Noten, um −0,83 bis +0,46 Punkte."
+        },
+        "washCycleWater": {
+          "scope": "Waschtrockner",
+          "wrong": "Das Wasser des Wasch- und Trockengangs wurde manchmal als das des Waschgangs gezählt, oder es wurde kein Wasser gelesen.",
+          "changed": "Waschtrockner werden nur anhand des Wassers beim Waschen verglichen. Nach unserer Messung verändern sich ihre Noten um −3,73 bis +3,05 Punkte."
+        },
+        "supportAsWarranty": {
+          "scope": "Fernseher",
+          "wrong": "Eine Supportdauer war im Feld für die Garantie eingetragen.",
+          "changed": "Sie zählt nicht mehr als Garantie. 21 Fernseher sind betroffen."
+        },
+        "ovenConsumption": {
+          "scope": "Backöfen",
+          "wrong": "Unmögliche Verbrauchswerte pro Zyklus oder solche, die nicht zum Energieeffizienzindex passen.",
+          "changed": "Diese Werte zählen nicht mehr."
+        }
       }
     }
   },
@@ -2673,10 +2762,6 @@
         "title": "Obsoleszenz"
       },
       "subtitle": "Diese Indikatoren verdienen vor dem Kauf Ihre Aufmerksamkeit.",
-      "quality": {
-        "title": "Geringe Datenqualität",
-        "description": "Die angegebenen Kriterien dieses Produkts machen {percent} % des Gewichts des Impact Score aus und liegen damit unter der Schwelle von {threshold} %, die für die ersten Plätze der Kategorie gilt. Uns liegen daher weniger Informationen vor, um es zu bewerten."
-      },
       "conflicts": {
         "title": "Widersprüchliche Informationen",
         "description": "Zwischen den Datenquellen wurden Unterschiede festgestellt.",
@@ -3010,7 +3095,8 @@
             "good": "Wirkung über dem Median",
             "fair": "Wirkung unter dem Median",
             "poor": "Wirkung unter den am schlechtesten bewerteten"
-          }
+          },
+          "v3": "besser eingestuft als {percent} % der {category}"
         },
         "impactLead": {
           "unrated": "Noch kein ImpactScore",
@@ -3019,7 +3105,8 @@
             "good": "Wirkung über dem Median",
             "fair": "Wirkung unter dem Median",
             "poor": "Wirkung unter den am schlechtesten bewerteten"
-          }
+          },
+          "v3": "Besser eingestuft als {percent} % der {category}"
         }
       },
       "buyBox": {

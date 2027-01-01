@@ -38,6 +38,95 @@ const findFixture = (candidates, { body, params }) =>
 
 const fixtures = loadFixtures()
 
+// Version 3 of the method (GOU-5826), not live when the fixtures were recorded. Weights, scales, reasons and sources
+// are invented.
+const V3_CRITERIA = [
+  ['ENERGY_EFFICIENCY_INDEX', 0.3, { worst: 61, best: 32, value: 43.9 }],
+  ['WATER_CONSUMPTION', 0.2, { worst: 15.5, best: 7, value: 9.9 }],
+  ['WARRANTY', 0.15, { worst: 0, best: 5, value: 2 }],
+  [
+    'REPAIRABILITY_OR_DURABILITY_INDEX',
+    0.15,
+    { worst: 0, best: 10, value: 8.5 },
+  ],
+  ['NOISE_LEVEL', 0.1, { worst: 49, best: 38, value: 44 }],
+  [
+    'CLASSE_ENERGY',
+    0.05,
+    { grades: { A: 5, B: 4, C: 3, D: 2, E: 1 }, grade: 'C' },
+  ],
+  ['POWER_CONSUMPTION_STANDBY', 0.02, { worst: 1, best: 0, value: 0.5 }],
+  ['WEIGHT', 0.02, { worst: 60, best: 30 }],
+  ['POWER_CONSUMPTION_OFF', 0.01, { worst: 1, best: 0, notApplicable: true }],
+]
+const V3_LOW_VALUE = 1.2
+const V3_CONFIG = {
+  methodologyVersion: 3,
+  scaleRevision: 'stub-v3',
+  minRealCriteriaCount: 3,
+  criteriasPonderation: Object.fromEntries(
+    V3_CRITERIA.map(([criterion, weight]) => [criterion, weight])
+  ),
+  audit: null,
+  criteria: V3_CRITERIA.map(([criterion, weight, scale], index) => ({
+    criterion,
+    weight,
+    type: 'product',
+    reason: `Raison inventée pour les tests, critère ${index + 1}.`,
+    sources: index
+      ? [{ title: 'Source inventée', url: 'https://example.org/source' }]
+      : [],
+    lowValue: V3_LOW_VALUE,
+    ...(scale.grades
+      ? {
+          scaleType: 'grades',
+          grades: Object.entries(scale.grades).map(
+            ([grade, relativeValue]) => ({
+              grade,
+              relativeValue,
+            })
+          ),
+        }
+      : {
+          scaleType: 'bounds',
+          worstValue: scale.worst,
+          bestValue: scale.best,
+        }),
+  })),
+}
+const V3_COUNTED = V3_CRITERIA.reduce(
+  (sum, [, weight, { notApplicable }]) => sum + (notApplicable ? 0 : weight),
+  0
+)
+const V3_STATUS = {
+  methodologyVersion: 3,
+  currentMethodologyVersion: 3,
+  scaleRevision: 'stub-v3',
+  realCriteriaCount: 7,
+  totalCriteriaCount: 8,
+  possibleMin: 11.75,
+  possibleMax: 12.15,
+  criteria: V3_CRITERIA.map(([criterion, weight, scale]) => {
+    if (scale.notApplicable) return { criterion, status: 'notApplicable' }
+    const known = scale.grade || scale.value !== undefined
+    const relativeValue = !known
+      ? V3_LOW_VALUE
+      : scale.grade
+        ? scale.grades[scale.grade]
+        : (5 * (scale.value - scale.worst)) / (scale.best - scale.worst)
+    const maxPoints = (20 * weight) / V3_COUNTED
+    return {
+      criterion,
+      status: known ? 'known' : 'unknown',
+      value: scale.value,
+      grade: scale.grade,
+      relativeValue,
+      weight: weight / V3_COUNTED,
+      points: (maxPoints * relativeValue) / 5,
+      maxPoints,
+    }
+  }),
+}
 /**
  * What front-api adds once the other editions are open (GOU-4382) and the recorded answers, from a site with one
  * edition, do not have: the URLs of a page in each edition, and a product without offer outside France.
@@ -211,6 +300,11 @@ const EDITION_DATA = {
       reservedPlaces: { places: 10, minRealWeightCoverage: 0.8 },
     },
   }),
+  // Version 3 on the category: the other dishwasher is then a product of version 2 in a category of version 3.
+  '/category/dishwasher': body => ({
+    ...body,
+    impactScoreConfig: { ...body.impactScoreConfig, ...V3_CONFIG },
+  }),
   // Every recorded partner is of the French market (GOU-5367).
   '/partners/affiliation': (body, isFrance) => (isFrance ? body : []),
   '/products/8718863041000': body => ({
@@ -233,11 +327,6 @@ const EDITION_DATA = {
         fullSlug:
           '/televiseurs/8718863041000-television-philips-40pfs600912-2024',
       },
-    },
-    // Under the coverage of the first places of the televisions, on in `/category/tv` above (GOU-5788).
-    scores: {
-      ...body.scores,
-      impactScore: { ...body.scores.impactScore, realWeightCoverage: 0.695 },
     },
   }),
   '/products/7333394156125': body => ({
@@ -264,10 +353,23 @@ const EDITION_DATA = {
     // The other dishwasher stays under version 2.
     scores: {
       ...body.scores,
+      // The recorded product has no warranty; version 3 knows one.
+      scores: {
+        ...body.scores.scores,
+        WARRANTY: {
+          ...body.scores.scores.NOISE_LEVEL,
+          id: 'WARRANTY',
+          name: 'Garantie',
+          value: 2,
+          absoluteValue: '2',
+          relativ: { value: 2 },
+          absolute: { min: 1, max: 10, avg: 2.1, stdDev: 0.9, value: 2 },
+          on20: 8,
+        },
+      },
       impactScore: {
         ...body.scores.impactScore,
-        methodologyVersion: 3,
-        currentMethodologyVersion: 3,
+        ...V3_STATUS,
       },
     },
   }),

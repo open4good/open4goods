@@ -20,6 +20,13 @@
           {{ t('product.hero.verdict.note.label') }}
         </strong>
         <ImpactScoreNote size="header" v-bind="note" />
+        <span
+          v-if="knownCriteria"
+          class="product-hero-verdict__fact-text"
+          data-test="product-hero-verdict-known"
+        >
+          {{ knownCriteria }}
+        </span>
         <span v-if="notRated" class="product-hero-verdict__fact-text">
           {{ notRatedDetail }}
         </span>
@@ -68,9 +75,13 @@ import { useProductVerdict } from '~/composables/useProductVerdict'
 import {
   isImpactScoreNotRated,
   resolveImpactScoreV2,
-  resolveNotRatedReasonKey,
   resolvePositionLevel,
 } from '~/utils/_impact-score-v2'
+import {
+  formatKnownCriteria,
+  formatNotRated,
+  isImpactScoreV3,
+} from '~/utils/_impact-score-v3'
 import { formatPrice } from '~/utils/_product-pricing'
 
 /**
@@ -90,7 +101,7 @@ const emit = defineEmits<{
   (e: 'navigate', section: 'impact' | 'price' | 'alternatives'): void
 }>()
 
-const { t, te, n } = useI18n()
+const { t, te, n, locale } = useI18n()
 const titleId = useId()
 
 const { priceVerdict } = useProductVerdict(computed(() => props.product))
@@ -121,13 +132,29 @@ const betterRatedLink = computed(() => {
   })
 })
 
+/** Version 3: known criteria and possible score, under the note (GOU-5826). */
+const knownCriteria = computed(() =>
+  !notRated.value && isImpactScoreV3(impactStatus.value)
+    ? formatKnownCriteria(impactStatus.value, { t, locale: locale.value })
+    : ''
+)
+
 /** V2 position level; null when the front-api sends none (GOU-3871). */
 const positionLevel = computed(() =>
   resolvePositionLevel(impactStatus.value?.level)
 )
 
+/** Version 3: "better than X %" is the only scale of words. Null without a rank. */
+const rankParams = computed(() => {
+  const key = resolveNoteCategoryKey(note.value.verticalId, te)
+  const percent = note.value.betterThanPercent
+  return key && typeof percent === 'number'
+    ? { category: t(`${key}.name`), percent: n(percent) }
+    : null
+})
+
 /**
- * `unrated` or `v2.<position>`: the wording family of the impact phrase. Null
+ * `unrated`, `v2.<position>` or `v3`: the wording family of the impact phrase. Null
  * for a V2 product rated without a position level (the score alone says
  * nothing about its rank) and for a V1 product: the sentence leaves the impact
  * out.
@@ -136,6 +163,7 @@ const impactPhraseKey = computed<string | null>(() => {
   if (notRated.value) return 'unrated'
   const status = impactStatus.value
   if (status) {
+    if (isImpactScoreV3(status)) return rankParams.value ? 'v3' : null
     if (positionLevel.value) return `v2.${positionLevel.value}`
     return status.status === 'RATED' ? null : 'unrated'
   }
@@ -157,10 +185,16 @@ const sentence = computed(() => {
         })
       : ''
   }
-  const impact = t(`product.hero.verdict.impact.${phraseKey}`)
+  const impact = t(
+    `product.hero.verdict.impact.${phraseKey}`,
+    rankParams.value ?? {}
+  )
   if (!priceLevel.value) {
     return t('product.hero.verdict.sentenceImpactOnly', {
-      impact: t(`product.hero.verdict.impactLead.${phraseKey}`),
+      impact: t(
+        `product.hero.verdict.impactLead.${phraseKey}`,
+        rankParams.value ?? {}
+      ),
     })
   }
   return t('product.hero.verdict.sentence', {
@@ -173,12 +207,7 @@ const sentence = computed(() => {
 const notRatedDetail = computed(() => {
   const status = impactStatus.value
   if (status && isImpactScoreNotRated(status)) {
-    return resolveNotRatedReasonKey(status) === 'coverage'
-      ? t('components.impactScore.v2.notRatedCoverage', {
-          count: status.realCriteriaCount ?? 0,
-          total: status.totalCriteriaCount ?? 0,
-        })
-      : t('components.impactScore.v2.notRatedRecalculating')
+    return formatNotRated(status, { t, locale: locale.value })
   }
   return t('product.hero.verdict.notRatedDetail')
 })

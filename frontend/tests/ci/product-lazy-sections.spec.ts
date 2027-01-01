@@ -381,43 +381,6 @@ for (const width of [360, 1280]) {
   })
 }
 
-// The threshold comes from the stubbed televisions, the only category with reserved places. The dishwasher has a coverage
-// of 85 % and no rule, the other television reaches the threshold.
-test('the low data quality alert is the same in the teaser and the section, only under the threshold (GOU-5788)', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 360, height: 800 })
-  const watched = await watchPage(page)
-  const response = await page.goto(
-    '/televiseurs/8718863046678-televiseur-philips-55oled76012-2025'
-  )
-  const html = await response!.text()
-  expect(html).toContain('product-vigilance__card--quality')
-  await waitForHydration(page)
-
-  const card = page.locator('#vigilance .product-vigilance__card--quality')
-  await card.scrollIntoViewIfNeeded()
-  await page.waitForLoadState('networkidle')
-  await expect(card).toContainText(/représentent 69\s% .* seuil de 80\s%/)
-  await expect(page.locator('.product-vigilance-teaser')).toContainText(
-    'Qualité de la donnée faible'
-  )
-  expect(
-    await card.evaluate(element => element.scrollWidth - element.clientWidth)
-  ).toBeLessThanOrEqual(0)
-  expect(watched.hydrationMessages).toEqual([])
-
-  for (const path of [
-    PRODUCT_PATH,
-    '/lave-vaisselles/7333394156125-lave-vaisselle-electrolux-e62lc100s911572168',
-  ]) {
-    const other = await (await page.request.get(path)).text()
-    expect(other).toContain('product-vigilance-teaser')
-    expect(other).not.toContain('product-vigilance__card--quality')
-    expect(other).not.toContain('Qualité de la donnée faible')
-  }
-})
-
 // The radar and the price charts load their code once their section has hydrated, often while the page scrolls to
 // a section further down: their height must not depend on it (GOU-5661).
 for (const { width, height, id } of [

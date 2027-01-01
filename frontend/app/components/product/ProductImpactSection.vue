@@ -26,8 +26,18 @@
       />
     </div>
 
+    <ProductImpactWhyV3
+      v-if="impactStatus && isRatedV3"
+      class="mt-6"
+      :status="impactStatus"
+      :scores="scores"
+      :score="whyScore"
+      :items-label="verticalTitle"
+      :methodology-href="whyMethodologyHref"
+      :gtin="gtin"
+    />
     <ProductImpactWhyThisScore
-      v-if="impactStatus"
+      v-else-if="impactStatus"
       class="mt-6"
       :status="impactStatus"
       :scores="scores"
@@ -58,6 +68,7 @@ import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProductImpactHistory from './impact/ProductImpactHistory.vue'
 import ProductImpactWhyThisScore from './impact/ProductImpactWhyThisScore.vue'
+import ProductImpactWhyV3 from './impact/ProductImpactWhyV3.vue'
 import type { ScoreView } from './impact/impact-types'
 import {
   resolveEcoscorePath,
@@ -71,6 +82,7 @@ import type {
 } from '~~/shared/api-client'
 import { formatBrandModelTitle } from '~/utils/_product-title'
 import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
+import { isImpactScoreV3 } from '~/utils/_impact-score-v3'
 
 interface EprelDataWrapper {
   eprelDatas?: ProductEprelDto
@@ -222,14 +234,13 @@ const whyMethodologyHref = computed(
     resolveEcoscorePath(props.verticalHomeUrl, locale.value) ??
     resolveLocalizedRoutePath('impact-score', locale.value)
 )
-/** First version whose history can be told: before it the scale moves almost every day (GOU-5827). */
-const HISTORY_MIN_VERSION = 3
-const showHistory = computed(
+const isRatedV3 = computed(
   () =>
-    !!props.gtin &&
     props.impactStatus?.status === 'RATED' &&
-    (props.impactStatus.methodologyVersion ?? 0) >= HISTORY_MIN_VERSION
+    isImpactScoreV3(props.impactStatus)
 )
+// Before version 3 the scale moves almost every day: no history can be told (GOU-5827).
+const showHistory = computed(() => !!props.gtin && isRatedV3.value)
 const detailScores = computed(() =>
   props.scores.filter(score => score.id?.toUpperCase() !== 'ECOSCORE')
 )

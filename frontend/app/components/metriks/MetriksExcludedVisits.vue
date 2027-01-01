@@ -3,7 +3,8 @@
  * Note of the traffic figures (GOU-5230): how many visits of the period are left out (robot and other hosts).
  * The definition lives in api (`PlausibleTrafficFilter`); unavailable is written, never 0.
  */
-import { formatCount, pluralChoice } from '~/utils/_metriks-format'
+import { formatCount } from '~/utils/_metriks-format'
+import { pluralChoice } from '~/utils/_plural-choice'
 
 const props = defineProps<{ visits: number | null }>()
 

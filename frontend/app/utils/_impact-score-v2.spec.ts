@@ -3,7 +3,6 @@ import {
   haveDifferentCriteriaSets,
   shouldShowNotRatedAfterRatedNotice,
   resolveCoveragePercent,
-  resolveLowCoverage,
   resolveCriteriaCount,
   resolveImpactScoreV2,
   resolveNotRatedReasonKey,
@@ -79,43 +78,6 @@ describe('resolveCoveragePercent', () => {
     expect(resolveCoveragePercent(0.29)).toBe(29)
     expect(resolveCoveragePercent(1)).toBe(100)
     expect(resolveCoveragePercent(null)).toBeNull()
-  })
-})
-
-describe('resolveLowCoverage', () => {
-  const rule = (minRealWeightCoverage: number) => ({
-    reservedPlaces: { places: 10, minRealWeightCoverage },
-  })
-
-  it('compares the exact coverage with the threshold of the category (GOU-5788)', () => {
-    const low = (realWeightCoverage: number | null) =>
-      resolveLowCoverage({ realWeightCoverage }, rule(0.8))
-
-    expect(low(0.6)).toEqual({ percent: 60, threshold: 80 })
-    expect(low(0.795)).toEqual({ percent: 79, threshold: 80 })
-    expect(low(0)).toEqual({ percent: 0, threshold: 80 })
-    expect(low(0.8)).toBeNull()
-    // A sum of weights the batch accepts, with the same tolerance.
-    expect(low(0.7999999999999999)).toBeNull()
-    expect(low(0.86)).toBeNull()
-    expect(low(null)).toBeNull()
-  })
-
-  it('follows the threshold of each category', () => {
-    expect(resolveLowCoverage({ realWeightCoverage: 0.86 }, rule(0.9))).toEqual(
-      { percent: 86, threshold: 90 }
-    )
-  })
-
-  it('says nothing without coverage or without reserved places', () => {
-    expect(resolveLowCoverage(undefined, rule(0.8))).toBeNull()
-    expect(resolveLowCoverage({ realWeightCoverage: 0.2 }, null)).toBeNull()
-    expect(
-      resolveLowCoverage(
-        { realWeightCoverage: 0.2 },
-        { minRealWeightCoverage: 0.5 }
-      )
-    ).toBeNull()
   })
 })
 

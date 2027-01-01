@@ -148,25 +148,6 @@ export const resolveReservedPlaces = (
 }
 
 /**
- * Percents of the « low data quality » alert (GOU-5788): the criteria filled in
- * weigh less than the category asks for its first places. Null when they reach
- * it, when the coverage is unknown and when the category reserves no place.
- */
-export const resolveLowCoverage = (
-  status: ProductImpactScoreStatusDto | null | undefined,
-  config: ImpactScoreConfigDto | null | undefined
-): { percent: number; threshold: number } | null => {
-  const coverage = status?.realWeightCoverage
-  const minCoverage = config?.reservedPlaces?.minRealWeightCoverage
-  const percent = resolveCoveragePercent(coverage)
-  const threshold = resolveCoveragePercent(minCoverage)
-  if (percent === null || threshold === null) return null
-  return coverage! < minCoverage! - COVERAGE_TOLERANCE
-    ? { percent, threshold }
-    : null
-}
-
-/**
  * The front-api already lists the not rated products last: the page only
  * says so when the active sort is the Impact Score on a V2 vertical.
  */

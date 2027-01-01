@@ -56,4 +56,20 @@ describe('_impact-score-note', () => {
 
     expect(resolveImpactScoreNote(rated).level).toBeNull()
   })
+
+  it('drops the level words for a product of version 3 only (GOU-5826)', () => {
+    const noteOf = (methodologyVersion: number) =>
+      resolveImpactScoreNote(
+        product({
+          scores: { ECOSCORE: { value: 12 } },
+          impactScore: {
+            status: 'RATED',
+            methodologyVersion,
+            currentMethodologyVersion: 3,
+          },
+        } as ProductDto['scores'])
+      )
+    expect(noteOf(3).rankOnly).toBe(true)
+    expect(noteOf(2)).not.toHaveProperty('rankOnly')
+  })
 })

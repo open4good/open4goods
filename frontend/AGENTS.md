@@ -802,7 +802,7 @@ Every downstream call should be wrapped in a thin service that:
   key raw in `Authorization`. A success stays one hour in the Nitro cache (`defineCachedFunction`, no SWR); a
   missing key (503) or an upstream failure, non-JSON body included (502), throws, so it is never cached, and the
   page writes "Indisponible" with the name of the source (`components/metriks/MetriksSourceFrame.vue`), never 0.
-  Plurals of the Search Console page take their choice from `pluralChoice` (`app/utils/_metriks-format.ts`), since
+  Plurals of the Search Console page take their choice from `pluralChoice` (`app/utils/_plural-choice.ts`), since
   vue-i18n 11 applies the English rule to every locale ("0 jours"). The Google CSS page names a vertical from the
   `useCategories()` list the footer already loaded, without fetching it, the id as fallback (GOU-4828).
   A page frames the content it writes itself with `components/metriks/MetriksPanel.vue` instead of copying the card
@@ -875,12 +875,27 @@ then says "same model, another colour" (GOU-5890). A `kind` it does not know, or
 sentence. The values come formatted for the edition: add the unit, never parse them. Names and merchant titles are
 interpolated, never `v-html`.
 
-## Low data quality alert (GOU-5788)
+## ImpactScore version 3 (GOU-5826)
 
-`resolveLowCoverage` (`app/utils/_impact-score-v2.ts`) is its only rule: the product's `realWeightCoverage` is under
-`impactScoreConfig.reservedPlaces.minRealWeightCoverage` of its category, compared like the batch does. No threshold in the
-front; no alert without a coverage or when the category reserves no place. The callers of `useProductVigilance` (page, section,
-teaser) pass the same `categoryDetail.impactScoreConfig`, whose `reservedPlaces` goes through `toProductPageCategory`.
+`app/utils/_impact-score-v3.ts` holds every rule; the pages and components only choose the place of the text.
+
+- **Two conditions.** The words follow the product's own `methodologyVersion` (`isImpactScoreV3`): between a deployment
+  and the next batch, a product of version 2 stands in a category of version 3. The ecoscore page follows the category
+  (`isCategoryV3`). Version 2 keeps its texts, `components.impactScore.v2` and `why`.
+- **Scale.** `ScoreView.frozen` is set as soon as the category is in version 3: the scale then comes from
+  `impactScoreConfig.criteria` (`ProductImpactSubscoreScale`), never from `scoring.normalization`. No `criteria` on the
+  product, or another `scaleRevision`: nothing is described. Bounds give one sentence, `grades` a table.
+- **Weight.** On a product, the weight of a criterion is `resolveFrozenShare` (`maxPoints / 20`), never the one of the
+  category: a criterion that does not apply leaves its weight to the others. A score of version 2 in a category of
+  version 3 shows neither weight nor missing criteria, since the matrix is no longer its own.
+- **Words.** "Better than X %" is the only scale: no level word (`rankOnly` of `ImpactScoreNote`, colour kept). Without a
+  position (no rated offer), nothing is said of the other products.
+- **Possible score.** Rounded outwards (`resolvePossibleRange`), only when a criterion is unknown.
+- **Panel of a TV** and any criterion read in a table of codes: `valueLabel` ("OLED"), never its number; no radar axis
+  and no chart for it (`isCodedCriterion`).
+- **Register of corrections** (`/impact-score/versions`): `shared/utils/impact-score-corrections.ts` and
+  `impactScoreVersionsPage.corrections.entries`. Shown once `IMPACT_SCORE_VERSIONS` has its `v3` entry. Add a line when
+  wrong data is corrected, without naming a merchant or a brand.
 
 ## Relay page (GOU-4791)
 

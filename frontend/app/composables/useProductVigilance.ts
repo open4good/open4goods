@@ -5,25 +5,21 @@ import {
   mdiAlertDecagramOutline,
   mdiAlertOutline,
   mdiApproximatelyEqual,
-  mdiDatabaseAlertOutline,
 } from '@mdi/js'
-import type { ImpactScoreConfigDto, ProductDto } from '~~/shared/api-client'
+import type { ProductDto } from '~~/shared/api-client'
 import { normalizeTimestamp } from '~/utils/date-parsing'
-import { resolveLowCoverage } from '~/utils/_impact-score-v2'
 import { hasConflictingAttributes } from '~/utils/_product-conflicts'
 import { resolveNearModelNotice } from '~/utils/_near-model'
 
 export interface VigilanceAlert {
-  key: 'eol' | 'conflicts' | 'quality' | 'competition' | 'nearModel'
+  key: 'eol' | 'conflicts' | 'competition' | 'nearModel'
   titleKey: string
   icon: string
   color: string
 }
 
-/** `impactScoreConfig` is the one of the product's category: every caller passes the same (GOU-5788). */
 export function useProductVigilance(
-  productRef: Ref<ProductDto | null | undefined>,
-  impactScoreConfig: Ref<ImpactScoreConfigDto | null | undefined>
+  productRef: Ref<ProductDto | null | undefined>
 ) {
   const isEndOfLife = computed(() => {
     const product = productRef.value
@@ -40,13 +36,6 @@ export function useProductVigilance(
   const hasConflictingAttributesAlert = computed(() => {
     return hasConflictingAttributes(productRef.value)
   })
-
-  const lowCoverage = computed(() =>
-    resolveLowCoverage(
-      productRef.value?.scores?.impactScore,
-      impactScoreConfig.value
-    )
-  )
 
   const isLowCompetition = computed(() => {
     const product = productRef.value
@@ -83,14 +72,6 @@ export function useProductVigilance(
         color: 'error',
       })
     }
-    if (lowCoverage.value) {
-      list.push({
-        key: 'quality',
-        titleKey: 'product.vigilance.quality.title',
-        icon: mdiDatabaseAlertOutline,
-        color: 'warning',
-      })
-    }
     if (isLowCompetition.value) {
       list.push({
         key: 'competition',
@@ -115,7 +96,6 @@ export function useProductVigilance(
   return {
     isEndOfLife,
     hasConflictingAttributes: hasConflictingAttributesAlert,
-    lowCoverage,
     isLowCompetition,
     hasNearModel,
     alerts,

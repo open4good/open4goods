@@ -4,11 +4,7 @@ import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
-import {
-  ProductDtoFromJSON,
-  type ImpactScoreConfigDto,
-  type ProductDto,
-} from '~~/shared/api-client'
+import { ProductDtoFromJSON, type ProductDto } from '~~/shared/api-client'
 import { projectProductForPage } from '~~/server/utils/product-page-projection'
 import { setsToArrays } from '~~/server/utils/sets-to-arrays'
 import tvFixture from '~~/tests/ci/fixtures/product-tv.json'
@@ -190,7 +186,6 @@ describe('ProductVigilanceSection', () => {
           },
         },
       },
-      quality: { scores: { impactScore: { realWeightCoverage: 0.795 } } },
       competition: { offers: { offersByCondition: { NEW: [{ price: 100 }] } } },
       'near-model': {
         base: {
@@ -204,18 +199,13 @@ describe('ProductVigilanceSection', () => {
       },
     }
 
-    const IMPACT_SCORE_CONFIG: ImpactScoreConfigDto = {
-      reservedPlaces: { places: 10, minRealWeightCoverage: 0.8 },
-    }
-
     const mountWithMessages = (
       component: typeof ProductVigilanceSection | typeof ProductVigilanceTeaser,
       product: object,
-      locale = 'fr-FR',
-      impactScoreConfig = IMPACT_SCORE_CONFIG
+      locale = 'fr-FR'
     ) =>
       mount(component as typeof ProductVigilanceSection, {
-        props: { product: product as ProductDto, impactScoreConfig },
+        props: { product: product as ProductDto },
         global: {
           plugins: [
             vuetify,
@@ -266,19 +256,8 @@ describe('ProductVigilanceSection', () => {
     it.each([
       ['no data', {}],
       [
-        'the threshold reached, few criteria for the category (GOU-5788)',
-        {
-          scores: {
-            impactScore: { realWeightCoverage: 0.8 },
-            scores: {
-              DATA_QUALITY: { value: 9, relativ: { value: 4.09, avg: 4.26 } },
-            },
-          },
-        },
-      ],
-      [
-        'an unknown coverage',
-        { scores: { impactScore: { realWeightCoverage: null } } },
+        'few criteria known: the page says how many, without a badge (GOU-5826)',
+        { scores: { impactScore: { realWeightCoverage: 0.2 } } },
       ],
     ])('shows neither card nor teaser: %s', (_name, product) => {
       expect(cardsOf(product)).toEqual([])
@@ -286,40 +265,6 @@ describe('ProductVigilanceSection', () => {
         false
       )
     })
-
-    it('shows neither card nor teaser in a category without reserved places (GOU-5788)', () => {
-      for (const component of [
-        ProductVigilanceSection,
-        ProductVigilanceTeaser,
-      ]) {
-        const wrapper = mountWithMessages(
-          component,
-          ALERTS.quality,
-          'fr-FR',
-          {}
-        )
-        expect(
-          wrapper
-            .find('.product-vigilance__card, .product-vigilance-teaser')
-            .exists()
-        ).toBe(false)
-      }
-    })
-
-    it.each(['fr-FR', 'en-US', 'de-AT'])(
-      'gives both percents, never rounded up, in %s (GOU-5788)',
-      locale => {
-        const text = mountWithMessages(
-          ProductVigilanceSection,
-          ALERTS.quality,
-          locale
-        )
-          .find('.product-vigilance__card--quality')
-          .text()
-        expect(text.match(/\d+(?=\s?%)/g)).toEqual(['79', '80'])
-        expect(text).not.toMatch(/[{}]|\/20/)
-      }
-    )
 
     it.each([
       ['fr-FR', "Voir l'offre", 'Voir les 2 offres'],

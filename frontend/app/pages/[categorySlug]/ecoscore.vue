@@ -525,6 +525,7 @@ import {
   BRAND_PART_SECTION_ID,
   resolveImpactCriterionLabel,
 } from '~/utils/_impact-score-brand-part'
+import { formatRatedThreshold, isCategoryV3 } from '~/utils/_impact-score-v3'
 import { roundImpactWeights } from '~/utils/_impact-score-weights'
 import { nameInSentence } from '~/utils/_name-in-sentence'
 import type {
@@ -644,8 +645,11 @@ const methodologyVersion = computed(
 const isV2 = computed(() => methodologyVersion.value >= 2)
 
 // Only some categories had an AI audit: the file of the others holds the weights alone.
+// It never described the weights of version 3 (GOU-5826).
+const isV3 = computed(() => isCategoryV3(null, impactScoreConfig.value))
 const hasStoredAudit = computed(
-  () => (impactScoreConfig.value?.audit?.criteria?.length ?? 0) > 0
+  () =>
+    !isV3.value && (impactScoreConfig.value?.audit?.criteria?.length ?? 0) > 0
 )
 
 // Without a stored audit, the text never mentions an AI proposal.
@@ -670,6 +674,15 @@ const methodologyV2Note = computed(() => {
   const version = config?.methodologyVersion ?? 1
   const coverage = config?.minRealWeightCoverage
   if (version < 2 || typeof coverage !== 'number') return null
+  if (isV3.value) {
+    return [
+      `${t('components.impactScore.v3.method.version', { version })}.`,
+      formatRatedThreshold(config, t),
+      t('components.impactScore.v3.method.unknown'),
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
   return t('components.impactScore.v2.methodPage', {
     version,
     coverage: typeof coverage === 'number' ? Math.round(coverage * 100) : null,

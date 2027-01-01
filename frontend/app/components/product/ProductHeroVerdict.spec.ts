@@ -37,6 +37,7 @@ const i18n = createI18n<object, string>({
             productsFallback: 'produits',
             positionLevels: { fair: 'En dessous de la médiane' },
           },
+          v3: frFR.components.impactScore.v3,
         },
       },
       product: {
@@ -55,10 +56,12 @@ const i18n = createI18n<object, string>({
             impact: {
               unrated: "pas encore d'Impact Score",
               v2: { fair: 'impact sous la médiane' },
+              v3: frFR.product.hero.verdict.impact.v3,
             },
             impactLead: {
               unrated: "Pas encore d'Impact Score",
               v2: { fair: 'Impact sous la médiane' },
+              v3: frFR.product.hero.verdict.impactLead.v3,
             },
           },
         },
@@ -412,5 +415,41 @@ describe('ProductHeroVerdict', () => {
     )
     expect(wrapper.text()).not.toMatch(/pas encore/i)
     await wrapper.unmount()
+  })
+
+  it('gives the rank in percent, the known criteria and the possible score in version 3 (GOU-5826)', async () => {
+    const v3Fridge = (rank: object) =>
+      ({
+        ...v2Fridge,
+        scores: {
+          ...v2Fridge.scores,
+          impactScore: {
+            ...v2Fridge.scores!.impactScore,
+            methodologyVersion: 3,
+            currentMethodologyVersion: 3,
+            realCriteriaCount: 8,
+            totalCriteriaCount: 10,
+            possibleMin: 7.9,
+            possibleMax: 10.1,
+            ...rank,
+          },
+        },
+      }) as unknown as ProductDto
+    const ranked = await mountVerdict(v3Fridge({}), 8.6)
+    expect(ranked.get('.product-hero-verdict__sentence').text()).toBe(
+      'Prix dans la moyenne, mieux classé que 48 % des réfrigérateurs.'
+    )
+    expect(ranked.get('[data-test="product-hero-verdict-known"]').text()).toBe(
+      '8 critères connus sur 10 · note possible entre 7 et 11'
+    )
+    expect(ranked.text()).not.toMatch(/médiane|Moitié/)
+
+    // No rated offer: no position, nothing on the other products.
+    const unranked = await mountVerdict(
+      v3Fridge({ level: null, betterThanPercent: null, ratedCount: null }),
+      8.6
+    )
+    expect(unranked.text()).not.toMatch(/classé|seul|0 sur 0/i)
+    expect(unranked.text()).toContain('8 critères connus sur 10')
   })
 })

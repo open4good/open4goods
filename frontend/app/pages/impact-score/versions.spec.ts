@@ -6,6 +6,10 @@ import deAT from '../../../i18n/locales/de-AT.json'
 import enUS from '../../../i18n/locales/en-US.json'
 import frFR from '../../../i18n/locales/fr-FR.json'
 
+import ImpactScoreCorrections from '~/components/impact-score/ImpactScoreCorrections.vue'
+import { IMPACT_SCORE_CORRECTIONS } from '~~/shared/utils/impact-score-corrections'
+import { IMPACT_SCORE_VERSIONS } from '~~/shared/utils/impact-score-versions'
+
 type MessageTree = { readonly [key: string]: unknown }
 
 const lookup = (tree: MessageTree, key: string): string => {
@@ -94,3 +98,34 @@ describe('/impact-score/versions page banner (GOU-4006)', () => {
     ])
   })
 })
+
+describe.each(['fr-FR', 'en-US', 'de-AT'])(
+  'register of the corrections (GOU-5826, %s)',
+  locale => {
+    it('opens with version 3 only', async () => {
+      state.locale = locale
+      expect((await mountPage()).find('.impact-corrections').exists()).toBe(
+        IMPACT_SCORE_VERSIONS.some(({ id }) => id === 'v3')
+      )
+    })
+
+    it('gives the date, the category, what was wrong and what changed', async () => {
+      state.locale = locale
+      const wrapper = await mountSuspended(ImpactScoreCorrections, {
+        global: { stubs: { NuxtLink: { template: '<a><slot /></a>' } } },
+      })
+      const rows = wrapper.findAll('tbody tr')
+      expect(rows).toHaveLength(IMPACT_SCORE_CORRECTIONS.length)
+      for (const row of rows) {
+        expect(row.findAll('td')).toHaveLength(4)
+        expect(row.text()).not.toContain('impactScoreVersionsPage')
+        // Our data, never a merchant or a brand.
+        expect(row.text()).not.toMatch(
+          /boulanger|darty|fnac|cdiscount|icecat|samsung|haier|cecotec|motorola/i
+        )
+      }
+      const dates = IMPACT_SCORE_CORRECTIONS.map(({ date }) => date)
+      expect(dates).toEqual([...dates].sort().reverse())
+    })
+  }
+)
