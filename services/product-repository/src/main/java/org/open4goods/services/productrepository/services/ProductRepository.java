@@ -39,6 +39,8 @@ import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
 import org.open4goods.services.productrepository.workers.FullProductIndexationWorker;
 import org.open4goods.services.productrepository.workers.IndexationQueue;
+import org.open4goods.services.productrepository.workers.ProductWrite;
+import org.open4goods.services.productrepository.workers.StoredVertical;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.services.productrepository.workers.PartialProductIndexationWorker;
 import org.open4goods.services.productrepository.workers.PendingWrites;
@@ -277,7 +279,7 @@ public class ProductRepository implements DisposableBean {
 
 
 	// The file queue implementation for Full products (no partial updates)
-	private IndexationQueue<Product> fullProductQueue;
+	private IndexationQueue<ProductWrite> fullProductQueue;
 
 	// The file queue implementation for Full products (no partial updates)
 	private IndexationQueue<ProductPartialUpdateHolder> partialProductQueue;
@@ -404,7 +406,7 @@ public class ProductRepository implements DisposableBean {
 		this.updateRetryOnConflict = indexationConfig.getUpdateRetryOnConflict();
 
 		this.fullProductQueue = new IndexationQueue<>("full products", indexationConfig.getProductsQueueMaxSize(),
-				pendingWrites.<Product>tracker(Product::getId));
+				pendingWrites.<ProductWrite>tracker(ProductWrite::id));
 		this.partialProductQueue = new IndexationQueue<>("partial products", indexationConfig.getPartialProductsQueueMaxSize(),
 				pendingWrites.<ProductPartialUpdateHolder>tracker(ProductPartialUpdateHolder::getProductId));
 
@@ -1501,7 +1503,7 @@ public class ProductRepository implements DisposableBean {
 	public void index(final Product p) {
 
 		logger.info("Queuing single product : {}", p.gtin());
-		enqueue(fullProductQueue, List.of(p));
+		enqueue(fullProductQueue, List.of(ProductWrite.of(p)));
 	}
 
 //	/**
@@ -1524,14 +1526,28 @@ public class ProductRepository implements DisposableBean {
 //	}
 
 	/**
-	 * Bulk Index multiple Product
+	 * Queues complete products whose vertical in the index is unknown: the writer reads it before their write.
 	 *
-	 * @param p
+	 * @param data the products, written in their order
 	 */
 	public void addToFullindexationQueue(Collection<Product> data) {
 
 		logger.info("Queuing {} products", data.size());
-		enqueue(fullProductQueue, data);
+		enqueue(fullProductQueue, data.stream().map(ProductWrite::of).toList());
+	}
+
+	/**
+	 * Queues complete products aggregated from a read of the index (GOU-5711): the vertical each one had there goes with
+	 * its write, and the writer does not read it again.
+	 *
+	 * @param data the products, written in their order
+	 * @param read the read of the index these products come from
+	 */
+	public void addToFullindexationQueue(Collection<Product> data, AggregationLookup read) {
+
+		logger.info("Queuing {} products", data.size());
+		enqueue(fullProductQueue, data.stream()
+				.map(product -> new ProductWrite(product, read.storedVertical(product.getId()))).toList());
 	}
 
 	public void addToPartialIndexationQueue(Collection<ProductPartialUpdateHolder> data) {
@@ -1734,7 +1750,8 @@ public class ProductRepository implements DisposableBean {
 						new OfferState(indexed.getLastChange(), indexed.getPrice(), indexed.getOffersCount()));
 			}
 		}
-		for (Product queued : fullProductQueue) {
+		for (ProductWrite write : fullProductQueue) {
+			Product queued = write.product();
 			if (queued.getId() != null && byId.containsKey(queued.getId()) && byId.get(queued.getId()) != queued) {
 				keepNewest(newest, queued.getId(),
 						new OfferState(queued.getLastChange(), queued.getPrice(), queued.getOffersCount()));
@@ -1784,10 +1801,19 @@ public class ProductRepository implements DisposableBean {
 	}
 
 	public void store(Collection<Product> data) {
-	    logger.info("Indexing {} products", data.size());
+	    write(data.stream().map(ProductWrite::of).toList());
+	}
 
-	    data.forEach(Product::refreshSources);
-	    indexWriter.index(data, currentIndex());
+	/**
+	 * Writes products taken from the full indexation queue.
+	 *
+	 * @param writes the products, written in their order, with the vertical each had in the index when it was read
+	 */
+	public void write(Collection<ProductWrite> writes) {
+	    logger.info("Indexing {} products", writes.size());
+
+	    writes.forEach(write -> write.product().refreshSources());
+	    indexWriter.write(writes, currentIndex());
 	}
 
 	/**
@@ -1925,8 +1951,24 @@ public class ProductRepository implements DisposableBean {
 	 * @param found     products present in the index, keyed by {@link Product#getId()}
 	 * @param failedIds ids whose lookup failed on Elasticsearch side: the product
 	 *                  may exist, so it must not be treated as a new one
+	 * @param verticals vertical of each id read, {@code null} when the product has none or is absent, noted at the
+	 *                  read: the aggregation then changes the products and adds the new ones to {@code found}
+	 *                  (GOU-5711)
 	 */
-	public record AggregationLookup(Map<Long, Product> found, Set<Long> failedIds) {
+	public record AggregationLookup(Map<Long, Product> found, Set<Long> failedIds, Map<Long, String> verticals) {
+
+		/** A lookup that does not know the vertical of its products in the index. */
+		public AggregationLookup(Map<Long, Product> found, Set<Long> failedIds) {
+			this(found, failedIds, Map.of());
+		}
+
+		/**
+		 * @param id a product id, may be null
+		 * @return its vertical in the index at the read, unknown when the id was not read
+		 */
+		public StoredVertical storedVertical(Long id) {
+			return id != null && verticals.containsKey(id) ? StoredVertical.of(verticals.get(id)) : StoredVertical.UNKNOWN;
+		}
 	}
 
 	/**
@@ -1952,8 +1994,15 @@ public class ProductRepository implements DisposableBean {
 			return new AggregationLookup(found, failedIds);
 		}
 
-		lookup(ids.stream().distinct().toList(), found, failedIds);
-		return new AggregationLookup(found, failedIds);
+		List<Long> read = ids.stream().distinct().toList();
+		lookup(read, found, failedIds);
+		Map<Long, String> verticals = new HashMap<>();
+		for (Long id : read) {
+			if (!failedIds.contains(id)) {
+				verticals.put(id, found.containsKey(id) ? found.get(id).getVertical() : null);
+			}
+		}
+		return new AggregationLookup(found, failedIds, verticals);
 	}
 
 	private void lookup(List<Long> ids, Map<Long, Product> found, Set<Long> failedIds) {
@@ -2760,7 +2809,7 @@ public class ProductRepository implements DisposableBean {
 //		});
 	}
 
-	public IndexationQueue<Product> getFullProductQueue() {
+	public IndexationQueue<ProductWrite> getFullProductQueue() {
 		return fullProductQueue;
 	}
 

@@ -628,7 +628,7 @@ class ReferenceProjectionServiceIT {
 			var queued = repository.getFullProductQueue().take(Integer.MAX_VALUE, 50);
 			if (queued != null) {
 				if (accepted) {
-					repository.store(queued.items());
+					repository.write(queued.items());
 				}
 				repository.getFullProductQueue().done(queued, accepted ? 0 : queued.items().size());
 			}
@@ -695,7 +695,7 @@ class ReferenceProjectionServiceIT {
 	private static Product indexed(String gtin, Predicate<Product> condition) throws InterruptedException {
 		var queued = repository.getFullProductQueue().take(Integer.MAX_VALUE, 0);
 		if (queued != null) {
-			repository.store(queued.items());
+			repository.write(queued.items());
 			repository.getFullProductQueue().done(queued, 0);
 		}
 		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
