@@ -811,8 +811,8 @@ names another model, to `followingWords` when it does not, to `shades` when it i
   capacities keep their own. Every page of a line publishes the name of its line head (`VariantLines.lineName`). The
   CSS feed sends `item_group_id` and `color`, leaves out the non-head pages (`NOT_VARIANT_HEAD`) and sends their
   head with their offers, by the YAML flag only.
-- `variants.enabled-verticals` (api and front-api, same value, empty everywhere) turns a vertical on in one
-  environment; `variants.google-verticals` (front-api and ui, same value; `smartphones` in beta, empty in prod)
+- `variants.enabled-verticals` (api and front-api, same value; `smartphones` in beta, empty in prod) turns a vertical on
+  in one environment; `variants.google-verticals` (front-api and ui, same value; `smartphones` in beta, empty in prod)
   likewise for the page and the sitemap, not for the CSS feed. `BrandCriteriaVerticalsParityTest` checks both
   lists. An unknown vertical in the api list stops the startup.
 - The lot 1 readers (lists, near model, Google CSS feed, page) stay off for `smartphones`, which

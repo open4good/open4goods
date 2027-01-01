@@ -17,12 +17,17 @@ same-product:
   # front-api alone, no key in the api.
   near-model-verticals: washing-machine,dishwasher,tv,refrigerator
 
+# GOU-5763: the lists and the counts of the smartphones hold one entry per model and capacity in beta (ADR 0031, § 4).
+# Must equal variants.enabled-verticals of the api application-beta.yml (BrandCriteriaVerticalsParityTest), whose pass
+# keeps the summaries of the lines up to date. Prod stays the blank application.yml value.
+#
 # GOU-5765: the variants of the smartphones go to Google in beta (ADR 0031, § 6): ProductGroup in the JSON-LD and
 # canonical of the exact duplicates to their variant head. Must equal variants.google-verticals of the ui
 # application-beta.yml, whose sitemap leaves those duplicates out. The CSS feed does not read this list:
 # item_group_id and NOT_VARIANT_HEAD wait for variants.google of the YAML.
 # Prod stays the blank application.yml value.
 variants:
+  enabled-verticals: smartphones
   google-verticals: smartphones
 
 # GOU-4879: read-only service login of QA (docs/operations/beta-service-login.md). Without the rendered

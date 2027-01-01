@@ -11,6 +11,7 @@ import {
   buildHeroAlternativeReference,
   HERO_ALTERNATIVE_PAGE_SIZE,
   pickHeroAlternative,
+  resolveCandidateNewPrice,
   resolveScoreOn20,
 } from '~/utils/_hero-alternative'
 
@@ -76,12 +77,17 @@ export function useHeroAlternative(
           : []
         const picked = pickHeroAlternative(candidates, ref)
         const score = resolveScoreOn20(picked?.scores)
-        const newPrice = picked?.offers?.bestNewOffer?.price
+        const newOffer = picked && resolveCandidateNewPrice(picked)
+        const newPrice = newOffer?.price
         if (!picked || score == null || typeof newPrice !== 'number') {
           return null
         }
         return {
-          product: picked,
+          // The link opens the page that has the price shown.
+          product: {
+            ...picked,
+            fullSlug: newOffer?.fullSlug ?? picked.fullSlug,
+          },
           score,
           scoreGain: Math.round((score - ref.score) * 10) / 10,
           newPrice,

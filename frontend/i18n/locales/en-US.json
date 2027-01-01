@@ -529,6 +529,12 @@
     }
   },
   "category": {
+    "lines": {
+      "colors": "Colours",
+      "colorLink": "{name}, {color}",
+      "from": "from",
+      "priceLink": "{name}, {condition}: from {price}"
+    },
     "pagination": {
       "ariaLabel": "Product pagination",
       "previous": "Previous page",
