@@ -1323,7 +1323,13 @@ public class BatchService {
 			// We only score the products that are not excluded
 			Set<Product> scorable = cohort.stream().filter(e-> !e.isExcluded()).collect(Collectors.toSet());
 			logger.info("Will score {} products on a total of {}", scorable.size(), cohort.size());
-			Map<String, AppliedScale> scales = aggregationFacadeService.score(vertical, scorable);
+			Set<Product> withoutOffers = ratedWithoutOffers(allProducts, scorable, vertical);
+			Map<String, AppliedScale> scales = aggregationFacadeService.score(vertical, scorable, withoutOffers);
+			if (!withoutOffers.isEmpty()) {
+				timings.info("Batch of vertical {} : {} rated products without offers rescored, {} no longer rated",
+						vertical.getId(), withoutOffers.size(),
+						withoutOffers.stream().filter(product -> product.ecoscore() == null).count());
+			}
 			clearObsoleteScores(allProducts, vertical);
 			ImpactScoreBatchGuard.Report checks = impactScoreChecks(vertical, scorable);
 			alerts = checks.violations();
@@ -1558,13 +1564,11 @@ public class BatchService {
 	 *
 	 * <p>Excluded products and products unmatched from the vertical no longer belong to the scored cohort, so
 	 * all their scores, their ranking and their ImpactScore assessment metadata are removed. Products without offers on
-	 * a market of the cohort ({@code impactScoreCohortMarkets}) keep their last score and its assessment metadata (they
-	 * stay in the sitemap, GOU-1744) but lose their ranks, which belong to an earlier cohort (GOU-2071). If that
-	 * ImpactScore was overwritten by a composite (only that defect sets aggregates on it), it is recomputed from the
-	 * sub-scores the product holds, since the batch does not rescore products without offers; it is removed when it
-	 * cannot be recomputed. That recomputation fixes a methodology V1 defect only: in V2 a product without offers is
-	 * neither recomputed nor cleared, the front-api shows it as not rated when its score is of another version (design
-	 * GOU-1878, 2.5).
+	 * a market of the cohort ({@code impactScoreCohortMarkets}) keep their score and its assessment metadata (they stay
+	 * in the sitemap, GOU-1744), just recomputed on the scales of the day ({@link #ratedWithoutOffers}, GOU-5912), but
+	 * lose the ranks of an earlier cohort (GOU-2071). In methodology V1 only, an ImpactScore still overwritten by a
+	 * composite (only that defect sets aggregates on it) is recomputed from the sub-scores the product holds, and
+	 * removed when it cannot be.
 	 *
 	 * <p>A product now in another vertical (moved by the classification or the aggregation) is left untouched: its
 	 * scores are neither cleared nor recomputed with the weights of this vertical, the batch of its new vertical
@@ -1599,6 +1603,31 @@ public class BatchService {
 				clearRanks(product);
 			}
 		}
+	}
+
+	/**
+	 * The rated products the cohort leaves out because they have no offer on its markets: the batch rescores them on
+	 * the scales of the cohort, so that an offer coming back never shows a score of an older method (GOU-5912).
+	 *
+	 * <p>None when there is no scale to measure them on (empty cohort, vertical without ImpactScore weights): they keep
+	 * their last score.
+	 *
+	 * @param products every product of the vertical, before scoring
+	 * @param scorable the cohort
+	 * @param vertical the batched vertical
+	 * @return the products in the vertical, not excluded, without offers, holding an ImpactScore
+	 */
+	static Set<Product> ratedWithoutOffers(Collection<Product> products, Collection<Product> scorable,
+			VerticalConfig vertical) {
+		if (scorable.isEmpty() || vertical.getImpactScoreConfig() == null
+				|| vertical.getImpactScoreConfig().activeCriteriasPonderation().isEmpty()) {
+			return Set.of();
+		}
+		return products.stream()
+				.filter(product -> belongsTo(product, vertical) && !product.isExcluded())
+				.filter(product -> !offeredInCohort(product, vertical))
+				.filter(product -> product.ecoscore() != null)
+				.collect(Collectors.toSet());
 	}
 
 	/**
