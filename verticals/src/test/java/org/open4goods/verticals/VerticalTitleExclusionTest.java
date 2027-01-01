@@ -43,6 +43,9 @@ class VerticalTitleExclusionTest {
     private static final Map<String, String> WINE_COOLER_CATEGORY = Map.of("Darty FR",
             "GROS ELECTROMENAGER / CAVE A VIN / CAVE DE SERVICE | CAVE A VIN | CAVE DE SERVICE");
 
+    private static final Map<String, String> TABLET_CATEGORY = Map.of("Carrefour",
+            "INFORMATIQUE ET BUREAU > TABLETTE ET IPAD > TABLETTE TACTILE");
+
     private static VerticalsConfigService service;
 
     @BeforeAll
@@ -584,5 +587,72 @@ class VerticalTitleExclusionTest {
         }
         assertThat(vertical(WASHING_MACHINE_CATEGORY, null, dryer, "Lave-linge séchant 9 kg"))
                 .isEqualTo("washing-machine");
+    }
+
+    /**
+     * GOU-5916: branded accessories and toys filed by the merchants among the tablets (GOU-5902), with their offer names
+     * in {@code products} (prod) on 01/01/2027. Cases and screen protectors (3303170069950, 3303170104323,
+     * 3303170105894, 4058154094266, 3380743085333), styluses (4549980346464), docking stations and stands
+     * (4056572742684, 5704174080206, 5704174087977, 5704174253488, 5704174092674, 5704174200147, 8000130591890).
+     */
+    @Test
+    void brandedTabletAccessoriesLeaveTheTabletVertical() {
+        assertNoTablet("Folio galaxy tab pro 8' noir");
+        assertNoTablet("TNB Protection en verre trempé pour iPad 7ème/8ème génération - transparent");
+        assertNoTablet("T'nB Regular - Etui à rabat pour tablette - universel - Argent foncé - 10.4\"");
+        assertNoTablet("Lenovo - Étui protecteur pour tablette - vert - 8\" - pour Yoga Tablet 2-830");
+        assertNoTablet("Lexibook Super Mario - Étui à rabat pour tablette - 7\" - 10\"",
+                "Pochette Pour Tablettes Universelle 7-10'' Super Mario");
+        assertNoTablet("FZ-VNP551U - Stylet pour notebook - pour Toughbook 55",
+                "Panasonic FZ-VNP551U - Stylet pour notebook - pour Toughbook 55");
+        assertNoTablet("Support et station d'accueil pour tablette Datalogic BC9130 Base/Dual Charger with Spare Battery"
+                + " Slot - Station d'accueil - RS-232 / USB - pour PowerScan PBT9500",
+                "Station De Charge Datalogic Bc9130 Pour Lecteur Code-barres");
+        assertNoTablet("DOCKINGSTATION SURFACE PRO 3-4 AND PRO 5-6-7 AND PRO X ACE DOCK MICRO",
+                "Microsoft Surface Dock - Station d'accueil - 2 x Mini DP - GigE - commercial - pour Surface Book 2");
+        assertNoTablet("Dolphin CT50-EB Ethernet HomeBase - Station d'accueil - USB - 10Mb LAN - Europe - pour Dolphin"
+                + " CT50, CT50h");
+        assertNoTablet("HONEYWELL BOOTED ETHERNET BASE - STATION D'ACCUEIL",
+                "BASE ETHERNET HONEYWELL DOCKING CRADLE", "HONEYWELL CT40-EB-UVB-2 - HONEYWELL - CT40 - NOIR");
+        assertNoTablet("Triple Slot Dock - Station d'accueil - pour Memor 10",
+                "Datalogic Single Slot Wired Dock Avec Chargeur De Batterie De Rechange Pour Skorpio X5 Noir");
+        assertNoTablet("Zebra Healthcare Single Slot Charge/USB ShareCradle - Station d'accueil - USB - pour Zebra"
+                + " TC51-HC, TC52-HC");
+        assertNoTablet("Support pour ordinateur portable HAMLET - Notebook de base Tablette Stand - Métal",
+                "Hamlet XZPADTMS support Support passif Tablette / UMPC Gris, Blanc",
+                "Hamlet Aluminium Tablet Stand supporto universale in metallo per tablet");
+    }
+
+    /** GOU-5916: toys, drawing boards and e-readers, 3380743045764 to 3380743084183 and 8096303893595. */
+    @Test
+    void toysAndEReadersLeaveTheTabletVertical() {
+        assertNoTablet("Housse Tablette Lexibook BT 010 Enceintes PC / Stations MP3 RMS 3 W",
+                "Lexibook La Reine des Neiges - Enceinte Bluetooth", "Enceinte Sans Fil Reine Des Neiges - Lexibook");
+        assertNoTablet("Tablette Éducative Bilingue la Reine des Neiges (FR/EN)",
+                "Lexibook Tablette La Reine des Neiges", "Lexibook Tablette Éducat Biling Rdn (Fr/En)");
+        assertNoTablet("Tablette tactile Lexibook - to be Updated JCPAD002UNIi2",
+                "Tablette Éducative Bilingue Licorne En Espagnol Et En Anglais");
+        assertNoTablet("Tablette E-ink - Lexibook - La Pat’ Patrouille - Pochoirs - Bleu Bleu",
+                "Tablette à dessin électronique Paw Patrol Pat'patrouille avec pochoirs");
+        assertNoTablet("Tablette Epapier Boox Go 7 Epapier 7.0 Pouce 300 Ppi 64 Go Android 13 Noir");
+    }
+
+    /** GOU-5916: 4003136348165, 8096304704517, 8096304704623, 8096304704944; bundles are built cases. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Tablette Tactile XIAOMI PAD 7 8 Go 256 Go Gris - 8850mAh Batterie - HyperAI (Chargeur Non Inclus)",
+            "Tablette Blackview Active 8 Pro 10.0 Pouces 24 Go Ram 256 Go Rom 22000 Mah",
+            "Tablette Boox Tab X C 13,3” 128 Go Android 13",
+            "Tablette Ulefone Armor Pad 4 Ultra 10,36\" 2,4k 16go 256go",
+            "Samsung Galaxy Tab S10 FE 128 Go avec stylet S Pen et coque",
+            "Apple iPad Air 11 pouces 128 Go" })
+    void tabletsStayInTheTabletVertical(String title) {
+        assertThat(vertical(TABLET_CATEGORY, null, title)).isEqualTo("tablet");
+    }
+
+    /** The category files the product among the tablets; its offer names exclude it. */
+    private static void assertNoTablet(String... titles) {
+        assertThat(vertical(TABLET_CATEGORY, null)).as("without title").isEqualTo("tablet");
+        assertThat(vertical(TABLET_CATEGORY, null, titles)).as("%s", List.of(titles)).isNull();
     }
 }

@@ -1,0 +1,68 @@
+# Impact score configuration of the tablet vertical, hidden (enabled: false). Weights, thresholds and excluded EPREL type
+# set by GOU-5916 from the qualification of GOU-2618 and the measures of GOU-5902: docs/impactscore/decisions.md,
+# "Tablettes : note".
+# Criteria, in the direction of the impact (Regulation (EU) 2023/1669, EPREL group smartphonestablets20231669):
+#   EU_REPAIRABILITY_INDEX       EPREL, 1 to 5. Already counts the software updates: they are displayed, not rated twice.
+#   CLASSE_ENERGY                EPREL, A to G.
+#   BATTERY_ENDURANCE_CYCLES     EPREL. Charge cycles kept at 80 % of the capacity.
+#   WARRANTY                     EPREL, else the merchants (parsers.warranty.eprelOnlyWhenPresent). 12 or 24 months.
+#   FREE_FALL_RELIABILITY_CLASS  EPREL, A to E.
+# Displayed, not rated: software updates, endurance per cycle, user-replaceable battery, IP rating, size, memories.
+# V1 matrix: the V2 weights x 0.90, with DATA_QUALITY 0.10. The vertical starts directly on the V2 methodology; no AI
+# audit stored (aiResult, yamlPrompt).
+criteriasPonderation:
+  EU_REPAIRABILITY_INDEX: 0.315
+  CLASSE_ENERGY: 0.225
+  BATTERY_ENDURANCE_CYCLES: 0.135
+  WARRANTY: 0.135
+  FREE_FALL_RELIABILITY_CLASS: 0.09
+  DATA_QUALITY: 0.10
+methodologyVersion: 2
+v2:
+  criteriasPonderation:
+    EU_REPAIRABILITY_INDEX: 0.35
+    CLASSE_ENERGY: 0.25
+    BATTERY_ENDURANCE_CYCLES: 0.15
+    WARRANTY: 0.15
+    FREE_FALL_RELIABILITY_CLASS: 0.10
+  minRealWeightCoverage: 0.5
+  minRealCriteriaCount: 3
+  # First places reserved to the products whose criteria are filled in enough (GOU-5744): the order changes, no score
+  # does. On only where impactscore.reserved-places-verticals lists the vertical.
+  reservedPlaces:
+    places: 10
+    minRealWeightCoverage: 0.80
+  eprelRequired: true
+  # Type of the EPREL record, read from deviceType in this group, which has no eprelCategory: a phone is never rated here.
+  excludedEprelCategories: [SMARTPHONE]
+  minRatedForPositionLabel: 100
+  positionLabels:
+    - level: excellent
+      minBetterThan: 0.90
+    - level: good
+      minBetterThan: 0.50
+    - level: fair
+      minBetterThan: 0.10
+    - level: poor
+      minBetterThan: 0.0
+  # Robust bounds 2 % / 98 %, those of the simulation of GOU-2618. The other criteria keep the scale of their attribute.
+  criteriaScoring:
+    BATTERY_ENDURANCE_CYCLES:
+      normalization:
+        method: MINMAX_QUANTILE
+        params:
+          quantileLow: 0.02
+          quantileHigh: 0.98
+    WARRANTY:
+      normalization:
+        method: MINMAX_QUANTILE
+        params:
+          quantileLow: 0.02
+          quantileHigh: 0.98
+  # Post-batch checks (GOU-4773), read by ImpactScoreBatchGuard only: a failed check is a WARNING, no score changes.
+  criteriaChecks:
+    EU_REPAIRABILITY_INDEX: {min: 1.0, max: 5.0, officialSource: true}
+    CLASSE_ENERGY: {officialSource: true}
+    # Cycles: 300 to 2 500 measured (GOU-5902).
+    BATTERY_ENDURANCE_CYCLES: {min: 100.0, max: 5000.0, officialSource: true}
+    FREE_FALL_RELIABILITY_CLASS: {officialSource: true}

@@ -59,13 +59,13 @@ class VerticalsConfigServiceRegressionTest {
     }
 
     @Test
-    void onlySmartphonesTakeTheEprelRecordModelAsIs() {
-        // GOU-4249: turned on for smartphones only; every other vertical keeps the model rules until its own PR
+    void onlySmartphonesAndTabletsTakeTheEprelRecordModelAsIs() {
+        // GOU-4249: turned on for smartphones, then tablet (GOU-5916); every other vertical keeps the model rules until its own PR
         assertThat(verticalsConfigService.getConfigsWithoutDefault())
             .isNotEmpty()
             .allSatisfy(config -> assertThat(config.isEprelRecordModelAsIs())
                 .as("eprelRecordModelAsIs of " + config.getId())
-                .isEqualTo("smartphones".equals(config.getId())));
+                .isEqualTo(Set.of("smartphones", "tablet").contains(config.getId())));
     }
 
     @Test

@@ -157,6 +157,9 @@ subset smartphones price_premium smartphones-premium
 subset smartphones storage_basic smartphones-jusqu-a-128go
 subset smartphones storage_large smartphones-128-256go
 subset smartphones storage_xl smartphones-plus-256go
+subset tablet impact_high moins-bien-classes
+subset tablet impact_low mieux-classes
+subset tablet impact_medium milieu-de-classement
 subset tv impact_high moins-bien-classes
 subset tv impact_low mieux-classes
 subset tv impact_medium milieu-de-classement
@@ -186,6 +189,7 @@ vertical monitor /ecrans-pc
 vertical oven /fours
 vertical refrigerator /frigos
 vertical smartphones /smartphones
+vertical tablet /tablettes
 vertical tv /televiseurs
 vertical washing-machine /lave-linges
 vertical wine-cooler /caves-a-vin

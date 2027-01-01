@@ -3,8 +3,9 @@ package org.open4goods.api.services.aggregation.services.realtime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import java.util.List;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.eprel.EprelProduct;
@@ -221,6 +222,67 @@ class TaxonomyRealTimeAggregationServiceCategoryVoteTest {
 				assertThat(tv.getVertical()).as("already in tv, EPREL %s", category).isEqualTo("tv");
 			}
 		}
+	}
+
+	/**
+	 * GOU-5916: the phones and the tablets share one EPREL group. A tablet found by its rows stays one with a TABLET
+	 * record, at this batch and at the next one; a phone record takes it out of the vertical.
+	 */
+	@Test
+	void onlyATabletRecordKeepsATablet() throws Exception {
+		for (final String deviceType : List.of("TABLET", "SMARTPHONE")) {
+			final Product p = product(null, TABLET_ROWS);
+			aggregate(p);
+			assertThat(p.getVertical()).as("without EPREL record").isEqualTo("tablet");
+
+			p.setEprelDatas(deviceRecord(deviceType));
+			for (int batch = 1; batch <= 2; batch++) {
+				aggregate(p);
+				assertThat(p.getVertical()).as("EPREL %s, batch %s", deviceType, batch)
+						.isEqualTo("TABLET".equals(deviceType) ? "tablet" : null);
+			}
+		}
+	}
+
+	/** GOU-5916, criterion 1: tablet rows move no product of another vertical, whatever its EPREL device type. */
+	@Test
+	void tabletTakesNoProductFromAnotherVertical() throws Exception {
+		final Map<String, String> rows = Map.of(
+				"smartphones", "TELEPHONIE ET MOBILITE / TELEPHONE MOBILE / SMARTPHONE | TELEPHONIE ET MOBILITE>"
+						+ "TELEPHONE MOBILE>SMARTPHONE | TELEPHONE MOBILE | SMARTPHONE",
+				"laptop", "INFORMATIQUE / ORDINATEUR PORTABLE / PC PORTABLE | ORDINATEUR PORTABLE | PC PORTABLE",
+				"tv", "TV - VIDEO - SON | TV - VIDEO - SON > TELEVISEUR > TELEVISEUR LED | TELEVISEUR | TELEVISEUR LED");
+		for (final Map.Entry<String, String> row : rows.entrySet()) {
+			for (final String deviceType : Arrays.asList(null, "TABLET", "SMARTPHONE")) {
+				for (final String current : Arrays.asList(row.getKey(), null)) {
+					final Product p = product(current, TABLET_ROWS);
+					p.getCategoriesByDatasources().put("Cdiscount FR", IdHelper.getCategoryName(row.getValue()));
+					if (deviceType != null && "smartphones".equals(row.getKey())) {
+						p.setEprelDatas(deviceRecord(deviceType));
+					}
+					aggregate(p);
+					assertThat(p.getVertical()).as("%s, EPREL %s, before %s", row.getKey(), deviceType, current)
+							.isEqualTo(row.getKey());
+				}
+			}
+		}
+
+		// A phone kept by its EPREL group alone: every row it has left is a tablet one
+		final Product phone = product("smartphones", TABLET_ROWS);
+		phone.setEprelDatas(deviceRecord("SMARTPHONE"));
+		aggregate(phone);
+		assertThat(phone.getVertical()).isEqualTo("smartphones");
+	}
+
+	/** Two of the 29 categories of the tablets (GOU-5902). */
+	private static final String[] TABLET_ROWS = { "rakuten.com-csv.yml", "INFORMATIQUE | TABLETTE", "icecat.biz.yml",
+			"TABLETTE" };
+
+	private static EprelProduct deviceRecord(final String deviceType) {
+		final EprelProduct eprel = new EprelProduct();
+		eprel.setProductGroup("smartphonestablets20231669");
+		eprel.getCategorySpecificAttributes().put("deviceType", deviceType);
+		return eprel;
 	}
 
 	private static EprelProduct displayRecord(final String category) {

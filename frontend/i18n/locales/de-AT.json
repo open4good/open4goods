@@ -1286,6 +1286,12 @@
           "first": "Platz 1",
           "tiedFirst": "Geteilter Platz 1"
         },
+        "tablet": {
+          "name": "Tablets",
+          "rated": "bewerteten",
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
         "tv": {
           "name": "Fernseher",
           "rated": "bewerteten",
@@ -2302,6 +2308,7 @@
         "oven": "Backöfen",
         "refrigerator": "Kühlschränke",
         "smartphones": "Smartphones",
+        "tablet": "Tablets",
         "tv": "Fernseher",
         "washing-machine": "Waschmaschinen",
         "wine-cooler": "Weinkühlschränke"

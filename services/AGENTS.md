@@ -215,6 +215,8 @@ or a provider/feed name; see the
 - For a vertical in ImpactScore version 3 only, close its impact dataset with the stored ImpactScore and its detail
   (GOU-5828): read through `ImpactScoreBreakdown.ofStored` alone, never computed nor conditioned here, and the pass
   projects everything that method reads; a column once published keeps its name and its place
+- Publish with that dataset its scale file (`impact-<vertical>-scale.json`), which goes with its zip: the public script
+  `scripts/opendata/impactscore_recompute.py` computes each score again from the two files (GOU-5828)
 - Expose the generation status, health and metrics; generation runs in the api only (GOU-2248)
 - Publish the zips and manifests on R2 through its S3 API after a successful pass, disabled by default
   (`OpenDataPublisher`, GOU-2289): temporary key, read back and sha256, copy, `manifest.json` last, budget guard

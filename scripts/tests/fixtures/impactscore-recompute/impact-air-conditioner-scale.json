@@ -1,0 +1,71 @@
+{
+  "vertical" : "air-conditioner",
+  "methodologyVersion" : 3,
+  "methodologyRevision" : "3ca94d46",
+  "scaleRevision" : "3c0c1c24",
+  "source" : "open data of 2026-12-27, with the EPREL type of the air conditioners",
+  "exportDate" : "2026-12-27",
+  "lowValueRule" : "P25",
+  "ratedCount" : 111,
+  "thresholds" : {
+    "minRealWeightCoverage" : 0.5,
+    "minRealCriteriaCount" : 2
+  },
+  "criteria" : {
+    "CLASSE_ENERGY" : {
+      "weight" : 0.417731,
+      "scoreColumn" : "classe_energy_score",
+      "unknown" : "LOW_VALUE",
+      "lowValue" : 2.9167,
+      "betterIs" : "GREATER",
+      "min" : 10.0,
+      "max" : 100.0,
+      "knownCount" : 111
+    },
+    "POWER_CONSUMPTION_TYPICAL" : {
+      "weight" : 0.3164292,
+      "scoreColumn" : "power_consumption_typical_score",
+      "unknown" : "LOW_VALUE",
+      "lowValue" : 2.1429,
+      "betterIs" : "LOWER",
+      "min" : 600.0,
+      "max" : 2000.0,
+      "knownCount" : 32
+    },
+    "REFRIGERANT_GWP" : {
+      "weight" : 0.1265962,
+      "scoreColumn" : "refrigerant_gwp_score",
+      "unknown" : "LOW_VALUE",
+      "lowValue" : 3.3885,
+      "betterIs" : "LOWER",
+      "min" : 3.0,
+      "max" : 2088.0,
+      "knownCount" : 111
+    },
+    "WARRANTY" : {
+      "weight" : 0.0886542,
+      "scoreColumn" : "warranty_score",
+      "unknown" : "LOW_VALUE",
+      "lowValue" : 2.0,
+      "betterIs" : "GREATER",
+      "min" : 0.0,
+      "max" : 5.0,
+      "knownCount" : 17
+    },
+    "WEIGHT" : {
+      "weight" : 0.0505893,
+      "scoreColumn" : "weight_score",
+      "unknown" : "LOW_VALUE",
+      "lowValue" : 2.9851,
+      "betterIs" : "LOWER",
+      "min" : 21.5,
+      "max" : 55.0,
+      "knownCount" : 17
+    }
+  },
+  "notApplicable" : [ {
+    "criterion" : "POWER_CONSUMPTION_TYPICAL",
+    "attribute" : "DUCTEDTYPE",
+    "values" : [ "OTHER" ]
+  } ]
+}

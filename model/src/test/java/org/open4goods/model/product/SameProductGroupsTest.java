@@ -323,6 +323,9 @@ class SameProductGroupsTest {
 					.containsExactly(EvidenceKind.TITLE, EvidenceKind.MEASURE);
 			assertThat(second.getModelGroup().getEvidence().getLast()).isEqualTo(new Evidence(EvidenceKind.MEASURE,
 					"COLOR", read[swapped ? 0 : 1], read[swapped ? 1 : 0], first.gtin()));
+			assertThat(second.getModelGroup().sameModelInAnotherColor()).hasValue(first.gtin());
+			assertThat(json(second.getModelGroup())).as("computed, never stored").doesNotContain("nother");
+			assertThat(first.getModelGroup().sameModelInAnotherColor()).isEmpty();
 
 			SameProductGroups.assign(List.of(first, second), vertical(), SameProductCorrections.NONE, NOW, MAX_AGE);
 			assertJoined(first, second);
@@ -357,11 +360,20 @@ class SameProductGroupsTest {
 		assertSeparate(heavier, Confidence.CONTRADICTED);
 		assertThat(heavier.getModelGroup().getEvidence()).extracting(Evidence::name)
 				.containsSubsequence("KILOGRAMS", "COLOR");
+		assertThat(heavier.getModelGroup().sameModelInAnotherColor()).as("another capacity too").isEmpty();
 
 		Product unproven = sold(B, "WFQP901418VM", 410, "Lave-linge hublot noir");
 		judge(SameProductCorrections.NONE, white, unproven);
 		SameProductGroups.assign(List.of(white, unproven), colored(), SameProductCorrections.NONE, NOW, MAX_AGE);
 		assertSeparate(unproven, Confidence.UNPROVEN);
+		assertThat(unproven.getModelGroup().sameModelInAnotherColor()).isEmpty();
+
+		Product corrected = sold(B, "WFQP901418VM", 410, "WFQP901418VM noir");
+		SameProductCorrections separate = corrections(Decision.SEPARATE, A, B);
+		judge(separate, white, corrected);
+		SameProductGroups.assign(List.of(white, corrected), colored(), separate, NOW, MAX_AGE);
+		assertSeparate(corrected, Confidence.CONTRADICTED);
+		assertThat(corrected.getModelGroup().sameModelInAnotherColor()).as("two models for the table").isEmpty();
 	}
 
 	// Group

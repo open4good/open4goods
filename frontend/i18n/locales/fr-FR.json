@@ -1286,6 +1286,12 @@
           "first": "Le mieux classé",
           "tiedFirst": "Premier ex æquo"
         },
+        "tablet": {
+          "name": "tablettes",
+          "rated": "notées",
+          "first": "La mieux classée",
+          "tiedFirst": "Première ex æquo"
+        },
         "tv": {
           "name": "téléviseurs",
           "rated": "notés",
@@ -2302,6 +2308,7 @@
         "oven": "Fours",
         "refrigerator": "Réfrigérateurs",
         "smartphones": "Smartphones",
+        "tablet": "Tablettes",
         "tv": "Téléviseurs",
         "washing-machine": "Lave-linge",
         "wine-cooler": "Caves à vin"

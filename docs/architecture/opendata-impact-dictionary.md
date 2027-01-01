@@ -2,7 +2,7 @@
 
 Un CSV zippé par verticale activée, sauf celles d'`open-data-config.unpublished-verticals` (`laptop`), `impact-{vertical}.zip`, produit par le passage hebdomadaire de `api` et décrit dans `manifest.json` (lignes, sha256, taux de remplissage par colonne). Licence ODbL-1.0. Les critères publiés sont ceux de l'ImpactScore de la verticale (`impactscores/{verticale}.yml`), pas ceux du YAML de verticale. Ce sont d'abord les critères de `availableImpactScoreCriterias` ; quand la méthode V2 est active (`methodologyVersion: 2`), s'y ajoutent, à la fin et par ordre alphabétique, les critères de `v2.criteriasPonderation` que cette liste ne couvre pas, un critère dérivé (`scoreSources`) étant publié par ses sources, sans les scores de marque `BRAND_*` ni les scores composites (GOU-3109). Deux jeux ont en plus, en fin de fichier, une colonne d'information qui **n'entre pas dans le score** : la consommation de l'étiquette énergie, `energy_consumption_annual_*` pour refrigerator et `energy_consumption_100_cycles_*` pour washing-machine, sans conversion ni calcul (GOU-5583). Leur définition le dit. Une colonne publiée n'est jamais retirée ni renommée : une colonne V1 sortie de la matrice V2 reste publiée (`energy_consumption_100_cycles_*` pour dishwasher, `warranty_*` pour oven). Seule exception : `durability_index_*` de dishwasher, toujours vide (indice de durabilité légal pour tv et washing-machine seulement), retiré avec `DURABILITY_INDEX` de la matrice d'attributs (GOU-4668). `MINAVAILABILITYSPAREPARTSYEARS` (dishwasher) et `OVEN_ENERGY_EFFICIENCY_INDEX` (oven) n'entrent pas dans leur ImpactScore : ils restent exclus. Les colonnes des critères sont **brutes**. Tant que la catégorie n'est pas en version 3 de la méthode, son fichier ne contient ni score agrégé (/20), ni sous-score normalisé, ni percentile, ni rang (décision du 15/11, publiés après le lot 1 de l'audit Impact Score). En version 3, les [colonnes de l'ImpactScore](#colonnes-de-limpactscore-catégorie-en-version-3-de-la-méthode) ferment le fichier (décision du 31/12, [`decisions.md`](../impactscore/decisions.md)). `DATA_QUALITY` n'est jamais publié. Une cellule vide signifie " valeur absente " : jamais de valeur par défaut ni d'imputation.
 
-Ce dictionnaire est dérivé des YAML `verticals/` et `attributes/` (ordre des colonnes = ordre du CSV) et un test (`ImpactDictionaryRealVerticalsTest`) le compare aux en-têtes réels des dix verticales ; le manifest reprend l'unité et le libellé de chaque colonne (`unit`, `description`).
+Ce dictionnaire est dérivé des YAML `verticals/` et `attributes/` (ordre des colonnes = ordre du CSV) et un test (`ImpactDictionaryRealVerticalsTest`) le compare aux en-têtes réels de chaque verticale ; le manifest reprend l'unité et le libellé de chaque colonne (`unit`, `description`).
 
 ## Colonnes communes
 
@@ -252,6 +252,23 @@ Verticale masquée (`enabled: false`) : le fichier n'est publié qu'à son ouver
 | `diagonale_pouces` | " | Diagonale (en pouces) | Attribut `DIAGONALE_POUCES` (EPREL, Icecat, marchands) |
 | `diagonale_pouces_source` | - | Sources qui confirment la valeur publiée de Diagonale (en pouces), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `DIAGONALE_POUCES` |
 
+## tablet (`impact-tablet.zip`)
+
+Verticale masquée (`enabled: false`) : le fichier n'est publié qu'à son ouverture, la publication ne lisant que les verticales activées (GOU-5916).
+
+| Colonne | Unité | Définition | Source |
+|---|---|---|---|
+| `eu_repairability_index_5` | /5 | Indice de réparabilité européen | Attribut `EU_REPAIRABILITY_INDEX` (EPREL) |
+| `eu_repairability_index_source` | - | Sources qui confirment la valeur publiée de Indice de réparabilité européen, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `EU_REPAIRABILITY_INDEX` |
+| `classe_energy` | - | Classe énergétique | Attribut `CLASSE_ENERGY` (EPREL) |
+| `classe_energy_source` | - | Sources qui confirment la valeur publiée de Classe énergétique, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `CLASSE_ENERGY` |
+| `battery_endurance_cycles_cycle` | cycle(s) | Endurance de la batterie (cycles) | Attribut `BATTERY_ENDURANCE_CYCLES` (EPREL) |
+| `battery_endurance_cycles_source` | - | Sources qui confirment la valeur publiée de Endurance de la batterie (cycles), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `BATTERY_ENDURANCE_CYCLES` |
+| `warranty_year` | Year(s) | Durée de garantie | Attribut `WARRANTY` (EPREL, sinon marchands) |
+| `warranty_source` | - | Sources qui confirment la valeur publiée de Durée de garantie, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `WARRANTY` |
+| `free_fall_reliability_class` | - | Classe de fiabilité aux chutes | Attribut `FREE_FALL_RELIABILITY_CLASS` (EPREL) |
+| `free_fall_reliability_class_source` | - | Sources qui confirment la valeur publiée de Classe de fiabilité aux chutes, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `FREE_FALL_RELIABILITY_CLASS` |
+
 ## Colonnes de l'ImpactScore (catégorie en version 3 de la méthode)
 
 Aucune catégorie n'est en version 3 : aucun fichier publié ne contient ces colonnes. Elles apparaissent quand la catégorie y passe (`methodologyVersion: 3`, [v3-design.md](../impactscore/v3-design.md)), en fin de fichier, après toutes les colonnes décrites plus haut, qui gardent leur nom et leur place. Le `datasetVersion` du jeu augmente alors de 1 et son manifest porte un bloc `impactScore` ([opendata.md](opendata.md#contrat-des-manifests-schemaversion-1)).
@@ -261,6 +278,8 @@ Trois groupes, dans cet ordre :
 1. la valeur et les sources des critères que la matrice de la version 3 ajoute (aucun pour les matrices livrées) ;
 2. les onze colonnes du tableau ci-dessous ;
 3. une colonne `{critere}_score` par critère pondéré de la version 3, critère de marque compris, par ordre alphabétique : la note du critère de 0 à 5, 5 pour le meilleur, arrondie à 6 décimales. Elle est vide dans trois cas. La valeur est inconnue : le critère compte alors à sa valeur basse, qui est une règle de la catégorie et non une valeur du produit. Le critère ne s'applique pas au produit : il sort de la somme et du total des poids. La marque n'a pas de note : un critère de marque ne compte jamais à une valeur basse, il sort lui aussi de la somme et du total des poids, et n'entre jamais dans la part connue. Un critère dérivé a sa note sous sa propre clé (`repairability_or_durability_index_score`) ; ses valeurs brutes restent publiées par ses sources.
+
+La note d'un critère peut venir d'une autre fiche du même modèle, autre couleur comprise, quand la catégorie est notée par modèle ([v3-design.md](../impactscore/v3-design.md), § 10) : `{critere}_score` peut donc exister sans valeur brute sur la ligne.
 
 | Colonne | Définition |
 |---|---|
@@ -287,3 +306,40 @@ Ces colonnes recopient l'évaluation enregistrée sur le produit au dernier calc
 Le manifest donne le nombre de notes du fichier (`impactScore.publishedScores`) et le nombre de produits notés, avec offres, laissés sans note (`impactScore.unexplainedScores`), nul juste après un calcul. Un fichier où trop de ces notes manqueraient, ou sans aucune note, n'est pas publié : le fichier précédent reste en ligne jusqu'au calcul suivant.
 
 Tous les critères bruts du fichier n'entrent pas dans la note : seuls ceux qui ont une colonne `{critere}_score` y entrent.
+
+Une catégorie peut être notée par modèle (réglage `impactscore.score-by-model-verticals`, vide par défaut, règle dans [`v3-design.md`](../impactscore/v3-design.md), § 10). Les fiches prouvées du même produit ont alors la même note et, quand elles ont une offre, la même position ; `impact_score_position` et `impact_score_rated_count` comptent des modèles, pas des lignes. La note d'un critère peut venir d'une autre fiche du modèle : elle peut donc être remplie quand la valeur brute de la ligne est vide, ou ne pas lui correspondre. Le fichier ne dit pas quelles lignes sont du même modèle. La formule et le script restent justes, ligne par ligne.
+
+## Fichier d'échelle et recalcul des notes (catégorie en version 3)
+
+Avec le jeu d'une catégorie en version 3, le même passage publie son fichier d'échelle, `impact-{verticale}-scale.json`, nommé par le manifest du jeu (`impactScore.scaleFile`). Les deux fichiers portent les mêmes révisions. Une catégorie en version 1 ou 2 n'a pas de fichier d'échelle.
+
+| Champ | Définition |
+|---|---|
+| `vertical`, `methodologyVersion`, `methodologyRevision`, `scaleRevision` | Catégorie, version et empreintes du calcul : celles des colonnes du jeu |
+| `source`, `exportDate`, `lowValueRule`, `ratedCount` | Données dont viennent les bornes et les valeurs basses, leur date, la règle des valeurs basses et le nombre de produits notés dont elles sont tirées |
+| `thresholds.minRealWeightCoverage`, `thresholds.minRealCriteriaCount` | Seuils d'un produit noté : part connue minimale, nombre minimal de critères connus hors marque |
+| `criteria.{CRITERE}.weight` | Poids du critère dans la note |
+| `criteria.{CRITERE}.scoreColumn` | Colonne du jeu qui porte la note de 0 à 5 du critère |
+| `criteria.{CRITERE}.unknown` | Ce que vaut une note vide : `LOW_VALUE` (le critère compte à `lowValue`) ou `OUT_OF_TOTAL` (critère de marque : il sort de la somme et du total des poids, et n'entre jamais dans la part connue) |
+| `criteria.{CRITERE}.lowValue` | Note de 0 à 5 d'un produit dont la valeur est inconnue |
+| `criteria.{CRITERE}.betterIs`, `min`, `max` | Sens du critère et bornes de l'échelle, dans l'unité où le critère est noté (pour une classe, le nombre que vaut son libellé) ; une valeur hors bornes compte comme la borne |
+| `criteria.{CRITERE}.knownCount` | Produits notés des données d'origine dont la valeur est connue |
+| `notApplicable` | Règles qui disent qu'un critère ne s'applique pas à un produit ; leur résultat, produit par produit, est dans `impact_score_not_applicable` |
+
+Les poids et les valeurs basses ne sont pas arrondis. Le fichier ne donne pas les tables de valeurs ni les transformations qui mènent de la valeur brute d'un critère à sa note : elles sont dans les fichiers `impactscores` du dépôt, et la colonne `{critere}_score` en donne le résultat.
+
+Le script `scripts/opendata/impactscore_recompute.py` refait chaque note depuis ces deux fichiers, sans autre dépendance que Python :
+
+```
+python3 scripts/opendata/impactscore_recompute.py impact-tv.zip impact-tv-scale.json
+```
+
+Pour chaque ligne qui porte une note, il recalcule `4 x somme(poids x note du critère) / somme(poids)` et la part connue, et vérifie les seuils. Son code de sortie :
+
+- **0** : toutes les notes sont retrouvées ;
+- **1** : une note, une part connue ou un seuil diffère, ou une ligne se contredit : statut `RATED` sans note, note avec un autre statut, GTIN sur deux lignes, critère sans objet qui porte une note ou que le fichier d'échelle ne connaît pas ;
+- **2** : rien n'a été comparé, et la raison est écrite sur la sortie d'erreur : fichiers de deux publications, aucune note, fichier illisible, coupé ou trop gros, valeur qui n'est pas un nombre fini (`nan`, `inf`).
+
+Sa dernière ligne dit ce qu'il n'a pas vérifié : les lignes sans note, qui n'ont pas de note de critère, et un seuil que le fichier d'échelle ne donne pas.
+
+Tolérance : 0,0001. Le jeu arrondit la note d'un critère à 6 décimales et la note à 4. Une moyenne pondérée de notes fausses d'au plus 0,0000005 est fausse d'autant, soit 0,000002 après multiplication par 4 ; la note publiée est fausse d'au plus 0,00005. L'écart entre les deux reste sous 0,000052 : au-delà de 0,0001, c'est une vraie différence.

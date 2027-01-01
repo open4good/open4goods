@@ -406,6 +406,20 @@ changes.
 `CERTAIN`. An uncertain page is scored alone. A page without offers gives its values like the
 others; an excluded page gives nothing.
 
+**Two colours are one model** (GOU-5976). A page that the proof separates by its colour alone
+(`CONTRADICTED`, first evidence against another page named `COLOR`, ADR 0027, section 1) joins the
+model of the page it was compared with, even when that one is alone in its colour. Several pages
+in other colours join it the same way.
+
+- Nothing else changes: `modelGroup`, the joined offers, the lists and the "close model" block
+  still show one article per colour.
+- A page stays apart when something else separates it too (volume, label value, lot), when the
+  corrections table says `SEPARATE`, when its title does not prove the model (`UNPROVEN`), or when
+  it is excluded.
+- Two pages in other colours are compared with the same page, not with each other. Beta,
+  01/01/2027: 163 pages differ by their colour alone, from 78 pages. The litres, kilograms and
+  centimetres of their titles show one gap between such pages: an oven at 70 and 71 L, against 70 L.
+
 **Which value.** For each weighted criterion, among the pages that have a value in
 `attributes.indexed`, read as the scoring reads it:
 
@@ -429,7 +443,8 @@ follows the matrix too, before a merchant's; on a single page it only fills a mi
 - The attributes do not change. The scores out of the matrix stay those of each page.
 
 **Positions.** One page per model enters the count, the statistics and the ranks: the head of
-the group, or the lowest GTIN when the head has no offer. The other pages with offers get the
+the group, or the lowest GTIN when the head has no offer. Each colour has its own head: the lowest
+GTIN of the heads counts. The other pages with offers get the
 same position. A page without offers has no position, and is rated only in the two cases of
 section 9. When its model does not rate it either, the batch gives it back what it has alone,
 with nothing of its twins: no later batch may score it again.
@@ -463,4 +478,8 @@ offers and the `modelGroup` of each page.
 ([snapshots.md](snapshots.md)). The counts of `scale.json`, of the monthly snapshot and of the
 batch checks still count pages.
 
-A page that leaves its model gets its own score back at the next batch.
+A page that leaves its model gets its own score back at the next batch. When `modelGroup` changes
+between two days, the cause of the change is `UNKNOWN`, never "the data of the product was
+corrected": the page entered a model, left it, or the setting was emptied (GOU-5976). The cause of
+the other pages of the model stays `PRODUCT_DATA` when a page joins them without becoming their
+lowest GTIN: their `modelGroup` is the same.

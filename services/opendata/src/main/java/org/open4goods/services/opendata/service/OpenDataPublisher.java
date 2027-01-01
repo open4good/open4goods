@@ -88,11 +88,17 @@ public class OpenDataPublisher {
      * @param zipFile      published local zip
      * @param manifestFile published local manifest of the dataset; its file name is its public key
      * @param sampleFile   published local CSV sample of the dataset (its file name is its public key), null when none
+     * @param scaleFile    published local scale file of an impact dataset in ImpactScore version 3 (its file name is
+     *                     its public key), null when none
      */
-    public record Dataset(DatasetManifest manifest, Path zipFile, Path manifestFile, Path sampleFile) {
+    public record Dataset(DatasetManifest manifest, Path zipFile, Path manifestFile, Path sampleFile, Path scaleFile) {
 
         public Dataset(DatasetManifest manifest, Path zipFile, Path manifestFile) {
-            this(manifest, zipFile, manifestFile, null);
+            this(manifest, zipFile, manifestFile, null, null);
+        }
+
+        public Dataset(DatasetManifest manifest, Path zipFile, Path manifestFile, Path sampleFile) {
+            this(manifest, zipFile, manifestFile, sampleFile, null);
         }
     }
 
@@ -281,11 +287,22 @@ public class OpenDataPublisher {
                     storage.put(Files.readAllBytes(dataset.sampleFile()), dataset.sampleFile().getFileName().toString(),
                             csvHeaders());
                 }
+                // Before the manifest that names it, after the zip it explains
+                if (dataset.scaleFile() != null) {
+                    storage.put(Files.readAllBytes(dataset.scaleFile()), dataset.scaleFile().getFileName().toString(),
+                            jsonHeaders());
+                }
             }
             for (int i = 0; i < datasets.size(); i++) {
                 storage.put(manifests.get(i), datasets.get(i).manifestFile().getFileName().toString(), jsonHeaders());
             }
             for (int i = 0; i < manifestOnly.size(); i++) {
+                // Sent again with the manifest that names it: a publication that failed between the zip and the scale
+                // file left R2 without it, and a dataset refused since then is never sent whole again
+                Path scale = manifestOnly.get(i).scaleFile();
+                if (scale != null) {
+                    storage.put(Files.readAllBytes(scale), scale.getFileName().toString(), jsonHeaders());
+                }
                 storage.put(carriedManifests.get(i), manifestOnly.get(i).manifestFile().getFileName().toString(),
                         jsonHeaders());
             }

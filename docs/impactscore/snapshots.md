@@ -31,7 +31,7 @@ CSV UTF-8 compressé, séparateur virgule, une ligne par produit de la cohorte (
 | `coverage` | part du poids couverte par des critères réels (0 à 1, 4 décimales) |
 | `methodologyVersion`, `methodologyRevision` | version et révision de la méthode (`impactScoreMeta`) |
 | `scaleId` | empreinte de l'échelle appliquée, voir ci-dessous |
-| `modelGroup` | dans une verticale notée par modèle ([`v3-design.md`](v3-design.md), § 10), le plus petit GTIN des fiches du modèle, le même sur toutes ses lignes : elles ont la même position et comptent une fois dans `ratedCount`. Vide pour une fiche seule, et sur toutes les lignes quand la verticale est notée fiche par fiche |
+| `modelGroup` | dans une verticale notée par modèle ([`v3-design.md`](v3-design.md), § 10), le plus petit GTIN des fiches du modèle, autres couleurs comprises, le même sur toutes ses lignes : elles ont la même position et comptent une fois dans `ratedCount`. Vide pour une fiche seule, et sur toutes les lignes quand la verticale est notée fiche par fiche |
 
 ## `<vertical>/<YYYY-MM-DD>.scale.json`
 
@@ -74,8 +74,8 @@ Un changement se lit sur la note affichée, à une décimale.
 | Cause | Quand | Phrase sur la fiche |
 |---|---|---|
 | `NEW_VERSION` | la version de la méthode a changé | la méthode est passée en version N, le produit n'a pas changé |
-| `PRODUCT_DATA` | même version, même révision et même `scaleId` | une donnée du produit a été corrigée |
-| `UNKNOWN` | l'échelle a bougé ou n'est pas connue | aucune : le produit n'a peut-être pas changé |
+| `PRODUCT_DATA` | même version, même révision, même `scaleId` et même `modelGroup` | une donnée du produit a été corrigée |
+| `UNKNOWN` | l'échelle a bougé ou n'est pas connue, ou la fiche est entrée dans un modèle ou en est sortie (`modelGroup` change, par exemple quand le réglage de la notation par modèle est vidé) | aucune : le produit n'a peut-être pas changé |
 
 En version 2, le `scaleId` change presque chaque jour : la cause y est donc le plus souvent `UNKNOWN`.
 

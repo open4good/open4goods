@@ -72,5 +72,14 @@ run "impact" 0 DATASET=impact && {
   check "impact: manifest sent" '[ "$(cat "${T}/bucket/impact-tv-manifest.json")" = "{\"rows\":1}" ]'
   check "impact: manifest content type json" 'grep "^copyto.*impact-tv-manifest.json" "${T}/log" | grep -q "Content-Type: application/json"'
   check "impact: every upload max-age=300" '[ "$(grep -c "^copyto.*Cache-Control: public, max-age=300" "${T}/log")" = 2 ] && ! grep -q "max-age=86400" "${T}/log"'
+  check "impact: no scale file without one in the folder" '! grep -q "scale.json" "${T}/log"'
+}
+# GOU-5828: the scale file of a category in ImpactScore version 3, sent as JSON after the zip and before the manifest.
+printf '{"scaleRevision":"5e6f7a8b"}' > "${T}/src/impact-tv-scale.json"
+run "impact with a scale file" 0 DATASET=impact && {
+  check "scale: sent" '[ "$(cat "${T}/bucket/impact-tv-scale.json")" = "{\"scaleRevision\":\"5e6f7a8b\"}" ]'
+  check "scale: content type json" 'grep "^copyto.*impact-tv-scale.json" "${T}/log" | grep -q "Content-Type: application/json"'
+  check "scale: after the zip, before the manifest" '[ "$(grep "^copyto" "${T}/log" | grep -oE "impact-tv[a-z-]*\.(zip|json)" | uniq | tr "\n" " ")" = "impact-tv.zip impact-tv-scale.json impact-tv-manifest.json " ]'
+  check "scale: the zip and the manifest as before" '[ "$(cat "${T}/bucket/impact-tv.zip")" = impactzip ] && [ "$(cat "${T}/bucket/impact-tv-manifest.json")" = "{\"rows\":1}" ]'
 }
 exit "${fails}"
