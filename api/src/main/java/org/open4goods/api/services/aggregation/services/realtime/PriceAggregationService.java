@@ -224,6 +224,36 @@ public class PriceAggregationService extends AbstractAggregationService {
 				&& fragment.getInStock() != InStock.OUTOFSTOCK;
 	}
 
+	/**
+	 * Tells whether the prices of a product say what a fragment says (GOU-5707): aggregating it again would change
+	 * nothing. To be asked once every fragment of the product is aggregated, since each one can replace the offer of
+	 * another ({@link #currentOffer}).
+	 *
+	 * @param fragment an aggregated fragment
+	 * @param data     its product
+	 * @return for a fragment that is an offer ({@link #isOffer}), whether the offer shown for its merchant and condition
+	 *         is its own; otherwise, whether the product shows no offer of its merchant in its condition, or in any
+	 *         condition when it gives none
+	 */
+	public static boolean showsFragment(final DataFragment fragment, final Product data) {
+		if (isOffer(fragment)) {
+			AggregatedPrice own = new AggregatedPrice(fragment);
+			return data.getPrice().forMarket(fragment.getMarket()).getOffers().stream()
+					.anyMatch(shown -> isSameRead(shown, own));
+		}
+		return data.getPrice().everyMarket().stream().flatMap(prices -> prices.getOffers().stream())
+				.noneMatch(shown -> Objects.equals(shown.getDatasourceName(), fragment.getDatasourceName())
+						&& (fragment.getProductState() == null || shown.getProductState() == fragment.getProductState()));
+	}
+
+	/** Whether two offers come from the same read of the same row; {@code Price.equals} ignores the date. */
+	private static boolean isSameRead(AggregatedPrice a, AggregatedPrice b) {
+		return Objects.equals(a.getTimeStamp(), b.getTimeStamp()) && Objects.equals(a.getPrice(), b.getPrice())
+				&& a.getCurrency() == b.getCurrency() && a.getProductState() == b.getProductState()
+				&& Objects.equals(a.getDatasourceName(), b.getDatasourceName())
+				&& Objects.equals(a.getFeedKey(), b.getFeedKey()) && Objects.equals(a.getUrl(), b.getUrl());
+	}
+
 
 	/**
 	 * Gives the offer of a row on the other markets its source is declared for ({@link DataFragment#getSecondMarkets()},
