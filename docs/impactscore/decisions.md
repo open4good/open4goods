@@ -476,6 +476,8 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 
 ## Dix premières places réservées aux produits assez renseignés (30/12/2026)
 
+- **Abandonnée** : Goulven, 01/01/2027 (GOU-5961). Éteinte en bêta (GOU-5965), jamais allumée en prod. Le reste de cette
+  entrée décrit la règle telle qu'elle avait été décidée ; son code est retiré ensuite (GOU-5966).
 - **Décision** : Goulven, 30/12/2026 (approbation b4eb9aad, règle 4). Mesure et mise en œuvre : GOU-5744. Livrée éteinte :
   l'allumage attend que la phrase qui l'explique soit au-dessus de la liste et dans le HTML du serveur, et que le temps de
   réponse du tri soit mesuré.
@@ -488,10 +490,10 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   d'autres : le rang de la fiche reste celui de la liste.
 - **Clés** : `v2.reservedPlaces` (`places`, `minRealWeightCoverage`) dans `impactscores/<verticale>.yml` ;
   `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide par défaut et en prod.
-- **Bêta** (GOU-5766) : allumée dans les `application-beta.yml` de api et front-api, même valeur, pour les neuf
-  verticales qui ont un bloc `v2.reservedPlaces` (toutes sauf `air-conditioner`). La phrase est au-dessus de la liste et
-  dans le HTML du serveur. Les deux modules changent dans la même PR : en bêta, jusqu'au calcul suivant, la phrase
-  précède la règle, et les listes gardent l'ordre des notes tant que le batch n'a pas rangé les places.
+- **Bêta** : allumée le temps d'un essai (GOU-5766), éteinte le 01/01/2027 (GOU-5965) dans api et front-api, par la même
+  PR. Au redémarrage, les listes reprennent l'ordre des notes et les phrases disparaissent ; les rangs des fiches suivent
+  au calcul suivant. L'alerte "Qualité de la donnée faible", dont le seuil vient de cette règle, disparaît aussi, comme en
+  prod.
 - **Limite** : les doublons que les listes masquent font partie du classement du batch et peuvent occuper une place.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Allumage** : api d'abord, puis front-api une fois un calcul passé. Dans l'autre ordre, la liste, la page de méthode et
@@ -544,10 +546,42 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   lui aussi. Sur ces données, 3
   climatiseurs sur 111 la donnent ; 111 sont notés avec comme sans elle.
 - **Produits sans offre** : ceux qui ont déjà une note sont renotés sur la même échelle, sans rang, comme en version 2
-  depuis GOU-5912. Les autres ne sont pas notés ([`v3-design.md`](v3-design.md), § 6).
+  depuis GOU-5912 ([`v3-design.md`](v3-design.md), § 6). Les autres ne sont pas notés, sauf dans les verticales du réglage
+  `impactscore.score-without-offers-verticals`, vide (§ 9). Un retour en version 2 doit aussi vider ce réglage. La note
+  v2 d'un produit sans offre que la version 3 ne note plus est perdue (§ 8).
 - **Clés** : bloc `v3` de `impactscores/<verticale>.yml` et `impactscores/scales/<verticale>.v3.yml`.
 - **Version de méthode** : `methodologyVersion: 3`, une verticale à la fois.
 - **Retour arrière** : revenir à `methodologyVersion: 2`, puis le calcul suivant.
+
+## Open data : la note et son détail publiés avec la version 3 (31/12/2026)
+
+- **Décision** : Goulven, 31/12/2026 : la note, la position, la part connue, les échelles et la version sont publiées en
+  open data, avec la nouvelle version de la méthode.
+- **Remplace, pour les catégories en version 3 seulement** : "valeurs brutes uniquement" du 15/11/2026 (ni score agrégé,
+  ni sous-score, ni percentile, ni rang). Cette règle n'est pas dans ce registre : elle est dans
+  [`opendata-impact-dictionary.md`](../architecture/opendata-impact-dictionary.md) et
+  [`opendata.md`](../architecture/opendata.md). Le jeu d'une catégorie en version 1 ou 2 reste aux valeurs brutes.
+- **Mise en œuvre (GOU-5828)**, livrée éteinte : aucune catégorie n'est en version 3, et aucun fichier publié ne change.
+  - **Motif** : en version 3, la note d'un produit ne dépend plus des autres produits. Elle se refait depuis le fichier
+    et l'échelle de sa catégorie, ce qui n'était pas possible avant.
+  - **Colonnes** : avec la note, son rang et la part connue, le jeu `impact-<catégorie>` donne l'effectif classé, le
+    statut et sa raison, les critères sans objet, la version et les deux révisions du calcul, sa date, et la note de 0 à
+    5 de chaque critère. Les colonnes existantes gardent nom et place ; celles de la note ferment le fichier, avec un
+    `datasetVersion` de plus.
+  - **Échelles** : poids, bornes, valeurs basses, règles "sans objet" et seuils, dans un fichier par catégorie. Ce
+    fichier n'est pas encore livré.
+  - **Ce qui est publié est ce qui est enregistré** : l'export recopie l'évaluation du dernier calcul, il ne calcule
+    aucune note. Une évaluation qui n'est pas de la révision de méthode en vigueur, notée ou non, n'est pas publiée, ni
+    une note que l'échelle en vigueur ne redonne pas, ni celle d'un produit exclu depuis : la ligne reste vide.
+  - **Refus du jeu** : le manifest compte les produits notés, avec offres, laissés sans note. Quand ils sont trop
+    nombreux, ou qu'il n'y a aucune note à publier, le jeu n'est pas publié et le fichier précédent reste en ligne :
+    c'est le cas entre le passage d'une catégorie à la version 3, ou un changement de poids ou d'échelle, et le calcul
+    suivant.
+  - **Jamais publié** : la valeur basse comme valeur d'un produit (elle est dans l'échelle, pas dans la colonne d'un
+    critère) ; la note d'une autre version de la méthode ; `DATA_QUALITY`.
+- **Clés** : `methodologyVersion: 3` de la catégorie. Rien d'autre à activer.
+- **Retour arrière** : revenir à `methodologyVersion: 2`. Au passage suivant, le jeu reprend ses colonnes et son
+  `datasetVersion` d'avant.
 
 ## Portables : seuils définitifs (01/01/2027)
 
@@ -564,3 +598,32 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   (`open-data-config.unpublished-verticals`).
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Retour arrière** : `lowCoverageExclusion: false` dans `verticals/laptop.yml`, puis le calcul suivant.
+
+## Moniteurs : note (30/12/2026)
+
+- **Décision** : CTO, 29/12/2026, sur les mesures de GOU-5576 : poids, seuils, catégories EPREL et lancement masqué. La
+  règle TCO Certified vient de Goulven (GOU-5572). Mise en œuvre : GOU-5623. L'ouverture de `monitor`
+  (`enabled: false`) est une décision à part ; les poids sont à revoir après le premier batch. Aucune autre verticale ne
+  change de note.
+- **Critères et poids** : classe énergie SDR 0,20 ; consommation SDR 0,15 ; consommation par surface d'écran 0,10 ;
+  durée de support garantie 0,15 ; garantie 0,15 ; TCO Certified 0,25. L'énergie pèse 0,45 : seule, elle ne note jamais
+  un écran.
+- **Seuils** : fiche EPREL obligatoire, au moins 0,5 du poids et 3 critères réels, libellé de position à partir de
+  100 écrans notés.
+- **TCO Certified** : génération 10 donne 2, génération 9 donne 1, "non certifié" 0. Un certificat expiré s'affiche
+  ("certifié jusqu'au ...") sans entrer dans la note. Règle d'attribution : "Moniteurs : TCO Certified ..." plus haut.
+- **Garantie** : la valeur EPREL passe avant celle des marchands, comme pour les smartphones.
+- **Catégories EPREL exclues** : `TELEVISION`, `SIGNAGE`, `OTHER`. `PROFESSIONAL_DISPLAY` reste admise : des écrans de
+  jeu y sont déclarés.
+- **Affichés, non notés** : pièces détachées, mises à jour, classe HDR, arrêt, veille, diagonale, dalle, fréquence.
+- **Matrice V1** : les poids V2 multipliés par 0,90 et `DATA_QUALITY` à 0,10, demandée par
+  `VerticalYamlValidationTest` ; la verticale démarre en V2 et ne lit pas cette matrice.
+- **Périmètre** : `monitor` ne prend que des produits sans verticale (`unclassifiedProductsOnly`,
+  `verticals/README.md`). Aucun produit de `tv` ne change. Un produit de `monitor` confirmé par EPREL y reste, sauf si
+  sa catégorie EPREL est `TELEVISION` et que ses lignes marchandes donnent `tv`.
+- **Effet sur les fiches prises** : elles étaient sans verticale, donc déjà en `noindex, follow` ; elles passent en
+  `noindex, nofollow` et sortent de la recherche du site et des suggestions tant que `monitor` est masquée. Leur adresse
+  change (préfixe `/ecrans-pc/`), l'ancienne redirige en 301.
+- **Retour arrière** : revert de la PR. Aucun batch ne lit plus ces fiches : chacune perd sa verticale à sa prochaine
+  agrégation complète, pas à une simple mise à jour d'offre. Le nettoyage des notes hors verticale retire leur note.
+  L'index `products-v-monitor` reste à supprimer à la main.

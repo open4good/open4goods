@@ -227,8 +227,10 @@ public final class VariantSummaries {
 				.orElse(pages.getFirst());
 		Map<String, String> url = head.getNames() == null || head.getNames().getUrl() == null
 				|| head.getNames().getUrl().isEmpty() ? null : new TreeMap<>(head.getNames().getUrl());
+		// The memory of its line, which may come from the titles alone: VariantLines.isInLine compares it with the key
+		Double lineMemory = VariantLines.lineMemory(head.getModelGroup());
 		return new Variant(head.gtin(), VariantLines.stored(head, axes.storage()),
-				axes.memory() == null ? null : VariantLines.stored(head, axes.memory()),
+				axes.memory() == null || lineMemory != null ? lineMemory : VariantLines.stored(head, axes.memory()),
 				axes.colour() == null ? null : value(head, axes.colour()), head.getModelGroup().getShade(), url,
 				prices(pages, window));
 	}

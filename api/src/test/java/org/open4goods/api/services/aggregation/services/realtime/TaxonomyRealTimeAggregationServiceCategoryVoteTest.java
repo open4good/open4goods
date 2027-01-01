@@ -3,6 +3,8 @@ package org.open4goods.api.services.aggregation.services.realtime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import java.util.List;
+import java.util.Arrays;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.eprel.EprelProduct;
@@ -155,5 +157,83 @@ class TaxonomyRealTimeAggregationServiceCategoryVoteTest {
 		aggregate(contradicted);
 		assertThat(contradicted.getVertical()).isEqualTo("washing-machine");
 		assertThat(contradicted.getNature()).isNull();
+	}
+
+	/**
+	 * GOU-5623: a TV that EPREL keeps in tv without any tv category stays there, although monitor claims its rows. The
+	 * same product without vertical becomes a monitor, and a monitor is refreshed as any product of its vertical.
+	 */
+	@Test
+	void monitorDoesNotTakeATvKeptByEprel() throws Exception {
+		final Product tv = display("tv");
+		aggregate(tv);
+		assertThat(tv.getVertical()).isEqualTo("tv");
+
+		final Product unclassified = display(null);
+		aggregate(unclassified);
+		assertThat(unclassified.getVertical()).isEqualTo("monitor");
+
+		aggregate(unclassified);
+		assertThat(unclassified.getVertical()).isEqualTo("monitor");
+
+		// One tv row is enough to leave the tv vertical in charge, whatever the monitor rows
+		final Product withTvRow = display(null);
+		withTvRow.getCategoriesByDatasources().put("Carrefour", "IMAGE ET SON > TELEVISEURS");
+		aggregate(withTvRow);
+		assertThat(withTvRow.getVertical()).isEqualTo("tv");
+	}
+
+	/**
+	 * GOU-5623: a monitor with a minority of tv rows is classified without EPREL record, then the batch of its vertical
+	 * finds the record, in the group shared with tv. It stays a monitor at this batch and at the next one, unless EPREL
+	 * says it is a television. The same product already in tv does not move.
+	 */
+	@Test
+	void aMonitorStaysAMonitorOnceItsEprelRecordIsFound() throws Exception {
+		final String[] carrefour = { "Carrefour", "IMAGE ET SON > TELEVISEURS", "GrosBill FR", "ECRAN PC > DELL",
+				"RueDuCommerce FR", "ECRAN PC" };
+		// Samsung S32CM703UU 8806094916119, rows of category-vote/excluding-tokens-2026-11-23.json
+		final String[] samsung = {
+				"Cdiscount FR", "TV - VIDEO - SON | TV - VIDEO - SON > TELEVISEUR > TELEVISEUR LED | TELEVISEUR | "
+						+ "TELEVISEUR LED",
+				"ManoMano FR", "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > TV, IMAGE, SON > TELEVISION "
+						+ "> TV LED | TV LED",
+				"Darty FR", "INFORMATIQUE / ECRAN / ECRAN PC | INFORMATIQUE>ECRAN>ECRAN PC | ECRAN | ECRAN PC",
+				"RueDuCommerce FR", "ECRAN PC", "GrosBill FR", "ECRAN PC > SAMSUNG",
+				"rakuten.com-csv.yml", "INFORMATIQUE | ECRAN", "icecat.biz.yml", "ECRANS PLATS DE PC" };
+
+		for (final String[] rows : List.of(carrefour, samsung)) {
+			for (final String category : Arrays.asList("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE", null, "TELEVISION")) {
+				final Product p = product(null, rows);
+				aggregate(p);
+				assertThat(p.getVertical()).as("without EPREL record").isEqualTo("monitor");
+
+				p.setEprelDatas(displayRecord(category));
+				final String expected = "TELEVISION".equals(category) ? "tv" : "monitor";
+				for (int batch = 1; batch <= 2; batch++) {
+					aggregate(p);
+					assertThat(p.getVertical()).as("EPREL %s, batch %s", category, batch).isEqualTo(expected);
+				}
+
+				final Product tv = product("tv", rows);
+				tv.setEprelDatas(displayRecord(category));
+				aggregate(tv);
+				assertThat(tv.getVertical()).as("already in tv, EPREL %s", category).isEqualTo("tv");
+			}
+		}
+	}
+
+	private static EprelProduct displayRecord(final String category) {
+		final EprelProduct eprel = new EprelProduct();
+		eprel.setProductGroup("electronicdisplays");
+		eprel.setEprelCategories(category == null ? null : List.of(category));
+		return eprel;
+	}
+
+	/** A product of the EPREL group of the displays, with two monitor rows and no tv row. */
+	private static Product display(final String vertical) {
+		final Product p = product(vertical, "RueDuCommerce FR", "ECRAN PC", "icecat.biz.yml", "ECRANS PLATS DE PC");
+		p.setEprelDatas(displayRecord(null));
+		return p;
 	}
 }

@@ -305,8 +305,10 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		// addModel rather than written straight into the referentiel attributes.
 		// The record of a curated table match gives no model (GOU-4195): the rule by
 		// model would find it again before the table, and the match could no longer be
-		// removed by turning the table off or removing its entry.
-		if (data.getEprelDatas() != null && !data.getDatasourceCodes().containsKey(Product.EPREL_CURATED_MATCH_CODE)) {
+		// removed by turning the table off or removing its entry. Same for the record a
+		// merchant reference names (GOU-5915).
+		if (data.getEprelDatas() != null && !data.getDatasourceCodes().containsKey(Product.EPREL_CURATED_MATCH_CODE)
+				&& !data.getDatasourceCodes().containsKey(Product.EPREL_MERCHANT_REFERENCE_CODE)) {
 			data.addModel(data.getEprelDatas().getModelIdentifier(), ModelCandidateSource.EPREL);
 			// The record attached to the product may register a model the storage rules reject (C69, 02428): taken
 			// as is, before the titles, when the vertical allows it (GOU-4248).

@@ -149,6 +149,41 @@
       "subtitle": "Das Vergleichsportal, das die Umweltwirkung von Haushaltsgeräten und Technik bewertet.",
       "categoriesTitle": "Die bewerteten Kategorien"
     },
+    "vitrine": {
+      "product": {
+        "energyClass": "Energieeffizienzklasse",
+        "waterValue": "{value} l",
+        "waterLabel": "Wasser pro Zyklus",
+        "priceLabel": "neu, beim günstigsten Händler",
+        "priceLowest": "Tiefstpreis",
+        "priceHighest": "Höchstpreis",
+        "warrantyLabel": "Garantie",
+        "noiseValue": "{value} dB",
+        "noiseLabel": "Geräuschpegel",
+        "source": "{name}, Stand: {date}.",
+        "link": "Zur Produktseite"
+      },
+      "figures": {
+        "impact": {
+          "label": "Produkte mit einer Note von 0 bis 20",
+          "coverage": "{link} für {categories} veröffentlicht.",
+          "categories": "{count} Kategorien",
+          "coverageWithoutCount": "{link} für jede bewertete Kategorie veröffentlicht."
+        },
+        "price": {
+          "label": "Partnerhändler",
+          "history": "Erkennen Sie den richtigen Kaufzeitpunkt mit dem Verlauf des besten Preises, neu und gebraucht, für {count} Produkte."
+        },
+        "ethics": {
+          "count": "{count} Mio.",
+          "label": "Produkte als {link}",
+          "openData": "offene Daten",
+          "code": "Der Code von Nudger ist {link}.",
+          "openSource": "Open Source",
+          "ranking": "Rangfolge ohne Verbindung zur Affiliate-Vergütung."
+        }
+      }
+    },
     "assistant": {
       "title": "Nicht sicher, was Sie brauchen?",
       "subtitle": "Der Assistent stellt Ihnen einige Fragen und schlägt dann die bestbewerteten Produkte vor, die dazu passen."
@@ -530,6 +565,12 @@
     }
   },
   "category": {
+    "lines": {
+      "colors": "Farben",
+      "colorLink": "{name}, {color}",
+      "from": "ab",
+      "priceLink": "{name}, {condition}: ab {price}"
+    },
     "pagination": {
       "ariaLabel": "Seitennavigation der Produkte",
       "previous": "Vorherige Seite",
@@ -1174,6 +1215,12 @@
         },
         "laptop": {
           "name": "Laptops",
+          "rated": "bewerteten",
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "monitor": {
+          "name": "Monitore",
           "rated": "bewerteten",
           "first": "Platz 1",
           "tiedFirst": "Geteilter Platz 1"
@@ -2162,6 +2209,7 @@
         "dishwasher": "Geschirrspüler",
         "freezer": "Gefriergeräte",
         "laptop": "Laptops",
+        "monitor": "Monitore",
         "oven": "Backöfen",
         "refrigerator": "Kühlschränke",
         "smartphones": "Smartphones",
@@ -2530,6 +2578,42 @@
     }
   },
   "product": {
+    "variants": {
+      "condition": "Zustand der angezeigten Preise",
+      "prices": {
+        "new": "Neupreis",
+        "occasion": "Gebrauchtpreis"
+      },
+      "capacity": "Speicher",
+      "color": "Farbe",
+      "unknownColor": "Farbe nicht angegeben",
+      "unknownCapacity": "Speicher nicht angegeben",
+      "gigabytes": "{value} GB",
+      "terabytes": "{value} TB",
+      "withMemory": "{memory} + {storage}",
+      "unknownMemory": "{storage}, Arbeitsspeicher nicht angegeben",
+      "otherCapacity": "anderer Speicher",
+      "otherColor": "andere Farbe",
+      "noOffer": "kein Angebot",
+      "noOfferOf": {
+        "new": "kein Neuangebot",
+        "occasion": "kein Gebrauchtangebot"
+      },
+      "priceOf": {
+        "new": "{price} neu",
+        "occasion": "{price} gebraucht"
+      },
+      "lowest": "niedrigster Preis dieser Speichergröße",
+      "nearest": "Zur nächstliegenden Version: {target}",
+      "absent": "Version nicht erfasst",
+      "otherPage": "Weitere Seite {color}, {line}: {price}",
+      "from": "ab {price}",
+      "gridTitle": "Preise nach Speicher und Farbe",
+      "gridTitleLines": "Preise nach Speicher",
+      "allColors": "Alle Farben",
+      "legend": "Grüner Hintergrund: niedrigster Preis der Speichergröße. Gestrichelt: kein Angebot, der Link führt zur nächstliegenden Version.",
+      "legendLines": "Dieses Modell hat {count} Versionen: Die Tabelle zeigt einen Preis pro Speichergröße, ohne die Farben einzeln anzuführen."
+    },
     "buyingGuides": {
       "title": "Kaufratgeber"
     },

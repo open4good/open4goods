@@ -148,6 +148,37 @@ class ImpactScoreMethodologyOverrideTest {
         }
     }
 
+    @Test
+    void productsWithoutOffersAreScoredOnlyInTheListedVerticalsInVersionThree() {
+        // GOU-5820: impactscore.score-without-offers-verticals; empty, no vertical scores them
+        assertThat(load(null).getConfigsWithoutDefault()).allSatisfy(vertical ->
+                assertThat(vertical.getImpactScoreConfig().isScoredWithoutOffers()).as(vertical.getId()).isFalse());
+
+        VerticalsConfigService on = loadScoringWithoutOffers("tv:3,oven:3", Set.of("tv"));
+        var tv = on.getConfigById("tv").getImpactScoreConfig();
+        assertThat(tv.isScoredWithoutOffers()).isTrue();
+        assertThat(tv.requiredRevisionWithoutOffers()).isNull();
+        var oven = on.getConfigById("oven").getImpactScoreConfig();
+        assertThat(oven.isScoredWithoutOffers()).isFalse();
+        assertThat(oven.requiredRevisionWithoutOffers()).isEqualTo(oven.getMethodologyRevision());
+        // Neither the matrix nor the scale changes
+        var off = loadScoringWithoutOffers("tv:3", Set.of()).getConfigById("tv").getImpactScoreConfig();
+        assertThat(tv.getMethodologyRevision()).isEqualTo(off.getMethodologyRevision());
+        assertThat(tv.getScaleRevision()).isEqualTo(off.getScaleRevision());
+
+        // In version 2 the score would depend on the products of the batch: refused, as an unknown id
+        for (String refused : List.of("oven", "not-a-vertical")) {
+            assertThatThrownBy(() -> loadScoringWithoutOffers("tv:3", Set.of("tv", refused)))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("score-without-offers-verticals")
+                    .hasMessageContaining(refused);
+        }
+    }
+
+    private static VerticalsConfigService loadScoringWithoutOffers(String overrides, Set<String> verticals) {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver(), overrides, Set.of(), Set.of(), verticals, true);
+    }
+
     private static VerticalsConfigService loadReserving(String overrides, Set<String> verticals) {
         return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
                 new PathMatchingResourcePatternResolver(), overrides, Set.of(), verticals);
@@ -169,7 +200,7 @@ class ImpactScoreMethodologyOverrideTest {
     void versionThreeStartsOnlyWithAScaleGeneratedFromProduction() {
         // GOU-5820: the shipped scales come from the open data, so no environment can switch a vertical on them
         List<String> rated = load(null).getConfigsWithoutDefault().stream().map(VerticalConfig::getId)
-                .filter(id -> !"laptop".equals(id)).sorted().toList();
+                .filter(id -> !Set.of("laptop", "monitor").contains(id)).sorted().toList();
         assertThat(rated).hasSize(9);
         for (String id : rated) {
             assertThatThrownBy(() -> load(id + ":3")).as(id).isInstanceOf(IllegalStateException.class)
@@ -177,6 +208,9 @@ class ImpactScoreMethodologyOverrideTest {
         }
         assertThatThrownBy(() -> load("laptop:3")).as("not enough known values for a scale")
                 .hasMessageContaining("requires the scale file scales/laptop.v3.yml");
+        // GOU-5623: no rated monitor yet, so neither a v3 matrix nor a scale
+        assertThatThrownBy(() -> load("monitor:3")).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("monitor");
 
         // A simulation or a test accepts them: each file is complete for its matrix
         VerticalsConfigService simulation = new VerticalsConfigService(new SerialisationService(),
@@ -329,5 +363,58 @@ class ImpactScoreMethodologyOverrideTest {
         assertThat(service.readScale("laptop")).as("no file").isNull();
         assertThatThrownBy(() -> service.readScale("oven")).as("unknown rule").isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("oven");
+    }
+
+    @Test
+    void criteriaRationalesAreReadAndNeverStopTheStartupNorChangeARevision() throws IOException {
+        // GOU-5825: the shipped v3 block of the televisions, with the reasons of two weights, one of them unusable
+        String shipped = new PathMatchingResourcePatternResolver().getResource("classpath:/verticals/impactscores/tv.yml")
+                .getContentAsString(StandardCharsets.UTF_8).split("(?m)^v3:", 2)[1].split("(?m)^\\S", 2)[0];
+        Resources resources = new Resources(Map.of("tv.yml", "v3:" + shipped + """
+                  criteriaRationales:
+                    WARRANTY:
+                      sentence: {fr: "Le fabricant s'engage plus longtemps sur la tenue de l'appareil."}
+                      sources:
+                        - title: "Directive (UE) 2019/771"
+                          url: "https://eur-lex.europa.eu/eli/dir/2019/771/oj"
+                          quote: "Le vendeur répond de tout défaut de conformité"
+                          celex: "32019L0771"
+                    WEIGHT:
+                      sources:
+                        - {title: "A page without address"}
+                """));
+
+        var dormant = loadFrom(resources).getConfigById("tv").getImpactScoreConfig();
+        assertThat(dormant.effectiveMethodologyVersion()).isEqualTo(2);
+        assertThat(dormant.getMethodologyRevision())
+                .isEqualTo(load(null).getConfigById("tv").getImpactScoreConfig().getMethodologyRevision());
+        assertThat(dormant.criterionRationale("WARRANTY")).as("not read before version 3").isNull();
+
+        var written = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                resources, "tv:3", Set.of(), Set.of(), true).getConfigById("tv").getImpactScoreConfig();
+        var bare = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver(), "tv:3", Set.of(), Set.of(), true).getConfigById("tv")
+                .getImpactScoreConfig();
+        assertThat(written.getMethodologyRevision()).isEqualTo(bare.getMethodologyRevision());
+        assertThat(written.getScaleRevision()).isNotNull().isEqualTo(bare.getScaleRevision());
+
+        var warranty = written.criterionRationale("WARRANTY");
+        assertThat(warranty.getSentence()).containsEntry("fr",
+                "Le fabricant s'engage plus longtemps sur la tenue de l'appareil.");
+        assertThat(warranty.getSources()).singleElement().satisfies(source -> {
+            assertThat(source.getTitle()).isEqualTo("Directive (UE) 2019/771");
+            assertThat(source.getUrl()).isEqualTo("https://eur-lex.europa.eu/eli/dir/2019/771/oj");
+            assertThat(source.getQuote()).isEqualTo("Le vendeur répond de tout défaut de conformité");
+            assertThat(source.getCelex()).isEqualTo("32019L0771");
+        });
+
+        // A weight without sentence is a warning, never a refusal: the service above started
+        assertThat(ImpactScoreMethodology.rationaleWarnings(written))
+                .contains("v3.criteriaRationales CLASSE_ENERGY_SDR has no sentence in French",
+                        "v3.criteriaRationales BRAND_RELIABILITY has no sentence in French",
+                        "v3.criteriaRationales WEIGHT is not weighted above 0 by the v3 block",
+                        "v3.criteriaRationales WEIGHT has a source without title or https address")
+                .noneMatch(warning -> warning.contains("WARRANTY"));
+        assertThat(ImpactScoreMethodology.rationaleWarnings(bare)).as("one per weighted criterion").hasSize(12);
     }
 }

@@ -1,0 +1,102 @@
+{
+  "$comment": "Invented product, written by hand: the first one of HOME_FEATURED_PRODUCTS (GOU-5946). Not recorded.",
+  "route": "/products/8447562034692",
+  "body": {
+    "gtin": 8447562034692,
+    "slug": "8447562034692-lave-linge-exemple",
+    "fullSlug": "/lave-linges/8447562034692-lave-linge-exemple",
+    "base": {
+      "gtin": 8447562034692,
+      "lastChange": 1798797600000,
+      "vertical": "washing-machine",
+      "bestName": "EXEMPLE LL-100"
+    },
+    "identity": {
+      "brand": "EXEMPLE",
+      "model": "LL-100",
+      "bestName": "EXEMPLE LL-100"
+    },
+    "attributes": {
+      "indexedAttributes": {
+        "CLASSE_ENERGY": {
+          "name": "Classe énergie",
+          "value": "B",
+          "numericValue": null
+        },
+        "WATER_CONSUMPTION": {
+          "name": "Eau par cycle",
+          "value": "41",
+          "numericValue": 41
+        },
+        "WARRANTY": {
+          "name": "Garantie",
+          "value": "2",
+          "numericValue": 2
+        },
+        "NOISE_LEVEL": {
+          "name": "Bruit",
+          "value": "75",
+          "numericValue": 75
+        }
+      }
+    },
+    "scores": {
+      "scores": {
+        "ECOSCORE": {
+          "id": "ECOSCORE",
+          "value": 16.4
+        }
+      },
+      "impactScore": {
+        "status": "RATED",
+        "currentMethodologyVersion": 2,
+        "position": 1,
+        "ratedCount": 1234,
+        "betterThanPercent": 99,
+        "level": "excellent"
+      }
+    },
+    "offers": {
+      "offersCount": 1,
+      "hasOccasions": false,
+      "bestPrice": {
+        "datasourceName": "marchand.example",
+        "offerName": "Lave-linge d'exemple",
+        "url": "/contrib/exemple",
+        "compensation": 1,
+        "condition": "NEW",
+        "price": 1067.88,
+        "currency": "EUR",
+        "timeStamp": 1798797600000,
+        "shortPrice": "1067.9"
+      },
+      "bestNewOffer": {
+        "datasourceName": "marchand.example",
+        "offerName": "Lave-linge d'exemple",
+        "url": "/contrib/exemple",
+        "compensation": 1,
+        "condition": "NEW",
+        "price": 1067.88,
+        "currency": "EUR",
+        "timeStamp": 1798797600000,
+        "shortPrice": "1067.9"
+      },
+      "newHistory": {
+        "entries": [
+          {
+            "timestamp": 1795341600000,
+            "price": 1249.5
+          },
+          {
+            "timestamp": 1797069600000,
+            "price": 879.9
+          },
+          {
+            "timestamp": 1798797600000,
+            "price": 1067.88
+          }
+        ]
+      }
+    }
+  }
+}

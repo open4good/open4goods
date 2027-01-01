@@ -24,7 +24,7 @@ import org.open4goods.model.vertical.VerticalConfig;
  *       timestamp cannot be proven fresh and is not active;</li>
  *   <li>an ImpactScore is shown when it belongs to the vertical's current methodology (design
  *       {@code docs/impactscore/v2-design.md}, section 4.2): once a vertical switches to V2 (GOU-1889), only a V2
- *       score counts.</li>
+ *       score counts; in version 3, a V2 score counts too until the batch.</li>
  * </ul>
  * <p>That is the rule of the French site ({@link ProductIndexRule#OFFER_OR_SCORE}). Each edition has its own
  * {@link ProductIndexRule}, on the offers of its market (ADR 0025).</p>

@@ -50,7 +50,7 @@
 - `h3` is declared in `package.json` at the version Nitro 2 uses (1.x). Without it, the unit tests resolve the 2.x of `@nuxt/test-utils`, whose API differs (GOU-5481): raise it only with Nitro.
 - To write a date, use `Intl.DateTimeFormat` or `formatLocalizedDay`; for the years and months between two dates, `elapsedDuration` (`shared/utils/elapsed-duration.ts`, GOU-5481). No date library: `date-fns` blocked the first product page of each worker for 6 s (GOU-4969).
 - A component hydrated late is defined with `defineLazyHydratedComponent(() => import(...))` (`app/utils/_lazy-hydrated-component.ts`, `hydrateOnVisible` with a 200 px margin by default), not `defineAsyncComponent({ hydrate })`: Vue does not patch classes at hydration, so a section hydrated after a theme change (dark system without cookie, toggle) kept the theme class of the server HTML (`v-theme--nudger-v1` in dark, GOU-4086). The helper hydrates it in the theme the server rendered (`RENDERED_THEME_STATE_KEY`, written by `app/plugins/vuetify-theme.ts`), then lets it follow the page theme once mounted. It renders the section as its root, not in a `VThemeProvider` fragment, so the section root keeps the scoped styles of the parent (GOU-4087). Inside the app Suspense, Vue waits for the chunk of such a section before ending the app hydration. A section rendered on the server passes its source path as third argument (`{ module: 'components/product/X.vue' }`, GOU-5637): the helper then resolves at once, takes the section out of the `modulepreload` of the page, downloads it after `onNuxtReady` and hydrates it when visible, as the three late sections of the product page do. `tests/ci/product-lazy-sections.spec.ts` holds their chunks and fails when the app hydration waits for them, when one is preloaded, when their server HTML is incomplete without JavaScript, or when a table-of-contents link or a first click lands wrong. It also serves the HTML of a product page with pauses and fails when the hero moves (GOU-5927): under 960 px the order of `ProductHero.vue` is not the order of its HTML, so a block stays hidden until the ones placed above it are parsed. A new block of the hero goes before `.product-hero__actions`, always rendered last.
-- A Pinia state read from the browser storage (`useLocalStorage`) is returned through `skipHydrate`: otherwise Pinia writes the empty state of the server over the storage at every page load. A control rendered on the server that shows it keeps the server state until `onMounted`, as `useProductCompareSelection` does (GOU-5569, checked by `tests/ci/compare-selection.spec.ts`).
+- A Pinia state read from the browser storage (`useLocalStorage`) is returned through `skipHydrate`: otherwise Pinia writes the empty state of the server over the storage at every page load. A control rendered on the server that shows it keeps the server state until `onMounted`, as `useProductCompareSelection` does (GOU-5569, checked by `tests/ci/compare-selection.spec.ts`). The comparison panel opens over the cards: it lets the pointer through until it is open (`expand-transition-enter-active`), otherwise a click whose release lands on it is lost (GOU-5951, same spec).
 - A component hydrated late runs its setup after the app hydration has ended, when Nuxt no longer reads the server payload by default. Its `useAsyncData` passes `getCachedData: getLazyHydrationCachedData` (`app/utils/_lazy-hydration-cached-data.ts`); otherwise it refetches and renders its loading state over the server HTML: "Hydration completed but contains mismatches" (GOU-3778).
 - Every call to `/api` that may run during SSR, reads included, goes through the client of the request (`app/plugins/csrf-fetch.ts`): it signs the unsafe calls, and marks the render as degraded on a 5xx or a network error, so that the incomplete page is sent `no-store` (GOU-4961). Capture it at setup (`const { $fetch: csrfFetch } = useNuxtApp()`); it keeps working after an `await`, when the ambient Nuxt context is gone (GOU-1226). A bare `$fetch` reaches the same client: `server/plugins/render-fetch.ts` finds the one of the current render, even when several renders run at once. Never use `useRequestFetch`, nor `useFetch` which calls it on the server: their failures mark nothing, and ESLint refuses them. During SSR, the client sends the host of the page as `x-forwarded-host` with every call to a relative `/api` URL, from which the server route reads the edition (GOU-5344): a new call has nothing to pass. It sends no other header of the visitor. `tests/ci/edition-ssr-calls.spec.ts` fails when a call of a nudger.be render reaches front-api without `edition=fr-BE`. `tests/ci/degraded-ssr-cache.spec.ts` checks it on the build, with two renders at once. The server never sets the `csrf_token` cookie: SSR calls use a per-render token kept in `event.context`, and the browser client creates the cookie right before its first unsafe call (GOU-2700). Never set a cookie on a page response. A bare `$fetch` is read from `globalThis` at each call because the `imports:sources` hook of `nuxt.config.ts` removes Nuxt's auto-import of it (GOU-4843): never import `$fetch` from `#imports` or `#build/fetch`, that client sends no token.
 - A page never needs a new API call to hydrate: what its setup awaits comes from `useAsyncData` or from a state filled during SSR. A bare `await` of a client method runs again in the browser, and its failure throws the page away. `useCategories().selectCategoryBySlug` reads the category of the payload while hydrating (GOU-5437, checked by `tests/ci/hydration-api-failure.spec.ts`). The product page keeps in its payload only the category fields it reads (`useAsyncData('product-category-<slug>')`, `app/utils/_product-page-category.ts`, GOU-5637): a new field read by the page is added there, or it is empty after hydration. The admin section loads the full config in the browser.
@@ -130,6 +130,18 @@
   `components/domains/team/` are flat (`surface-card`, one `border-subtle` rule, `--radius-card`, no shadow, no gradient),
   text and buttons on the left. Inside a card, a top rule separates the items, never a second card. The style lives in
   the component, not in the page. A biography is shown whole.
+- Product shown in detail by the home page (GOU-5946): `GET /api/home/featured-product` answers the first valid product of
+  `HOME_FEATURED_PRODUCTS` (`server/utils/home-featured-products.ts`: GTIN and cut-out image, 1100 px high, in
+  `public/homepage/vitrine/`), or `null`. Valid: rated, and in fr-FR with a new offer in stock. It takes no parameter and
+  returns only the fields shown, with the rules of the product page; outside fr-FR, no price nor count. One cache entry
+  per edition, 5 minutes, without SWR (no expired price). front-api has 1.5 s for the whole list; a failure answers 503 and
+  pauses the calls for 30 s, so a page calls it with `retry: 0`.
+- Product and figures of the "Vitrine" home page (GOU-5946). `pages/index.vue` starts the call of the product before its
+  other awaits, with the flag only; `HomeVitrineProduct` reads it through `useNuxtData('home-featured-product')`, writes each
+  value as the product page does (`ImpactScoreNote`, `formatPrice`) and leaves out an unknown one; no product: the capture of
+  a product page. `HomeVitrineFigures` opens a panel on words without its count (absent, zero) and outside fr-FR
+  (GOU-5208, GOU-5346). The flat of a panel is the background of its text, so that `readContrastFailures` measures it. Under
+  960 px the values keep more room under the mint shape than the 26 px the product moves.
 - Home page (DA phase 4, lots 7a to 7c, GOU-4978, GOU-4982, GOU-5267).
   `components/home/sections/HomeBannerSection.vue` (slogan, one sentence, search with scan, `CategoryIllustratedGrid`)
   is the same at every width: one server render, no display class, no reveal animation. The "Acheter mieux" section
@@ -705,6 +717,11 @@ never on a build that is deployed.
   in `styles-on-demand`, a sheet linked in the server HTML, they were a second blocking request on an article,
   `tests/ci/blocking-stylesheets.spec.ts`). `CategoryProductCardGrid` remains for `ProductAlternatives` and
   `NudgeToolStepRecommendations`; `CategoryProductListView` is no longer rendered by a page (removal: another card).
+- Card of a line (GOU-5763, `front-api/README.md`, "One entry per line"): where front-api sends `offers.line`, a list
+  card shows its lowest price ("dès", without merchant), its number of offers and, from two colours, `ProductLineColors`.
+  Each price and each swatch leads to the page that has it. `ProductPriceRows`, `formatBestPrice`, `formatOffersCount` and
+  the hero alternative read the line before the offers of the page: a reader that skips it shows another price than the one
+  the list sorts by. Without `offers.line`, nothing changes. `tests/ci/category-lines.spec.ts` checks both.
 - Cards rendered many times per page are plain HTML, not Vuetify components (GOU-5558, render CPU of a
   sub-category -20 to -26 %): `ProductCard`, `ProductPriceRows` and `CompareToggleButton` write the markup and classes
   of `v-btn` and `v-icon` themselves (icons from `@mdi/js` paths) and copy in scoped styles what `v-card` and `v-chip`
@@ -822,6 +839,19 @@ Every downstream call should be wrapped in a thin service that:
 `attributes.twinAttributes` holds the values read under another barcode of the same product (`twinGtin`). Only the table of
 `ProductAttributesSection` shows them, with a mention. Never merge them into `indexedAttributes`: the structured data, the
 hero and the comparison read it.
+
+## Variants of a phone (GOU-5764)
+
+`base.variants` (front-api, GOU-5764; absent where the variants of a category are off, or before front-api is deployed)
+feeds the swatches at the top of a phone page (`ProductVariantSelector`) and the price grid of its price section
+(`ProductVariantGrid`). Both draw the rule of `utils/_product-variants.ts` (nearest variant with an offer, cells, lowest
+price) with `ProductVariantLink`: never write it again in a component. New and second-hand prices never mix:
+`useVariantBucket` holds one state for the swatches, the grid and the tabs of the buy box, the state of the headline
+offer until the reader chooses. The price section hydrates late: the composable keeps the server state until each
+component is mounted. The label of a colour stays visible beside its dot: `shade` only tints it, and
+stays out when two shades share one label. `otherPage` links another page of the colour and capacity read, cheaper or
+alone in sale, whose place among the swatches and the cells is taken by the page read. The selector and the grid load on
+demand (`defineAsyncComponent`): import neither directly, every product page would download them.
 
 ## Similar model (GOU-5754)
 

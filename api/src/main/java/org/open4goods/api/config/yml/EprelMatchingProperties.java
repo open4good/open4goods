@@ -182,10 +182,11 @@ public class EprelMatchingProperties {
 	private List<String> commercialNameBrands = new ArrayList<>(List.of("Ulefone", "Doogee", "Cubot"));
 
 	/**
-	 * When true, a record found by a model reference (not by the GTIN) is rejected when another code of the product
+	 * When true, a record found by a model reference (not by the GTIN) is in conflict when another code of the product
 	 * (model, alternate model or MPN, split at commas) is the exact model of an EPREL record of another model and of a
 	 * compatible brand (GOU-4178): a Redmi Note 15 Pro+ carrying {@code 2510ERA8BG} and a wrong merchant code
-	 * {@code 24115RA8EG} (Note 14 Pro+) has no safe match. Only the curated table can then settle it.
+	 * {@code 24115RA8EG} (Note 14 Pro+). The record of the model named by the most offer titles is then matched
+	 * (GOU-5939). On a tie, or when no title names one, only the curated table can settle it.
 	 */
 	private boolean conflictingCodeGuard = true;
 
@@ -231,6 +232,28 @@ public class EprelMatchingProperties {
 	 * removal path is new, prod turns it on by its own PR after the beta proof (CTO, GOU-4063).
 	 */
 	private boolean curatedMatches = false;
+
+	/**
+	 * When true, a product left without match by every other rule, curated table included, is matched by the EPREL
+	 * registration number a merchant gives ({@link #merchantCodeAttributes}), else by the manufacturer model number it
+	 * gives ({@link #merchantModelAttributes}), on a record of the catalogue brand (GOU-5915). The match keeps its
+	 * source in the product; turned off, the next search of such a product removes it. Off by default, on in beta
+	 * ({@code application-beta.yml}); prod by its own PR after the beta proof.
+	 */
+	private boolean merchantReferences = false;
+
+	/** Raw attributes holding an EPREL registration number (Rakuten). */
+	private List<String> merchantCodeAttributes = new ArrayList<>(List.of("EPREL CERTIFICATION CODE"));
+
+	/** Raw attributes holding the model number of the manufacturer, as registered in EPREL (Rakuten). */
+	private List<String> merchantModelAttributes = new ArrayList<>(List.of("NUMERO DE MODELE DU FABRICANT"));
+
+	/**
+	 * Raw attributes holding the screen size. A merchant reference to a record of another size is refused when none of
+	 * them gives the size of the record.
+	 */
+	private List<String> merchantScreenSizeAttributes = new ArrayList<>(
+			List.of("DIAGONALE_POUCES", "DIAGONALE", "TAILLE DE L'ECRAN"));
 
 	/** Spring resource location of the curated table, in format 2 ({@link EprelCuratedMatchTable#COLUMNS}). */
 	private String curatedMatchesLocation = EprelCuratedMatchTable.DEFAULT_LOCATION;
@@ -472,6 +495,38 @@ public class EprelMatchingProperties {
 
 	public void setCuratedMatches(boolean curatedMatches) {
 		this.curatedMatches = curatedMatches;
+	}
+
+	public boolean isMerchantReferences() {
+		return merchantReferences;
+	}
+
+	public void setMerchantReferences(boolean merchantReferences) {
+		this.merchantReferences = merchantReferences;
+	}
+
+	public List<String> getMerchantCodeAttributes() {
+		return merchantCodeAttributes;
+	}
+
+	public void setMerchantCodeAttributes(List<String> merchantCodeAttributes) {
+		this.merchantCodeAttributes = merchantCodeAttributes == null ? new ArrayList<>() : merchantCodeAttributes;
+	}
+
+	public List<String> getMerchantModelAttributes() {
+		return merchantModelAttributes;
+	}
+
+	public void setMerchantModelAttributes(List<String> merchantModelAttributes) {
+		this.merchantModelAttributes = merchantModelAttributes == null ? new ArrayList<>() : merchantModelAttributes;
+	}
+
+	public List<String> getMerchantScreenSizeAttributes() {
+		return merchantScreenSizeAttributes;
+	}
+
+	public void setMerchantScreenSizeAttributes(List<String> merchantScreenSizeAttributes) {
+		this.merchantScreenSizeAttributes = merchantScreenSizeAttributes == null ? new ArrayList<>() : merchantScreenSizeAttributes;
 	}
 
 	public String getCuratedMatchesLocation() {

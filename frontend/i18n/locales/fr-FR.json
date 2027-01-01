@@ -149,6 +149,41 @@
       "subtitle": "Le comparateur qui note l'impact environnemental de l'électroménager et de la tech.",
       "categoriesTitle": "Les catégories notées"
     },
+    "vitrine": {
+      "product": {
+        "energyClass": "Classe énergie",
+        "waterValue": "{value} L",
+        "waterLabel": "d'eau par cycle",
+        "priceLabel": "neuf, chez le moins cher",
+        "priceLowest": "au plus bas",
+        "priceHighest": "au plus haut",
+        "warrantyLabel": "de garantie",
+        "noiseValue": "{value} dB",
+        "noiseLabel": "de niveau sonore",
+        "source": "{name}, relevé du {date}.",
+        "link": "Voir la fiche"
+      },
+      "figures": {
+        "impact": {
+          "label": "produits notés sur 20",
+          "coverage": "{link} publiée pour {categories}.",
+          "categories": "{count} catégories",
+          "coverageWithoutCount": "{link} publiée pour chaque catégorie notée."
+        },
+        "price": {
+          "label": "marchands partenaires",
+          "history": "Repérez le bon moment pour acheter avec l'historique du meilleur prix, neuf et occasion, pour {count} produits."
+        },
+        "ethics": {
+          "count": "{count} M",
+          "label": "de produits en {link}",
+          "openData": "données ouvertes",
+          "code": "Le code de Nudger est {link}.",
+          "openSource": "open source",
+          "ranking": "Classement sans lien avec l'affiliation."
+        }
+      }
+    },
     "assistant": {
       "title": "Pas sûr de ce qu'il vous faut ?",
       "subtitle": "L'assistant vous pose quelques questions, puis propose les produits les mieux classés qui y répondent."
@@ -530,6 +565,12 @@
     }
   },
   "category": {
+    "lines": {
+      "colors": "Couleurs",
+      "colorLink": "{name}, {color}",
+      "from": "dès",
+      "priceLink": "{name}, {condition} : dès {price}"
+    },
     "pagination": {
       "ariaLabel": "Pagination des produits",
       "previous": "Page précédente",
@@ -1174,6 +1215,12 @@
         },
         "laptop": {
           "name": "ordinateurs portables",
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
+        },
+        "monitor": {
+          "name": "écrans d'ordinateur",
           "rated": "notés",
           "first": "Le mieux classé",
           "tiedFirst": "Premier ex æquo"
@@ -2162,6 +2209,7 @@
         "dishwasher": "Lave-vaisselle",
         "freezer": "Congélateurs",
         "laptop": "Ordinateurs portables",
+        "monitor": "Écrans d'ordinateur",
         "oven": "Fours",
         "refrigerator": "Réfrigérateurs",
         "smartphones": "Smartphones",
@@ -2530,6 +2578,42 @@
     }
   },
   "product": {
+    "variants": {
+      "condition": "État des prix affichés",
+      "prices": {
+        "new": "Prix neuf",
+        "occasion": "Prix d'occasion"
+      },
+      "capacity": "Capacité",
+      "color": "Couleur",
+      "unknownColor": "Couleur non précisée",
+      "unknownCapacity": "Capacité non précisée",
+      "gigabytes": "{value} Go",
+      "terabytes": "{value} To",
+      "withMemory": "{memory} + {storage}",
+      "unknownMemory": "{storage}, mémoire non précisée",
+      "otherCapacity": "autre capacité",
+      "otherColor": "autre couleur",
+      "noOffer": "sans offre",
+      "noOfferOf": {
+        "new": "sans offre neuve",
+        "occasion": "sans offre d'occasion"
+      },
+      "priceOf": {
+        "new": "{price} neuf",
+        "occasion": "{price} d'occasion"
+      },
+      "lowest": "prix le plus bas de la capacité",
+      "nearest": "Voir la version la plus proche : {target}",
+      "absent": "version non répertoriée",
+      "otherPage": "Autre fiche {color}, {line} : {price}",
+      "from": "à partir de {price}",
+      "gridTitle": "Prix par capacité et couleur",
+      "gridTitleLines": "Prix par capacité",
+      "allColors": "Toutes couleurs",
+      "legend": "Fond vert : prix le plus bas de la capacité. En pointillé : sans offre, le lien mène à la version la plus proche.",
+      "legendLines": "Ce modèle compte {count} versions : le tableau montre un prix par capacité, sans le détail des couleurs."
+    },
     "buyingGuides": {
       "title": "Guides d'achat"
     },

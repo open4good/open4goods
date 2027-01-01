@@ -174,6 +174,10 @@ impactscore:
   # impactscores/<vertical>.yml, GOU-5744): the order changes, no score does. Blank: none. A vertical without that block
   # (air-conditioner) stops the start. front-api declares the same value, profile by profile (BrandCriteriaVerticalsParityTest).
   reserved-places-verticals: ""
+  # Verticals in ImpactScore version 3 whose products without offers nor score are scored too, out of the ranking
+  # (docs/impactscore/v3-design.md, 9). Blank: none. A vertical that is not in version 3 stops the start: list it in the
+  # profile where it is. front-api and ui declare the same value, profile by profile (BrandCriteriaVerticalsParityTest).
+  score-without-offers-verticals: ""
 
 # Same product under several GTINs (ADR 0027, GOU-5502). The batch judges the duplicate pages in every vertical and
 # stores the verdict (modelGroup). enabled-verticals: comma-separated verticals whose joined pages are used in this
@@ -197,7 +201,7 @@ variants:
 # global index, then writes it with every product of the vertical. The front-api and ui application.yml hold the same
 # list (BrandCriteriaVerticalsParityTest of front-api); a new vertical is added to the three files in its own PR.
 product-index:
-  vertical-indexes: tv,smartphones,laptop,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
+  vertical-indexes: tv,smartphones,laptop,monitor,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
 
 # EPREL matching precision rules (GOU-3278); set a switch to false to turn its rule off without a revert.
 eprel-matching:
@@ -247,9 +251,10 @@ eprel-matching:
   smartphone-references: true
   smartphone-reference-group: smartphonestablets20231669
   commercial-name-brands: [Ulefone, Doogee, Cubot]
-  # A record found by a model reference, not by the GTIN, is rejected when another code of the product (model, alternate
-  # model or MPN) is the exact model of a record of another model and of a compatible brand: 2510ERA8BG beside a wrong
-  # merchant code 24115RA8EG (GOU-4178). Only the curated table below can then settle the product.
+  # A record found by a model reference, not by the GTIN, is in conflict when another code of the product (model,
+  # alternate model or MPN) is the exact model of a record of another model and of a compatible brand: 2510ERA8BG beside
+  # a wrong merchant code 24115RA8EG (GOU-4178). The record of the model most offer titles name is then matched
+  # (GOU-5939); on a tie, or when no title names one, only the curated table below can settle the product.
   conflicting-code-guard: true
   # A code that several EPREL models of the brand carry after different texts (Electro Depot finish code: W566C in
   # 978931 WF 714 A W566C and 10012651 WD 12814 A/E W566C) proves no model: the only model the offer titles name,
@@ -274,6 +279,10 @@ eprel-matching:
   # (GOU-4269, GOU-4439); turned off by EPREL_MATCHING_CURATED_MATCHES=false, procedure in the doc above.
   curated-matches: true
   curated-matches-location: classpath:eprel/eprel-curated-matches-v2.csv
+  # After the table, a product still without match is matched by the EPREL registration number, else by the manufacturer
+  # model number, that a merchant gives (Rakuten attributes, names in EprelMatchingProperties), on a record of its brand
+  # and groups (GOU-5915). Off, the next search removes these matches. On in beta only until its proof.
+  merchant-references: false
 
 # Brand sites read into <root-folder>/brand-sites/ (ADR 0028, GOU-5534; services/brand-sites/AGENTS.md), in the api
 # and outside the batch. Off here: beta turns a brand on first, production needs the approval of the owner.

@@ -219,6 +219,31 @@ class EprelCuratedMatchReversibilityTest {
 		assertMatchedByTable(honor);
 	}
 
+	/** GOU-5915: the record a merchant code names is never learned as a model, and leaves with the rule. */
+	@Test
+	void merchantReferenceMatchIsStableAndLeavesWithTheRule() throws Exception {
+		// Sold by one merchant: once the record is attached, its brand looks borrowed from it.
+		Product honor = product("6942785100000", "HONOR", "600 Smart", "600 Smart 5G 4 Go/128 Go");
+		honor.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "HONOR");
+		EprelMerchantReferenceMatchingTest.with(honor, "EPREL CERTIFICATION CODE", "2725484");
+
+		for (long day : List.of(0L, 3L, 6L)) {
+			batch(EprelMerchantReferenceMatchingTest.on(), honor, day);
+			assertThat(honor.getExternalIds().getEprel()).as("day %s", day).isEqualTo("2725484");
+			assertThat(honor.getDatasourceCodes()).containsEntry(Product.EPREL_MERCHANT_REFERENCE_CODE, 2725484L);
+			assertThat(modelsOf(honor)).doesNotContain("MRK-NX1");
+		}
+
+		// The day of the last search: the rule turned off is read at once.
+		batch(matching(p -> {}), honor, 6);
+		assertWithoutTableMatch(honor);
+		assertThat(honor.getDatasourceCodes()).doesNotContainKey(Product.EPREL_MERCHANT_REFERENCE_CODE);
+		assertThat(honor.brand()).as("the merchant brand stays").isEqualTo("HONOR");
+
+		batch(EprelMerchantReferenceMatchingTest.on(), honor, 7);
+		assertThat(honor.getExternalIds().getEprel()).isEqualTo("2725484");
+	}
+
 	/** GOU-5429: the entry of the shipped table gives the record and the model, and the product is published. */
 	@Test
 	void airConditionerWithoutModelIsPublishedByItsTableEntry() throws Exception {

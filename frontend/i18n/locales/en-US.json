@@ -149,6 +149,41 @@
       "subtitle": "The comparator that rates the environmental impact of appliances and tech.",
       "categoriesTitle": "Rated categories"
     },
+    "vitrine": {
+      "product": {
+        "energyClass": "Energy class",
+        "waterValue": "{value} L",
+        "waterLabel": "of water per cycle",
+        "priceLabel": "new, at the cheapest merchant",
+        "priceLowest": "lowest",
+        "priceHighest": "highest",
+        "warrantyLabel": "of warranty",
+        "noiseValue": "{value} dB",
+        "noiseLabel": "noise level",
+        "source": "{name}, data of {date}.",
+        "link": "See the product page"
+      },
+      "figures": {
+        "impact": {
+          "label": "products rated out of 20",
+          "coverage": "{link} published for {categories}.",
+          "categories": "{count} categories",
+          "coverageWithoutCount": "{link} published for each rated category."
+        },
+        "price": {
+          "label": "partner merchants",
+          "history": "See when to buy with the history of the best price, new and used, for {count} products."
+        },
+        "ethics": {
+          "count": "{count} M",
+          "label": "products in {link}",
+          "openData": "open data",
+          "code": "The code of Nudger is {link}.",
+          "openSource": "open source",
+          "ranking": "Ranking not tied to affiliation."
+        }
+      }
+    },
     "assistant": {
       "title": "Not sure what you need?",
       "subtitle": "The assistant asks you a few questions, then shows the best-ranked products that match your answers."
@@ -530,6 +565,12 @@
     }
   },
   "category": {
+    "lines": {
+      "colors": "Colours",
+      "colorLink": "{name}, {color}",
+      "from": "from",
+      "priceLink": "{name}, {condition}: from {price}"
+    },
     "pagination": {
       "ariaLabel": "Product pagination",
       "previous": "Previous page",
@@ -1174,6 +1215,12 @@
         },
         "laptop": {
           "name": "laptops",
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
+        },
+        "monitor": {
+          "name": "monitors",
           "rated": "rated",
           "first": "Ranked first",
           "tiedFirst": "Tied for first"
@@ -2162,6 +2209,7 @@
         "dishwasher": "Dishwashers",
         "freezer": "Freezers",
         "laptop": "Laptops",
+        "monitor": "Monitors",
         "oven": "Ovens",
         "refrigerator": "Refrigerators",
         "smartphones": "Smartphones",
@@ -2530,6 +2578,42 @@
     }
   },
   "product": {
+    "variants": {
+      "condition": "Condition of the prices shown",
+      "prices": {
+        "new": "New price",
+        "occasion": "Second-hand price"
+      },
+      "capacity": "Storage",
+      "color": "Color",
+      "unknownColor": "Color not specified",
+      "unknownCapacity": "Storage not specified",
+      "gigabytes": "{value} GB",
+      "terabytes": "{value} TB",
+      "withMemory": "{memory} + {storage}",
+      "unknownMemory": "{storage}, memory not specified",
+      "otherCapacity": "other storage",
+      "otherColor": "other color",
+      "noOffer": "no offer",
+      "noOfferOf": {
+        "new": "no new offer",
+        "occasion": "no second-hand offer"
+      },
+      "priceOf": {
+        "new": "{price} new",
+        "occasion": "{price} second-hand"
+      },
+      "lowest": "lowest price for this storage",
+      "nearest": "See the closest version: {target}",
+      "absent": "version not listed",
+      "otherPage": "Another page for {color}, {line}: {price}",
+      "from": "from {price}",
+      "gridTitle": "Prices by storage and color",
+      "gridTitleLines": "Prices by storage",
+      "allColors": "All colors",
+      "legend": "Green background: lowest price for the storage. Dotted: no offer, the link leads to the closest version.",
+      "legendLines": "This model has {count} versions: the table shows one price per storage, without the detail of the colors."
+    },
     "buyingGuides": {
       "title": "Buying guides"
     },

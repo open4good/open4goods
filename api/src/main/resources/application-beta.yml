@@ -47,6 +47,8 @@ reference-datasets:
 # the beta proof (on, off, on again). Location stays the application.yml value.
 eprel-matching:
   curated-matches: true
+  # GOU-5915: the EPREL code and the model number given by the merchants, in beta first; prod by its own PR.
+  merchant-references: true
 
 # GOU-4183: the re-aggregation of the products without vertical holding an excluded brand (GOU-4179) runs in beta
 # first; prod by its own PR after the beta proof. The bound stays the application.yml value.
@@ -59,16 +61,19 @@ excluded-brand-cleanup:
 # approval). Rollback: remove the vertical, then the next batch.
 impactscore:
   brand-reliability-verticals: tv,smartphones,dishwasher
-  # GOU-5766: first places reserved to the products whose criteria are filled in enough (GOU-5744), in beta only: every
-  # vertical with a v2.reservedPlaces block, air-conditioner aside. front-api declares the same value. The ranks follow
-  # at the next batch. Prod stays the blank application.yml value (GOU-5767). Rollback: front-api first, then this one.
-  reserved-places-verticals: dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler
 
 # GOU-5504: joined view of the pages of one product (ADR 0027) in beta only. front-api declares the same value in its
 # application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value: its activation
 # needs the site that sends joinedOffers, or the Google CSS feed sends a price that the page does not show.
 same-product:
   enabled-verticals: washing-machine,dishwasher,tv,refrigerator
+
+# GOU-5763: the lines of the smartphones are used in beta (ADR 0031, § 4): the pass of the twin offers keeps their
+# summaries up to date every 10 minutes, and their exact duplicates get the offers of their twins. front-api declares
+# the same value in its application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml
+# value. Rollback: front-api first, then this one.
+variants:
+  enabled-verticals: smartphones
 
 # GOU-4718: image text detection (GOU-4567), beta only. Off in application.yml and in prod until the beta check, then the
 # image-text backfill.

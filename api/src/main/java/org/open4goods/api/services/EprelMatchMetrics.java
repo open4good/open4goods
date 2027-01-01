@@ -35,6 +35,12 @@ public class EprelMatchMetrics {
 	 */
 	public static final String BRAND_EQUIVALENCE_LOGGER = EprelMatchMetrics.class.getName() + ".brandEquivalence";
 
+	/** Logger of the matches by a merchant reference and of its divergences (GOU-5915), written to the same file. */
+	public static final String MERCHANT_REFERENCE_LOGGER = EprelMatchMetrics.class.getName() + ".merchantReference";
+
+	/** Logger of the matches the final "+" guard refuses or replaces (GOU-5954), written to the same file. */
+	public static final String PLUS_SIGN_LOGGER = EprelMatchMetrics.class.getName() + ".plusSign";
+
 	/**
 	 * Counts of one batch.
 	 *
@@ -43,8 +49,10 @@ public class EprelMatchMetrics {
 	 * @param byModel eligible products matched by brand and model
 	 * @param byTable matched products whose match comes from the curated table (GOU-4048), counted in byGtin or
 	 *                byModel too
+	 * @param byMerchant matched products whose match comes from a merchant reference (GOU-5915), counted in byGtin or
+	 *                byModel too
 	 */
-	public record Result(int eligible, int byGtin, int byModel, int byTable) {
+	public record Result(int eligible, int byGtin, int byModel, int byTable, int byMerchant) {
 
 		/** @return all matched products */
 		public int matched() {
@@ -80,9 +88,9 @@ public class EprelMatchMetrics {
 		Result before = previous.put(verticalId, result);
 		String variation = before == null ? "n/a"
 				: String.format("%+.2f", (result.rate() - before.rate()) * 100);
-		logger.info("eprel_match vertical={} eligible={} matched={} byGtin={} byModel={} byTable={} rate={}% variationPts={}",
+		logger.info("eprel_match vertical={} eligible={} matched={} byGtin={} byModel={} byTable={} byMerchant={} rate={}% variationPts={}",
 				verticalId, result.eligible(), result.matched(), result.byGtin(), result.byModel(), result.byTable(),
-				String.format("%.2f", result.rate() * 100), variation);
+				result.byMerchant(), String.format("%.2f", result.rate() * 100), variation);
 		publish(verticalId, result, before);
 		return result;
 	}
@@ -96,6 +104,7 @@ public class EprelMatchMetrics {
 		int byGtin = 0;
 		int byModel = 0;
 		int byTable = 0;
+		int byMerchant = 0;
 		for (Product p : products) {
 			if (p.getOffersCount() == null || p.getOffersCount() <= 0 || StringUtils.isBlank(p.brand())
 					|| StringUtils.isBlank(p.model())) {
@@ -109,13 +118,16 @@ public class EprelMatchMetrics {
 			if (p.getDatasourceCodes().containsKey(Product.EPREL_CURATED_MATCH_CODE)) {
 				byTable++;
 			}
+			if (p.getDatasourceCodes().containsKey(Product.EPREL_MERCHANT_REFERENCE_CODE)) {
+				byMerchant++;
+			}
 			if (matchesGtin(p.gtin(), eprel)) {
 				byGtin++;
 			} else {
 				byModel++;
 			}
 		}
-		return new Result(eligible, byGtin, byModel, byTable);
+		return new Result(eligible, byGtin, byModel, byTable, byMerchant);
 	}
 
 	private static boolean matchesGtin(String gtin, EprelProduct eprel) {
@@ -143,6 +155,7 @@ public class EprelMatchMetrics {
 		set("matched.gtin", verticalId, r.byGtin());
 		set("matched.model", verticalId, r.byModel());
 		set("matched.table", verticalId, r.byTable());
+		set("matched.merchant", verticalId, r.byMerchant());
 		// rates are stored in basis points (1 % = 100) so a long gauge is enough
 		set("rate.bp", verticalId, Math.round(r.rate() * 10_000));
 		set("rate.variation.bp", verticalId, before == null ? 0 : Math.round((r.rate() - before.rate()) * 10_000));

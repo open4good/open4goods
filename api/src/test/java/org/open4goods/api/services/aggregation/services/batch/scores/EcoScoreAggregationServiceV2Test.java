@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
-import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService.Coverage;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
@@ -310,35 +309,35 @@ class EcoScoreAggregationServiceV2Test {
     @Test
     void coverageReasonOnTheThresholdBounds() {
         // Rounding below an inclusive threshold stays rated
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.3 - 1e-12, 1.0, 1, 3, 1.0, List.of()), 0.3, null))
+        assertThat(ImpactScoreCoverage.notRatedReason(0.3 - 1e-12, 1.0, 1, 0.3, null))
                 .isNull();
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.3 - 1e-6, 1.0, 1, 3, 1.0, List.of()), 0.3, null))
+        assertThat(ImpactScoreCoverage.notRatedReason(0.3 - 1e-6, 1.0, 1, 0.3, null))
                 .isEqualTo(ImpactScoreMeta.NotRatedReason.LOW_COVERAGE);
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(1.0, 1.0, 3, 3, 1.0, List.of()), 1.0, null)).isNull();
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.0, 1.0, 0, 3, 0.0, List.of()), 0.3, null))
+        assertThat(ImpactScoreCoverage.notRatedReason(1.0, 1.0, 3, 1.0, null)).isNull();
+        assertThat(ImpactScoreCoverage.notRatedReason(0.0, 1.0, 0, 0.3, null))
                 .isEqualTo(ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA);
         // No threshold: only C = 0 is not rated
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.01, 1.0, 1, 3, 1.0, List.of()), null, null)).isNull();
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.0, 1.0, 0, 3, 0.0, List.of()), null, null))
+        assertThat(ImpactScoreCoverage.notRatedReason(0.01, 1.0, 1, null, null)).isNull();
+        assertThat(ImpactScoreCoverage.notRatedReason(0.0, 1.0, 0, null, null))
                 .isEqualTo(ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA);
     }
 
     @Test
     void minRealCriteriaCountIsCheckedAfterNoCriteriaAndBeforeCoverage() {
         // GOU-3467: one real criterion holding the whole coverage is not enough with a minimum of 2
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.8, 1.0, 1, 3, 1.0, List.of()), 0.5, 2))
+        assertThat(ImpactScoreCoverage.notRatedReason(0.8, 1.0, 1, 0.5, 2))
                 .isEqualTo(ImpactScoreMeta.NotRatedReason.FEW_CRITERIA);
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.8, 1.0, 2, 3, 1.0, List.of()), 0.5, 2))
+        assertThat(ImpactScoreCoverage.notRatedReason(0.8, 1.0, 2, 0.5, 2))
                 .isNull();
         // C = 0 stays NO_REAL_CRITERIA, and the count comes before the coverage
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.0, 1.0, 0, 3, 0.0, List.of()), 0.5, 2))
+        assertThat(ImpactScoreCoverage.notRatedReason(0.0, 1.0, 0, 0.5, 2))
                 .isEqualTo(ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA);
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.1, 1.0, 1, 3, 1.0, List.of()), 0.5, 2))
+        assertThat(ImpactScoreCoverage.notRatedReason(0.1, 1.0, 1, 0.5, 2))
                 .isEqualTo(ImpactScoreMeta.NotRatedReason.FEW_CRITERIA);
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.3, 1.0, 2, 3, 1.0, List.of()), 0.5, 2))
+        assertThat(ImpactScoreCoverage.notRatedReason(0.3, 1.0, 2, 0.5, 2))
                 .isEqualTo(ImpactScoreMeta.NotRatedReason.LOW_COVERAGE);
         // No minimum: the current rule, one criterion above the threshold is rated
-        assertThat(EcoScoreAggregationService.v2NotRatedReason(new Coverage(0.8, 1.0, 1, 3, 1.0, List.of()), 0.5, null))
+        assertThat(ImpactScoreCoverage.notRatedReason(0.8, 1.0, 1, 0.5, null))
                 .isNull();
     }
 

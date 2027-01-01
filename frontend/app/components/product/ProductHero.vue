@@ -89,6 +89,12 @@
           @navigate="scrollToSectionId"
         />
 
+        <ProductVariantSelector
+          v-if="product.base?.variants"
+          class="product-hero__variants"
+          :product="product"
+        />
+
         <div v-if="!hidePricingPanel" class="product-hero__buy">
           <ProductHeroPricing :product="product" />
         </div>
@@ -172,6 +178,10 @@ export interface ProductHeroBreadcrumb {
 
 const ProductHeroGallery = defineAsyncComponent(
   () => import('~/components/product/ProductHeroGallery.vue')
+)
+// Phones only: the pages of the other categories do not load it
+const ProductVariantSelector = defineAsyncComponent(
+  () => import('~/components/product/ProductVariantSelector.vue')
 )
 const ProductHeroInlineGallery = defineAsyncComponent(
   () => import('~/components/product/ProductHeroInlineGallery.vue')
@@ -723,8 +733,14 @@ const heroBreadcrumbProps = computed(() => ({
     order: 2;
   }
 
-  .product-hero__buy {
+  .product-hero__buy,
+  .product-hero__variants {
     order: 3;
+  }
+
+  /* Before the variants of a phone, still after the gallery (GOU-5764). */
+  .product-hero__variants ~ .product-hero__buy {
+    order: 2;
   }
 
   .product-hero__verdict {
