@@ -86,7 +86,7 @@ imputed, and absent from the JSON while no brand criterion is active (`@JsonIncl
 edition rule (`ServiceBarometerEdition.inForce`): never a second rule in front-api.
 
 `impactscore.score-without-offers-verticals` (GOU-5820) lists the verticals in ImpactScore version 3 whose products
-without offers are scored too, out of the ranking (`docs/impactscore/v3-design.md`, 9). It must equal the api and ui
+without offers nor score are scored too, out of the ranking (`docs/impactscore/v3-design.md`, 9). It must equal the api and ui
 values in every profile (`BrandCriteriaVerticalsParityTest`). Such a page is `RATED` with a `null` position and
 `ratedCount`. Whether a stored score is current goes through `ImpactScoreConfig.isCurrentMethodology` or
 `ProductRepository.currentImpactScoreQuery`: never compare the revision of a product without offers yourself.

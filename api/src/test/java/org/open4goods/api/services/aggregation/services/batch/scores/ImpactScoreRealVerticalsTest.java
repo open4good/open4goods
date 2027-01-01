@@ -1486,7 +1486,8 @@ class ImpactScoreRealVerticalsTest {
     /**
      * GOU-5912 and GOU-5820: a vertical goes from version 2 to version 3 and back, with a batch after each switch. A rated
      * product without offers gets the score of its twin with offers each time, without a rank; the batch gives nothing to
-     * one that holds no score. Before the batch, only the twin keeps its score of version 2, and only under version 3.
+     * one that holds no score, except with {@code impactscore.score-without-offers-verticals}. Before the batch, only the
+     * twin keeps its score of version 2, and only under version 3.
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("version3Verticals")
@@ -1532,6 +1533,22 @@ class ImpactScoreRealVerticalsTest {
                 scored++;
             }
             assertThat(scored).as("version %s", version).isGreaterThan(2);
+        }
+
+        // With the setting, the first batch scores the others apart, the second one like any rated product
+        config.setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V3);
+        config.setScoredWithoutOffers(true);
+        withoutOffers.forEach(product -> product.getScores().clear());
+        for (String run : List.of("first batch", "second batch")) {
+            batch.batch(vertical);
+            withoutOffers.forEach(product -> {
+                assertThat(product.getRanking().getGlobalPosition()).as(run).isZero();
+                assertThat(product.getScores().values()).as(run)
+                        .allSatisfy(score -> assertThat(score.getRanking()).isNull());
+                product.setId(product.getId() - 10_000L);
+            });
+            assertThat(v3Notes(withoutOffers, vertical)).as(run).isEqualTo(v3Notes(offered, vertical));
+            withoutOffers.forEach(product -> product.setId(product.getId() + 10_000L));
         }
     }
 

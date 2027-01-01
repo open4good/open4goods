@@ -365,6 +365,9 @@ the vertical that is not excluded (`BatchService.scoreWithoutOffers`):
 | data quality, attributes out of the matrix, other `BRAND_*` scores | not recomputed: they follow the products of a batch. The last stored ones stay |
 | composites (`compositeScores`) | removed: they would sum up the former criteria |
 
+Once it holds a score, the next batches rescore it like any rated product without offers, data
+quality and composites included.
+
 The rated products without offers get what they get without the setting. The scores and the
 ranks of the products with offers, the statistics of the vertical, the daily history and the monthly snapshot do not change. The canonical page of a product with
 offers can: a rated page without offers can be indexed, so it can stay the master of its
