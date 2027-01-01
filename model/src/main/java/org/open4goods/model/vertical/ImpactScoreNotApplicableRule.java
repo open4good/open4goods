@@ -26,11 +26,12 @@ public class ImpactScoreNotApplicableRule {
 
 	/**
 	 * @param product the product, with its raw attributes
-	 * @return {@code true} when the attribute has one of the values; {@code false} when it is missing: the criterion
-	 *         is then unknown, never "not applicable"
+	 * @return {@code true} when the attribute has one of the values; {@code false} when it is missing, or when the
+	 *         attributes were not loaded: the criterion is then unknown, never "not applicable"
 	 */
 	public boolean matches(Product product) {
-		ProductAttribute raw = product.getAttributes().getAll().get(attribute);
+		ProductAttribute raw = product.getAttributes() == null || product.getAttributes().getAll() == null ? null
+				: product.getAttributes().getAll().get(attribute);
 		String value = raw == null || raw.getValue() == null ? null : raw.getValue().trim();
 		return value != null && values.stream().anyMatch(value::equalsIgnoreCase);
 	}

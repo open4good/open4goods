@@ -236,5 +236,10 @@ final class ImpactScoreScaleGenerator {
 						: withNormalization(attribute, scoring.getNormalization());
 			});
 		}
+
+		@Override
+		protected boolean hasFrozenScale(String scoreName, VerticalConfig vConf) {
+			return false;
+		}
 	}
 }

@@ -78,7 +78,7 @@ class ProductVariantsGoogleTest {
     void aLineOfThreeColoursIsOneGroupWithoutTheOtherCapacity() {
         properties.setGoogleVerticals(Set.of("smartphones"));
 
-        ProductVariantsService.Group group = service.group(nightPage(), smartphones, Edition.FR_FR);
+        ProductVariantsService.Group group = service.page(nightPage(), smartphones, Edition.FR_FR).group();
 
         assertThat(group.id()).isEqualTo(VariantLines.productGroupId(LINE_KEY)).hasSizeLessThanOrEqualTo(50);
         assertThat(group.name()).isEqualTo("Galaxy S25");
@@ -94,18 +94,18 @@ class ProductVariantsGoogleTest {
 
     @Test
     void noGroupWhenTheFlagIsOffTheLineIsUncertainOrHasASinglePage() {
-        assertThat(service.group(nightPage(), smartphones, Edition.FR_FR)).as("flag off: nothing changes").isNull();
+        assertThat(service.page(nightPage(), smartphones, Edition.FR_FR).group()).as("flag off: nothing changes").isNull();
         verifyNoInteractions(repository);
 
         smartphones.getVariants().setGoogle(true);
-        assertThat(service.group(nightPage(), smartphones, Edition.FR_FR)).as("the YAML flag").isNotNull();
+        assertThat(service.page(nightPage(), smartphones, Edition.FR_FR).group()).as("the YAML flag").isNotNull();
 
         Product uncertain = nightPage();
         uncertain.getModelGroup().setConfidence(Confidence.UNPROVEN);
-        assertThat(service.group(uncertain, smartphones, Edition.FR_FR)).isNull();
+        assertThat(service.page(uncertain, smartphones, Edition.FR_FR).group()).isNull();
 
         stored.clear();
-        assertThat(service.group(nightPage(), smartphones, Edition.FR_FR)).as("alone in its line").isNull();
+        assertThat(service.page(nightPage(), smartphones, Edition.FR_FR).group()).as("alone in its line").isNull();
     }
 
     /** The second "bleu nuit" page is the same product: its canonical is the head, flag on only. */
@@ -149,12 +149,12 @@ class ProductVariantsGoogleTest {
         List.of(night, light, icy, nightAgain).forEach(page -> stored.put(page.getId(), page));
 
         List<String> names = List.of(night, light, icy, nightAgain).stream()
-                .map(page -> service.group(page, smartphones, Edition.FR_FR).name()).toList();
+                .map(page -> service.page(page, smartphones, Edition.FR_FR).group().name()).toList();
 
         assertThat(names).containsOnly("Samsung Galaxy S25");
 
         stored.remove(LIGHT);
-        assertThat(service.group(icy, smartphones, Edition.FR_FR).name())
+        assertThat(service.page(icy, smartphones, Edition.FR_FR).group().name())
                 .as("the line head left the line: the first variant of the grid").isEqualTo(night.getModelGroup()
                         .getName());
     }

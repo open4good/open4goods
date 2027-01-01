@@ -5,6 +5,8 @@ import java.util.Map;
 
 import org.open4goods.model.product.ProductCondition;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -55,6 +57,10 @@ public record ProductOffersDto(
                 + "the cheapest new offer; stable at equal price. The page, the JSON-LD price range and the Google CSS "
                 + "input all describe this offer and the offers of its condition bucket (NEW, or every second-hand "
                 + "condition): never recompute it.", nullable = true)
-        ProductAggregatedPriceDto headlineOffer
+        ProductAggregatedPriceDto headlineOffer,
+        @Schema(description = "Line of the product in a list with one entry per model and capacity. Absent everywhere "
+                + "else, and on a product whose line has no fresh price.", nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        ProductLineDto line
 ) {
 }

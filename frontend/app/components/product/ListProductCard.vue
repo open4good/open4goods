@@ -36,6 +36,11 @@
       <component :is="titleTag" class="list-product-card__title">
         {{ name }}
       </component>
+      <ProductLineColors
+        :product="product"
+        :name="name"
+        :nofollow-links="nofollowLinks"
+      />
       <div class="list-product-card__meta">
         <ImpactScoreNote
           class="list-product-card__note"
@@ -49,7 +54,11 @@
     </div>
 
     <div class="list-product-card__offer">
-      <ProductPriceRows :product="product" :limit="1">
+      <ProductPriceRows
+        :product="product"
+        :limit="1"
+        :nofollow-links="nofollowLinks"
+      >
         <!-- Visual duplicate of the card link: out of the tab order and of the accessibility tree. -->
         <template #empty>
           <NuxtLink
@@ -82,6 +91,7 @@ import type {
   ProductDto,
 } from '~~/shared/api-client'
 import ProductImage from '~/components/product/ProductImage.vue'
+import ProductLineColors from '~/components/product/ProductLineColors.vue'
 import ProductPriceRows from '~/components/product/ProductPriceRows.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'

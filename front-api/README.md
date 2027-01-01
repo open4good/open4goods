@@ -120,7 +120,8 @@ When the ImpactScore leads the sort, a script key
 their vertical's current methodology, then stale scores and unrated products,
 in both directions (GOU-4588). A product without offers needs the vertical's
 current revision of the matrix too (GOU-4734, `docs/impactscore/v2-design.md`
-4.2). The requested score order and the GTIN
+4.2), unless `impactscore.score-without-offers-verticals` lists the vertical.
+The requested score order and the GTIN
 tie-break follow.
 
 The category page server-renders its listing with the default sort
@@ -169,6 +170,50 @@ listing that needs another field adds it to the card DTO (and to the golden
 file `src/test/resources/fixtures/product-card-tv-listing.json`, regenerated
 with `-Dgolden.update=true` in `ProductCardMappingServiceTest`), not back to
 the full DTO.
+
+### One entry per line (GOU-5763)
+
+In a vertical whose variants are on (`variants.enabled` of its YAML, or
+`variants.enabled-verticals`, ADR 0031 section 4), `POST /products/cards` and
+`POST /products/counts` hold one entry per model and capacity instead of one per
+page. It needs `joinedOffers=true`, the `verticalId` of a vertical with its own
+index and no text query: the words of a query may name a colour that the head of
+the line does not have. The admin view (`excludedCauses` filter) keeps one entry
+per page too.
+
+- `LineOffersQuery` keeps the line heads and the pages alone on their line. The
+  sort, the filters and the aggregations on the price, the number of offers, the
+  conditions and the colour read runtime fields computed from `modelGroup.line`,
+  new and second-hand apart, for the market of the edition. A bucket counts while
+  its best offer is fresh. Without any fresh bucket (page not summarised yet,
+  summary out of date), the page keeps its own indexed values.
+- When the filters only accept new offers, or only second-hand ones, the price and
+  the number of offers are those of that bucket. A count reads the bucket of its
+  own filters.
+- `offers.line` (`ProductLineDto`) gives the same values to the card: number of
+  offers, lowest price, new and second-hand prices with the page that has each,
+  and one page per colour label of the edition, the cheapest in the condition that
+  the filters ask for (in both when it has no offer there): "Bleu nuit" and
+  "Bleu clair" are two entries of the colour `BLUE` in French, one "Blau" without
+  `shade` in German. It comes from the source of the head
+  (`ProductVariantsService.card`), without any other read. `names` is then the
+  name of the line, without colour, with its memory when the model has several for
+  that capacity (`256 Go, 8 Go RAM`). `bestPrice`, `bestNewOffer` and the other
+  offers stay those of the page.
+
+`POST /products`, `POST /products/search`, `GET /products/suggest`, the category
+top products and the brand scores keep one entry per page. The top products of a
+brand page keep one page per commercial model.
+
+In such a vertical, the searches with a text (`POST /products/cards`,
+`POST /products/search`, `GET /products/suggest`) keep one entry per page but show
+the offers of its exact duplicates (`modelGroup.twins`), like the page they open.
+`JoinedOffersQuery` then recognises a joined page by the start of its
+`modelGroup.lineKey`: it has no `duplicateGroup`. Never add these offers to
+`modelGroup.line`, which already holds them. The Google CSS feed has its own rule:
+`SameProductViewService.isEnabled`, or `variants.enabled` or `variants.google` of
+the YAML (`CssDuplicateOffers.carriesDuplicates`, GOU-5783). It does not read
+`variants.enabled-verticals`, which turns the lines on here.
 
 ## Counts per choice
 
@@ -665,7 +710,8 @@ titles come back at the next restart.
 - **Rated products**: the products of the vertical's category page (`SearchService.verticalProductsQuery`: recent
   offers, no single stale offer, `excluded=false`, canonicalised duplicates left out) holding `scores.ECOSCORE.value`
   of the vertical's current methodology (`ProductRepository.currentImpactScoreQuery`, the sitemap rule: in V1 no
-  version or version 1, from V2 that version only; without offers, the current revision only, GOU-4734). A product the page shows as `OUTDATED_METHOD` is left out of the
+  version or version 1, in V2 version 2 only, in V3 version 3 or, until the batch, version 2,
+  `docs/impactscore/v3-design.md`, 8). A product the page shows as `OUTDATED_METHOD` is left out of the
   count, the mean and the rank (GOU-3556).
 - **One aggregation**: `terms` on `attributes.referentielAttributes.BRAND` (size 1000, above the 367 brands of every
   rated product on 03/12/2026; a truncation is logged) with `stats` of `scores.ECOSCORE.value`, plus `stats` of the
@@ -743,7 +789,7 @@ on: the feature flag was removed after the opening in production (GOU-5058).
   `impactScore`): the at most 5 best rated product pages of the brand, by decreasing ImpactScore then GTIN, chosen by
   `BrandTopProductsService`. Same rated products as the brand score, on every raw value of `brandValues`, with an
   active offer on the market of the edition and a page the product sitemap lists; one page per model (brand and model
-  once normalized, duplicate group or joined model). Empty array when there is none, never `null`, and
+  once normalized, duplicate group or joined model, commercial model where the variants are on). Empty array when there is none, never `null`, and
   without any search for an edition that is not live. The search is read
   by pages of 40 until 10 distinct models are kept, at most 10 pages (then a `warn`). Its own Caffeine cache, one entry
   per brand, vertical and edition: same lifetime as the brand scores (`front.brands.score-cache-ttl`), reloaded off

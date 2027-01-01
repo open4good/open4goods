@@ -68,7 +68,7 @@ bounds of the ImpactScore. `ImpactScoreTables` (tests) writes them from the load
   lengths come in mm without unit: `parsers.bounds` of the vertical, equal to the `range`, make the parser read them
   in mm.
   A vertical that rates the same quantity on another scale gets its `numericMapping` from
-  `numericMappingByVertical.{vertical-id}` of the catalogue entry (air-conditioner and oven `CLASSE_ENERGY`, A+++ to D); the
+  `numericMappingByVertical.{vertical-id}` of the catalogue entry (air-conditioner and oven `CLASSE_ENERGY`, A+++ to D; monitor `TCO_CERTIFIED`, with `0` "not certified"); the
   loader refuses a vertical id there without its matrix. It also refuses an unknown field in a matrix.
 - One quantity, one EPREL synonym: an indexed attribute keeps one source per datasource, the first one read, so two
   EPREL fields of one key make the value depend on the field order. When EPREL declares a quantity in several fields,
@@ -221,7 +221,7 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   a non-official source while EPREL or a registry gave a value. Unlike `parsers.bounds`, nothing is dropped and no
   score changes, and `methodologyRevision` does not hash it.
   Rules: `docs/ImpactScore_Computation.md`, section 6.
-- `parsers.warranty.eprelOnlyWhenPresent: true` (smartphones only, GOU-3097) makes a readable EPREL warranty the
+- `parsers.warranty.eprelOnlyWhenPresent: true` (`smartphones` and `monitor`, GOU-3097) makes a readable EPREL warranty the
   only source of WARRANTY: every GTIN of a model gets the warranty of the model. Without one, and in the other
   verticals, the longest warranty of the sources wins.
 - `parsers.warranty.eprelIgnoredFromYearsWhenEqualToSupport` (years, 5 in `tv` only, GOU-5122) leaves out an EPREL

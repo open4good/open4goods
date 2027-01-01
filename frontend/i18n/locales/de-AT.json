@@ -530,6 +530,12 @@
     }
   },
   "category": {
+    "lines": {
+      "colors": "Farben",
+      "colorLink": "{name}, {color}",
+      "from": "ab",
+      "priceLink": "{name}, {condition}: ab {price}"
+    },
     "pagination": {
       "ariaLabel": "Seitennavigation der Produkte",
       "previous": "Vorherige Seite",
@@ -1174,6 +1180,12 @@
         },
         "laptop": {
           "name": "Laptops",
+          "rated": "bewerteten",
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "monitor": {
+          "name": "Monitore",
           "rated": "bewerteten",
           "first": "Platz 1",
           "tiedFirst": "Geteilter Platz 1"
@@ -2162,6 +2174,7 @@
         "dishwasher": "Geschirrspüler",
         "freezer": "Gefriergeräte",
         "laptop": "Laptops",
+        "monitor": "Monitore",
         "oven": "Backöfen",
         "refrigerator": "Kühlschränke",
         "smartphones": "Smartphones",
@@ -2530,6 +2543,42 @@
     }
   },
   "product": {
+    "variants": {
+      "condition": "Zustand der angezeigten Preise",
+      "prices": {
+        "new": "Neupreis",
+        "occasion": "Gebrauchtpreis"
+      },
+      "capacity": "Speicher",
+      "color": "Farbe",
+      "unknownColor": "Farbe nicht angegeben",
+      "unknownCapacity": "Speicher nicht angegeben",
+      "gigabytes": "{value} GB",
+      "terabytes": "{value} TB",
+      "withMemory": "{memory} + {storage}",
+      "unknownMemory": "{storage}, Arbeitsspeicher nicht angegeben",
+      "otherCapacity": "anderer Speicher",
+      "otherColor": "andere Farbe",
+      "noOffer": "kein Angebot",
+      "noOfferOf": {
+        "new": "kein Neuangebot",
+        "occasion": "kein Gebrauchtangebot"
+      },
+      "priceOf": {
+        "new": "{price} neu",
+        "occasion": "{price} gebraucht"
+      },
+      "lowest": "niedrigster Preis dieser Speichergröße",
+      "nearest": "Zur nächstliegenden Version: {target}",
+      "absent": "Version nicht erfasst",
+      "otherPage": "Weitere Seite {color}, {line}: {price}",
+      "from": "ab {price}",
+      "gridTitle": "Preise nach Speicher und Farbe",
+      "gridTitleLines": "Preise nach Speicher",
+      "allColors": "Alle Farben",
+      "legend": "Grüner Hintergrund: niedrigster Preis der Speichergröße. Gestrichelt: kein Angebot, der Link führt zur nächstliegenden Version.",
+      "legendLines": "Dieses Modell hat {count} Versionen: Die Tabelle zeigt einen Preis pro Speichergröße, ohne die Farben einzeln anzuführen."
+    },
     "buyingGuides": {
       "title": "Kaufratgeber"
     },

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -38,6 +39,7 @@ import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
@@ -297,6 +299,62 @@ class BatchServiceScoringPersistenceTest {
 				.batch(withAustria);
 
 		assertThat(ids(captureScored(opened, withAustria))).containsExactlyInAnyOrder(french.getId(), austrian.getId());
+	}
+
+	/**
+	 * GOU-5820: with {@code impactscore.score-without-offers-verticals}, the products of the vertical that the cohort and
+	 * the rescoring of GOU-5912 leave out are scored apart, after them, and none keeps a rank: one never rated, and one
+	 * that gets its first offer during the batch.
+	 */
+	@Test
+	void theProductsWithoutOffersAreScoredApartInTheListedVerticals() {
+		VerticalConfig vertical = vertical();
+		vertical.getImpactScoreConfig().setMethodologyVersion(ImpactScoreConfig.METHODOLOGY_V3);
+		ImpactScoreV3Config v3 = new ImpactScoreV3Config();
+		v3.setCriteriasPonderation(Map.of("WARRANTY", 1.0));
+		vertical.getImpactScoreConfig().setV3(v3);
+		vertical.getImpactScoreConfig().setScoredWithoutOffers(true);
+		Product offered = scoredProduct();
+		Product withoutOffers = scoredProduct(9876543210987L);
+		withoutOffers.setOffersCount(0);
+		Product neverRated = scoredProduct(5678901234567L);
+		neverRated.setOffersCount(0);
+		neverRated.getScores().remove("ECOSCORE");
+		Product offeredMeanwhile = scoredProduct(2345678901234L);
+		offeredMeanwhile.setOffersCount(0);
+		Product excluded = scoredProduct(3456789012345L);
+		excluded.setOffersCount(0);
+		excluded.setExcluded(true);
+		Product moved = scoredProduct(4567890123456L);
+		moved.setOffersCount(0);
+		AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
+		doAnswer(call -> {
+			offeredMeanwhile.setOffersCount(1);
+			moved.setVertical("oven");
+			return null;
+		}).when(aggregation).aggregateProducts(eq(vertical), anySet());
+		CompletionFacadeService completion = mock(CompletionFacadeService.class);
+		ProductRepository repository = repository(vertical, offered, withoutOffers, neverRated,
+				offeredMeanwhile, excluded, moved);
+
+		batchService(aggregation, completion, repository).batch(vertical);
+
+		ArgumentCaptor<Set<Product>> scored = ArgumentCaptor.captor();
+		ArgumentCaptor<Set<Product>> rescored = ArgumentCaptor.captor();
+		verify(aggregation, times(2)).score(eq(vertical), scored.capture(), rescored.capture());
+		assertThat(ids(scored.getAllValues().getFirst())).containsExactly(offered.getId());
+		assertThat(ids(scored.getAllValues().getLast()))
+				.containsExactlyInAnyOrder(neverRated.getId(), offeredMeanwhile.getId());
+		assertThat(ids(rescored.getAllValues().getFirst())).as("as in any vertical").containsExactly(withoutOffers.getId());
+		assertThat(rescored.getAllValues().getLast()).isEmpty();
+		assertThat(ids(captureCompleted(completion, vertical))).as("no completion for them").containsExactly(offered.getId());
+		assertThat(offered.getRanking().getGlobalPosition()).isEqualTo(3);
+		assertThat(withoutOffers.getRanking().getGlobalPosition()).isZero();
+		assertThat(neverRated.getRanking().getGlobalPosition()).isZero();
+		assertThat(offeredMeanwhile.getRanking().getGlobalPosition()).as("ranked by the next batch").isZero();
+		assertThat(moved.getRanking().getGlobalPosition()).as("left to its new vertical").isEqualTo(3);
+		assertThat(excluded.getScores()).isEmpty();
+		assertThat(ids(captureIndexed(repository))).hasSize(6);
 	}
 
 	/** GOU-5912: the rated products without offers are rescored beside the cohort; the others keep their state. */

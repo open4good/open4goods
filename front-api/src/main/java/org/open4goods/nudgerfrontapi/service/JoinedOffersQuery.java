@@ -8,6 +8,7 @@ import java.util.function.Function;
 
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.MarketPriceFields;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.springframework.data.elasticsearch.core.query.RuntimeField;
 
@@ -26,15 +27,19 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * Without twins, the values of the page count as before.</p>
  *
  * <p>A page moved to another vertical since the batch ignores its twins. {@code modelGroup.vertical} is not searchable:
- * the clauses read {@code duplicateGroup.vertical}, which the batch writes with it, from the same vertical.</p>
+ * the clauses read {@code duplicateGroup.vertical}, which the batch writes with it, from the same vertical. The exact
+ * duplicates of a line (ADR 0031) have no duplicate group: the clauses read the start of their {@code lineKey}.</p>
  *
  * @param market     market of the edition
  * @param freshSince oldest timestamp of a fresh offer
  * @param now        current instant: a best offer whose {@code expiresAt} is after it is fresh too (GOU-5705)
- * @param verticals  verticals whose joined view is on
+ * @param verticals  verticals whose pages show the offers of their twins
  * @param scoped     whether the query already holds one of these verticals; otherwise each clause checks the vertical
+ * @param lineVerticals those of {@code verticals} whose twins are the exact duplicates of a line (GOU-5763)
  */
-record JoinedOffersQuery(Market market, long freshSince, long now, List<String> verticals, boolean scoped) {
+record JoinedOffersQuery(Market market, long freshSince, long now, List<String> verticals, boolean scoped,
+        List<String> lineVerticals)
+        implements OffersView {
 
     /** Runtime fields, under the name of the field they replace. */
     private static final Map<String, String> RUNTIME_NAMES = Map.of(
@@ -43,6 +48,8 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
             MarketPriceFields.CONDITIONS, "joinedConditions");
 
     private static final String GROUP_VERTICAL = "duplicateGroup.vertical";
+
+    private static final String LINE_KEY = "modelGroup.lineKey";
 
     /** Above it, a filter on the number of offers behaves as this number: one clause per number. */
     private static final int MAX_FILTERED_COUNT = 100;
@@ -61,6 +68,10 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
             boolean own = u && doc.containsKey(params.own) && doc[params.own].size() > 0;
             boolean twins = t && doc.containsKey(params.twins) && doc[params.twins].size() > 0;
             """;
+
+    /** The same for the exact duplicates of a line, whose key starts with the vertical. */
+    private static final String USABLE_LINE_SCRIPT = USABLE_SCRIPT.replace("value == params.vertical",
+            "value.startsWith(params.vertical)");
 
     private static final Map<String, RuntimeScript> RUNTIME_SCRIPTS = Map.of(
             MarketPriceFields.MIN_PRICE, new RuntimeScript("double", """
@@ -83,13 +94,10 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
     private record RuntimeScript(String type, String source) {
     }
 
-    /** Bounds of a numeric filter, {@code null} when absent. */
-    record Bounds(Double min, Double max, boolean minExclusive, boolean maxExclusive) {
-    }
-
     JoinedOffersQuery {
         market = Market.orDefault(market);
         verticals = List.copyOf(verticals);
+        lineVerticals = List.copyOf(lineVerticals);
     }
 
     /**
@@ -97,27 +105,32 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
      *
      * @param ownListed the rule of a list without joined view
      */
-    Query listed(Query ownListed) {
+    @Override
+    public Query listed(Query ownListed) {
         List<Query> twins = OfferFreshnessService.listingMarkets(market).stream().map(this::twinsUsable).toList();
         return Query.of(q -> q.bool(b -> b.should(ownListed).should(twins).minimumShouldMatch("1")));
     }
 
     /** @return whether a field of the index has a joined value: the price, the number of offers or the conditions */
-    boolean covers(String field) {
+    @Override
+    public boolean covers(String field) {
         return publicName(field) != null;
     }
 
-    boolean isConditions(String field) {
+    @Override
+    public boolean isKeyword(String field) {
         return MarketPriceFields.CONDITIONS.equals(publicName(field));
     }
 
     /** Filter on the conditions of the offers: {@code clause}, {@code null} for none, on the page or on the twins. */
-    Query conditions(Function<String, Query> clause) {
-        return either(MarketPriceFields.CONDITIONS, clause);
+    @Override
+    public Query keyword(String field, Function<String, Query> clause) {
+        return either(publicName(field), clause);
     }
 
     /** Filter on a numeric field that {@link #covers} accepts, on the joined value. */
-    Query range(String field, Bounds bounds) {
+    @Override
+    public Query range(String field, Bounds bounds) {
         return MarketPriceFields.OFFERS_COUNT.equals(publicName(field)) ? count(bounds) : price(bounds);
     }
 
@@ -188,7 +201,9 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
     }
 
     private Query linkedIn(String vertical) {
-        Query linked = term(GROUP_VERTICAL, vertical);
+        Query linked = lineVerticals.contains(vertical)
+                ? Query.of(q -> q.prefix(p -> p.field(LINE_KEY).value(VariantLines.lineKeyPrefix(vertical))))
+                : term(GROUP_VERTICAL, vertical);
         return scoped ? linked : Query.of(q -> q.bool(b -> b.filter(linked, term("vertical", vertical))));
     }
 
@@ -216,12 +231,12 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
     }
 
     /**
-     * @param market market of the edition
-     * @param field  field of the index to sort or aggregate on
+     * @param field field of the index to sort or aggregate on
      * @return the runtime field of its joined value, or the field itself without joined value
      */
-    static String runtimeName(Market market, String field) {
-        String name = publicName(market, field);
+    @Override
+    public String computedName(String field) {
+        String name = publicName(field);
         return name == null ? field : RUNTIME_NAMES.get(name);
     }
 
@@ -229,14 +244,18 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
      * @param used fields that the request sorts or aggregates on
      * @return the definition of the runtime fields among them
      */
-    List<RuntimeField> runtimeFields(Collection<String> used) {
+    @Override
+    public List<RuntimeField> runtimeFields(Collection<String> used) {
+        String vertical = verticals.getFirst();
+        boolean lines = lineVerticals.contains(vertical);
         return RUNTIME_NAMES.entrySet().stream().filter(entry -> used.contains(entry.getValue())).map(entry -> {
             RuntimeScript script = RUNTIME_SCRIPTS.get(entry.getKey());
-            return new RuntimeField(entry.getValue(), script.type(), USABLE_SCRIPT + script.source(), Map.of(
+            return new RuntimeField(entry.getValue(), script.type(),
+                    (lines ? USABLE_LINE_SCRIPT : USABLE_SCRIPT) + script.source(), Map.of(
                     "since", freshSince,
                     "now", now,
-                    "group", GROUP_VERTICAL,
-                    "vertical", verticals.getFirst(),
+                    "group", lines ? LINE_KEY : GROUP_VERTICAL,
+                    "vertical", lines ? VariantLines.lineKeyPrefix(vertical) : vertical,
                     "ownSeen", MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_TIMESTAMP),
                     "twinsSeen", MarketPriceFields.twinsPath(market, MarketPriceFields.MIN_PRICE_TIMESTAMP),
                     "ownExpires", MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_EXPIRES_AT),
@@ -247,10 +266,6 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
     }
 
     private String publicName(String field) {
-        return publicName(market, field);
-    }
-
-    private static String publicName(Market market, String field) {
         return RUNTIME_NAMES.keySet().stream().filter(name -> MarketPriceFields.path(market, name).equals(field))
                 .findFirst().orElse(null);
     }

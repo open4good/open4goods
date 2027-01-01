@@ -502,11 +502,13 @@ public class ApiConfig {
 	VerticalsConfigService verticalConfigsService(ResourcePatternResolver resolver, SerialisationService serialisationService, GoogleTaxonomyService googleTaxonomyService,
 			@Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides,
 			@Value("${" + BrandReliabilityFlag.VERTICALS_PROPERTY + ":}") String brandReliabilityVerticals,
-			@Value("${" + VerticalsConfigService.RESERVED_PLACES_VERTICALS_PROPERTY + ":}") String reservedPlacesVerticals) throws IOException {
+			@Value("${" + VerticalsConfigService.RESERVED_PLACES_VERTICALS_PROPERTY + ":}") String reservedPlacesVerticals,
+			@Value("${" + VerticalsConfigService.SCORE_WITHOUT_OFFERS_VERTICALS_PROPERTY + ":}") String scoreWithoutOffersVerticals) throws IOException {
 		// The V2 matrix takes BRAND_RELIABILITY in the verticals where the batch sets it (GOU-4406)
 		return new VerticalsConfigService(serialisationService, googleTaxonomyService, resolver, methodologyVersionOverrides,
 				ImpactScoreMethodology.parseBrandCriteriaVerticals(brandReliabilityVerticals),
-				ImpactScoreMethodology.parseBrandCriteriaVerticals(reservedPlacesVerticals));
+				ImpactScoreMethodology.parseBrandCriteriaVerticals(reservedPlacesVerticals),
+				ImpactScoreMethodology.parseBrandCriteriaVerticals(scoreWithoutOffersVerticals));
 	}
 
 

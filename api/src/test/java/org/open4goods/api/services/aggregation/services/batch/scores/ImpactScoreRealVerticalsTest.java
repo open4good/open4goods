@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.BrandReliabilityFlag;
@@ -63,6 +64,8 @@ import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.impactscore.ImpactScoreSnapshot;
+import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
@@ -72,12 +75,14 @@ import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
+import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
@@ -88,6 +93,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Runs the real scoring chain on every real vertical configuration, in production service order.
@@ -115,6 +121,10 @@ class ImpactScoreRealVerticalsTest {
     private static final long V3_ONE_CRITERION = 3200L;
     private static final long V3_EXCLUDED = 3201L;
     private static final long V3_OTHER_TYPE = 3202L;
+    /** Added to the ids of {@link #v3Products} for the same products without offers, never rated or rated. */
+    private static final long V3_WITHOUT_OFFERS = 10_000L;
+    private static final long V3_RATED_WITHOUT_OFFERS = 20_000L;
+    private static final long V3_EXTREME = 9999L;
 
     /**
      * ImpactScore, rank and position of {@link #products(VerticalConfig)} on every real vertical, recorded with the
@@ -1174,6 +1184,8 @@ class ImpactScoreRealVerticalsTest {
                 } else {
                     known += weight.getValue();
                     sum += weight.getValue() * score.getRelativ().getValue();
+                    assertThat(config.relative(vertical.getAttributesConfig().getAttributeConfigByKey(criterion), score.getValue()))
+                            .as("%s, the note a reader finds again", criterion).isEqualTo(score.getRelativ().getValue());
                 }
             }
             assertThat(meta.getRealWeightCoverage()).isCloseTo(known / total, within(1e-9));
@@ -1187,6 +1199,8 @@ class ImpactScoreRealVerticalsTest {
             assertThat(product.ecoscore()).as("ImpactScore of product %s", product.getId()).isNotNull();
             assertThat(product.ecoscore().getValue()).as("ImpactScore of product %s", product.getId())
                     .isCloseTo(4.0 * sum / total, within(1e-9));
+            assertThat(ImpactScoreBreakdown.ofStored(product, config))
+                    .as("the batch stores what a reader needs to explain product %s", product.getId()).isPresent();
             assertThat(product.ecoscore().getMetadatas())
                     .containsExactly(Map.entry("scaleRevision", config.getScaleRevision()));
         }
@@ -1213,6 +1227,14 @@ class ImpactScoreRealVerticalsTest {
         List<String> first = v3Notes(products, vertical);
         batch.batch(vertical);
         assertThat(v3Notes(products, vertical)).as("a second batch").isEqualTo(first);
+
+        // An EPREL completion run outside the batch changes the type, not the score
+        products.stream().filter(product -> product.getId() == V3_OTHER_TYPE).forEach(product -> {
+            assertThat(ImpactScoreBreakdown.ofStored(product, config)).isPresent();
+            product.getAttributes().getAll().get("DUCTEDTYPE").setValue("SINGLE_DUCT");
+            assertThat(ImpactScoreBreakdown.ofStored(product, config)).as("the detail is no longer the one of the score")
+                    .isEmpty();
+        });
     }
 
     /** GOU-5820: with a frozen scale, neither an extreme product nor a missing one changes the score of the others. */
@@ -1220,7 +1242,7 @@ class ImpactScoreRealVerticalsTest {
     @MethodSource("version3Verticals")
     void aProductMoreOrLessChangesNoOtherScoreInVersion3(VerticalConfig vertical, @TempDir Path logs) throws Exception {
         List<Product> cohort = v3Products(vertical);
-        aggregationFacadeService(logs).getScoringAggregator().score(cohort, vertical);
+        assertThat(scaleIdOfTheDay(vertical, cohort, logs, 15)).isEqualTo(vertical.getImpactScoreConfig().getScaleRevision());
         List<String> expected = v3Notes(cohort, vertical);
 
         List<Product> more = v3Products(vertical);
@@ -1228,15 +1250,306 @@ class ImpactScoreRealVerticalsTest {
         vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet()
                 .forEach(criterion -> giveValue(extreme, vertical, criterion, 400));
         more.add(extreme);
-        aggregationFacadeService(logs).getScoringAggregator().score(more, vertical);
+        assertThat(scaleIdOfTheDay(vertical, more, logs, 16)).as("same scale the day a product enters")
+                .isEqualTo(vertical.getImpactScoreConfig().getScaleRevision());
         assertThat(extreme.ecoscore()).as("rated between the frozen bounds").isNotNull();
         assertThat(extreme.ecoscore().getValue()).isBetween(0.0, 20.0);
         assertThat(v3Notes(more.subList(0, more.size() - 1), vertical)).as("one extreme product more").isEqualTo(expected);
 
         List<Product> less = new ArrayList<>(v3Products(vertical));
         less.removeFirst();
-        aggregationFacadeService(logs).getScoringAggregator().score(less, vertical);
+        assertThat(scaleIdOfTheDay(vertical, less, logs, 17)).as("same scale the day a product leaves")
+                .isEqualTo(vertical.getImpactScoreConfig().getScaleRevision());
         assertThat(v3Notes(less, vertical)).as("one product less").isEqualTo(expected.subList(1, expected.size()));
+    }
+
+    /** Scores a cohort, writes its history of January {@code day} and reads the {@code scaleId} of the scale file. */
+    private static String scaleIdOfTheDay(VerticalConfig vertical, List<Product> cohort, Path folder, int day)
+            throws Exception {
+        Map<String, AppliedScale> scales = aggregationFacadeService(folder).getScoringAggregator().score(cohort, vertical);
+        new ImpactScoreHistoryWriter(folder.resolve("history"), null, null,
+                Clock.fixed(Instant.parse("2027-01-" + day + "T10:00:00Z"), ZoneOffset.UTC)).write(vertical, cohort, scales);
+        return JsonMapper.builder().build()
+                .readTree(folder.resolve("history/" + vertical.getId() + "/2027-01-" + day + ".scale.json").toFile())
+                .get("scaleId").asString();
+    }
+
+    /**
+     * GOU-5820: a vertical of {@code impactscore.score-without-offers-verticals}. A product without offers that holds no
+     * score gets the criteria, the score and the assessment of the same product with offers, the statistics of the cohort
+     * and no rank. Nothing else changes: neither the cohort, nor the rated products without offers (GOU-5912), nor the
+     * history and the snapshot, nor what the batch reads and writes.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("version3Verticals")
+    void theProductsWithoutOffersAreScoredOutOfTheRanking(VerticalConfig vertical, @TempDir Path folder) throws Exception {
+        ImpactScoreConfig config = vertical.getImpactScoreConfig();
+        SerialisationService json = new SerialisationService();
+        BatchRun off = batchWithoutOffers(vertical, v3Products(vertical), folder.resolve("off"));
+        config.setScoredWithoutOffers(true);
+        BatchRun on = batchWithoutOffers(vertical, v3Products(vertical), folder.resolve("on"));
+
+        for (int i = 0; i < off.cohort().size(); i++) {
+            assertSameContent("a product with offers", stored(on.cohort().get(i)), stored(off.cohort().get(i)));
+        }
+        assertThat(on.cohort()).hasSameSizeAs(off.cohort());
+        assertThat(v3Notes(on.cohort(), vertical)).as("their scores, to the last digit")
+                .isEqualTo(v3Notes(off.cohort(), vertical));
+        assertSameContent("the history and the scale of the day", on.history(), off.history());
+        assertSameContent("the snapshot of the month", on.snapshot(), off.snapshot());
+        assertThat(on.repositoryCalls()).as("the batch reads and writes nothing more").isEqualTo(off.repositoryCalls());
+        assertThat(stored(on.elsewhere())).as("a product moved to another vertical")
+                .isEqualTo(stored(off.elsewhere()));
+        for (int i = 0; i < off.rated().size(); i++) {
+            assertSameContent("a rated product without offers", stored(on.rated().get(i)), stored(off.rated().get(i)));
+        }
+        assertThat(off.rated().getFirst().ecoscore().getValue()).as("rescored without the setting")
+                .isEqualTo(off.cohort().getFirst().ecoscore().getValue());
+
+        Map<Long, Product> twins = on.cohort().stream()
+                .collect(java.util.stream.Collectors.toMap(Product::getId, product -> product));
+        Set<String> frozen = new TreeSet<>(config.activeCriteriasPonderation().keySet());
+        frozen.add(Product.ECOSCORE_NAME);
+        String noRanking = json.toJson(new EcoScoreRanking());
+        int rated = 0;
+        for (int i = 0; i < on.withoutOffers().size(); i++) {
+            Product product = on.withoutOffers().get(i);
+            Product before = off.withoutOffers().get(i);
+            assertThat(json.toJson(product.getRanking())).isEqualTo(noRanking);
+            if (product.isExcluded()) {
+                assertThat(stored(product)).as("excluded: no score, as without the setting")
+                        .isEqualTo(stored(before));
+                continue;
+            }
+            assertThat(before.ecoscore()).as("without the setting, no score").isNull();
+            assertThat(before.getImpactScoreMeta().getMethodologyVersion()).isEqualTo(2);
+
+            assertThat(product.getImpactScoreMeta().getMethodologyVersion()).isEqualTo(3);
+            assertThat(ImpactScoreBreakdown.ofStored(product, config).isPresent())
+                    .as("the score of product %s is explained", product.getId()).isEqualTo(product.ecoscore() != null);
+            assertThat(product.getScores().values()).as("no rank").allSatisfy(score -> {
+                assertThat(score.getRanking()).isNull();
+                assertThat(score.getLowestScoreId()).isNull();
+                assertThat(score.getHighestScoreId()).isNull();
+            });
+            // Out of the frozen scale: the stored score stays, a composite of the former criteria goes
+            assertThat(product.getScores().get(DATA_QUALITY).getValue()).isEqualTo(7.0);
+            assertThat(vertical.getCompositeScores()).contains("DURABILITY");
+            assertThat(product.getScores()).doesNotContainKey("DURABILITY");
+            assertThat(product.getScores().keySet()).isSubsetOf(Stream.concat(frozen.stream(), Stream.of(DATA_QUALITY)).toList());
+
+            if (product.getId() == V3_EXTREME) {
+                assertThat(product.ecoscore().getValue()).isBetween(0.0, 20.0);
+                Score reference = twins.get(3000L).ecoscore();
+                assertThat(product.ecoscore().getAbsolute().getMin()).isEqualTo(reference.getAbsolute().getMin());
+                assertThat(product.ecoscore().getAbsolute().getMax()).isEqualTo(reference.getAbsolute().getMax());
+                assertThat(product.ecoscore().getAbsolute().getCount()).isEqualTo(reference.getAbsolute().getCount());
+                continue;
+            }
+            Product twin = twins.get(product.getId() - V3_WITHOUT_OFFERS);
+            assertThat(json.toJson(product.getImpactScoreMeta())).as("assessment of %s", product.getId())
+                    .isEqualTo(json.toJson(twin.getImpactScoreMeta()));
+            for (String name : frozen) {
+                Score score = product.getScores().get(name);
+                Score reference = twin.getScores().get(name);
+                assertThat(score == null).as("%s of %s", name, product.getId()).isEqualTo(reference == null);
+                if (score != null) {
+                    // The value of the product and the count, minimum, maximum and average of the cohort
+                    assertThat(json.toJson(score.getAbsolute())).as("%s of %s", name, product.getId())
+                            .isEqualTo(json.toJson(reference.getAbsolute()));
+                    assertThat(json.toJson(score.getRelativ())).as("%s of %s", name, product.getId())
+                            .isEqualTo(json.toJson(reference.getRelativ()));
+                    assertThat(score.getValue()).isEqualTo(reference.getValue());
+                    assertThat(score.getMetadatas()).isEqualTo(reference.getMetadatas());
+                }
+            }
+            rated += product.ecoscore() == null ? 0 : 1;
+
+            product.setScores(new java.util.HashMap<>(before.getScores()));
+            product.setImpactScoreMeta(before.getImpactScoreMeta());
+            assertThat(stored(product)).as("nothing but the scores, the assessment and the ranks")
+                    .isEqualTo(stored(before));
+        }
+        assertThat(rated).isGreaterThan(3);
+
+        // No product with offers in the whole vertical: the same scores, without statistics, for the rated ones too
+        BatchRun alone = batchWithoutOffers(vertical, List.of(), folder.resolve("alone"));
+        for (Product complete : List.of(alone.withoutOffers().getFirst(), alone.rated().getFirst())) {
+            assertThat(complete.ecoscore().getValue()).isEqualTo(twins.get(3000L).ecoscore().getValue());
+            assertThat(complete.ecoscore().getAbsolute().getCount()).isZero();
+            assertThat(complete.ecoscore().getAbsolute().getMin()).isNull();
+            assertThat(json.toJson(complete.getRanking())).isEqualTo(noRanking);
+        }
+    }
+
+    /** What a batch leaves with and without the setting, {@link #theProductsWithoutOffersAreScoredOutOfTheRanking}. */
+    private record BatchRun(List<Product> cohort, List<Product> withoutOffers, List<Product> rated, Product elsewhere,
+            String history, String snapshot, List<String> repositoryCalls) {
+    }
+
+    /**
+     * Batches {@code cohort}, the products of {@link #v3Products} without offers nor ImpactScore and with an extreme one,
+     * the same ones rated, and one product moved to another vertical. Each product without offers holds the other scores
+     * and the ranks of an older batch in version 2.
+     */
+    private static BatchRun batchWithoutOffers(VerticalConfig vertical, List<Product> cohort, Path folder)
+            throws Exception {
+        List<Product> withoutOffers = v3Products(vertical);
+        withoutOffers.forEach(product -> product.setId(product.getId() + V3_WITHOUT_OFFERS));
+        Product extreme = new Product(V3_EXTREME);
+        extreme.setVertical(vertical.getId());
+        vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet()
+                .forEach(criterion -> giveValue(extreme, vertical, criterion, 400));
+        withoutOffers.add(extreme);
+        List<Product> rated = v3Products(vertical);
+        rated.forEach(product -> product.setId(product.getId() + V3_RATED_WITHOUT_OFFERS));
+        Product elsewhere = new Product(V3_EXTREME + 1);
+        elsewhere.setVertical("elsewhere");
+        List<Product> all = new ArrayList<>(cohort);
+        all.addAll(withoutOffers);
+        all.addAll(rated);
+        all.add(elsewhere);
+        for (Product product : all.subList(cohort.size(), all.size())) {
+            product.setOffersCount(0);
+            for (String name : List.of(Product.ECOSCORE_NAME, DATA_QUALITY, "DURABILITY")) {
+                if (Product.ECOSCORE_NAME.equals(name) && withoutOffers.contains(product)) {
+                    continue;
+                }
+                Score score = new Score(name, Product.ECOSCORE_NAME.equals(name) ? 19.0 : 7.0);
+                score.setRanking(12);
+                score.setHighestScoreId(1L);
+                product.getScores().put(name, score);
+            }
+            product.getRanking().setGlobalPosition(3);
+            product.getRanking().setGlobalCount(12);
+            ImpactScoreMeta meta = new ImpactScoreMeta();
+            meta.setMethodologyVersion(2);
+            product.setImpactScoreMeta(meta);
+        }
+
+        ProductRepository repository = mock(ProductRepository.class);
+        when(repository.getProductsMatchingVerticalId(vertical)).thenAnswer(call -> all.stream());
+        BatchService batch = batchService(vertical, folder.resolve("logs"), repository);
+        batch.setImpactScoreHistoryWriter(new ImpactScoreHistoryWriter(folder.resolve("history"), null, null,
+                Clock.fixed(Instant.parse("2027-01-15T10:00:00Z"), ZoneOffset.UTC)));
+        ImpactScoreSnapshotRepository snapshots = mock(ImpactScoreSnapshotRepository.class);
+        batch.setImpactScoreSnapshotRepository(snapshots);
+
+        batch.batch(vertical);
+
+        SerialisationService json = new SerialisationService();
+        all.stream().filter(product -> product.getImpactScoreMeta() != null)
+                .forEach(product -> product.getImpactScoreMeta().setScoredAt(0));
+        ArgumentCaptor<ImpactScoreSnapshot> snapshot = ArgumentCaptor.forClass(ImpactScoreSnapshot.class);
+        verify(snapshots).save(snapshot.capture());
+        String history;
+        try (InputStream in = new GZIPInputStream(
+                Files.newInputStream(folder.resolve("history/" + vertical.getId() + "/2027-01-15.csv.gz")))) {
+            history = new String(in.readAllBytes(), StandardCharsets.UTF_8)
+                    + Files.readString(folder.resolve("history/" + vertical.getId() + "/2027-01-15.scale.json"));
+        }
+        return new BatchRun(cohort, withoutOffers, rated, elsewhere, history,
+                json.toJson(snapshot.getValue()).replaceAll("\"[a-zA-Z]*At\":\\d+", ""),
+                org.mockito.Mockito.mockingDetails(repository).getInvocations().stream()
+                        .map(call -> call.getMethod().getName() + call.getArguments().length
+                                + (call.getArguments().length == 1 && call.getArgument(0) instanceof java.util.Collection<?> page
+                                        ? " " + page.size() : ""))
+                        .toList());
+    }
+
+    /** The whole product, as the batch queues it for indexation, whatever the order of its maps. */
+    private static String stored(Product product) {
+        JsonMapper json = JsonMapper.builder()
+                .enable(tools.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
+        try {
+            return json.writeValueAsString(json.readValue(new SerialisationService().toJson(product), Object.class));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Same text and same decimal numbers. The batch sums over a set of products, whose order changes from one run to the
+     * next: only the last digits of a sum, an average or a deviation may differ.
+     */
+    private static void assertSameContent(String what, String actual, String expected) {
+        java.util.regex.Pattern decimal = java.util.regex.Pattern.compile("-?\\d+\\.\\d+(E-?\\d+)?");
+        assertThat(decimal.matcher(actual).replaceAll("#")).as(what).isEqualTo(decimal.matcher(expected).replaceAll("#"));
+        double[] numbers = decimal.matcher(expected).results().mapToDouble(number -> Double.parseDouble(number.group())).toArray();
+        double[] actuals = decimal.matcher(actual).results().mapToDouble(number -> Double.parseDouble(number.group())).toArray();
+        for (int i = 0; i < numbers.length; i++) {
+            assertThat(actuals[i]).as(what)
+                    .isCloseTo(numbers[i], org.assertj.core.data.Offset.offset(1e-9 * Math.max(1, Math.abs(numbers[i]))));
+        }
+    }
+
+    /**
+     * GOU-5912 and GOU-5820: a vertical goes from version 2 to version 3 and back, with a batch after each switch. A rated
+     * product without offers gets the score of its twin with offers each time, without a rank; the batch gives nothing to
+     * one that holds no score, except with {@code impactscore.score-without-offers-verticals}. Before the batch, only the
+     * twin keeps its score of version 2, and only under version 3.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("version3Verticals")
+    void aRatedProductWithoutOffersFollowsTheVersionOfItsVertical(VerticalConfig vertical, @TempDir Path logs)
+            throws Exception {
+        ImpactScoreConfig config = vertical.getImpactScoreConfig();
+        List<Product> offered = v3Products(vertical);
+        List<Product> withoutOffers = ratedByAnOlderMethod(v3Products(vertical));
+        withoutOffers.forEach(product -> product.setOffersCount(0));
+        List<Product> all = Stream.concat(offered.stream(), withoutOffers.stream()).toList();
+        ProductRepository repository = mock(ProductRepository.class);
+        when(repository.getProductsMatchingVerticalId(vertical)).thenAnswer(call -> all.stream());
+        BatchService batch = batchService(vertical, logs, repository);
+
+        for (int version : List.of(2, 3, 2)) {
+            List<Boolean> rated = withoutOffers.stream().map(product -> product.ecoscore() != null).toList();
+            boolean firstRun = withoutOffers.getFirst().getImpactScoreMeta().getMethodologyVersion() == null;
+            config.setMethodologyVersionOverride(version);
+            if (!firstRun) {
+                assertThat(ImpactScoreConfig.isCurrentMethodology(config, offered.getFirst())).isEqualTo(version == 3);
+                assertThat(ImpactScoreConfig.isCurrentMethodology(config, withoutOffers.getFirst())).isFalse();
+            }
+
+            batch.batch(vertical);
+
+            int scored = 0;
+            for (int i = 0; i < offered.size(); i++) {
+                Product product = withoutOffers.get(i);
+                Product twin = offered.get(i);
+                String what = "version %s, product %s".formatted(version, product.getId());
+                assertThat(product.getRanking().getGlobalPosition()).as(what).isZero();
+                assertThat(product.getScores().values()).as(what)
+                        .allSatisfy(score -> assertThat(score.getRanking()).isNull());
+                if (twin.isExcluded() || twin.ecoscore() == null || !rated.get(i)) {
+                    assertThat(product.ecoscore()).as(what).isNull();
+                    continue;
+                }
+                assertThat(product.ecoscore().getValue()).as(what).isEqualTo(twin.ecoscore().getValue());
+                assertThat(product.getImpactScoreMeta().getMethodologyVersion()).as(what).isEqualTo(version);
+                assertThat(product.getImpactScoreMeta().getMethodologyRevision()).as(what)
+                        .isEqualTo(config.getMethodologyRevision());
+                assertThat(ImpactScoreConfig.isCurrentMethodology(config, product)).as(what).isTrue();
+                scored++;
+            }
+            assertThat(scored).as("version %s", version).isGreaterThan(2);
+        }
+
+        // With the setting, the first batch scores the others apart, the second one like any rated product
+        config.setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V3);
+        config.setScoredWithoutOffers(true);
+        withoutOffers.forEach(product -> product.getScores().clear());
+        for (String run : List.of("first batch", "second batch")) {
+            batch.batch(vertical);
+            withoutOffers.forEach(product -> {
+                assertThat(product.getRanking().getGlobalPosition()).as(run).isZero();
+                assertThat(product.getScores().values()).as(run)
+                        .allSatisfy(score -> assertThat(score.getRanking()).isNull());
+                product.setId(product.getId() - 10_000L);
+            });
+            assertThat(v3Notes(withoutOffers, vertical)).as(run).isEqualTo(v3Notes(offered, vertical));
+            withoutOffers.forEach(product -> product.setId(product.getId() + 10_000L));
+        }
     }
 
     /**
@@ -1270,6 +1583,7 @@ class ImpactScoreRealVerticalsTest {
             if (product.ecoscore() != null) {
                 assertThat(product.ecoscore().getMetadatas())
                         .containsExactly(Map.entry("scaleRevision", config.getScaleRevision()));
+                assertThat(ImpactScoreBreakdown.ofStored(product, config)).as("explained to a reader").isPresent();
             }
         });
     }
@@ -1495,7 +1809,13 @@ class ImpactScoreRealVerticalsTest {
                     subset.add(criteria.get(bit));
                 }
             }
-            if (subset.size() < minSize) {
+            // A screen area density comes with its power: without it when the matrix weights both, no such product (monitor)
+            boolean impossible = subset.stream()
+                    .map(key -> vertical.getAttributesConfig().getAttributeConfigByKey(key))
+                    .filter(a -> a.scoreDerivationMethod() == ScoreDerivationMethod.SCREEN_AREA_DENSITY)
+                    .flatMap(a -> a.getScoreSources().stream())
+                    .anyMatch(source -> weights.containsKey(source) && !subset.contains(source));
+            if (subset.size() < minSize || impossible) {
                 continue;
             }
             double coverage = subset.stream().mapToDouble(weights::get).sum() / total;

@@ -25,6 +25,9 @@
         grow
         class="product-hero__pricing-tabs"
         :aria-label="t('product.hero.offerConditionsToggleAria')"
+        @update:model-value="
+          variantBucket?.chooseBucket($event as OfferCondition)
+        "
       >
         <v-tab
           v-for="panel in visiblePanels"
@@ -494,6 +497,23 @@ watch(visiblePanels, panels => {
     activeTab.value = panels[0]?.condition ?? 'new'
   }
 })
+
+// A phone with variants has one « Neuf / Occasion » choice for its swatches,
+// its price grid and these tabs (GOU-5764).
+const variantBucket = props.product.base?.variants
+  ? useVariantBucket(() => props.product)
+  : null
+watch(
+  () => variantBucket?.bucket.value,
+  value => {
+    if (
+      value &&
+      visiblePanels.value.some(({ condition }) => condition === value)
+    ) {
+      activeTab.value = value
+    }
+  }
+)
 </script>
 
 <style scoped>

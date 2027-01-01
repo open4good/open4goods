@@ -174,6 +174,10 @@ impactscore:
   # impactscores/<vertical>.yml, GOU-5744): the order changes, no score does. Blank: none. A vertical without that block
   # (air-conditioner) stops the start. front-api declares the same value, profile by profile (BrandCriteriaVerticalsParityTest).
   reserved-places-verticals: ""
+  # Verticals in ImpactScore version 3 whose products without offers nor score are scored too, out of the ranking
+  # (docs/impactscore/v3-design.md, 9). Blank: none. A vertical that is not in version 3 stops the start: list it in the
+  # profile where it is. front-api and ui declare the same value, profile by profile (BrandCriteriaVerticalsParityTest).
+  score-without-offers-verticals: ""
 
 # Same product under several GTINs (ADR 0027, GOU-5502). The batch judges the duplicate pages in every vertical and
 # stores the verdict (modelGroup). enabled-verticals: comma-separated verticals whose joined pages are used in this
@@ -197,7 +201,7 @@ variants:
 # global index, then writes it with every product of the vertical. The front-api and ui application.yml hold the same
 # list (BrandCriteriaVerticalsParityTest of front-api); a new vertical is added to the three files in its own PR.
 product-index:
-  vertical-indexes: tv,smartphones,laptop,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
+  vertical-indexes: tv,smartphones,laptop,monitor,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
 
 # EPREL matching precision rules (GOU-3278); set a switch to false to turn its rule off without a revert.
 eprel-matching:
