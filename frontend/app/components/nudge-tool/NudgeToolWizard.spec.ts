@@ -562,12 +562,18 @@ describe('NudgeToolWizard', () => {
             wrapper.find('.nudge-wizard__window-wrapper').element
         ).toBe(initialCategoryChosen)
 
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus')
         detail.resolve(detailOf('tv'))
         await flushPromises()
         expect(activeStep()).toBe('group-price')
         expect(
           document.activeElement === wrapper.find('.header-stub h2').element
         ).toBe(initialCategoryChosen)
+        // The visitor may have scrolled away while the questions were on their way.
+        expect(focus.mock.calls).toEqual(
+          initialCategoryChosen ? [[{ preventScroll: true }]] : []
+        )
+        focus.mockRestore()
         wrapper.unmount()
       }
     })
