@@ -2,6 +2,7 @@ package org.open4goods.nudgerfrontapi.service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -9,8 +10,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.localization.Edition;
@@ -20,6 +24,7 @@ import org.open4goods.model.price.OfferValidity;
 import org.open4goods.model.product.LineSummary;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.VariantLines;
@@ -30,6 +35,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.VariantAxis;
 import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
+import org.open4goods.nudgerfrontapi.dto.product.ProductLineDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
@@ -43,8 +49,9 @@ import org.springframework.stereotype.Service;
  * its best offer is fresh ({@link OfferFreshnessService}), and drops a variant whose page left the vertical since the
  * last pass.
  *
- * <p>A product page asks once, through {@link #page}: the swatches and the grid under {@code variants.enabled}
- * (GOU-5764) and the Google product group under {@code variants.google} (GOU-5765) share one request.</p>
+ * <p>The lists read the lines ({@link #card}, GOU-5763) of the verticals whose variants are on
+ * ({@code variants.enabled}). A product page asks once, through {@link #page}: the swatches and the grid under the same
+ * flag (GOU-5764) and the Google product group under {@code variants.google} (GOU-5765) share one request.</p>
  */
 @Service
 public class ProductVariantsService {
@@ -176,6 +183,90 @@ public class ProductVariantsService {
     }
 
     /**
+     * What the card of a line head shows (GOU-5763). Reads nothing more: the pages of the line are the ones stored on the
+     * head, that the pass of the api keeps up to date, without the check of {@link #page}.
+     *
+     * @param product entry of a list with one entry per line, its source with {@code modelGroup}
+     * @param vConfig the vertical of the product
+     * @param edition edition of the site
+     * @param bucket  condition bucket that the filters of the list ask for, {@code null} for both
+     * @return the line, {@code null} without fresh price: the card then shows the offers of the page
+     */
+    public ProductLineDto card(Product product, VerticalConfig vConfig, Edition edition, ProductCondition bucket) {
+        Line line = line(product, edition);
+        if (line == null || line.prices() == null) {
+            return null;
+        }
+        ProductModelGroup group = product.getModelGroup();
+        List<VariantList.Variant> pages = group.getVariants() == null || group.getVariants().pages() == null ? List.of()
+                : group.getVariants().pages().stream().filter(page -> VariantLines.isInLine(group, page)).toList();
+        ProductLineDto.Price newPrice = price(ProductCondition.NEW, line, pages, product, vConfig, edition);
+        ProductLineDto.Price usedPrice = price(ProductCondition.OCCASION, line, pages, product, vConfig, edition);
+        List<ProductCondition> shown = Stream.of(ProductCondition.NEW, ProductCondition.OCCASION)
+                .filter(condition -> bucket == null || bucket == condition).toList();
+        int offersCount = shown.stream().map(line.prices()::of).filter(Objects::nonNull).map(BestPrice::offersCount)
+                .filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
+        ProductLineDto.Price bestPrice = Stream.of(newPrice, usedPrice).filter(Objects::nonNull)
+                .filter(price -> shown.contains(price.condition()))
+                .min(Comparator.comparing(ProductLineDto.Price::price)).orElse(null);
+        return new ProductLineDto(offersCount, bestPrice, newPrice, usedPrice, colors(pages, vConfig, edition));
+    }
+
+    /** Lowest price of the line in a bucket, with the page that has it: the head when none is stored with it. */
+    private ProductLineDto.Price price(ProductCondition bucket, Line line, List<VariantList.Variant> pages,
+            Product head, VerticalConfig vConfig, Edition edition) {
+        BestPrice best = line.prices().of(bucket);
+        if (best == null) {
+            return null;
+        }
+        String page = pages.stream().filter(variant -> freshPrice(variant, bucket, edition) <= best.price())
+                .map(variant -> path(variant, vConfig, edition)).filter(Objects::nonNull).findFirst()
+                .orElseGet(() -> ProductCanonicalUrl.fullSlug(head, vConfig, edition));
+        return new ProductLineDto.Price(bucket, best.price(), edition.market().currency(), page);
+    }
+
+    /**
+     * One entry per shade, which opens its cheapest page. A page whose shade is unknown, or only names its colour, shows
+     * no swatch next to the shades of that colour: it may be one of them.
+     */
+    private List<ProductLineDto.Color> colors(List<VariantList.Variant> pages, VerticalConfig vConfig,
+            Edition edition) {
+        Colours colours = Colours.of(vConfig);
+        Map<String, Map<String, ProductLineDto.Color>> byColor = new TreeMap<>();
+        pages.stream().filter(page -> path(page, vConfig, edition) != null)
+                .sorted(Comparator.comparingDouble(page -> Math.min(freshPrice(page, ProductCondition.NEW, edition),
+                        freshPrice(page, ProductCondition.OCCASION, edition))))
+                .forEach(page -> {
+                    Colour colour = colours.read(page.color(), page.shade(), edition);
+                    if (StringUtils.isNotBlank(colour.code())) {
+                        byColor.computeIfAbsent(colour.code(), code -> new TreeMap<>())
+                                .putIfAbsent(StringUtils.defaultString(colour.shade()), new ProductLineDto.Color(page.gtin(),
+                                        colour.code(), colour.shade(),
+                                        colour.label() == null ? colour.code() : colour.label(),
+                                        path(page, vConfig, edition)));
+                    }
+                });
+        return byColor.values().stream().flatMap(shades -> {
+            if (shades.size() > 1) {
+                shades.remove("");
+            }
+            return shades.values().stream();
+        }).toList();
+    }
+
+    /** Fresh price of a page of the line in a bucket, infinite without any. */
+    private double freshPrice(VariantList.Variant page, ProductCondition bucket, Edition edition) {
+        VariantPrices prices = page.prices() == null ? null : fresh(page.prices().get(edition.market()));
+        BestPrice best = prices == null ? null : prices.of(bucket);
+        return best == null ? Double.POSITIVE_INFINITY : best.price();
+    }
+
+    private static String path(VariantList.Variant variant, VerticalConfig vConfig, Edition edition) {
+        Map<String, String> slugs = variant.url();
+        return slugs == null || slugs.isEmpty() ? null : ProductCanonicalUrl.fullSlugOfSlugs(slugs, vConfig, edition);
+    }
+
+    /**
      * What the page of a product shows of the variants of its model. Reads in one request the vertical and the line of
      * the other products, to drop one that left the vertical since the last pass, and their name: every page of a line
      * publishes to Google the name of its line head ({@link VariantLines#lineName}, GOU-5783). Reads nothing when both flags
@@ -271,7 +362,7 @@ public class ProductVariantsService {
 
     /** The attribute of the colour axis, {@code null} when the matrix declares none. */
     private static AttributeConfig colourAxis(VerticalConfig vConfig) {
-        return vConfig.getAttributesConfig().getConfigs().stream()
+        return vConfig == null ? null : vConfig.getAttributesConfig().getConfigs().stream()
                 .filter(attribute -> attribute.getGovernance() != null
                         && attribute.getGovernance().variantAxis() != null
                         && attribute.getGovernance().variantAxis().role() == VariantAxis.Role.SECONDARY)
@@ -290,28 +381,40 @@ public class ProductVariantsService {
         static Colours of(VerticalConfig vConfig) {
             AttributeConfig axis = colourAxis(vConfig);
             return new Colours(axis,
-                    vConfig.getVariants() == null ? Map.of()
+                    vConfig == null || vConfig.getVariants() == null ? Map.of()
                             : vConfig.getVariants().getShades().entrySet().stream().collect(
                                     Collectors.toMap(entry -> plain(entry.getKey()), entry -> entry, (a, b) -> a)),
                     axis == null ? Set.of()
                             : axis.getMappings().keySet().stream().map(ProductVariantsService::plain)
                                     .collect(Collectors.toSet()));
         }
+
+        /**
+         * The colour of a variant, ready to display. The shade is a phrase of the French titles: French editions show it
+         * as the vocabulary of the vertical writes it ("Bleu nuit"), unless it only names the colour ("NOIRE", "BLACK");
+         * the others show the label of the colour.
+         */
+        Colour read(String color, String phrase, Edition edition) {
+            Map.Entry<String, String> known = phrase == null ? null : shades.get(phrase);
+            String code = known == null ? color : known.getValue();
+            String shade = known == null || phrase.equals(code) || names.contains(phrase) ? null : known.getKey();
+            return new Colour(code, shade, shade != null && Locale.FRENCH.getLanguage().equals(edition.language())
+                    ? StringUtils.capitalize(shade)
+                    : axis == null ? null : axis.valueLabel(code, edition.language()));
+        }
     }
 
     /**
-     * The colour of a variant, ready to display. The shade is a phrase of the French titles: French editions show it as
-     * the vocabulary of the vertical writes it ("Bleu nuit"), unless it only names the colour ("NOIRE", "BLACK"); the
-     * others show the label of the colour.
+     * @param code  colour code of the shade, else of the product, {@code null} when unknown
+     * @param shade shade as the vocabulary writes it, {@code null} when unknown or when it only names the colour
+     * @param label shade or colour in the language of the edition, {@code null} when unknown
      */
+    private record Colour(String code, String shade, String label) {
+    }
+
     private static ModelVariant modelVariant(Variant variant, Colours colours, Edition edition) {
-        Map.Entry<String, String> shade = variant.shade() == null ? null : colours.shades().get(variant.shade());
-        String color = shade == null ? variant.color() : shade.getValue();
-        String label = colours.axis() == null ? null : colours.axis().valueLabel(color, edition.language());
-        boolean named = shade != null && !variant.shade().equals(color) && !colours.names().contains(variant.shade());
-        return new ModelVariant(variant, color, named ? shade.getKey() : null,
-                named && Locale.FRENCH.getLanguage().equals(edition.language()) ? StringUtils.capitalize(shade.getKey())
-                        : label);
+        Colour colour = colours.read(variant.color(), variant.shade(), edition);
+        return new ModelVariant(variant, colour.code(), colour.shade(), colour.label());
     }
 
     private static String plain(String words) {
@@ -359,9 +462,7 @@ public class ProductVariantsService {
             if (!current && !lineKeys.containsKey(id)) {
                 continue;
             }
-            Map<String, String> slugs = variant.url();
-            String url = slugs == null || slugs.isEmpty() ? null
-                    : ProductCanonicalUrl.fullSlugOfSlugs(slugs, vConfig, edition);
+            String url = path(variant, vConfig, edition);
             VariantPrices prices = variant.prices() == null ? null : fresh(variant.prices().get(edition.market()));
             variants.add(new Variant(variant.gtin(), current ? group.getLineKey() : lineKeys.get(id),
                     variant.storage(), variant.memory(), variant.color(), variant.shade(), url, prices, current));

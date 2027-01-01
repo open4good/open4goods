@@ -27,6 +27,8 @@ import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductIndexability;
+import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.PrefixedAttrText;
@@ -753,6 +755,30 @@ public class ProductSeoMetaService {
             }
         }
         return null;
+    }
+
+    /**
+     * Name of the line of a product in a list (ADR 0031, GOU-5763): brand, commercial name and storage capacity, never
+     * the colour; then its memory when the model comes with several for that capacity ({@code 256 Go, 8 Go RAM}).
+     *
+     * @param product page that heads the line
+     * @param edition edition of the site, drives the capacity unit
+     * @return the name, or {@code null} without brand or on a page not proven to be its model and capacity,
+     *         or moved to another vertical since the batch
+     */
+    public String lineLabel(Product product, Edition edition) {
+        ProductModelGroup group = product.getModelGroup();
+        if (group == null || group.getConfidence() != ProductModelGroup.Confidence.CERTAIN
+                || !Objects.equals(group.getVertical(), product.getVertical())
+                || !StringUtils.hasText(group.getName()) || !StringUtils.hasText(product.brand())) {
+            return null;
+        }
+        String capacity = storageLabel(product, edition);
+        Double memory = capacity == null ? null : VariantLines.lineMemory(group);
+        return normalizeSpaces(displayBrand(product.brand()) + " " + group.getName()
+                + (capacity == null ? "" : " " + capacity)
+                + (memory == null ? "" : ", " + EditionTexts.text(edition, "unit.gigabytes",
+                        String.valueOf(Math.round(memory))) + " RAM"));
     }
 
     /**

@@ -771,7 +771,8 @@ names another model, to `followingWords` when it does not, to `shades` when it i
 
 - `variants.enabled` (vertical YAML, `false` in `_default.yml` and `smartphones.yml`): turns the variants on.
   The batch then carries the offers of the `SAME_PRODUCT` pages (`modelGroup.twins`, lot 1 code), the product page
-  shows them with its own, and its answer carries `base.variants` (GOU-5764).
+  shows them with its own, and its answer carries `base.variants` (GOU-5764). The cards and counts of the category hold
+  one entry per line (GOU-5763, `front-api/README.md`, "One entry per line").
 - `variants.google` (`false`): sends the variants to Google (GOU-5765). The page of a line of two variant heads or more
   carries `base.productGroup`, which the frontend renders as a `ProductGroup` (`productGroupID` =
   `VariantLines.productGroupId`, 32 hexadecimal characters of the SHA-256 of the line key; `variesBy` color;
@@ -787,7 +788,7 @@ names another model, to `followingWords` when it does not, to `shades` when it i
   likewise for the page and the sitemap, not for the CSS feed. `BrandCriteriaVerticalsParityTest` checks both
   lists. An unknown vertical in the api list stops the startup.
 - The lot 1 readers (lists, near model, Google CSS feed, page) stay off for `smartphones`, which
-  `SameProductGroups` never concerns; the brand top keeps the pages of a line apart.
+  `SameProductGroups` never concerns; the brand top keeps one page per named model, once the variants are on.
 
 **Line summary and variants (GOU-5760, `VariantSummaries`, model).** The batch also stores, from the pages of the
 named model:
@@ -805,7 +806,8 @@ A fresh offer is valid now and seen in the last `maxOfferAge`, as for the twins.
 `variants.enabled-verticals` turns on, and writes a page only when a value changed or an expiry is near; its
 script does nothing when the line of the page changed since the read. In front-api, `ProductVariantsService` reads
 them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. The product page calls it
-once, for `base.productGroup` and `base.variants`.
+once, for `base.productGroup` and `base.variants`. Its `card` gives the lists the line of a head from the stored summary,
+without that read.
 
 **Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
 unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product,
