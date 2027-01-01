@@ -851,13 +851,6 @@ useHead(() => ({
   flex-direction: column
   gap: clamp(1.5rem, 4vw, 2.25rem)
 
-.home-page__stack--compact
-  gap: clamp(1.25rem, 3vw, 2rem)
-
-@media (min-width: 1100px)
-  .home-page__stack--two-columns
-    grid-template-columns: repeat(2, 1fr)
-
 .home-page__section
   width: 100%
 
@@ -894,63 +887,4 @@ useHead(() => ({
     opacity: 1
     transform: none
     transition: none
-
-.home-contact-redirect__card
-  border: 1px solid rgb(var(--v-theme-surface-primary-080))
-  background: linear-gradient(135deg, rgba(var(--v-theme-surface-card), 0.35) 0%, rgb(var(--v-theme-surface-page)) 100%)
-
-.home-contact-redirect__content
-  display: grid
-  grid-template-columns: 1fr
-  gap: var(--space-16)
-  align-items: center
-  padding: clamp(1.5rem, 4vw, 2.25rem)
-
-.home-contact-redirect__texts
-  display: flex
-  flex-direction: column
-  gap: var(--space-8)
-
-.home-contact-redirect__eyebrow
-  align-self: flex-start
-  padding: var(--space-4) var(--space-16)
-  border-radius: var(--radius-pill, 999px)
-  background: rgb(var(--v-theme-surface-primary-120))
-  color: rgb(var(--v-theme-action-secondary))
-  letter-spacing: 0.08em
-  text-transform: uppercase
-  font-weight: 700
-  font-size: 0.85rem
-  margin: 0
-
-.home-contact-redirect__title
-  font-size: clamp(1.6rem, 3vw, 2rem)
-  margin: 0
-  color: rgb(var(--v-theme-text-primary))
-
-.home-contact-redirect__subtitle
-  margin: 0
-  color: rgb(var(--v-theme-text-secondary))
-  font-size: 1.05rem
-  line-height: 1.5
-
-.home-contact-redirect__form
-  display: flex
-  flex-direction: column
-  gap: var(--space-12)
-
-.home-contact-redirect__actions
-  display: flex
-  gap: var(--space-12)
-  flex-wrap: wrap
-  align-items: center
-
-.home-contact-redirect__helper
-  margin: 0
-  color: rgba(var(--v-theme-text-primary), 0.72)
-  font-size: 0.95rem
-
-@media (min-width: 960px)
-  .home-contact-redirect__content
-    grid-template-columns: 1.1fr 1fr
 </style>

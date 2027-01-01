@@ -176,12 +176,6 @@ const resolveCardStyle = (index: number) => {
 
 // .home-section__inner styles now handled by utility classes: d-flex flex-column ga-3 mx-auto + inline style
 
-.home-section__header
-  max-width: 760px
-  display: flex
-  flex-direction: column
-  gap: var(--space-12)
-
 .home-section__cta
   align-self: flex-start
   margin-top: var(--space-4)
@@ -199,9 +193,6 @@ const resolveCardStyle = (index: number) => {
 .home-blog__grid
   --v-gutter-x: clamp(1.5rem, 4vw, 2.5rem)
   --v-gutter-y: clamp(1.5rem, 4vw, 2.5rem)
-
-.home-blog__col
-  display: flex
 
 .home-blog__item
   // text-decoration-none d-flex flex-grow-1 now handled by utility classes
