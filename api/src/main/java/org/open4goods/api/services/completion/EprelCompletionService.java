@@ -91,6 +91,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private static final Logger BRAND_EQUIVALENCE_LOGGER =
 			LoggerFactory.getLogger(EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER);
 
+	/** Matches by a reference a merchant gives, and its divergences, written to {@code eprel-match.log} (GOU-5915). */
+	private static final Logger MERCHANT_REFERENCE_LOGGER =
+			LoggerFactory.getLogger(EprelMatchMetrics.MERCHANT_REFERENCE_LOGGER);
+
 	private static final long HOUR_MS = 3600L * 1000;
 	private static final long DAY_MS = 24 * HOUR_MS;
 	/** Zone of the batch day, which gives the refresh day of a matched product. */
@@ -146,6 +150,15 @@ public class EprelCompletionService extends AbstractCompletionService {
 
 	/** Trace of a match by the reference written in the GTIN (GOU-5071), see {@link Product#EPREL_GTIN_REFERENCE_CODE}. */
 	private static final String GTIN_REFERENCE_CODE = Product.EPREL_GTIN_REFERENCE_CODE;
+
+	/** Trace of a match by a merchant reference (GOU-5915), see {@link Product#EPREL_MERCHANT_REFERENCE_CODE}. */
+	private static final String MERCHANT_REFERENCE_CODE = Product.EPREL_MERCHANT_REFERENCE_CODE;
+
+	/** EPREL registration number in a merchant value, alone or in a link ({@code .../qr/2261267}). */
+	private static final Pattern REGISTRATION_NUMBER_PATTERN = Pattern.compile("(?<!\\d)\\d{5,8}(?!\\d)");
+
+	/** Shortest compact model number read in a merchant value: Apple registers {@code A3268}. */
+	private static final int MIN_MERCHANT_MODEL_LENGTH = 4;
 
 	/** Purely numeric word of a label, as long as a reference written in a GTIN or longer. */
 	private static final Pattern NUMERIC_WORD_PATTERN = Pattern.compile("(?<![\\p{L}\\d])\\d{5,}(?![\\p{L}\\d])");
@@ -231,7 +244,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 * and one holding a model that only a code shared by several models proves (GOU-4943), see {@link #unprovenModels}.
 	 *
 	 * <p>A product matched by the reference written in its GTIN (GOU-5071) is searched again at once when the rule no
-	 * longer reads one: the search removes that match and the model it gave.
+	 * longer reads one: the search removes that match and the model it gave. So is a product matched by a merchant
+	 * reference (GOU-5915) when the rule is off or the merchants no longer give one.
 	 */
 	@Override
 	public boolean shouldProcess(VerticalConfig vertical, Product data) {
@@ -255,6 +269,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 			return true;
 		}
 		if (data.getDatasourceCodes().containsKey(GTIN_REFERENCE_CODE) && gtinReference(data).isEmpty()) {
+			return true;
+		}
+		if (data.getDatasourceCodes().containsKey(MERCHANT_REFERENCE_CODE) && merchantReferences(data).isEmpty()) {
 			return true;
 		}
 		if (data.getEprelDatas() != null) {
@@ -324,26 +341,27 @@ public class EprelCompletionService extends AbstractCompletionService {
 		return searchSignature(data.gtin(),
 				signatureModels(models, numericModelCandidates(data), suffixlessModelCandidates(data, models),
 						titleReferenceInputs(data), smartphoneReferenceInputs(vertical, data), curatedMatchInputs(vertical, data),
-						gtinReferenceInputs(data)),
+						gtinReferenceInputs(data), merchantReferences(data).signatureInputs()),
 				vertical == null ? null : vertical.getEprelGroupNames());
 	}
 
 	/**
 	 * Model inputs of the signature: the model candidates, then the numeric references, then the references without
 	 * suffix, then the title and smartphone references markers, then the curated table number, then the reference
-	 * written in the GTIN. A product without numeric reference, suffix nor marker keeps the signature it had before
-	 * GOU-3281; a marker makes a product left without match searched again once when its rule is turned on or off, or
-	 * its table entry changes.
+	 * written in the GTIN, then the references the merchants give (GOU-5915). A product without numeric reference,
+	 * suffix nor marker keeps the signature it had before GOU-3281; a marker makes a product left without match searched
+	 * again once when its rule is turned on or off, or its table entry changes.
 	 */
 	private static List<String> signatureModels(List<String> models, List<String> numericModels,
 			List<String> suffixlessModels, List<String> titleReferences, List<String> smartphoneReferences,
-			List<String> curatedMatches, List<String> gtinReferences) {
+			List<String> curatedMatches, List<String> gtinReferences, List<String> merchantReferences) {
 		if (numericModels.isEmpty() && suffixlessModels.isEmpty() && titleReferences.isEmpty()
-				&& smartphoneReferences.isEmpty() && curatedMatches.isEmpty() && gtinReferences.isEmpty()) {
+				&& smartphoneReferences.isEmpty() && curatedMatches.isEmpty() && gtinReferences.isEmpty()
+				&& merchantReferences.isEmpty()) {
 			return models;
 		}
 		return Stream.of(models, numericModels, suffixlessModels, titleReferences, smartphoneReferences, curatedMatches,
-				gtinReferences).flatMap(List::stream).toList();
+				gtinReferences, merchantReferences).flatMap(List::stream).toList();
 	}
 
 	/** GTIN reference input of the signature: the reference the GTIN gives when the rule reads one (GOU-5071). */
@@ -473,7 +491,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 		data.getDatasourceCodes().put(EPREL_SEARCH_SIGNATURE_CODE, searchSignature(data.gtin(),
 				signatureModels(models, numericModels, suffixlessModels, titleReferenceInputs(data),
 						smartphoneReferenceInputs(vertical, data), curatedMatchInputs(vertical, data),
-						gtinReferenceInputs(data)),
+						gtinReferenceInputs(data), merchantReferences(data).signatureInputs()),
 				vertical.getEprelGroupNames()));
 		// The trace of a curated match changes only at the outcomes below: an exception keeps it, and the match stays
 		// removable.
@@ -574,6 +592,14 @@ public class EprelCompletionService extends AbstractCompletionService {
 			curatedMatch = selected.isPresent();
 			curatedModel = entry.map(EprelCuratedMatchTable.Entry::displayModel).orElse(null);
 		}
+		// After every other rule, ambiguity included: the merchant names the record itself (GOU-5915).
+		boolean merchantMatch = false;
+		if (selected.isEmpty()) {
+			selected = selectMerchantReference(data, vertical);
+			merchantMatch = selected.isPresent();
+		} else {
+			logMerchantDivergence(data, selected.get(), vertical);
+		}
 
 		// The model shown by the table leaves with its match, and comes back below with a new one (GOU-5429). An
 		// exception above keeps both.
@@ -586,6 +612,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 			data.getDatasourceCodes().remove(CURATED_MATCH_CODE);
 			data.getDatasourceCodes().remove(GTIN_REFERENCE_CODE);
 			data.removeDatasourceData(getDatasourceName());
+			// After the removal, which keeps the brand that proved the merchant reference.
+			data.getDatasourceCodes().remove(MERCHANT_REFERENCE_CODE);
 			markCompletionAttempt(data);
 			return;
 		}
@@ -601,6 +629,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 			// sold by one merchant looks borrowed from that match (GOU-4964). A curated match may have taught it.
 			String titledBrand = !curatedBefore && titlesName(data, data.brand()) ? data.brand() : null;
 			data.removeDatasourceData(getDatasourceName());
+			data.getDatasourceCodes().remove(MERCHANT_REFERENCE_CODE);
 			if (titledBrand != null && StringUtils.isBlank(data.brand())) {
 				data.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, titledBrand);
 			}
@@ -630,18 +659,25 @@ public class EprelCompletionService extends AbstractCompletionService {
 			// not keep the value of another appliance, and products replaced earlier are cleaned too (GOU-4943, as
 			// GOU-4166). The aggregation offers the EPREL brand again; the datasource code is written back below.
 			data.removeDatasourceData(getDatasourceName());
+			if (merchantMatch) {
+				data.getDatasourceCodes().put(MERCHANT_REFERENCE_CODE,
+						Long.valueOf(selected.get().getEprelRegistrationNumber()));
+			} else {
+				data.getDatasourceCodes().remove(MERCHANT_REFERENCE_CODE);
+			}
 			data.setEprelDatas(eprelData);
 			data.getExternalIds().setEprel(eprelData.getEprelRegistrationNumber());
 			// A numeric match equals a product reference already; a suffix match is equal without suffixes only; a
-			// title, smartphone reference or curated match proves the record, not a product reference.
+			// title, smartphone, curated or merchant reference match proves the record, not a product reference.
 			if (gtinReferenceMatch) {
 				// The reference is the product's own: it becomes its model when the catalogue gives none.
 				logger.info("GTIN reference of {} matched EPREL {}, model {}", data, eprelData.getEprelRegistrationNumber(),
 						data.adoptEprelRecordModel() ? "taken from the record" : "kept");
-			} else if (numericMatch || suffixMatch || titleMatch || smartphoneMatch || curatedMatch) {
+			} else if (numericMatch || suffixMatch || titleMatch || smartphoneMatch || curatedMatch
+					|| merchantMatch) {
 				logger.info("Keeping {} model of {}: matched EPREL {}",
 						numericMatch ? "numeric" : suffixMatch ? "suffixed" : titleMatch ? "titled"
-								: smartphoneMatch ? "smartphone" : "curated", data,
+								: smartphoneMatch ? "smartphone" : curatedMatch ? "curated" : "merchant", data,
 						eprelData.getEprelRegistrationNumber());
 				if (curatedMatch && data.adoptCuratedModel(curatedModel)) {
 					logger.info("Model {} of {} shown from its curated table entry", data.model(), data);
@@ -1263,6 +1299,179 @@ public class EprelCompletionService extends AbstractCompletionService {
             return Optional.empty();
         }
         return selected;
+    }
+
+    /**
+     * References to an EPREL record that merchants give in the raw attributes of the product (GOU-5915).
+     *
+     * @param codes EPREL registration numbers
+     * @param models model numbers of the manufacturer, as registered in EPREL ({@code A3268})
+     */
+    private record MerchantReferences(List<String> codes, List<String> models)
+    {
+        private static final MerchantReferences NONE = new MerchantReferences(List.of(), List.of());
+
+        private boolean isEmpty()
+        {
+            return codes.isEmpty() && models.isEmpty();
+        }
+
+        /** Inputs of the search signature: a new merchant reference starts a new search at once. */
+        private List<String> signatureInputs()
+        {
+            return Stream.concat(codes.stream().map(code -> "merchant-code:" + code),
+                    models.stream().map(model -> "merchant-model:" + model)).toList();
+        }
+    }
+
+    /**
+     * Reads the EPREL codes and the model numbers the merchants give, in a stable order.
+     *
+     * @param product source product
+     * @return the references, empty when {@code eprel-matching.merchant-references} is off
+     */
+    private MerchantReferences merchantReferences(Product product)
+    {
+        EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        if (!matching.isMerchantReferences())
+        {
+            return MerchantReferences.NONE;
+        }
+        List<String> codes = merchantValues(product, matching.getMerchantCodeAttributes())
+                .flatMap(value -> REGISTRATION_NUMBER_PATTERN.matcher(value).results().map(MatchResult::group))
+                .distinct().sorted().toList();
+        List<String> models = merchantValues(product, matching.getMerchantModelAttributes())
+                .flatMap(CODE_SEPARATOR::splitAsStream)
+                .map(String::trim)
+                .filter(model -> {
+                    String compact = ProductModelCandidateHelper.compactModel(model);
+                    return compact != null && compact.length() >= MIN_MERCHANT_MODEL_LENGTH
+                            && compact.chars().anyMatch(Character::isDigit);
+                })
+                .distinct().sorted().toList();
+        return new MerchantReferences(codes, models);
+    }
+
+    /** Values that the sources other than EPREL give to the raw attributes of these names. */
+    private Stream<String> merchantValues(Product product, List<String> attributeNames)
+    {
+        return attributeNames.stream()
+                .map(name -> product.getAttributes().getAll().get(IdHelper.normalizeAttributeName(name)))
+                .filter(Objects::nonNull)
+                .flatMap(attribute -> attribute.getSource().stream())
+                .filter(source -> !EPREL_DS_NAME.equals(source.getDataSourcename()))
+                .map(SourcedAttribute::getValue)
+                .filter(StringUtils::isNotBlank);
+    }
+
+    /**
+     * Matches a product left without match by every other rule to the record a merchant names (GOU-5915): by its EPREL
+     * registration number first, then by the model number of the manufacturer, which merchants get wrong more often
+     * (A3459 beside the code of A3460). The record must be in the groups of the vertical, of the catalogue brand, and
+     * name no other GTIN; a set is left out for a unit sold alone, and so is a record another code of the product
+     * contradicts ({@link #hasConflictingCode}). Records of several models give no match, and the model number does not
+     * settle several codes.
+     *
+     * @param product product being completed
+     * @param vertical vertical giving the EPREL groups
+     * @return the record, or empty
+     */
+    private Optional<EprelProduct> selectMerchantReference(Product product, VerticalConfig vertical)
+    {
+        MerchantReferences references = merchantReferences(product);
+        if (references.isEmpty() || vertical.getEprelGroupNames() == null || vertical.getEprelGroupNames().isEmpty())
+        {
+            return Optional.empty();
+        }
+        List<EprelProduct> byCode = merchantRecords(product, merchantCodeRecords(references, vertical), vertical);
+        List<EprelProduct> byModel = merchantRecords(product, references.models().stream()
+                .flatMap(model -> eprelSearchService.searchByExactModel(model, vertical.getEprelGroupNames()).stream()),
+                vertical);
+        List<EprelProduct> records = byCode.isEmpty() ? byModel : byCode;
+        if (records.isEmpty())
+        {
+            return Optional.empty();
+        }
+        EprelProduct selected = records.stream().max(this::compareVersionId).orElseThrow();
+        if (records.stream().anyMatch(other -> !isSameEprelModel(selected, other)))
+        {
+            MERCHANT_REFERENCE_LOGGER.info("eprel_merchant_reference outcome=several_models gtin={} vertical={} "
+                    + "codes={} models={} records={}", product.gtin(), vertical.getId(), references.codes(),
+                    references.models(), registrationNumbers(records));
+            return Optional.empty();
+        }
+        if (apiProperties.getEprelMatching().isConflictingCodeGuard() && hasConflictingCode(product, selected, vertical))
+        {
+            return Optional.empty();
+        }
+        boolean diverging = !byCode.isEmpty() && !byModel.isEmpty()
+                && byModel.stream().noneMatch(other -> isSameEprelModel(selected, other));
+        MERCHANT_REFERENCE_LOGGER.info("eprel_merchant_reference outcome=matched by={} gtin={} vertical={} eprel={} "
+                + "model={} codes={} models={} diverging={}", byCode.isEmpty() ? "model" : "code", product.gtin(),
+                vertical.getId(), selected.getEprelRegistrationNumber(), selected.getModelIdentifier(),
+                references.codes(), references.models(), diverging);
+        return Optional.of(selected);
+    }
+
+    private Stream<EprelProduct> merchantCodeRecords(MerchantReferences references, VerticalConfig vertical)
+    {
+        return references.codes().stream().flatMap(code -> eprelSearchService
+                .searchByRegistrationNumber(code, vertical.getEprelGroupNames()).stream());
+    }
+
+    /** Keeps the records a merchant reference can prove, see {@link #selectMerchantReference}. */
+    private List<EprelProduct> merchantRecords(Product product, Stream<EprelProduct> records, VerticalConfig vertical)
+    {
+        String brand = titleRuleBrand(product);
+        String compactBrand = ProductModelCandidateHelper.compactModel(brand);
+        if (compactBrand == null)
+        {
+            return List.of();
+        }
+        ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
+        Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
+        List<EprelProduct> kept = records
+                .filter(Objects::nonNull)
+                .filter(record -> compactBrand.equals(
+                        ProductModelCandidateHelper.compactModel(record.getSupplierOrTrademark()))
+                        || hasCompatibleBrand(brand, record))
+                .filter(record -> !ReferenceMatcher.hasConflictingGtin(productGtin, record, view))
+                .toList();
+        return apiProperties.getEprelMatching().isSplitSystemReferences()
+                ? narrowSplitSystems(kept, product, modelCandidates(product))
+                : kept;
+    }
+
+    /** Logs a match of another rule whose EPREL code given by a merchant names another model; the match stays. */
+    private void logMerchantDivergence(Product product, EprelProduct selected, VerticalConfig vertical)
+    {
+        MerchantReferences references = merchantReferences(product);
+        if (references.codes().isEmpty() || vertical.getEprelGroupNames() == null
+                || references.codes().contains(selected.getEprelRegistrationNumber()))
+        {
+            return;
+        }
+        List<EprelProduct> named = merchantCodeRecords(references, vertical).filter(Objects::nonNull).toList();
+        if (!named.isEmpty() && named.stream().noneMatch(other -> isSameEprelModel(selected, other)))
+        {
+            MERCHANT_REFERENCE_LOGGER.info("eprel_merchant_reference outcome=kept_other gtin={} vertical={} eprel={} "
+                    + "model={} codes={} records={}", product.gtin(), vertical.getId(),
+                    selected.getEprelRegistrationNumber(), selected.getModelIdentifier(), references.codes(),
+                    registrationNumbers(named));
+        }
+    }
+
+    private static List<String> registrationNumbers(List<EprelProduct> records)
+    {
+        return records.stream().map(EprelProduct::getEprelRegistrationNumber).distinct().toList();
+    }
+
+    /** Whether two records are the same one, or versions of one model ({@code productModelCoreId}). */
+    private static boolean isSameEprelModel(EprelProduct left, EprelProduct right)
+    {
+        return Objects.equals(left.getEprelRegistrationNumber(), right.getEprelRegistrationNumber())
+                || left.getProductModelCoreId() != null
+                        && left.getProductModelCoreId().equals(right.getProductModelCoreId());
     }
 
     /**
