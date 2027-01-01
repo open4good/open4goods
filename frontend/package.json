@@ -87,7 +87,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vue/compiler-dom": "3.5.48",
     "@vue/test-utils": "2.6.0",
-    "@vuetify/mcp": "0.12.2",
+    "@vuetify/mcp": "0.12.3",
     "@vueuse/nuxt": "14.4.0",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
