@@ -72,6 +72,9 @@ const formatDate = (iso: string) =>
 
 <style scoped lang="sass">
 .impact-corrections
+  > p
+    max-width: var(--layout-reading-max-width)
+
   table
     width: 100%
     border-collapse: collapse

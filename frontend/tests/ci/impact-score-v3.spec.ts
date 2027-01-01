@@ -11,6 +11,19 @@ const METHOD = '/lave-vaisselles/ecoscore'
 // A spread of the catalogue: version 3 has fixed scales.
 const CATALOGUE_SCALE = /sigma|quantile|percentile|écart[- ]type/i
 
+test('the sentences of a product keep the reading width on a wide page', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1536, height: 900 })
+  await page.goto(`${APP_URL}${PRODUCT}`)
+  const widths = await page
+    .getByTestId('impact-why')
+    .locator('p:visible')
+    .evaluateAll(texts => texts.map(text => text.clientWidth))
+  expect(widths.length).toBeGreaterThan(5)
+  expect(Math.max(...widths)).toBeLessThanOrEqual(600)
+})
+
 test.describe('server HTML', () => {
   test.use({ javaScriptEnabled: false })
 

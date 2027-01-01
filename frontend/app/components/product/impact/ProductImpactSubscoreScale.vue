@@ -80,6 +80,7 @@ const grades = computed(() => resolveScaleGrades(props.score.frozen?.config))
 }
 
 .impact-subscore-scale p {
+  max-width: var(--layout-reading-max-width);
   margin: 0;
 }
 

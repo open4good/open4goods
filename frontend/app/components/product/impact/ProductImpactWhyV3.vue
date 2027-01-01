@@ -231,6 +231,7 @@ const hasScale = computed(() => rows.value.some(row => row.scale))
 }
 
 .impact-why-v3 p {
+  max-width: var(--layout-reading-max-width);
   margin: 0;
 }
 
@@ -240,7 +241,11 @@ const hasScale = computed(() => rows.value.some(row => row.scale))
   font-weight: 700;
 }
 
+/* Columns fill a wide page beside the reading width (docs/design/echelles.md). */
 .impact-why-v3__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 0 32px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -248,6 +253,7 @@ const hasScale = computed(() => rows.value.some(row => row.scale))
 
 .impact-why-v3__row {
   display: grid;
+  align-content: start;
   gap: 4px;
   padding: 12px 0;
   border-top: 1px solid rgb(var(--v-theme-border-subtle));

@@ -282,6 +282,11 @@ const lines = computed(() => {
   font-weight: 700;
 }
 
+.impact-why__headline,
+.impact-why__list {
+  max-width: var(--layout-reading-max-width);
+}
+
 .impact-why__headline {
   margin: 0 0 8px;
   font-size: 0.95rem;
