@@ -15,7 +15,8 @@ public enum AllowedGlobalAggregations {
     offersCount("offersCount", AggregationRequestDto.AggType.range),
     @Schema(description = "Aggregate the minimum aggregated price", example = "price.minPrice.price")
     minPrice("price.minPrice.price", AggregationRequestDto.AggType.range),
-    @Schema(description = "Aggregate the product condition (NEW, USED)", example = "price.conditions")
+    @Schema(description = "Aggregate the product condition. Two buckets: NEW, and OCCASION for the products with a "
+            + "used or a refurbished offer, each counted once", example = "price.conditions")
     productCondition("price.conditions", AggregationRequestDto.AggType.terms),
     @Schema(description = "Aggregate the manufacturing country", example = "gtinInfos.country")
     country("gtinInfos.country", AggregationRequestDto.AggType.terms),

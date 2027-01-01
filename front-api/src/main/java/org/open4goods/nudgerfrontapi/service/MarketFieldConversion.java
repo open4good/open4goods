@@ -87,6 +87,11 @@ record MarketFieldConversion(Market market, OffersView view) {
                 .toList();
     }
 
+    /** @return whether a field of an aggregation given by {@link #toIndexed} holds the conditions of the offers */
+    boolean isConditions(String indexedField) {
+        return computedPath(MarketPriceFields.CONDITIONS).equals(indexedField);
+    }
+
     /** Field of a sort or of an aggregation. */
     private String computedPath(String field) {
         return view == null || field == null ? path(field) : view.computedName(path(field));

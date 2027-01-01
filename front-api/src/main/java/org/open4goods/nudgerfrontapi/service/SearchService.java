@@ -30,6 +30,7 @@ import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.ProductIndexability;
@@ -78,6 +79,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.elasticsearch.NoSuchIndexException;
 import org.springframework.data.elasticsearch.UncategorizedElasticsearchException;
+import org.springframework.data.elasticsearch.client.elc.ElasticsearchAggregation;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchAggregations;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
@@ -125,6 +127,9 @@ public class SearchService {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(SearchService.class);
 	private static final String MISSING_BUCKET = "ES-UNKNOWN";
+	/** Conditions of a second-hand offer, one single choice for the reader. */
+	private static final List<String> SECOND_HAND = List.of(ProductCondition.OCCASION.name(),
+			ProductCondition.REFURBISHED.name());
 	private static final int DEFAULT_BUCKET_COUNT = 10;
 	private static final int DEFAULT_TERMS_SIZE = 50;
 	/** Maximum page size served by product searches, whatever the client asks. */
@@ -875,7 +880,8 @@ public class SearchService {
 					break;
 				}
 				switch (agg.type()) {
-				case terms -> descriptors.add(configureTermsAggregation(nativeQueryBuilder, agg));
+				case terms -> descriptors.add(configureTermsAggregation(nativeQueryBuilder, agg,
+						fields.isConditions(agg.field())));
 				case range -> descriptors.add(configureRangeAggregation(nativeQueryBuilder, agg));
 				default -> LOGGER.warn("Unsupported aggregation type {}", agg.type());
 				}
@@ -2103,8 +2109,12 @@ public class SearchService {
 		return BOOLEAN_AGGREGATION_FIELDS.contains(fieldPath);
 	}
 
+	/**
+	 * @param conditions whether the field holds the conditions of the offers: its second-hand products are then counted
+	 *                   apart, once each, for {@link #mergeSecondHand}
+	 */
 	private AggregationDescriptor configureTermsAggregation(
-			org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder builder, Agg agg) {
+			org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder builder, Agg agg, boolean conditions) {
 		int size = Math.min(MAX_AGG_BUCKETS,
 				agg.buckets() != null && agg.buckets() > 0 ? agg.buckets() : DEFAULT_TERMS_SIZE);
 		boolean booleanField = isBooleanAggregationField(agg.field());
@@ -2125,7 +2135,13 @@ public class SearchService {
 			builder.withAggregation(missingAggregationName, Aggregation.of(a -> a.missing(m -> m.field(agg.field()))));
 		}
 
-		return AggregationDescriptor.forTerms(agg, missingAggregationName);
+		String secondHandName = conditions ? agg.name() + "_second_hand" : null;
+		if (conditions) {
+			builder.withAggregation(secondHandName, Aggregation.of(a -> a.filter(f -> f.terms(t -> t.field(agg.field())
+					.terms(v -> v.value(SECOND_HAND.stream().map(FieldValue::of).toList()))))));
+		}
+
+		return AggregationDescriptor.forTerms(agg, missingAggregationName, secondHandName);
 	}
 
 	private AggregationDescriptor configureRangeAggregation(
@@ -2804,9 +2820,25 @@ public class SearchService {
 				}
 			}
 		}
+		if (descriptor.secondHandName != null) {
+			mergeSecondHand(buckets, aggregations.get(descriptor.secondHandName));
+		}
 		buckets.sort((a, b) -> Long.compare(b.count(), a.count()));
 		return new AggregationResponseDto(descriptor.request.name(), descriptor.request.field(), descriptor.type,
 				buckets, null, null);
+	}
+
+	/**
+	 * Gives the occasion and refurbished offers one {@code OCCASION} bucket, the single second-hand condition that the
+	 * site offers as a filter. Its count is the one of the products: the sum of the two buckets counts twice a product
+	 * that has both conditions (GOU-5975).
+	 */
+	private static void mergeSecondHand(List<AggregationBucketDto> buckets, ElasticsearchAggregation secondHand) {
+		if (secondHand == null || !buckets.removeIf(bucket -> SECOND_HAND.contains(bucket.key()))) {
+			return;
+		}
+		buckets.add(new AggregationBucketDto(ProductCondition.OCCASION.name(), null,
+				secondHand.aggregation().getAggregate().filter().docCount(), false));
 	}
 
 	private String normalizeTermsKey(String key, boolean booleanField) {
@@ -2972,7 +3004,7 @@ public class SearchService {
 
 		List<AggregationDescriptor> descriptors = new ArrayList<>();
 		for (Agg agg : aggregations) {
-			descriptors.add(configureTermsAggregation(builder, agg));
+			descriptors.add(configureTermsAggregation(builder, agg, false));
 		}
 
 		SearchHits<Product> hits;
@@ -3181,15 +3213,17 @@ public class SearchService {
     }
 
 	private record AggregationDescriptor(Agg request, AggType type, double interval, String histogramName,
-			String missingName, String statsName) {
+			String missingName, String statsName, String secondHandName) {
 
-		private static AggregationDescriptor forTerms(Agg request, String missingName) {
-			return new AggregationDescriptor(request, request.type(), 0d, request.name(), missingName, null);
+		private static AggregationDescriptor forTerms(Agg request, String missingName, String secondHandName) {
+			return new AggregationDescriptor(request, request.type(), 0d, request.name(), missingName, null,
+					secondHandName);
 		}
 
 		private static AggregationDescriptor forRange(Agg request, double interval, String histogramName,
 				String missingName, String statsName) {
-			return new AggregationDescriptor(request, request.type(), interval, histogramName, missingName, statsName);
+			return new AggregationDescriptor(request, request.type(), interval, histogramName, missingName, statsName,
+					null);
 		}
 	}
 
