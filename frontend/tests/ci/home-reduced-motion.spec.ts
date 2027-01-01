@@ -11,12 +11,17 @@ for (const width of [390, 1440]) {
     test.describe(`${width} px, ${javaScriptEnabled ? 'hydrated' : 'without script'}`, () => {
       test.use({ viewport: { width, height: 900 }, javaScriptEnabled })
 
-      test('every section is visible with reduced motion', async ({ page }) => {
+      test('every section is visible with reduced motion', async ({ page }, {
+        project,
+      }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.goto('/', { waitUntil: 'networkidle' })
         const sections = page.locator(contents)
-        // "Acheter mieux", promises and their three cards, blog, FAQ and the last call to action.
-        await expect(sections).toHaveCount(8)
+        // "Acheter mieux", promises and their three cards, blog, FAQ and the last call to action. The "Vitrine" home
+        // page reveals fewer of them.
+        if (project.name !== 'home-vitrine') {
+          await expect(sections).toHaveCount(8)
+        }
         for (const section of await sections.all()) {
           await expect(section).toHaveCSS('opacity', '1')
           await expect(section).toHaveCSS('transform', 'none')

@@ -162,6 +162,12 @@
   returns only the fields shown, with the rules of the product page; outside fr-FR, no price nor count. One cache entry
   per edition, 5 minutes, without SWR (no expired price). front-api has 1.5 s for the whole list; a failure answers 503 and
   pauses the calls for 30 s, so a page calls it with `retry: 0`.
+- Product and figures of the "Vitrine" home page (GOU-5946). `pages/index.vue` starts the call of the product before its
+  other awaits, with the flag only; `HomeVitrineProduct` reads it through `useNuxtData('home-featured-product')`, writes each
+  value as the product page does (`ImpactScoreNote`, `formatPrice`) and leaves out an unknown one; no product: the capture of
+  a product page. `HomeVitrineFigures` opens a panel on words without its count (absent, zero) and outside fr-FR
+  (GOU-5208, GOU-5346). The flat of a panel is the background of its text, so that `readContrastFailures` measures it. Under
+  960 px the values keep more room under the mint shape than the 26 px the product moves.
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
   categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key

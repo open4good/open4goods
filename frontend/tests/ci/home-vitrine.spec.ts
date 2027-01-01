@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { THEME_COOKIE } from './page-matrix-checks'
+import { readContrastFailures } from './text-contrast'
 
 /**
  * Banner of the "Vitrine" home page (GOU-5944), `homeVitrineEnabled` on: the nine rated categories fit in the first
@@ -143,5 +145,224 @@ test.describe('movement on scroll', () => {
         expect([before, await page.evaluate(movement, product)]).toEqual([0, 0])
       }
     })
+  }
+})
+
+// Product in detail and three figures (GOU-5946). The product is the invented one of fixtures/product-home-featured.json.
+const PRODUCT = '#home-essentials'
+const FIGURES = '#home-promises'
+const VALUES = `${PRODUCT} .vitrine-product__values`
+
+test.describe('product and figures, without script', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the values, the titles and the links are in the HTML, and the payload holds the shown fields only', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await expect(page.locator(`${VALUES} li`)).toHaveCount(6)
+    await expect(page.locator(PRODUCT)).toContainText(/1\s067,88\s€/)
+    expect(
+      await page
+        .locator(`${PRODUCT} a`)
+        .evaluateAll(links => links.map(link => link.getAttribute('href')))
+    ).toEqual(['/lave-linges/8447562034692-lave-linge-exemple'])
+    expect(
+      await page
+        .locator(`${FIGURES} :is(h2, h3)`)
+        .evaluateAll(titles => titles.map(({ tagName }) => tagName))
+    ).toEqual(['H2', 'H3', 'H3', 'H3'])
+    for (const image of await page
+      .locator(`:is(${PRODUCT}, ${FIGURES}) img`)
+      .all()) {
+      await expect(image).toHaveAttribute('loading', 'lazy')
+      await expect(image).toHaveAttribute('width', /^\d+$/)
+      await expect(image).toHaveAttribute('height', /^\d+$/)
+    }
+
+    // Read back from the payload: each object holds the index of its values.
+    const product = await page
+      .locator('#__NUXT_DATA__')
+      .evaluate(({ textContent }) => {
+        const values = JSON.parse(textContent!) as Record<string, number>[]
+        const entry = values.find(
+          value => value && Object.hasOwn(value, 'home-featured-product')
+        )!
+        return Object.keys(values[entry['home-featured-product']!]!)
+      })
+    expect(product.sort()).toEqual(
+      [
+        ...['name', 'verticalId', 'path', 'image', 'checkedAt'],
+        ...['score', 'level', 'betterThanPercent', 'firstOf'],
+        ...['energyClass', 'waterPerCycle', 'price', 'warrantyYears'],
+        'noiseDb',
+      ].sort()
+    )
+  })
+})
+
+for (const [host, origin] of [
+  ['nudger.be', 'Comparateur indépendant, hébergé en Europe.'],
+  ['nudger.at', 'Unabhängiges Vergleichsportal'],
+] as const) {
+  test(`${host} shows neither price nor count of the French market`, async ({
+    page,
+    request,
+  }) => {
+    const response = await request.get('/', {
+      headers: { host, 'x-forwarded-host': host, 'x-forwarded-proto': 'https' },
+      maxRedirects: 0,
+    })
+    expect(response.status()).toBe(200)
+    await page.setContent(
+      (await response.text()).replace(/<script[\s\S]*?<\/script>/g, '')
+    )
+    await expect(page.locator(`${VALUES} li`)).toHaveCount(5)
+    await expect(page.locator(PRODUCT)).not.toContainText('€')
+    await expect(page.locator(FIGURES)).not.toContainText(
+      /\d{2,} ?(M|produits|Produkte)/
+    )
+    await expect(page.locator(`${FIGURES} h3 strong`)).toHaveCount(0)
+    await expect(page.locator(FIGURES)).toContainText(origin)
+  })
+}
+
+/** Texts that the slanted edge of their panel cuts, that a product covers, or that leave the screen. */
+const readCutTexts = (page: Page) =>
+  page.evaluate(async selector => {
+    const cut: string[] = []
+    for (const element of document.querySelectorAll(selector)) {
+      element.scrollIntoView({ block: 'center', behavior: 'instant' })
+      await new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      )
+      const rects: DOMRect[] = []
+      const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+      while (texts.nextNode()) {
+        const text = texts.currentNode
+        if (
+          text.textContent?.trim() &&
+          !text.parentElement?.closest('.d-sr-only')
+        ) {
+          const range = document.createRange()
+          range.selectNodeContents(text)
+          rects.push(...range.getClientRects())
+        }
+      }
+      for (const { left, right, top, bottom } of rects) {
+        for (const [x, y] of [
+          [left + 1, top + 1],
+          [right - 1, top + 1],
+          [left + 1, bottom - 1],
+          [right - 1, bottom - 1],
+        ] as const) {
+          const hit = document.elementFromPoint(x, y)
+          if (!hit || !(element.contains(hit) || hit.contains(element))) {
+            cut.push(
+              `${element.textContent?.trim().slice(0, 40)} (${hit?.className})`
+            )
+          }
+        }
+      }
+    }
+    return [...new Set(cut)]
+  }, `${VALUES} li, ${PRODUCT} h2, ${PRODUCT} p, ${FIGURES} h3, ${FIGURES} p`)
+
+for (const width of [320, 390, 960, 1100, 1239, 1440, 1920]) {
+  test(`${width} px: no text of the product and the figures is cut nor touches the mint shape`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    expect(await readCutTexts(page)).toEqual([])
+
+    // The tip of the shape reached the price in the mockup. Read at several places of the scroll: both may move.
+    const room = await page.evaluate(
+      async ([shapeSelector, valuesSelector]) => {
+        const shape = document.querySelector(shapeSelector!)!
+        const columns = [...document.querySelectorAll(valuesSelector!)]
+        const start = shape.getBoundingClientRect().top + window.scrollY
+        const rooms: number[] = []
+        for (const place of [-700, -400, -100, 200, 400]) {
+          window.scrollTo(0, start + place)
+          await new Promise(resolve => setTimeout(resolve, 60))
+          const box = shape.getBoundingClientRect()
+          for (const column of columns) {
+            const values = column.getBoundingClientRect()
+            rooms.push(
+              Math.max(
+                values.top - box.bottom,
+                values.left - box.right,
+                box.left - values.right
+              )
+            )
+          }
+        }
+        return Math.min(...rooms)
+      },
+      [`${PRODUCT} .vitrine-product__shape`, VALUES]
+    )
+    expect(room).toBeGreaterThanOrEqual(width < 960 ? 24 : 0)
+  })
+}
+
+for (const theme of ['light', 'dark']) {
+  for (const width of [390, 1440]) {
+    test(`${width} px, ${theme}: the texts pass AA on the flats`, async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      await context.addCookies([
+        { name: THEME_COOKIE, value: theme, url: baseURL! },
+      ])
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/', { waitUntil: 'networkidle' })
+      // Only these two sections, without the style of the others.
+      await page.evaluate(selector => {
+        document
+          .querySelectorAll('.home-page > *')
+          .forEach(section => section.matches(selector) || section.remove())
+      }, `${PRODUCT}, ${FIGURES}`)
+      const { failures, measured } = await readContrastFailures(page)
+      expect(measured).toBeGreaterThan(30)
+      expect(failures).toEqual([])
+    })
+  }
+}
+
+test('1440 px: the largest image of the page stays in the banner', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const largest = await page.evaluate(
+    () =>
+      new Promise<boolean>(resolve => {
+        new PerformanceObserver(list => {
+          const last = list.getEntries().at(-1) as
+            (PerformanceEntry & { element?: Element }) | undefined
+          resolve(Boolean(last?.element?.closest('.home-banner')))
+        }).observe({ type: 'largest-contentful-paint', buffered: true })
+      })
+  )
+  expect(largest).toBe(true)
+})
+
+test('reduced motion: nothing moves in the product and the figures', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    await page.locator(FIGURES).scrollIntoViewIfNeeded()
+    expect(
+      await page
+        .locator(`:is(${PRODUCT}, ${FIGURES}) [data-parallax]`)
+        .evaluateAll(elements =>
+          elements.map(element => getComputedStyle(element).translate)
+        )
+    ).toEqual(Array(5).fill('none'))
   }
 })

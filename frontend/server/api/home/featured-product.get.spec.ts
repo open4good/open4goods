@@ -154,6 +154,7 @@ describe('server/api/home/featured-product.get', () => {
       },
       checkedAt: CHECKED_AT,
       score: 15.5,
+      level: 'excellent',
       betterThanPercent: 97,
       energyClass: 'B',
       waterPerCycle: 9.5,
@@ -178,6 +179,7 @@ describe('server/api/home/featured-product.get', () => {
     const note = resolveImpactScoreNote(dto)
     expect(await shown()).toMatchObject({
       score: Number(note.score!.toFixed(1)),
+      level: note.level,
       betterThanPercent: note.betterThanPercent,
       energyClass: resolveEnergyClass(dto),
     })

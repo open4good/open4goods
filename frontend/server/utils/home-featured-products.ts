@@ -90,7 +90,7 @@ export const projectHomeFeaturedProduct = (
   edition: Edition
 ): HomeFeaturedProduct | null => {
   const isFrenchMarket = edition === DEFAULT_EDITION
-  const { score, betterThanPercent } = resolveImpactScoreNote(product)
+  const { score, level, betterThanPercent } = resolveImpactScoreNote(product)
   const status = product.scores?.impactScore
   const name = product.identity?.bestName ?? product.base?.bestName
   const verticalId = product.base?.vertical
@@ -127,6 +127,7 @@ export const projectHomeFeaturedProduct = (
     checkedAt:
       offer?.importedAt ?? offer?.timeStamp ?? product.base?.lastChange,
     score: Number(score.toFixed(1)),
+    level: level ?? undefined,
     betterThanPercent: betterThanPercent ?? undefined,
     firstOf:
       isFrenchMarket && status?.position === 1

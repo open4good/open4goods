@@ -149,6 +149,41 @@
       "subtitle": "The comparator that rates the environmental impact of appliances and tech.",
       "categoriesTitle": "Rated categories"
     },
+    "vitrine": {
+      "product": {
+        "energyClass": "Energy class",
+        "waterValue": "{value} L",
+        "waterLabel": "of water per cycle",
+        "priceLabel": "new, at the cheapest merchant",
+        "priceLowest": "lowest",
+        "priceHighest": "highest",
+        "warrantyLabel": "of warranty",
+        "noiseValue": "{value} dB",
+        "noiseLabel": "noise level",
+        "source": "{name}, data of {date}.",
+        "link": "See the product page"
+      },
+      "figures": {
+        "impact": {
+          "label": "products rated out of 20",
+          "coverage": "{link} published for {categories}.",
+          "categories": "{count} categories",
+          "coverageWithoutCount": "{link} published for each rated category."
+        },
+        "price": {
+          "label": "partner merchants",
+          "history": "See when to buy with the history of the best price, new and used, for {count} products."
+        },
+        "ethics": {
+          "count": "{count} M",
+          "label": "products in {link}",
+          "openData": "open data",
+          "code": "The code of Nudger is {link}.",
+          "openSource": "open source",
+          "ranking": "Ranking not tied to affiliation."
+        }
+      }
+    },
     "assistant": {
       "title": "Not sure what you need?",
       "subtitle": "The assistant asks you a few questions, then shows the best-ranked products that match your answers."

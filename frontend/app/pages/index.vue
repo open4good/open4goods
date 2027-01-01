@@ -9,6 +9,10 @@ import type {
   AffiliationPartnerDto,
   CategoriesStatsDto,
 } from '~~/shared/api-client'
+import type {
+  HomeFeaturedProduct,
+  HomeFeaturedProductResponse,
+} from '~~/shared/types/home-featured-product'
 import type { BlogPost } from '~~/shared/utils/blog-post'
 
 import HomeBannerSection from '~/components/home/sections/HomeBannerSection.vue'
@@ -69,6 +73,19 @@ const BLOG_ARTICLES_LIMIT = 3
 const hasBlog = computed(() =>
   isRouteInEdition('blog', normalizeLocale(locale.value))
 )
+
+// Read by `HomeVitrineProduct` through this key. Started before the awaits below, so that it adds no delay to them; a
+// failure leaves null, which shows the section without its figures.
+const featuredProductRequest = isVitrine
+  ? useAsyncData<HomeFeaturedProduct | null>('home-featured-product', () =>
+      $fetch<HomeFeaturedProductResponse>('/api/home/featured-product', {
+        headers: requestHeaders,
+        retry: 0,
+      })
+        .then(({ product }) => product ?? null)
+        .catch(() => null)
+    )
+  : undefined
 
 const { data: categoriesStats } = await useAsyncData<CategoriesStatsDto | null>(
   'home-categories-stats',
@@ -288,6 +305,8 @@ if (hasBlog.value) {
     }
   )
 }
+
+await featuredProductRequest
 
 const solutionBenefits = computed(() => [
   {
@@ -646,7 +665,6 @@ useHead(() => ({
     v-model:search-query="searchQuery"
     :min-suggestion-query-length="MIN_SUGGESTION_QUERY_LENGTH"
     :verticals="rawCategories"
-    :benefits="solutionBenefits"
     :partners-count="heroPartnersCount"
     :open-data-millions="openDataMillions"
     :products-count="productsCount"

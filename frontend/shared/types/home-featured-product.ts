@@ -17,6 +17,8 @@ export interface HomeFeaturedProduct {
   checkedAt?: number
   /** Out of 20, one decimal, as on the product page. */
   score: number
+  /** Rank level of the product page, for the colour and the word of the note. */
+  level?: 'excellent' | 'good' | 'fair' | 'poor'
   betterThanPercent?: number
   /** Only for a first place, tied when `betterThanPercent` is under 100: the product page words the other ranks by percent. */
   firstOf?: number
