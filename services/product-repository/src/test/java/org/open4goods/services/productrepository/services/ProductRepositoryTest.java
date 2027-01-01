@@ -31,6 +31,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.services.productrepository.config.IndexationConfig;
+import org.open4goods.services.productrepository.workers.StoredVertical;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.ElasticsearchErrorCause;
@@ -99,6 +100,15 @@ class ProductRepositoryTest
 
         assertThat(lookup.found()).containsOnlyKeys(7333394145372L);
         assertThat(lookup.failedIds()).containsExactly(8690842629433L);
+        // GOU-5711: the vertical is the one of the read, whatever the aggregation does to the products
+        lookup.found().get(7333394145372L).setVertical("dishwasher");
+        lookup.found().put(1L, new Product(1L));
+        assertThat(lookup.storedVertical(7333394145372L)).as("stored without vertical").isEqualTo(StoredVertical.NONE);
+        assertThat(lookup.storedVertical(1L)).as("absent").isEqualTo(StoredVertical.NONE);
+        assertThat(lookup.storedVertical(8690842629433L)).as("lookup failed").isEqualTo(StoredVertical.UNKNOWN);
+        assertThat(lookup.storedVertical(2L)).as("not asked for").isEqualTo(StoredVertical.UNKNOWN);
+        assertThat(new ProductRepository.AggregationLookup(new HashMap<>(), Set.of()).storedVertical(1L))
+                .as("lookup without verticals").isEqualTo(StoredVertical.UNKNOWN);
     }
 
     /** GOU-5754: a lookup that fails is left out of the result, but not without a trace. */

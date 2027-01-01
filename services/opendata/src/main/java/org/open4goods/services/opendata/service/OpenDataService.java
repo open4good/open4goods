@@ -711,7 +711,8 @@ public class OpenDataService implements HealthIndicator {
     }
 
     /**
-     * @return one impact dataset per enabled vertical with at least one criterion (GOU-2250), with no list in this class.
+     * @return one impact dataset per enabled vertical with at least one criterion (GOU-2250), with no list in this class,
+     *         except {@link OpenDataConfig#getUnpublishedVerticals()} (GOU-5928).
      *         The criteria are {@link VerticalConfig#getAvailableImpactScoreCriterias()}: {@link VerticalsConfigService}
      *         takes them from {@code impactscores/{vertical}.yml} ({@code aiResult.availableCriterias}) when that file
      *         declares them, from the vertical YAML otherwise. The information attributes never make a dataset
@@ -723,7 +724,9 @@ public class OpenDataService implements HealthIndicator {
         }
         List<ImpactDataset> impacts = new ArrayList<>();
         for (VerticalConfig config : verticalsConfigService.getConfigsWithoutDefault(true)) {
-            if (StringUtils.isNotBlank(config.getId()) && !ImpactDataset.criteriaOf(config).isEmpty()) {
+            if (StringUtils.isNotBlank(config.getId())
+                    && !openDataConfig.getUnpublishedVerticals().contains(config.getId())
+                    && !ImpactDataset.criteriaOf(config).isEmpty()) {
                 impacts.add(new ImpactDataset(config, openDataConfig.getSiteBaseUrl()));
             }
         }

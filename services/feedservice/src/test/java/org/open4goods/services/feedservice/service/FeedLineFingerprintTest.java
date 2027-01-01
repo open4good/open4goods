@@ -44,6 +44,19 @@ class FeedLineFingerprintTest {
                 .isEqualTo(FeedLineFingerprint.of(seed, line("name", "a", "price", "10", "stock", "")).fingerprint());
     }
 
+    /** GOU-5707: the one place where a column of noise would leave the fingerprint; none does yet. */
+    @Test
+    void anIgnoredColumnDoesNotChangeTheFingerprintAndNoneIsIgnored() {
+        assertThat(FeedLineFingerprint.IGNORED_COLUMNS).isEmpty();
+        long line = FeedLineFingerprint.of(1, line("name", "a", "noise", "x"), FeedLineColumns.NONE,
+                java.util.Set.of("noise")).fingerprint();
+
+        assertThat(FeedLineFingerprint.of(1, line("name", "a", "noise", "y"), FeedLineColumns.NONE,
+                java.util.Set.of("noise")).fingerprint()).isEqualTo(line);
+        assertThat(FeedLineFingerprint.of(1, line("name", "b", "noise", "x"), FeedLineColumns.NONE,
+                java.util.Set.of("noise")).fingerprint()).isNotEqualTo(line);
+    }
+
     /** The URLs carry tokens that change, the import date changes at each import: neither changes the offers. */
     @Test
     void theSeedFollowsTheParsingOfTheFeedOnly() {

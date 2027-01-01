@@ -77,18 +77,7 @@ public class ScoringBatchedAggregator extends AbstractAggregator {
 
 			logger.info("Processing {} products using {} service", count, name);
 
-			for (Product p : datas) {
-				try {
-					service.onProduct(p, vConf);
-				} catch (AggregationSkipException e) {
-					logger.info("Product {} skipped during batch scoring by {}: {}", p.getId(), name, e.getMessage());
-				} catch (RuntimeException e) {
-					// Callers log the stack trace
-					logger.error("Scoring of product {} failed in {}, the scoring run stops: {}",
-							p.getId(), name, e.toString());
-					throw e;
-				}
-			}
+			processProducts(service, name, datas, vConf);
 
 			logger.info("Post computing {} products using {} service", count, name);
 
@@ -98,6 +87,43 @@ public class ScoringBatchedAggregator extends AbstractAggregator {
 			}
 		}
 		return appliedScales;
+	}
+
+	/**
+	 * Scores products outside the cohort with the scales {@link #score} has just applied to it: same services, same
+	 * order, but these products enter neither the statistics nor the ranks (GOU-5912). To be called after
+	 * {@link #score}, on the same aggregator: the services hold the statistics of the cohort. The cohort is already
+	 * final, this call changes nothing on it. An exception stops the run, as in {@link #score}.
+	 *
+	 * @param products products outside the cohort; modified in-place
+	 * @param vConf    vertical configuration, the one of the cohort
+	 */
+	public void scoreOutsideCohort(final Collection<Product> products, final VerticalConfig vConf) {
+		for (final AbstractAggregationService service : services) {
+			if (service instanceof AbstractScoreAggregationService scoreService) {
+				String name = service.getClass().getSimpleName();
+				runStep("Initialisation outside the cohort", name, vConf, () -> scoreService.initOutsideCohort(products));
+				processProducts(service, name, products, vConf);
+				runStep("Post computing outside the cohort", name, vConf,
+						() -> scoreService.doneOutsideCohort(products, vConf));
+			}
+		}
+	}
+
+	private static void processProducts(final AbstractAggregationService service, final String name,
+			final Collection<Product> products, final VerticalConfig vConf) {
+		for (Product p : products) {
+			try {
+				service.onProduct(p, vConf);
+			} catch (AggregationSkipException e) {
+				logger.info("Product {} skipped during batch scoring by {}: {}", p.getId(), name, e.getMessage());
+			} catch (RuntimeException e) {
+				// Callers log the stack trace
+				logger.error("Scoring of product {} failed in {}, the scoring run stops: {}",
+						p.getId(), name, e.toString());
+				throw e;
+			}
+		}
 	}
 
 	/**

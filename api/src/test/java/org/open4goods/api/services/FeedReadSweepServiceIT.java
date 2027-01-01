@@ -2,6 +2,7 @@ package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -11,12 +12,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -39,6 +42,7 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.slf4j.LoggerFactory;
@@ -47,10 +51,12 @@ import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
+import org.springframework.data.elasticsearch.core.query.Query;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -59,6 +65,9 @@ import ch.qos.logback.core.read.ListAppender;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch.core.BulkRequest;
 import co.elastic.clients.elasticsearch.core.BulkResponse;
+import co.elastic.clients.elasticsearch.indices.ElasticsearchIndicesClient;
+import co.elastic.clients.elasticsearch.indices.RefreshRequest;
+import co.elastic.clients.elasticsearch.indices.RefreshResponse;
 
 /**
  * GOU-4803, GOU-4952, GOU-4970: the sweep of the offers of a merchant once a pass validly read all its feeds, against
@@ -492,8 +501,8 @@ class FeedReadSweepServiceIT {
 	}
 
 	/**
-	 * GOU-5311: the search still gives the version of a product from before the read, the fresh one is written but not
-	 * refreshed. The guard compares with the real document: {@code noop}, the fresh offer stays.
+	 * GOU-5311: the search still gives the version of a product from before the read, the fresh one is written after the
+	 * refresh that starts the sweep. The guard compares with the real document: {@code noop}, the fresh offer stays.
 	 */
 	@Test
 	void aFreshProductNotVisibleToTheSearchYetKeepsItsOffer() throws Exception {
@@ -501,11 +510,16 @@ class FeedReadSweepServiceIT {
 		String group = "brasero-artisan.yml";
 		String feedKey = FeedKeys.of(group, URL_A);
 		FeedReadJournalService journal = journalOfExpiredProducts(group, List.of(id));
-		operations.save(product(id, CONCURRENT_LAST_CHANGE, offer("merchant.example", 589.0, NOW - HOUR, feedKey)),
-				IndexCoordinates.of(Product.INDEX_ALIAS));
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations) {
+			@Override
+			public SearchHits<Product> search(Query query, String indexName) {
+				operations.save(product(id, CONCURRENT_LAST_CHANGE, offer("merchant.example", 589.0, NOW - HOUR, feedKey)),
+						IndexCoordinates.of(Product.INDEX_ALIAS));
+				return super.search(query, indexName);
+			}
+		};
 
-		List<GroupSweep> sweeps = service(new ProductRepository(withoutWorkers(), operations), journal, Mode.ON)
-				.sweepSettledReads(() -> NOW);
+		List<GroupSweep> sweeps = service(repository, journal, Mode.ON).sweepSettledReads(() -> NOW);
 
 		// Counted expired: the search gave the old version
 		assertThat(sweeps).singleElement().satisfies(sweep -> assertThat(
@@ -517,6 +531,483 @@ class FeedReadSweepServiceIT {
 				.satisfies(offer -> assertThat(offer.getTimeStamp()).isEqualTo(NOW - HOUR));
 	}
 
+	/**
+	 * GOU-5708: an offer whose line the registry skips is older than the pass, and soon than 48 h. Without the registry
+	 * the sweep leaves it out, as before. With it, such an offer is alive by its {@code expiresAt} and the registry
+	 * decides: the one whose GTIN it no longer holds expires, the other stays. The sweep waits for the merge of the run.
+	 */
+	@Test
+	void theLineRegistryDecidesForTheOffersItFollows() throws Exception {
+		String group = "skipped.example.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		long held = 3_000_000_000_081L;
+		long gone = 3_000_000_000_082L;
+		long byDate = 3_000_000_000_083L;
+		operations.save(List.of(
+				product(held, LAST_CHANGE, extended(offer("merchant.example", 599.0, NOW - 72 * HOUR, feedKey))),
+				product(gone, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null),
+						extended(offer("merchant.example", 599.0, NOW - 72 * HOUR, feedKey))),
+				product(byDate, LAST_CHANGE, offer("merchant.example", 599.0, NOW - 20 * HOUR, feedKey))),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		refresh();
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
+
+		GroupSweep without = service(repository, journal(group), Mode.DRY_RUN).sweep(group, READ, NOW);
+		assertThat(List.of(without.products(), without.offers(), without.expired())).containsExactly(3L, 1L, 1L);
+
+		FeedReadJournalService journal = journal(group);
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.ON, 0.7, journal);
+		AtomicBoolean merging = new AtomicBoolean(true);
+		expiry.follow(new OfferExpiryByFeedRead.FollowedOffers() {
+			@Override
+			public boolean isAbsent(String datasourceConfigName, long gtin, long seenAt) {
+				return group.equals(datasourceConfigName) && gtin == gone && seenAt < READ;
+			}
+
+			@Override
+			public boolean isMerging(String datasourceConfigName) {
+				return merging.get();
+			}
+		});
+		FeedReadSweepService followed = new FeedReadSweepService(repository, client, Product.INDEX_ALIAS, 2, Mode.ON,
+				SWEEP_DELAY, journal, expiry, new BatchPause(() -> null));
+		assertThat(followed.sweepSettledReads(() -> NOW)).as("the run of the pass is not merged").isEmpty();
+		merging.set(false);
+
+		assertThat(followed.sweepSettledReads(() -> NOW)).singleElement().satisfies(sweep -> {
+			assertThat(List.of(sweep.products(), sweep.offers(), sweep.expired())).containsExactly(3L, 3L, 2L);
+			assertThat(List.of(sweep.updated(), sweep.noop(), sweep.failed())).containsExactly(2L, 0L, 0L);
+		});
+		assertThat(get(held).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isEqualTo(NOW + 120 * HOUR));
+		assertThat(get(gone).getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+				.containsExactly("fnac.com");
+		assertThat(get(byDate).getPrice().getOffers()).isEmpty();
+	}
+
+	/**
+	 * GOU-5708: the offers of the GTINs the registry no longer holds lose their {@code expiresAt}, in their group only and
+	 * when seen before the merge; those older than 2 days leave the product. The write is the guarded one of the sweeps:
+	 * a product the ingestion wrote meanwhile is left as it is, and done at the next call.
+	 */
+	@Test
+	void theOffersOfTheGtinsTheRegistryNoLongerHoldsLoseTheirLongerValidity() throws Exception {
+		String group = "absent.example.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		long merged = NOW - HOUR / 2;
+		long old = 3_000_000_000_091L;
+		long recent = 3_000_000_000_092L;
+		long seenSince = 3_000_000_000_093L;
+		long changedMeanwhile = 3_000_000_000_094L;
+		long unknown = 3_000_000_000_095L;
+		operations.save(List.of(
+				product(old, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null),
+						extended(offer("merchant.example", 599.0, NOW - 72 * HOUR, feedKey)),
+						extended(offer("darty.com", 589.0, NOW - 72 * HOUR, FEED_B))),
+				product(recent, LAST_CHANGE, extended(offer("merchant.example", 599.0, NOW - 2 * HOUR, feedKey))),
+				product(seenSince, LAST_CHANGE, extended(offer("merchant.example", 599.0, NOW - HOUR / 4, feedKey))),
+				product(changedMeanwhile, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null),
+						extended(offer("merchant.example", 599.0, NOW - 72 * HOUR, feedKey)))),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		Path folder = Files.createTempDirectory("feed-line-absent");
+		Path file = folder.resolve(FeedLineRegistryFiles.safeName(group) + "." + merged + FeedLineAbsentOffers.SUFFIX);
+		try (FeedLineRegistryFiles.RecordWriter writer = new FeedLineRegistryFiles.RecordWriter(file,
+				new FeedLineRegistryFiles.Header(FeedLineRegistryFiles.ABSENT_MAGIC, FeedLineRegistryFiles.CONFIRMED_VERSION,
+						merged, 0, group, "merchant.example"))) {
+			for (long id : List.of(old, recent, seenSince, changedMeanwhile, unknown)) {
+				writer.write(id, 0, 0);
+			}
+			writer.finish();
+		}
+		// The ingestion writes a product once, between its read and its write
+		AtomicBoolean changed = new AtomicBoolean();
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations) {
+			@Override
+			public int applyNewerOfferStates(Collection<Product> products) {
+				if (products.stream().anyMatch(product -> product.getId() == changedMeanwhile)
+						&& changed.compareAndSet(false, true)) {
+					try {
+						client.update(u -> u.index(Product.INDEX_ALIAS).id(String.valueOf(changedMeanwhile))
+								.doc(Map.of("lastChange", CONCURRENT_LAST_CHANGE)), Map.class);
+					} catch (Exception e) {
+						throw new IllegalStateException(e);
+					}
+				}
+				return super.applyNewerOfferStates(products);
+			}
+		};
+		// As in mode on: the registry follows the offers, their expiresAt counts
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.OFF, 0.7, null);
+		expiry.follow(new OfferExpiryByFeedRead.FollowedOffers() {
+			@Override
+			public boolean isAbsent(String datasourceConfigName, long gtin, long seenAt) {
+				return false;
+			}
+
+			@Override
+			public boolean isMerging(String datasourceConfigName) {
+				return false;
+			}
+		});
+		FeedLineAbsentOffers absent = new FeedLineAbsentOffers(folder, repository, client, Product.INDEX_ALIAS, expiry,
+				() -> null);
+
+		assertThat(absent.unfollowPending(NOW)).isEqualTo(2);
+
+		Product oldOffer = get(old);
+		assertThat(oldOffer.getLastChange()).isEqualTo(LAST_CHANGE);
+		assertThat(oldOffer.getOffersCount()).isEqualTo(2);
+		// The offer of another group keeps its longer validity
+		assertThat(oldOffer.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName, AggregatedPrice::getExpiresAt)
+				.containsExactlyInAnyOrder(tuple("fnac.com", null), tuple("darty.com", NOW + 120 * HOUR));
+		assertThat(oldOffer.getPrice().getOfferFeedKeys()).containsExactly(FEED_B);
+		// Seen within 2 days: it stays, on the rule of every offer
+		assertThat(get(recent).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isNull());
+		assertThat(get(recent).getPrice().getMinPrice().getExpiresAt()).isNull();
+		// Seen after the merge: not an offer of the line the registry let go
+		assertThat(get(seenSince).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isNotNull());
+		// The guard saw the new lastChange: left as it was, and kept for the next call
+		assertThat(changed).isTrue();
+		assertThat(get(changedMeanwhile).getPrice().getOffers()).hasSize(2);
+		assertThat(file).exists();
+
+		assertThat(absent.unfollowPending(NOW)).isEqualTo(1);
+		assertThat(get(changedMeanwhile).getLastChange()).isEqualTo(CONCURRENT_LAST_CHANGE);
+		assertThat(get(changedMeanwhile).getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+				.containsExactly("fnac.com");
+		assertThat(get(changedMeanwhile).getOffersCount()).isEqualTo(1);
+		assertThat(file).doesNotExist();
+		assertThat(absent.unfollowPending(NOW)).isZero();
+	}
+
+	/**
+	 * GOU-5871: while a batch runs, the offers of the GTINs the registry no longer holds are neither read nor written, and
+	 * their file waits. The first call after the batch refreshes the index, where the search then sees what the batch
+	 * wrote, and takes the longer validity away.
+	 */
+	@Test
+	void theOffersOfTheGtinsTheRegistryNoLongerHoldsWaitForTheEndOfABatch() throws Exception {
+		String group = "absent-batch.example.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		long merged = NOW - HOUR / 2;
+		long gone = 3_000_000_000_161L;
+		long writtenByTheBatch = 3_000_000_000_162L;
+		operations.save(List.of(
+				product(gone, LAST_CHANGE, extended(offer("merchant.example", 599.0, NOW - 2 * HOUR, feedKey)))),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		Path folder = Files.createTempDirectory("feed-line-absent-batch");
+		Path file = folder.resolve(FeedLineRegistryFiles.safeName(group) + ".1." + merged + FeedLineAbsentOffers.SUFFIX);
+		try (FeedLineRegistryFiles.RecordWriter writer = new FeedLineRegistryFiles.RecordWriter(file,
+				new FeedLineRegistryFiles.Header(FeedLineRegistryFiles.ABSENT_MAGIC, FeedLineRegistryFiles.CONFIRMED_VERSION,
+						merged, 0, group, "merchant.example"))) {
+			writer.write(gone, 0, 0);
+			writer.finish();
+		}
+		AtomicInteger reads = new AtomicInteger();
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations) {
+			@Override
+			public AggregationLookup multiGetForAggregation(Collection<Long> ids) {
+				reads.incrementAndGet();
+				return super.multiGetForAggregation(ids);
+			}
+		};
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.OFF, 0.7, null);
+		expiry.follow(new OfferExpiryByFeedRead.FollowedOffers() {
+			@Override
+			public boolean isAbsent(String datasourceConfigName, long gtin, long seenAt) {
+				return false;
+			}
+
+			@Override
+			public boolean isMerging(String datasourceConfigName) {
+				return false;
+			}
+		});
+		AtomicReference<String> batch = new AtomicReference<>("full batch");
+		FeedLineAbsentOffers absent = new FeedLineAbsentOffers(folder, repository, client, Product.INDEX_ALIAS, expiry,
+				batch::get);
+
+		assertThat(absent.unfollowPending(NOW)).isZero();
+		assertThat(reads).hasValue(0);
+		assertThat(get(gone).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isEqualTo(NOW + 190 * HOUR));
+		assertThat(file).exists();
+
+		// The batch writes its last product, which the search does not show yet, then ends
+		operations.save(product(writtenByTheBatch, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null)),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		batch.set(null);
+
+		assertThat(absent.unfollowPending(NOW + HOUR / 60)).isEqualTo(1);
+		assertThat(reads).hasValue(1);
+		assertThat(client.count(count -> count.index(Product.INDEX_ALIAS)
+				.query(query -> query.ids(ids -> ids.values(String.valueOf(writtenByTheBatch))))).count())
+				.as("the index was refreshed").isEqualTo(1);
+		assertThat(get(gone).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isNull());
+		assertThat(file).doesNotExist();
+	}
+
+	/** The offer as a skipped line leaves it: valid 8 days after its read. */
+	private static AggregatedPrice extended(AggregatedPrice offer) {
+		offer.setExpiresAt(offer.getTimeStamp() + 192 * HOUR);
+		return offer;
+	}
+
+	/**
+	 * GOU-5892: a batch started and ended between two checks dropped an offer without moving {@code lastChange}, and the
+	 * search does not show it yet. A first refresh fails: the group is neither swept nor recorded, a WARN tells it. The
+	 * next check refreshes the index once, reads what the batch wrote and does not put the offer back. No refresh for a
+	 * group that is not due.
+	 */
+	@Test
+	void aSweepInModeOnReadsWhatAShortBatchWroteEvenAfterAFailedRefresh() throws Exception {
+		long id = 3_000_000_000_131L;
+		String group = "short-batch.example.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		AggregatedPrice expired = offer("merchant.example", 599.0, NOW - 20 * HOUR, feedKey);
+		operations.save(product(id, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null),
+				offer("darty.com", 19.0, NOW - HOUR, null), expired), IndexCoordinates.of(Product.INDEX_ALIAS));
+		refresh();
+		FeedReadJournalService journal = journal(group);
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
+		// The batch drops the offer of darty.com
+		operations.save(product(id, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null), expired),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		AtomicInteger refreshes = new AtomicInteger();
+		ElasticsearchClient counting = refreshing(() -> {
+			if (refreshes.incrementAndGet() == 1) {
+				throw new IOException("Connection closed");
+			}
+		});
+		FeedReadSweepService service = service(repository, counting, journal, Mode.ON);
+
+		// Settled less than the sweep delay ago: not due
+		assertThat(service.sweepSettledReads(() -> READ)).isEmpty();
+		assertThat(refreshes).hasValue(0);
+
+		Logger sweepLogger = (Logger) LoggerFactory.getLogger(FeedReadSweepService.class);
+		ListAppender<ILoggingEvent> logs = new ListAppender<>();
+		logs.start();
+		sweepLogger.addAppender(logs);
+		try {
+			assertThat(service.sweepSettledReads(() -> NOW)).isEmpty();
+		} finally {
+			sweepLogger.detachAppender(logs);
+		}
+		assertThat(refreshes).hasValue(1);
+		assertThat(service.report()).isEmpty();
+		assertThat(logs.list).filteredOn(event -> event.getLevel().isGreaterOrEqual(Level.WARN)).singleElement()
+				.satisfies(event -> {
+					assertThat(event.getLevel()).isEqualTo(Level.WARN);
+					assertThat(event.getFormattedMessage()).contains(group, "not refreshed");
+				});
+
+		assertThat(service.sweepSettledReads(() -> NOW)).singleElement()
+				.satisfies(sweep -> assertThat(List.of(sweep.products(), sweep.expired(), sweep.updated(), sweep.noop()))
+						.containsExactly(1L, 1L, 1L, 0L));
+		assertThat(refreshes).hasValue(2);
+		assertThat(get(id).getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+				.containsExactly("fnac.com");
+		// Swept: no refresh at the next check
+		assertThat(service.sweepSettledReads(() -> NOW)).isEmpty();
+		assertThat(refreshes).hasValue(2);
+	}
+
+	/**
+	 * GOU-5892: without batch a dry run refreshes nothing, as before. After a pause before the group, the index is
+	 * refreshed once in both modes; a batch started during the refresh of mode on is waited for, then the index is
+	 * refreshed again.
+	 */
+	@Test
+	void theIndexIsRefreshedOncePerSweepUnlessABatchStartsMeanwhile() throws Exception {
+		String group = "refreshed-once.example.yml";
+		FeedReadJournalService journal = journalOfExpiredProducts(group, List.of(3_000_000_000_141L));
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
+		AtomicInteger refreshes = new AtomicInteger();
+
+		service(repository, refreshing(refreshes::incrementAndGet), journal, Mode.DRY_RUN).sweep(group, READ, NOW);
+		assertThat(refreshes).hasValue(0);
+
+		for (Mode mode : List.of(Mode.DRY_RUN, Mode.ON)) {
+			refreshes.set(0);
+			AtomicInteger checks = new AtomicInteger();
+			BatchPause beforeTheGroup = new BatchPause(() -> checks.incrementAndGet() == 1 ? "batch of tv" : null,
+					Duration.ofMillis(5));
+			// Its own journal: the measure file next to it tells what was swept
+			assertThat(service(repository, refreshing(refreshes::incrementAndGet), journal(group), mode, beforeTheGroup)
+					.sweepSettledReads(() -> NOW)).hasSize(1);
+			assertThat(refreshes).as("refreshes in %s", mode).hasValue(1);
+		}
+
+		refreshes.set(0);
+		AtomicReference<String> batch = new AtomicReference<>();
+		ElasticsearchClient startsABatch = refreshing(() -> {
+			if (refreshes.incrementAndGet() == 1) {
+				batch.set("batch of tv");
+			}
+		});
+		// Runs for one check, then ends
+		service(repository, startsABatch, journal, Mode.ON, new BatchPause(() -> batch.getAndSet(null), Duration.ofMillis(5)))
+				.sweep(group, READ, NOW);
+		assertThat(refreshes).hasValue(2);
+	}
+
+	/**
+	 * GOU-5871: a batch starts after the first of three pages. The sweep waits before the second page, settling the reads,
+	 * then goes on from there: same counters as without a batch, the pause left out of its duration. What the batch wrote
+	 * during the pause, without moving {@code lastChange} nor being visible to the search yet, is not overwritten.
+	 */
+	@Test
+	void aBatchPausesTheSweepBetweenTwoPages() throws Exception {
+		String group = "paused.example.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		List<Long> ids = List.of(3_000_000_000_101L, 3_000_000_000_102L, 3_000_000_000_103L, 3_000_000_000_104L,
+				3_000_000_000_105L);
+		FeedReadJournalService journal = journalOfExpiredProducts(group, ids);
+		GroupSweep withoutBatch = service(new ProductRepository(withoutWorkers(), operations), journal, Mode.DRY_RUN)
+				.sweep(group, READ, NOW);
+
+		for (Mode mode : List.of(Mode.DRY_RUN, Mode.ON)) {
+			BatchSlot slot = new BatchSlot();
+			List<List<Long>> pages = new ArrayList<>();
+			ProductRepository repository = new ProductRepository(withoutWorkers(), operations) {
+				@Override
+				public int applyNewerOfferStates(Collection<Product> products) {
+					assertThat(slot.running()).as("no page read during the batch").isNull();
+					pages.add(products.stream().map(Product::getId).toList());
+					if (pages.size() == 1) {
+						slot.claim("full batch");
+					}
+					return super.applyNewerOfferStates(products);
+				}
+			};
+			String endedMeanwhile = FeedKeys.of("other.example.yml", URL_A);
+			AtomicInteger checks = new AtomicInteger();
+			long batchMs = 400;
+			long started = System.nanoTime();
+			BatchPause pause = new BatchPause(() -> {
+				// The third check of the pause: the batch wrote its products, then ends
+				if (slot.running() != null && checks.incrementAndGet() == 3) {
+					assertThat(journal.lastRead(endedMeanwhile).orElseThrow().settledAt()).isNotNull();
+					operations.save(product(ids.get(4), LAST_CHANGE,
+							offer("fnac.com", mode == Mode.ON ? 639.0 : 649.0, NOW - HOUR, null),
+							offer("merchant.example", 599.0, NOW - 20 * HOUR, feedKey),
+							// Reaches 48 h during the pause
+							offer("darty.com", 629.0, NOW - 48 * HOUR + batchMs / 4, null)),
+							IndexCoordinates.of(Product.INDEX_ALIAS));
+					slot.release();
+				} else if (checks.get() == 1) {
+					read(journal, endedMeanwhile, READ, null);
+				}
+				return slot.running();
+			}, Duration.ofMillis(batchMs / 2));
+
+			GroupSweep sweep = service(repository, client, journal, mode, pause).sweep(group, READ, NOW);
+
+			long elapsedMs = Duration.ofNanos(System.nanoTime() - started).toMillis();
+			assertThat(checks).hasValue(3);
+			assertThat(pages).extracting(List::size).containsExactly(2, 2, 1);
+			assertThat(pages.stream().flatMap(List::stream)).containsExactlyInAnyOrderElementsOf(ids);
+			assertThat(List.of(sweep.products(), sweep.offers(), sweep.offersShown(), sweep.expired(), sweep.expiredShown()))
+					.containsExactly(withoutBatch.products(), withoutBatch.offers(), withoutBatch.offersShown(),
+							withoutBatch.expired(), withoutBatch.expiredShown())
+					.containsExactly(5L, 5L, 5L, 5L, 5L);
+			assertThat(List.of(sweep.updated(), sweep.noop(), sweep.failed()))
+					.containsExactly(mode == Mode.ON ? 5L : 0L, 0L, 0L);
+			assertThat(sweep.durationMs()).isLessThanOrEqualTo(elapsedMs - batchMs + 1);
+		}
+		assertThat(get(ids.get(4)).getPrice().getOffers()).singleElement().satisfies(offer -> {
+			assertThat(offer.getDatasourceName()).isEqualTo("fnac.com");
+			assertThat(offer.getPrice()).isEqualTo(639.0);
+		});
+	}
+
+	/**
+	 * GOU-5871: a sweep due during a batch starts at its end, against the pass complete by then. The api stopping during
+	 * the wait, before a sweep or between two of its pages, records nothing: the sweep runs after the restart.
+	 */
+	@Test
+	void aSweepDueDuringABatchWaitsForItsEnd() throws Exception {
+		String group = "due.example.yml";
+		FeedReadJournalService journal = journalOfExpiredProducts(group,
+				List.of(3_000_000_000_111L, 3_000_000_000_112L, 3_000_000_000_113L));
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
+
+		for (int pausedAt : List.of(1, 3)) {
+			// Asked before the group, before its first page, then before its second one
+			AtomicReference<FeedReadSweepService> running = new AtomicReference<>();
+			AtomicInteger asked = new AtomicInteger();
+			running.set(service(repository, client, journal, Mode.DRY_RUN, new BatchPause(() -> {
+				if (asked.incrementAndGet() < pausedAt) {
+					return null;
+				}
+				running.get().stop();
+				return "full batch";
+			}, Duration.ofMillis(5))));
+			assertThat(running.get().sweepSettledReads(() -> NOW)).isEmpty();
+			assertThat(asked).hasValue(pausedAt);
+			assertThat(running.get().report()).isEmpty();
+		}
+
+		AtomicInteger checks = new AtomicInteger();
+		BatchPause pause = new BatchPause(() -> {
+			if (checks.incrementAndGet() == 2) {
+				// A newer read of its only feed ends during the batch
+				read(journal, FeedKeys.of(group, URL_A), READ + HOUR / 2, null);
+			}
+			return checks.get() < 4 ? "full batch" : null;
+		}, Duration.ofMillis(5));
+		assertThat(service(repository, client, journal, Mode.DRY_RUN, pause).sweepSettledReads(() -> NOW)).singleElement()
+				.satisfies(sweep -> {
+					assertThat(sweep.expiredBefore()).isEqualTo(READ + HOUR / 2);
+					assertThat(sweep.expired()).isEqualTo(3);
+				});
+	}
+
+	/**
+	 * GOU-5871: the groups go from the fewest offers at their last sweep to the most, those never swept last, by name when
+	 * equal. A group not ready does not hold back the next ones.
+	 */
+	@Test
+	void theSmallestGroupsAreSweptFirst() throws Exception {
+		Map<String, List<Long>> products = Map.of(
+				"a-large.example.yml", List.of(3_000_000_000_121L, 3_000_000_000_122L, 3_000_000_000_123L),
+				"b-never-swept.example.yml", List.of(3_000_000_000_124L),
+				"c-small.example.yml", List.of(3_000_000_000_125L),
+				"d-small.example.yml", List.of(3_000_000_000_126L));
+		for (Map.Entry<String, List<Long>> group : products.entrySet()) {
+			journalOfExpiredProducts(group.getKey(), group.getValue());
+		}
+		long[] clock = { READ };
+		FeedReadJournalService journal = journal(clock);
+		FeedReadSweepService service = service(new ProductRepository(withoutWorkers(), operations), journal, Mode.DRY_RUN);
+		for (String swept : List.of("a-large.example.yml", "c-small.example.yml", "d-small.example.yml")) {
+			readByPass(journal, swept);
+		}
+		assertThat(service.sweepSettledReads(() -> NOW)).hasSize(3);
+		readByPass(journal, "b-never-swept.example.yml");
+		for (String swept : List.of("a-large.example.yml", "d-small.example.yml")) {
+			read(journal, FeedKeys.of(swept, URL_A), READ + HOUR / 2, null);
+		}
+		journal.settleReads();
+		// Settled less than the sweep delay ago
+		clock[0] = NOW;
+		read(journal, FeedKeys.of("c-small.example.yml", URL_A), READ + HOUR / 2, null);
+
+		assertThat(service.sweepSettledReads(() -> NOW)).extracting(GroupSweep::datasourceConfigName)
+				.containsExactly("d-small.example.yml", "a-large.example.yml", "b-never-swept.example.yml");
+		clock[0] = NOW - HOUR;
+		for (String swept : products.keySet()) {
+			read(journal, FeedKeys.of(swept, URL_A), READ + 3 * HOUR / 4, null);
+		}
+		journal.settleReads();
+		assertThat(service.sweepSettledReads(() -> NOW)).extracting(GroupSweep::datasourceConfigName).containsExactly(
+				"b-never-swept.example.yml", "c-small.example.yml", "d-small.example.yml", "a-large.example.yml");
+	}
+
 	/** The client of the tests, whose bulks fail once the given action has run. */
 	private static ElasticsearchClient failingBulk(Runnable before) {
 		return new ElasticsearchClient(client._transport()) {
@@ -524,6 +1015,27 @@ class FeedReadSweepServiceIT {
 			public BulkResponse bulk(BulkRequest request) throws IOException {
 				before.run();
 				throw new IOException("Connection closed");
+			}
+		};
+	}
+
+	/** What runs before a refresh, which fails with it. */
+	private interface BeforeRefresh {
+		void run() throws IOException;
+	}
+
+	/** The client of the tests, whose refreshes first run the given action. */
+	private static ElasticsearchClient refreshing(BeforeRefresh before) {
+		return new ElasticsearchClient(client._transport()) {
+			@Override
+			public ElasticsearchIndicesClient indices() {
+				return new ElasticsearchIndicesClient(client._transport()) {
+					@Override
+					public RefreshResponse refresh(RefreshRequest request) throws IOException {
+						before.run();
+						return super.refresh(request);
+					}
+				};
 			}
 		};
 	}
@@ -619,8 +1131,13 @@ class FeedReadSweepServiceIT {
 
 	private static FeedReadSweepService service(ProductRepository repository, ElasticsearchClient writer,
 			FeedReadJournalService journal, Mode mode) {
+		return service(repository, writer, journal, mode, new BatchPause(() -> null));
+	}
+
+	private static FeedReadSweepService service(ProductRepository repository, ElasticsearchClient writer,
+			FeedReadJournalService journal, Mode mode, BatchPause pause) {
 		return new FeedReadSweepService(repository, writer, Product.INDEX_ALIAS, 2, mode, SWEEP_DELAY, journal,
-				new OfferExpiryByFeedRead(mode, 0.7, journal));
+				new OfferExpiryByFeedRead(mode, 0.7, journal), pause);
 	}
 
 	private static Product product(long id, long lastChange, AggregatedPrice... offers) {

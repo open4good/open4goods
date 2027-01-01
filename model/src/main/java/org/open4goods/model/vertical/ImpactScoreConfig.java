@@ -184,11 +184,10 @@ public class ImpactScoreConfig {
 	/**
 	 * Whether the ImpactScore of a product may be shown: a score of the vertical's current version and, for a product
 	 * without offers, of its current revision too (GOU-4734). "Offers" are those of a market of the cohort
-	 * ({@link #isInCohort}, GOU-4375). The batch only rescores the products with offers: one without offers keeps the
-	 * score of the matrix it was assessed with, so a revision change makes it stale. A product with offers is rescored
-	 * by the next batch and stays current meanwhile, so that a configuration deployed before its batch does not hide a
-	 * whole vertical. A revision belongs to one version: under version 3, a score of version 2 is never current without
-	 * offers.
+	 * ({@link #isInCohort}, GOU-4375). The batch rescores both (GOU-5912): between a revision change and that batch, a
+	 * product without offers is stale, one with offers stays current, so that a configuration deployed before its batch
+	 * does not hide a whole vertical. A revision belongs to one version: under version 3, a score of version 2 is never
+	 * current without offers.
 	 *
 	 * <p>{@code ProductRepository.currentImpactScoreQuery} and {@code currentImpactScoreSort} hold the same rule for
 	 * Elasticsearch.

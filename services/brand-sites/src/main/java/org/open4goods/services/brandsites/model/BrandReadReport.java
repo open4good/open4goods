@@ -40,6 +40,12 @@ public class BrandReadReport {
     private boolean refused;
     private String stopReason;
     private boolean suspended;
+    private int imagesDownloaded;
+    private int imagesFailed;
+    private int imageServerErrors;
+    private int imagesLeft;
+    private long imageBytes;
+    private String imageStopReason;
     private final Map<String, Integer> outOfScope = new TreeMap<>();
     private final Map<String, Integer> attributes = new TreeMap<>();
     private final Map<String, Integer> unlistedLabels = new TreeMap<>();
@@ -61,7 +67,10 @@ public class BrandReadReport {
                 + outOfScope.values().stream().mapToInt(Integer::intValue).sum() + " unproven=" + unproven + " kept="
                 + kept + " robotsForbidden=" + robotsForbidden + " redirectsRefused=" + redirectsRefused
                 + " serverErrors=" + serverErrors + " left=" + left + " refused=" + refused + " stop=" + stopReason
-                + " suspended=" + suspended + " attributes=" + attributes;
+                + " suspended=" + suspended + " images=" + imagesDownloaded + " imageMB="
+                + imageBytes / (1024 * 1024) + " imagesFailed=" + imagesFailed + " imageServerErrors="
+                + imageServerErrors + " imagesLeft=" + imagesLeft + " imageStop="
+                + imageStopReason + " attributes=" + attributes;
     }
 
     public String getBrand() {
@@ -229,6 +238,60 @@ public class BrandReadReport {
 
     public void setSuspended(boolean suspended) {
         this.suspended = suspended;
+    }
+
+    /** @return the images downloaded in this session */
+    public int getImagesDownloaded() {
+        return imagesDownloaded;
+    }
+
+    public void setImagesDownloaded(int imagesDownloaded) {
+        this.imagesDownloaded = imagesDownloaded;
+    }
+
+    /** @return the images asked in this session that gave no usable file */
+    public int getImagesFailed() {
+        return imagesFailed;
+    }
+
+    public void setImagesFailed(int imagesFailed) {
+        this.imagesFailed = imagesFailed;
+    }
+
+    /** @return the images answered by a 5xx in this session, asked again in the next one */
+    public int getImageServerErrors() {
+        return imageServerErrors;
+    }
+
+    public void setImageServerErrors(int imageServerErrors) {
+        this.imageServerErrors = imageServerErrors;
+    }
+
+    /** @return the images missing and not asked when the session ended */
+    public int getImagesLeft() {
+        return imagesLeft;
+    }
+
+    public void setImagesLeft(int imagesLeft) {
+        this.imagesLeft = imagesLeft;
+    }
+
+    /** @return the size of the images downloaded in this session */
+    public long getImageBytes() {
+        return imageBytes;
+    }
+
+    public void setImageBytes(long imageBytes) {
+        this.imageBytes = imageBytes;
+    }
+
+    /** @return why the images stopped before their end, null otherwise; the reading of the pages is not concerned */
+    public String getImageStopReason() {
+        return imageStopReason;
+    }
+
+    public void setImageStopReason(String imageStopReason) {
+        this.imageStopReason = imageStopReason;
     }
 
     /** @return category to the number of pages out of scope */

@@ -816,7 +816,8 @@ hero and the comparison read it.
 `base.nearModel` (front-api, GOU-5753) is the page of the same brand and base model that the batch left separate. It is
 one more card of `ProductVigilanceSection`, counted by `ProductVigilanceTeaser`; `resolveNearModelNotice`
 (`app/utils/_near-model.ts`) is the only reader, for them and for the condition of the section in `ProductPage.vue`.
-`UNPROVEN` never shows a compared value. A `kind` it does not know, or an incomplete difference, gives the general
+`UNPROVEN` never shows a compared value. `MEASURE` with the key `COLOR` means that only the colour differs: the notice
+then says "same model, another colour" (GOU-5890). A `kind` it does not know, or an incomplete difference, gives the general
 sentence. The values come formatted for the edition: add the unit, never parse them. Names and merchant titles are
 interpolated, never `v-html`.
 

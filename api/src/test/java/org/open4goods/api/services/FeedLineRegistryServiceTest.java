@@ -1,15 +1,17 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.StandardWatchEventKinds;
+import java.nio.file.WatchKey;
+import java.nio.file.WatchService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +27,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -32,17 +35,24 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.dto.LineRegistryPassReport;
+import org.open4goods.api.services.OfferExpiryByFeedRead.PassVerdict;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
-import org.open4goods.services.feedservice.config.FeedIndexingProperties.LineRegistry;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.feedservice.service.FeedLineColumns;
 import org.open4goods.services.feedservice.service.FeedLineFingerprint;
 import org.open4goods.services.feedservice.service.FeedLineRegistry.FeedLineRead;
 import org.open4goods.commons.services.BarcodeValidationService;
+import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.Price;
 
 /**
  * Tests the registry of the feed lines (GOU-5704, ADR 0030) on its files, with a real feed read journal: what a pass
@@ -93,15 +103,6 @@ class FeedLineRegistryServiceTest {
 	void setUp() {
 		journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
 		registry = newRegistry();
-	}
-
-	@Test
-	void onIsRefusedAtStartup() {
-		assertThatThrownBy(() -> FeedLineRegistryService.requireAvailable(LineRegistry.ON))
-				.isInstanceOf(IllegalStateException.class).hasMessageContaining("line-registry: on is not available yet")
-				.hasMessageContaining("off or measure");
-		assertThatCode(() -> FeedLineRegistryService.requireAvailable(LineRegistry.OFF)).doesNotThrowAnyException();
-		assertThatCode(() -> FeedLineRegistryService.requireAvailable(LineRegistry.MEASURE)).doesNotThrowAnyException();
 	}
 
 	/** In off the registry is never told a read: its folder is not even created. */
@@ -567,6 +568,845 @@ class FeedLineRegistryServiceTest {
 		pass(Map.of(url(0), List.of(line(1, "price", "10")), url(1), List.of()));
 		assertThat(lastReport().startedFrom()).isEqualTo("missing");
 		assertThat(lastReport().added()).isEqualTo(1);
+	}
+
+	// ---- Mode on (GOU-5707): the passes are hours apart in one day, so that no line is due for its weekly reread. No
+	// aggregation here, write() confirms every line: which offers a product really shows is in FeedLineSkippingTest
+
+	@Test
+	void aLineWrittenAndUnchangedIsSkippedAndAChangedPriceIsSent() {
+		skip();
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "20"), line(3, "price", "30"))).hasSize(3);
+		assertThat(sent).extracting(DataFragment::getExpiresAt)
+				.containsOnly(READ_AT + Duration.ofDays(8).toMillis());
+		write();
+
+		// A fall: a rise within 12 h would not be shown, so not confirmed
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "19"), line(3, "price", "30")))
+				.containsExactly(ean(2));
+		write();
+		// The skipped lines are seen: entries kept, and counted as identical
+		assertThat(lastReport().kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(lastReport().identical()).isEqualTo(2);
+		assertThat(lastReport().changed()).isEqualTo(1);
+		assertThat(lastReport().entries()).isEqualTo(3);
+
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "19"), line(3, "price", "30"))).isEmpty();
+	}
+
+	/** The activity of the datasource moves with a skipped line only when it carries an offer, as for a line read. */
+	@Test
+	void aSkippedLineCountsInTheActivityOfItsDatasource() {
+		skip();
+		passSending(line(1, "price", "10"));
+		write();
+		activity = new DatasourceOfferActivityService(dir.resolve("activity.json"), clock);
+		skip();
+		passSending(line(1, "price", "10"));
+		assertThat(activity.report().datasources()).singleElement().satisfies(offers -> {
+			assertThat(offers.datasourceName()).isEqualTo("shop");
+			assertThat(offers.market()).isEqualTo(Market.FR);
+			assertThat(offers.lastOfferSeen()).isEqualTo(now.get());
+		});
+		write();
+
+		activity = new DatasourceOfferActivityService(dir.resolve("other-activity.json"), clock);
+		skip();
+		offerOfFragments = false;
+		passSending(line(2, "price", "20"));
+		write();
+		assertThat(passSending(line(2, "price", "20"))).isEmpty();
+		assertThat(activity.report().datasources()).isEmpty();
+	}
+
+	/** A batch lost, or a document refused by Elasticsearch: neither is confirmed, the line comes back. */
+	@Test
+	void aLineWhoseWriteIsNotConfirmedIsSentAgain() {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write(ean(2));
+
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "20"))).containsExactly(ean(2));
+		write();
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "20"))).isEmpty();
+	}
+
+	@Test
+	void aPassIsMergedOnceItsWritesHaveEndedAndTheNextOneSkipsNothingMeanwhile() {
+		skip();
+		passSending(line(1, "price", "10"));
+		writesEnded.set(false);
+		registry.commitWritten();
+		assertThat(registry.reports()).isEmpty();
+
+		assertThat(passSending(line(1, "price", "10"))).as("the former pass is not merged").containsExactly(ean(1));
+		assertThat(registry.reports()).isEmpty();
+
+		write();
+		// The first one was merged while the second went on: it removed nothing (GOU-5708)
+		assertThat(registry.reports().get("shop.yml")).extracting(LineRegistryPassReport::kind)
+				.containsExactly("PASS_COMPLETE", "PASS_INCOMPLETE");
+		assertThat(passSending(line(1, "price", "10"))).isEmpty();
+		write();
+
+		// The state still says 10 while the write of 11 waits: 10, back meanwhile, is not what the index will hold
+		assertThat(passSending(line(1, "price", "11"))).containsExactly(ean(1));
+		assertThat(passSending(line(1, "price", "10"))).containsExactly(ean(1));
+	}
+
+	/**
+	 * The api is killed after Elasticsearch wrote a changed price, before the registry recorded its line: the former
+	 * line, back at the next pass, must not be taken for the one in the index.
+	 */
+	@Test
+	void aLineUnseenByARunCutByAStopIsSentAgain() {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+
+		now.addAndGet(HOUR);
+		long cut = journal.startPass(List.of(shop), List.of(shop));
+		FeedLineRead read = start(url(0), now.get(), cut);
+		assertThat(send(read, line(1, "price", "11"))).isTrue();
+		sent.forEach(fragment -> fragment.getOnWritten().run());
+		sent.clear();
+		skip();
+
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "20"))).containsExactly(ean(1), ean(2));
+		write();
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "20"))).isEmpty();
+	}
+
+	/** The resumed pass goes on with the run of the killed api: it skips nothing. */
+	@Test
+	void aRunThatGoesOnAfterAStopSkipsNothing() {
+		skip();
+		passSending(line(1, "price", "10"));
+		write();
+
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		start(url(0), now.get(), pass);
+		skip();
+		assertThat(sending(url(0), now.get() + 1, pass, FeedReadOutcome.OK, line(1, "price", "10")))
+				.containsExactly(ean(1));
+	}
+
+	@Test
+	void aProductOfACategoryIsAlwaysSentFromTheFileAfterItsEntry() {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+
+		// The product enters between the two files of the pass
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		assertThat(sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"))).isEmpty();
+		categories = () -> new long[] { Long.parseLong(ean(1)) };
+		assertThat(sending(url(1), now.get() + 1, pass, FeedReadOutcome.OK, line(1, "price", "10"), line(2, "price", "20")))
+				.containsExactly(ean(1));
+		assertThat(sent.getFirst().getExpiresAt()).as("2-day rule in a category").isNull();
+		write();
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "20"))).containsExactly(ean(1));
+		write();
+
+		// Out of the category, its offer has no end of validity yet: sent once more, then skipped
+		categories = () -> new long[0];
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "20"))).containsExactly(ean(1));
+		write();
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "20"))).isEmpty();
+	}
+
+	@Test
+	void withoutTheListOfTheProductsInACategoryNothingIsSkippedNorExtended() {
+		skip();
+		passSending(line(1, "price", "10"));
+		write();
+		categories = () -> null;
+		assertThat(passSending(line(1, "price", "10"))).containsExactly(ean(1));
+		assertThat(sent.getFirst().getExpiresAt()).isNull();
+		assertThat(sent.getFirst().getOnWritten()).isNull();
+	}
+
+	@Test
+	void aGtinWithSeveralLinesAtTheMerchantIsNeverSkipped() {
+		skip();
+		passSending(line(1, "price", "10"), line(1, "price", "11"), line(2, "price", "20"), line(3, "price", "30"));
+		write();
+		assertThat(passSending(line(1, "price", "10"), line(1, "price", "11"), line(2, "price", "20"),
+				line(3, "price", "30"))).containsExactly(ean(1), ean(1));
+		write();
+
+		// Another group of the same datasource has the GTIN 2
+		now.addAndGet(HOUR);
+		sending("https://shop.example/c.csv", "shop-2.yml", now.get(), null, FeedReadOutcome.OK, line(2, "price", "22"));
+		write();
+		assertThat(passSending(line(2, "price", "20"), line(3, "price", "30"))).containsExactly(ean(2));
+	}
+
+	/** The offer of a line skipped while a second line appears leaves the product: both are sent at the next pass. */
+	@Test
+	void aSecondLineBringsTheFirstOneBackAtTheNextPass() {
+		skip();
+		passSending(line(1, "price", "10"));
+		write();
+		assertThat(passSending(line(1, "price", "10"), line(1, "price", "12"))).containsExactly(ean(1));
+		write();
+		assertThat(passSending(line(1, "price", "10"), line(1, "price", "12"))).containsExactly(ean(1), ean(1));
+	}
+
+	/** The cheaper line, sent last, leaves the state first: the other one is not taken for the offer of the product. */
+	@Test
+	void theLineLeftAloneByAnIncompletePassIsSentAgain() {
+		skip();
+		now.addAndGet(HOUR);
+		long first = now.get();
+		String gtin = ean(1);
+		assertThat(FeedLineSkipIndex.dueForReread(Long.parseLong(gtin), FeedLineStamp.dayOf(first),
+				FeedLineStamp.dayOf(first) + 2)).as("not due for its weekly reread").isFalse();
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), first, pass, FeedReadOutcome.OK, line(1, "price", "8"));
+		sending(url(1), first + 1, pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		write();
+
+		now.set(first + 1 + FeedLineRegistryService.KEEP_UNSEEN.toMillis());
+		pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), now.get(), pass, FeedReadOutcome.FAILED);
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.FAILED);
+		write();
+		assertThat(lastReport().entries()).as("the line at 10 alone").isEqualTo(1);
+		assertThat(passSending(line(1, "price", "10"))).containsExactly(gtin);
+		write();
+		assertThat(passSending(line(1, "price", "10"))).isEmpty();
+	}
+
+	@Test
+	void tooManyLinesForTheIndexSkipNothing() throws IOException {
+		assertThat(FeedLineSkipIndex.build(null, 44_739_243, List.of(), 0, dir.resolve("large.skip"))).isNull();
+	}
+
+	@Test
+	void everyLineIsSentAgainWithinSevenDaysSpreadOverTheDays() {
+		skip();
+		Line[] lines = java.util.stream.LongStream.rangeClosed(1, 700).mapToObj(i -> line(i, "price", "10"))
+				.toArray(Line[]::new);
+		assertThat(passSending(lines)).hasSize(700);
+		write();
+		List<String> week = new ArrayList<>();
+		for (int day = 1; day <= 7; day++) {
+			now.addAndGet(DAY - HOUR);
+			List<String> today = passSending(lines);
+			assertThat(today).as("day %d", day).hasSizeBetween(60, 140);
+			week.addAll(today);
+			write();
+		}
+		assertThat(week).hasSize(700).doesNotHaveDuplicates();
+
+		// No pass during two days: their lines are caught up by the next one
+		now.addAndGet(3 * DAY - HOUR);
+		assertThat(passSending(lines)).hasSizeBetween(240, 360);
+	}
+
+	@Test
+	void aReadOutsideAPassSkipsTheUnchangedLinesAndForgetsTheFormerOnes() {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"), line(3, "price", "30"));
+		write();
+
+		now.addAndGet(HOUR);
+		assertThat(sending(url(0), now.get(), null, FeedReadOutcome.OK, line(1, "price", "10"), line(2, "price", "19")))
+				.containsExactly(ean(2));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("OFF_PASS");
+		assertThat(lastReport().entries()).as("nothing removed, one replaced").isEqualTo(3);
+
+		// The price of the pass is back: it is no longer the one in the index
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "20"), line(3, "price", "30")))
+				.containsExactly(ean(2));
+	}
+
+	/** A line of an incomplete pass replaces the former one too, which is not kept 48 h as a second line. */
+	@Test
+	void aLineChangedInAnIncompletePassIsSkippedAtTheNextOne() {
+		skip();
+		passSending(line(1, "price", "10"));
+		write();
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "9"));
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.FAILED);
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(passSending(line(1, "price", "9"))).isEmpty();
+	}
+
+	/** Two runs overlap and see two prices: which write came last is unknown, the line is sent again. */
+	@Test
+	void aLineSeenChangedByAnOverlappingRunIsNotTrusted() {
+		skip();
+		passSending(line(1, "price", "10"));
+		write();
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "11"));
+		sending(url(0), now.get() + 10, null, FeedReadOutcome.OK, line(1, "price", "12"));
+		write();
+		sending(url(1), now.get() + 20, pass, FeedReadOutcome.OK);
+		write();
+		assertThat(passSending(line(1, "price", "11"))).containsExactly(ean(1));
+	}
+
+	@Test
+	void linesSentWithoutTheRegistryMakeTheUnseenEntriesUntrusted() {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		FeedLineRead read = start(url(0), now.get(), pass);
+		assertThat(send(read, line(1, "price", "10"))).isFalse();
+		read.abandoned();
+		journal.readEnded(FeedKeys.of("shop.yml", url(0)), now.get(), FeedReadOutcome.OK, 2, 2, null);
+		read.ended(FeedReadOutcome.FAILED, 0);
+		sending(url(1), now.get() + 1, null, FeedReadOutcome.OK);
+		sending(url(1), now.get() + 2, pass, FeedReadOutcome.FAILED);
+		write();
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "20"))).containsExactly(ean(2));
+	}
+
+	@Test
+	void aFailedMergeSendsEverythingAgain() throws IOException {
+		skip();
+		passSending(line(1, "price", "10"));
+		write();
+		// The merge cannot write its new state; it removes this empty folder like a file cut short
+		Files.createDirectory(Path.of(stateFile() + ".tmp"));
+		passSending(line(1, "price", "10"));
+		write();
+		assertThat(stateFile()).doesNotExist();
+		assertThat(passSending(line(1, "price", "10"))).containsExactly(ean(1));
+	}
+
+	/** The offers change without the registry out of the mode on: what it knew is not trusted when it comes back. */
+	@Test
+	void theStateOfAModeIsNeverTrustedByTheOther() {
+		pass(Map.of(url(0), List.of(line(1, "price", "10"))));
+		skip();
+		assertThat(passSending(line(1, "price", "10"))).as("measured, never confirmed").containsExactly(ean(1));
+		write();
+		assertThat(passSending(line(1, "price", "10"))).isEmpty();
+		write();
+
+		registry = newRegistry();
+		assertThat(stateFile()).as("dropped at the start in off or measure").doesNotExist();
+		skip();
+		assertThat(passSending(line(1, "price", "10"))).containsExactly(ean(1));
+	}
+
+	/** In measure the offers are those of off: nothing skipped, no end of validity, no write followed. */
+	@Test
+	void measureSkipsNothingAndLeavesTheFragments() {
+		for (int i = 0; i < 2; i++) {
+			assertThat(passSending(line(1, "price", "10"))).containsExactly(ean(1));
+			assertThat(sent).allSatisfy(fragment -> {
+				assertThat(fragment.getExpiresAt()).isNull();
+				assertThat(fragment.getOnWritten()).isNull();
+			});
+			// Merged at the end of its last read, whatever the writes
+			assertThat(lastReport().runId()).isEqualTo(now.get());
+			sent.clear();
+		}
+	}
+
+	// ---- Mode on, removal of the absent offers (GOU-5708): what the registry lets go, and when
+
+	/** The journal alone proves no pass: a read cut or falling in volume is judged later, by the expiry by feed read. */
+	@Test
+	void aPassRemovesWhatItDidNotSeeOnlyOnceItIsProvenComplete() throws IOException {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+		long seenAt = now.get();
+
+		verdict = PassVerdict.PENDING;
+		assertThat(passSending(line(1, "price", "10"))).isEmpty();
+		long pass = now.get();
+		write();
+		assertThat(registry.reports().get("shop.yml")).as("not judged yet: not merged").hasSize(1);
+		assertThat(registry.isMerging("shop.yml")).isTrue();
+		assertThat(registry.isAbsent("shop.yml", id(2), seenAt)).isFalse();
+		assertThat(handedOver()).isEmpty();
+
+		verdict = PassVerdict.COMPLETE;
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(lastReport().removed()).isEqualTo(1);
+		assertThat(lastReport().entries()).isEqualTo(1);
+		assertThat(lastReport().skipped()).isEqualTo(1);
+		assertThat(lastReport().identicalSent()).isZero();
+		assertThat(lastReport().unfollowed()).isEqualTo(1);
+		assertThat(handedOver()).containsExactly(id(2));
+		assertThat(registry.isMerging("shop.yml")).isFalse();
+		// Gone: an offer of the GTIN the registry no longer holds, seen before the start of the pass
+		assertThat(registry.isAbsent("shop.yml", id(2), seenAt)).isTrue();
+		assertThat(registry.isAbsent("shop.yml", id(2), pass)).as("seen since the pass started").isFalse();
+		assertThat(registry.isAbsent("shop.yml", id(1), seenAt)).as("still held").isFalse();
+		assertThat(registry.isAbsent("other.yml", id(2), seenAt)).as("another group").isFalse();
+
+		// A restart keeps the answer, a reset forgets it
+		skip();
+		assertThat(registry.isAbsent("shop.yml", id(2), seenAt)).isTrue();
+		assertThat(registry.isAbsent("shop.yml", id(1), seenAt)).isFalse();
+		registry.reset("shop.yml");
+		assertThat(registry.isAbsent("shop.yml", id(2), seenAt)).isFalse();
+	}
+
+	@Test
+	void aPassNeverJudgedIsMergedAsIncompleteAfterFifteenMinutes() throws IOException {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+
+		verdict = PassVerdict.PENDING;
+		passSending(line(1, "price", "10"));
+		write();
+		now.addAndGet(Duration.ofMinutes(14).toMillis());
+		write();
+		assertThat(registry.reports().get("shop.yml")).hasSize(1);
+
+		now.addAndGet(Duration.ofMinutes(1).toMillis());
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().removed()).isZero();
+		assertThat(lastReport().keptAbsent()).isEqualTo(1);
+		assertThat(lastReport().unfollowed()).isZero();
+		assertThat(handedOver()).isEmpty();
+		assertThat(registry.isAbsent("shop.yml", id(2), T0)).isFalse();
+	}
+
+	/** A feed cut by its network, a volume that falls, offers that do not expire by feed read: 48 h after the last time seen. */
+	@Test
+	void aPassNotProvenRemovesItsUnseenEntries48HoursAfterTheyWereSeen() throws IOException {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+		long seenAt = now.get();
+
+		verdict = PassVerdict.INCOMPLETE;
+		now.addAndGet(46 * HOUR);
+		passSending(line(1, "price", "10"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().keptAbsent()).isEqualTo(1);
+		assertThat(lastReport().unfollowed()).isZero();
+		assertThat(handedOver()).isEmpty();
+
+		now.addAndGet(HOUR);
+		passSending(line(1, "price", "10"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().removed()).isEqualTo(1);
+		assertThat(lastReport().unfollowed()).isEqualTo(1);
+		assertThat(handedOver()).containsExactly(id(2));
+		// No pass proven complete since its offer was seen: only the hand-over makes it go
+		assertThat(registry.isAbsent("shop.yml", id(2), seenAt)).isFalse();
+	}
+
+	/** A line seen but not recorded would pass for absent: the run of a pass resumed after a stop removes nothing at once. */
+	@Test
+	void aRunThatDidNotRecordEveryLineRemovesNothingAtOnce() throws IOException {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		start(url(0), now.get(), pass);
+		skip();
+		sending(url(0), now.get() + 1, pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		sending(url(1), now.get() + 2, pass, FeedReadOutcome.OK);
+		write();
+		assertThat(lastReport().afterRestart()).isTrue();
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().removed()).isZero();
+		assertThat(handedOver()).isEmpty();
+	}
+
+	/**
+	 * The api is stopped right after the merge of a pass, and the pass resumed reads its last file again (GOU-5539): the
+	 * run opened again under the same id finds no observations, and holds this file alone. It did not read the other
+	 * files of the pass: it removes nothing at once, although the journal still proves the pass.
+	 */
+	@Test
+	void aPassResumedAfterItsMergeRemovesNothingAtOnce() throws IOException {
+		skip();
+		twoFilesSending();
+		write();
+		long seenAt = now.get() + 1;
+		long pass = twoFilesSending();
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(lastReport().entries()).isEqualTo(3);
+
+		skip();
+		assertThat(sending(url(1), now.get() + 2, pass, FeedReadOutcome.OK, line(3, "price", "30"))).isEmpty();
+		write();
+		assertThat(registry.reports().get("shop.yml")).hasSize(3);
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().removed()).isZero();
+		assertThat(lastReport().entries()).isEqualTo(3);
+		assertThat(handedOver()).isEmpty();
+		assertThat(registry.isAbsent("shop.yml", id(1), seenAt)).isFalse();
+	}
+
+	/**
+	 * A group reset between two files of a pass, or whose files were deleted: the run opened again holds the last file
+	 * alone, and the lines of the first one were skipped. Their offers are not gone.
+	 */
+	@Test
+	void aGroupResetBetweenTwoFilesOfAPassRemovesNothingAtOnce() throws IOException {
+		skip();
+		twoFilesSending();
+		write();
+		long seenAt = now.get() + 1;
+
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		assertThat(sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"), line(2, "price", "20")))
+				.as("skipped: their offers keep the date of the first pass").isEmpty();
+		assertThat(registry.reset("shop.yml")).isTrue();
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().entries()).isEqualTo(1);
+		assertThat(handedOver()).isEmpty();
+		assertThat(registry.isAbsent("shop.yml", id(1), seenAt)).isFalse();
+		assertThat(registry.isAbsent("shop.yml", id(2), seenAt)).isFalse();
+	}
+
+	/**
+	 * The run of a pass that read each of its files itself stays complete: with a file read twice by the pass, with a
+	 * file read again by hand and merged meanwhile.
+	 */
+	@Test
+	void aPassThatReadEachOfItsFilesIsCompleteEvenWithAFileReadAgain() throws IOException {
+		skip();
+		twoFilesSending();
+		write();
+
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		sending(url(0), now.get() + 1, pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		sending(url(0), now.get() + 2, null, FeedReadOutcome.OK, line(1, "price", "10"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("OFF_PASS");
+		sending(url(1), now.get() + 3, pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(lastReport().removed()).isEqualTo(1);
+		assertThat(handedOver()).containsExactly(id(2));
+	}
+
+	/** A datasource of the group without URL: its pass is incomplete for the journal, as before, and still merged. */
+	@Test
+	void aPassOfAGroupWithAUrlMissingIsMergedAsIncomplete() throws IOException {
+		skip();
+		DataSourceProperties withoutUrl = datasource("shop.yml", "shop-2");
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop, withoutUrl), List.of(shop, withoutUrl));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().entries()).isEqualTo(2);
+	}
+
+	/** One hour later, a pass of shop.yml: two lines in its first file, one in the second. @return its start */
+	private long twoFilesSending() {
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"), line(2, "price", "20"));
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		return pass;
+	}
+
+	/** Feed down, frozen or out of the configuration: no run merges its group any more, the clock does. */
+	@Test
+	void aGroupNoLongerReadLosesItsEntries48HoursAfterTheyWereSeen() throws IOException {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+
+		now.addAndGet(47 * HOUR);
+		registry.commitWritten();
+		assertThat(registry.reports().get("shop.yml")).hasSize(1);
+		assertThat(handedOver()).isEmpty();
+
+		// Even after a restart, which knows no group before its first read
+		now.addAndGet(2 * HOUR);
+		skip();
+		registry.commitWritten();
+		assertThat(lastReport().kind()).isEqualTo("NO_READ");
+		assertThat(lastReport().removed()).isEqualTo(2);
+		assertThat(lastReport().entries()).isZero();
+		assertThat(lastReport().unfollowed()).isEqualTo(2);
+		assertThat(handedOver()).containsExactlyInAnyOrder(id(1), id(2));
+
+		registry.commitWritten();
+		assertThat(registry.reports().get("shop.yml")).as("nothing left to remove").hasSize(2);
+	}
+
+	/**
+	 * A group no longer read is merged by the clock once per file, 48 h after each was read: these reports do not push
+	 * out those of its passes, and the GTINs of each merge wait in their own file.
+	 */
+	@Test
+	void theMergesByTheClockLeaveTheReportsOfThePassesAndTheGtinsStillWaiting() throws IOException {
+		skip();
+		for (int pass = 0; pass < 4; pass++) {
+			twoFilesSending();
+			write();
+		}
+		long lastRead = now.get();
+		assertThat(registry.reports().get("shop.yml")).hasSize(4);
+
+		now.set(lastRead + 48 * HOUR + 1);
+		registry.commitWritten();
+		assertThat(lastReport().kind()).isEqualTo("NO_READ");
+		assertThat(lastReport().removed()).as("the first file, read 1 ms before the second").isEqualTo(2);
+		now.addAndGet(1);
+		registry.commitWritten();
+		assertThat(lastReport().removed()).isEqualTo(1);
+		assertThat(registry.reports().get("shop.yml")).extracting(LineRegistryPassReport::kind)
+				.containsExactly("NO_READ", "PASS_COMPLETE", "PASS_COMPLETE", "PASS_COMPLETE", "PASS_COMPLETE");
+		assertThat(handedOver()).containsExactlyInAnyOrder(id(1), id(2), id(3));
+
+		// A stop left the GTINs of a merge not ended: dropped at the start, those handed over stay
+		Path registryFolder = dir.resolve("registry");
+		Path halfWritten = Files.createFile(registryFolder.resolve("shop.yml-0.1.2" + FeedLineAbsentOffers.SUFFIX + ".new"));
+		skip();
+		assertThat(halfWritten).doesNotExist();
+		assertThat(handedOver()).containsExactlyInAnyOrder(id(1), id(2), id(3));
+	}
+
+	/**
+	 * A run opened again under the id of its pass hands GTINs over in its turn: those of its first merge, still
+	 * waiting, are not replaced. The files are named by their merge too.
+	 */
+	@Test
+	void theGtinsHandedOverByARunStayWhenItIsOpenedAgainAndMerged() throws IOException {
+		skip();
+		twoFilesSending();
+		write();
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(handedOver()).containsExactly(id(2));
+
+		// The api restarts, and the pass is resumed at its last file more than 48 h later: the line of the first file
+		// was not seen for 48 h
+		now.addAndGet(49 * HOUR);
+		skip();
+		sending(url(1), now.get(), pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		write();
+		assertThat(lastReport().runId()).isEqualTo(pass);
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(handedOver()).containsExactlyInAnyOrder(id(2), id(1));
+	}
+
+	/**
+	 * The GTINs of a merge are in place before its state: after a stop between the two they are handed over all the
+	 * same, where the other order would leave a state that forgot them and a file never read. The folder is watched:
+	 * nothing can stop the merge between its two moves.
+	 */
+	@Test
+	@EnabledOnOs(OS.LINUX)
+	void theGtinsOfAMergeAreInPlaceBeforeItsState() throws Exception {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+		assertThat(passSending(line(1, "price", "10"))).isEmpty();
+
+		List<String> moved = new ArrayList<>();
+		try (WatchService watcher = dir.getFileSystem().newWatchService()) {
+			dir.resolve("registry").register(watcher, StandardWatchEventKinds.ENTRY_CREATE);
+			write();
+			for (WatchKey key = watcher.poll(5, TimeUnit.SECONDS); key != null && moved.size() < 2; key = watcher.poll(1,
+					TimeUnit.SECONDS)) {
+				key.pollEvents().stream().map(event -> String.valueOf(event.context()))
+						.filter(name -> name.endsWith(FeedLineAbsentOffers.SUFFIX) || name.endsWith(".reg")).forEach(moved::add);
+				key.reset();
+			}
+		}
+		assertThat(handedOver()).containsExactly(id(2));
+		assertThat(moved).hasSize(2);
+		assertThat(moved.get(0)).endsWith(FeedLineAbsentOffers.SUFFIX);
+		assertThat(moved.get(1)).endsWith(".reg");
+	}
+
+	/** A read not merged yet may have skipped a line the pass did not see: nothing is removed while it goes on. */
+	@Test
+	void aPassMergedWhileAnotherRunGoesOnRemovesNothing() throws IOException {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+
+		FeedLineRead byHand = start(url(0), now.get() + 5, null);
+		assertThat(byHand.skips(line(2, "price", "20").fingerprint(), Market.FR)).isTrue();
+		passSending(line(1, "price", "10"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().removed()).isZero();
+		assertThat(lastReport().unfollowed()).isZero();
+		assertThat(handedOver()).isEmpty();
+		assertThat(registry.isAbsent("shop.yml", id(2), T0)).isFalse();
+	}
+
+	/** Measure writes what it wrote before GOU-5708 and removes nothing by the clock: off and measure are left as they were. */
+	@Test
+	void measureKeepsItsFilesAndRemovesNothingByTheClock() throws IOException {
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "20"))));
+		now.addAndGet(HOUR);
+		pass(Map.of(url(0), List.of(line(1, "price", "10"))));
+		assertThat(lastReport().kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(lastReport().removed()).isEqualTo(1);
+		assertThat(lastReport().skipped()).isNull();
+		assertThat(lastReport().identicalSent()).isNull();
+		assertThat(lastReport().unfollowed()).isNull();
+		byte[] state = Files.readAllBytes(stateFile());
+		assertThat(ByteBuffer.wrap(state).getInt(4)).isEqualTo(FeedLineRegistryFiles.VERSION);
+		for (int i = FeedLineRegistryFiles.HEADER - 24; i < FeedLineRegistryFiles.HEADER; i++) {
+			assertThat(state[i]).as("byte %d of the header", i).isZero();
+		}
+		assertThat(handedOver()).isEmpty();
+
+		now.addAndGet(72 * HOUR);
+		registry.commitWritten();
+		assertThat(Files.readAllBytes(stateFile())).isEqualTo(state);
+		assertThat(registry.reports().get("shop.yml")).hasSize(2);
+		assertThat(registry.isMerging("shop.yml")).isFalse();
+		assertThat(registry.isAbsent("shop.yml", id(2), T0)).isFalse();
+		assertThat(handedOver()).isEmpty();
+	}
+
+	/** Out of on, every offer lives 2 days again: what was left to take away from them is dropped with the states. */
+	@Test
+	void leavingOnDropsTheGtinsHandedOver() throws IOException {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+		passSending(line(1, "price", "10"));
+		write();
+		assertThat(handedOver()).containsExactly(id(2));
+
+		registry = newRegistry();
+		assertThat(handedOver()).isEmpty();
+		assertThat(stateFile()).doesNotExist();
+	}
+
+	private long id(long gtin) {
+		return barcodes.toProductId(ean(gtin));
+	}
+
+	/** GTINs the merges left for {@link FeedLineAbsentOffers}, no remover being given to the registry here. */
+	private List<Long> handedOver() throws IOException {
+		List<Long> gtins = new ArrayList<>();
+		try (DirectoryStream<Path> files = Files.newDirectoryStream(dir.resolve("registry"), "*" + FeedLineAbsentOffers.SUFFIX)) {
+			for (Path file : files) {
+				try (FeedLineRegistryFiles.RecordReader reader = new FeedLineRegistryFiles.RecordReader(file,
+						FeedLineRegistryFiles.HEADER, 0)) {
+					while (reader.next()) {
+						gtins.add(reader.gtin);
+					}
+				}
+			}
+		}
+		return gtins;
+	}
+
+	private static final long HOUR = Duration.ofHours(1).toMillis();
+
+	/** Date of the offers, given by the parsing. */
+	private static final long READ_AT = T0 + 5;
+
+	/** Fragments sent and not written yet. */
+	private final List<DataFragment> sent = new ArrayList<>();
+
+	private final AtomicBoolean writesEnded = new AtomicBoolean();
+
+	private DatasourceOfferActivityService activity;
+
+	/** What the reads of the passes prove, see {@link OfferExpiryByFeedRead#verdict}. */
+	private PassVerdict verdict = PassVerdict.COMPLETE;
+
+	private boolean offerOfFragments = true;
+
+	/** Starts the api in mode on, over the files left by the former registry. */
+	private void skip() {
+		if (activity == null) {
+			activity = new DatasourceOfferActivityService(dir.resolve("activity-0.json"), clock);
+		}
+		registry = new FeedLineRegistryService(dir.resolve("registry"), journal, barcodes, () -> categories.get(), clock,
+				new FeedLineRegistryService.Skipping(() -> writesEnded::get, activity, (group, pass) -> verdict, null));
+	}
+
+	/** One hour later, a pass of shop.yml with these lines in its first file. @return the GTINs sent */
+	private List<String> passSending(Line... lines) {
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		List<String> gtins = sending(url(0), now.get(), pass, FeedReadOutcome.OK, lines);
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.OK);
+		return gtins;
+	}
+
+	private List<String> sending(String url, long startedAt, Long pass, FeedReadOutcome outcome, Line... lines) {
+		return sending(url, "shop.yml", startedAt, pass, outcome, lines);
+	}
+
+	private List<String> sending(String url, String group, long startedAt, Long pass, FeedReadOutcome outcome,
+			Line... lines) {
+		String key = FeedKeys.of(group, url);
+		journal.readStarted(key, group, startedAt, pass, null);
+		FeedLineRead read = registry.readStarted(key, group, "shop", startedAt, pass, null);
+		List<String> gtins = Stream.of(lines).filter(line -> send(read, line)).map(Line::gtin).toList();
+		journal.readEnded(key, startedAt, outcome, lines.length, lines.length, null);
+		read.ended(outcome, 0);
+		return gtins;
+	}
+
+	/** Reads a line as the worker does. @return true when its fragment was sent */
+	private boolean send(FeedLineRead read, Line line) {
+		if (read.skips(line.fingerprint(), Market.FR)) {
+			return false;
+		}
+		DataFragment fragment = new DataFragment();
+		fragment.addReferentielAttribute(ReferentielKey.GTIN, line.gtin());
+		fragment.setLastIndexationDate(READ_AT);
+		if (offerOfFragments) {
+			fragment.setPrice(new Price(10.0, Currency.EUR));
+		}
+		read.sending(fragment, line.fingerprint());
+		sent.add(fragment);
+		line.tell(read);
+		return true;
+	}
+
+	/** Ends the writes of what was sent, all confirmed but these GTINs, then runs the scheduled merge. */
+	private void write(String... notWritten) {
+		sent.stream().filter(fragment -> fragment.getOnWritten() != null && !List.of(notWritten).contains(fragment.gtin()))
+				.forEach(fragment -> fragment.getOnWritten().run());
+		sent.clear();
+		writesEnded.set(true);
+		registry.commitWritten();
+		writesEnded.set(false);
+	}
+
+	private Path stateFile() {
+		return dir.resolve("registry").resolve(FeedLineRegistryFiles.safeName("shop.yml") + ".reg");
 	}
 
 	/**

@@ -20,6 +20,7 @@ import org.open4goods.ui.interceptors.ImageResizeInterceptor;
 import org.open4goods.ui.services.IndexNowService;
 import org.open4goods.ui.services.SitemapGenerationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.ImpactScoreMethodology;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
@@ -118,8 +119,11 @@ public class AppConfig {
 
 	@Bean
 	VerticalsConfigService verticalConfigsService(ResourcePatternResolver resourceResolver, SerialisationService serialisationService,  GoogleTaxonomyService googleTaxonomyService,
-			@Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides) throws IOException {
-		return new VerticalsConfigService( serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides);
+			@Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides,
+			@Value("${" + VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY + ":}") String brandCriteriaVerticals) throws IOException {
+		// Same flag as the api (GOU-5922): otherwise the sitemap takes the current scores for those of an old revision
+		return new VerticalsConfigService(serialisationService, googleTaxonomyService, resourceResolver,
+				methodologyVersionOverrides, ImpactScoreMethodology.parseBrandCriteriaVerticals(brandCriteriaVerticals));
 	}
 
 

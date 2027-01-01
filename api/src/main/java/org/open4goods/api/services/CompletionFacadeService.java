@@ -2,8 +2,14 @@
 package org.open4goods.api.services;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.api.services.completion.IcecatCompletionService;
@@ -184,6 +190,38 @@ public class CompletionFacadeService {
 	public void eprelCompletionAll() throws InvalidParameterException, IOException {
 		logger.warn("Completing verticals with eprel");
 		eprelCompletionService.completeAll(true);
+	}
+
+	/**
+	 * Searches EPREL again for these products, whatever the date of their last search, without writing them (GOU-5867).
+	 * Unlike {@link #processAll}, the failure of one search fails the call: none of these products should then be written.
+	 *
+	 * @param products products of the vertical, completed in place by {@code api.completion-concurrency} threads
+	 * @param vertical the vertical context
+	 * @throws IllegalStateException if a search failed, or a read of the EPREL models of a brand: a product can then have
+	 *                               lost a right match
+	 */
+	public void replayEprel(Collection<Product> products, VerticalConfig vertical) {
+		long failedBefore = eprelCompletionService.failedBrandModelReads();
+		List<Callable<Void>> searches = products.stream().<Callable<Void>>map(product -> () -> {
+			eprelCompletionService.processProduct(vertical, product);
+			return null;
+		}).toList();
+		try (ExecutorService executor = Executors.newFixedThreadPool(Math.max(1, apiProperties.getCompletionConcurrency()),
+				Thread.ofPlatform().daemon().name("eprel-replay-", 0).factory())) {
+			for (Future<Void> search : executor.invokeAll(searches)) {
+				search.get();
+			}
+		} catch (ExecutionException e) {
+			throw new IllegalStateException("EPREL search failed: " + e.getCause(), e.getCause());
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("EPREL replay interrupted", e);
+		}
+		long failed = eprelCompletionService.failedBrandModelReads() - failedBefore;
+		if (failed > 0) {
+			throw new IllegalStateException("EPREL models of a brand not read, " + failed + " times");
+		}
 	}
 
 	///////////////////////////////////

@@ -1,6 +1,7 @@
 package org.open4goods.api.services.store;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -10,7 +11,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.lenient;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -36,6 +36,8 @@ import org.open4goods.model.product.ProductNature;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.workers.ProductWrite;
+import org.open4goods.services.productrepository.workers.StoredVertical;
 import org.springframework.data.elasticsearch.ElasticsearchErrorCause;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.MultiGetItem;
@@ -140,7 +142,7 @@ class DataFragmentStoreServiceTest {
 	}
 
 	private List<Product> queuedFullProducts() {
-		return new ArrayList<>(repository.getFullProductQueue());
+		return repository.getFullProductQueue().stream().map(ProductWrite::product).toList();
 	}
 
 	@Test
@@ -161,6 +163,24 @@ class DataFragmentStoreServiceTest {
 			assertThat(p.getVertical()).isEqualTo("dishwasher");
 			assertThat(p.getDatasourceCodes()).containsKeys("eprel", "icecat.biz", "manomano.fr");
 		});
+	}
+
+	/** GOU-5711: the writer deletes the copy of the vertical the index holds, not of the one the aggregation chose. */
+	@Test
+	void fullWriteCarriesTheVerticalReadBeforeTheAggregation() throws Exception {
+		elasticStores(existingProduct());
+		when(generationService.updateOne(any(), any())).thenAnswer(inv -> {
+			Product product = inv.getArgument(1);
+			product.setId(new BarcodeValidationService().toProductId(inv.getArgument(0, DataFragment.class).gtin()));
+			product.setVertical("smartphones");
+			return product;
+		});
+
+		service.aggregateAndstore(List.of(offer(String.valueOf(GTIN)), offer("4006381333931")));
+
+		assertThat(repository.getFullProductQueue()).allMatch(write -> "smartphones".equals(write.product().getVertical()))
+				.extracting(ProductWrite::id, ProductWrite::stored).containsExactlyInAnyOrder(
+						tuple(GTIN, StoredVertical.of("dishwasher")), tuple(4006381333931L, StoredVertical.NONE));
 	}
 
 	@Test

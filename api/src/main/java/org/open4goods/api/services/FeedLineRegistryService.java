@@ -13,7 +13,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +26,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import org.open4goods.api.dto.LineRegistryPassReport;
@@ -33,31 +36,54 @@ import org.open4goods.api.model.FeedRead;
 import org.open4goods.api.services.FeedLineRegistryFiles.Header;
 import org.open4goods.api.services.FeedLineRegistryMerge.Counts;
 import org.open4goods.api.services.FeedLineRegistryMerge.Kind;
+import org.open4goods.api.services.OfferExpiryByFeedRead.PassVerdict;
+import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
+import org.open4goods.api.services.store.WriteProgress;
 import org.open4goods.commons.services.BarcodeValidationService;
-import org.open4goods.services.feedservice.config.FeedIndexingProperties;
+import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.OfferValidity;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedLineColumns;
 import org.open4goods.services.feedservice.service.FeedLineFingerprint;
 import org.open4goods.services.feedservice.service.FeedLineRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * Registry of the feed lines read (GOU-5704, ADR 0030), in measure: per datasource configuration (group), the
+ * Registry of the feed lines read (GOU-5704, ADR 0030): per datasource configuration (group), the
  * fingerprints of the lines of each GTIN and the date each was last seen, in one file outside the heap. Each run of a
  * group (its reads by one feed pass, or one read outside a pass) appends its lines to a file of observations, merged
- * into the state of the group once its reads are over. Nothing here changes the offers sent to indexation.
+ * into the state of the group once its reads are over. In {@code measure}, nothing here changes the offers sent to
+ * indexation.
+ *
+ * <p>In {@code on} ({@link Skipping}, GOU-5707), a run skips the unchanged lines out of our categories. A line is known
+ * only once Elasticsearch wrote its product showing the offer of that line: the run is merged after the writes of its
+ * fragments have ended, and an entry without a confirmed write is sent again. Whatever is in doubt is sent: list of the products in a category unknown, run
+ * cut by a stop, other run of the group not merged yet, failed merge.
  *
  * <p>A complete and valid pass removes the entries it did not see; an incomplete one removes those not seen for
  * {@link #KEEP_UNSEEN}; a read outside a pass removes nothing. A state missing, unreadable or of another version is
  * started again from nothing, never an error.
+ *
+ * <p>In {@code on}, the offers follow the entries (GOU-5708). A pass is complete only once {@link PassJudge} proves it,
+ * and when every line it sent was recorded. A group no longer read loses its entries {@link #KEEP_UNSEEN} after they
+ * were last seen. The GTINs left without any entry are handed to {@link FeedLineAbsentOffers}, whose offers then lose
+ * their longer validity, and {@link #isAbsent} tells the aggregation which of the offers it still holds are gone.
  */
-public class FeedLineRegistryService implements FeedLineRegistry {
+public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByFeedRead.FollowedOffers {
 
 	private static final Logger logger = LoggerFactory.getLogger(FeedLineRegistryService.class);
 
 	/** An entry not seen by an incomplete pass is kept this long after it was last seen. */
 	static final Duration KEEP_UNSEEN = Duration.ofHours(48);
+
+	/**
+	 * A pass whose writes have ended waits this long for its verdict: its reads are settled and judged by the sweep of
+	 * the offers by feed read, every 5 minutes. Without a verdict it is merged as incomplete.
+	 */
+	static final Duration VERDICT_WAIT = Duration.ofMinutes(15);
 
 	/** Reports kept per group. */
 	static final int KEPT_REPORTS = 5;
@@ -77,6 +103,9 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 	/** Records buffered by a read before they are appended to the observations of its run. */
 	private static final int READ_BUFFER_RECORDS = 2048;
 
+	/** Confirmed writes buffered by a run before they are appended to its observations. */
+	private static final int WRITTEN_BUFFER_RECORDS = 512;
+
 	private final Path folder;
 
 	private final FeedReadJournalService journal;
@@ -87,7 +116,16 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 
 	private final Clock clock;
 
+	/** What skipping needs, {@code null} in measure and when the registry is off. */
+	private final Skipping skipping;
+
+	/** Version of the files of this mode. */
+	private final int version;
+
 	private final Map<String, Group> groups = new ConcurrentHashMap<>();
+
+	/** Mode {@code on}: what the last merge of each group since the start of the api left in its state. */
+	private final Map<String, FeedLineStateView> views = new ConcurrentHashMap<>();
 
 	/** Last reports per group, newest first, guarded by itself. */
 	private final Map<String, List<LineRegistryPassReport>> reports = new TreeMap<>();
@@ -100,6 +138,31 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 	private long categoriesLoadedAt;
 
 	private final Object categoriesLock = new Object();
+
+	/**
+	 * What the mode {@code on} needs (GOU-5707).
+	 *
+	 * @param writes   tells when the writes of a run have ended
+	 * @param activity told the offers of the skipped lines
+	 * @param passes   tells which passes are proven complete and valid (GOU-5708)
+	 * @param absent   takes the longer validity away from the offers of the GTINs no longer held, {@code null} to leave
+	 *                 their files in place
+	 */
+	public record Skipping(WriteProgress writes, DatasourceOfferActivityService activity, PassJudge passes,
+			FeedLineAbsentOffers absent) {
+	}
+
+	/** Judges the feed passes: {@link OfferExpiryByFeedRead#verdict}. */
+	@FunctionalInterface
+	public interface PassJudge {
+
+		/**
+		 * @param datasourceConfigName datasource configuration of the group
+		 * @param passStartedAt        start of the pass
+		 * @return whether the pass proves that what it did not see is gone
+		 */
+		PassVerdict verdict(String datasourceConfigName, long passStartedAt);
+	}
 
 	/** Reports kept across restarts. */
 	record ReportsFile(Map<String, List<LineRegistryPassReport>> groups) {
@@ -138,6 +201,12 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 		long awinImageFeedIdOnlyInCategory;
 	}
 
+	/** Creates a registry that skips nothing: {@code measure}, or {@code off}. */
+	public FeedLineRegistryService(Path folder, FeedReadJournalService journal, BarcodeValidationService barcodes,
+			Supplier<long[]> categoryIds, Clock clock) {
+		this(folder, journal, barcodes, categoryIds, clock, null);
+	}
+
 	/**
 	 * Creates the registry. Nothing is written before the first read: a registry that is off writes no file.
 	 *
@@ -146,9 +215,12 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 	 * @param barcodes    turns a GTIN into its product id
 	 * @param categoryIds gives the sorted ids of the products in one of our categories, {@code null} when unknown
 	 * @param clock       dates the lines seen and the commits
+	 * @param skipping    skips the unchanged lines (mode {@code on}), {@code null} to skip nothing
 	 */
 	public FeedLineRegistryService(Path folder, FeedReadJournalService journal, BarcodeValidationService barcodes,
-			Supplier<long[]> categoryIds, Clock clock) {
+			Supplier<long[]> categoryIds, Clock clock, Skipping skipping) {
+		this.skipping = skipping;
+		this.version = skipping == null ? FeedLineRegistryFiles.VERSION : FeedLineRegistryFiles.CONFIRMED_VERSION;
 		this.folder = Objects.requireNonNull(folder, "folder");
 		this.journal = Objects.requireNonNull(journal, "journal");
 		this.barcodes = Objects.requireNonNull(barcodes, "barcodes");
@@ -159,18 +231,32 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 		if (Files.exists(folder.resolve("reports.json"))) {
 			reportsFile.read().map(ReportsFile::groups).ifPresent(reports::putAll);
 		}
-	}
-
-	/**
-	 * Refuses the modes not available yet: {@code on}, which skips the unchanged lines, waits for GOU-5707.
-	 *
-	 * @param mode mode of {@code feed.indexation.line-registry}
-	 * @throws IllegalStateException for {@code on}
-	 */
-	public static void requireAvailable(FeedIndexingProperties.LineRegistry mode) {
-		if (mode == FeedIndexingProperties.LineRegistry.ON) {
-			throw new IllegalStateException("feed.indexation.line-registry: on is not available yet (GOU-5707, ADR 0030): "
-					+ "set off or measure");
+		if (skipping == null) {
+			// The offers change without the registry from now on: back in on, these writes would be wrongly trusted
+			files("*.reg").stream().filter(file -> FeedLineRegistryFiles.header(file, FeedLineRegistryFiles.STATE_MAGIC,
+					FeedLineRegistryFiles.CONFIRMED_VERSION) != null).forEach(FeedLineRegistryService::delete);
+			files("*.obs").stream().filter(file -> FeedLineRegistryFiles.header(file,
+					FeedLineRegistryFiles.OBSERVATIONS_MAGIC, FeedLineRegistryFiles.CONFIRMED_VERSION) != null)
+					.forEach(FeedLineRegistryService::delete);
+			// Out of on, every offer lives 2 days again (GOU-5708): nothing is left to take away from them
+			files("*" + FeedLineAbsentOffers.SUFFIX + "{,.new,.tmp}").forEach(FeedLineRegistryService::delete);
+		} else {
+			// Files a stop left half written: the GTINs of a merge not ended, whose observations are merged again
+			files("*" + FeedLineAbsentOffers.SUFFIX + "{.new,.tmp}").forEach(FeedLineRegistryService::delete);
+			// The states left by the former api keep telling which offers are gone
+			for (Path file : files("*.reg")) {
+				Header header = FeedLineRegistryFiles.stateHeader(file, version);
+				if (header != null && FeedLineRegistryFiles.invalidState(file, header.group(), version) == null) {
+					Group group = groups.computeIfAbsent(header.group(), Group::new);
+					try {
+						if (file.equals(statePath(group))) {
+							view(group, file);
+						}
+					} catch (IOException | RuntimeException e) {
+						logger.warn("Feed line registry of {}: state not mapped: {}", group.name, e.getMessage());
+					}
+				}
+			}
 		}
 	}
 
@@ -200,6 +286,25 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 		private final String datasourceName;
 
 		private final boolean afterRestart;
+
+		/** Keys of the feeds whose read this run was told. */
+		private final Set<String> feedsRead = new HashSet<>();
+
+		/** Lines this run may skip, {@code null} to skip none. */
+		private volatile FeedLineSkipIndex skippable;
+
+		/** Tells when the writes of the run have ended, set once its reads are over: the run then waits for its commit. */
+		private BooleanSupplier writesEnded;
+
+		/** Date the writes of the run were first seen ended, 0 before: its pass then waits for its verdict. */
+		private long writesEndedAt;
+
+		/** Set when lines sent could not be recorded. */
+		private volatile boolean recordLost;
+
+		private ByteBuffer written;
+
+		private long skipped;
 
 		private FileChannel observations;
 
@@ -237,6 +342,34 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 		private synchronized void append(ByteBuffer records) throws IOException {
 			if (!closed) {
 				FeedLineRegistryFiles.writeFully(observations, records, observations.size());
+			}
+		}
+
+		/** Records a confirmed write. One that cannot be recorded, or comes after the commit, leaves its line to be sent again. */
+		private synchronized void written(long gtin, long fingerprint, long stamp) {
+			if (closed) {
+				return;
+			}
+			if (written == null) {
+				written = ByteBuffer.allocate(FeedLineRegistryFiles.RECORD * WRITTEN_BUFFER_RECORDS);
+			}
+			written.putLong(gtin).putLong(fingerprint).putLong(stamp);
+			if (!written.hasRemaining()) {
+				flushWritten();
+			}
+		}
+
+		private void flushWritten() {
+			if (written == null) {
+				return;
+			}
+			try {
+				append(written.flip());
+			} catch (IOException e) {
+				logger.warn("Cannot record the confirmed writes of run {}, their lines are sent again: {}", id,
+						e.getMessage());
+			} finally {
+				written.clear();
 			}
 		}
 
@@ -278,8 +411,10 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			sampled.lines().add(new SampleLine(line.fingerprint(), columns, kinds, awinImages));
 		}
 
-		private synchronized void readEnded(long refusedLines, long linesWithoutGtin, long fingerprint, long observation) {
+		private synchronized void readEnded(long refusedLines, long linesWithoutGtin, long skippedLines, long fingerprint,
+				long observation) {
 			openReads--;
+			skipped += skippedLines;
 			refused += refusedLines;
 			withoutGtin += linesWithoutGtin;
 			fingerprintNanos += fingerprint;
@@ -290,8 +425,24 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			return !closed && openReads == 0;
 		}
 
+		/** Whether every line the run sent is in its observations. */
+		private synchronized boolean complete() {
+			return !afterRestart && !recordLost && openReads == 0;
+		}
+
+		/**
+		 * Whether the run itself read each of these feeds (GOU-5708). A run opened again under the id of its pass, after
+		 * its merge, a reset of its group or the loss of its observations, holds the lines of the feeds read since alone:
+		 * the others would pass for absent.
+		 */
+		private synchronized boolean read(Collection<String> feedKeys) {
+			return feedsRead.containsAll(feedKeys);
+		}
+
 		private synchronized void close() {
+			flushWritten();
 			closed = true;
+			skippable = null;
 			try {
 				observations.close();
 			} catch (IOException e) {
@@ -309,7 +460,10 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 		Group group = groups.computeIfAbsent(datasourceConfigName, Group::new);
 		long runId = passStartedAt == null ? startedAt : passStartedAt;
 		boolean notReimported = notReimported(feedKey, startedAt, importedAt);
+		// Read again for each file: a product that entered a category since the last one is sent
+		long[] inCategory = skipping == null ? null : categories(true);
 		synchronized (group) {
+			commitWritten(group);
 			if (passStartedAt != null) {
 				// The runs of older passes never saw the end of their reads: committed as incomplete
 				commitOlderRuns(group, passStartedAt);
@@ -318,15 +472,44 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			if (run == null) {
 				run = openRun(group, runId, passStartedAt != null, datasourceName);
 				group.runs.put(runId, run);
+				run.skippable = skipping == null ? null : skippable(group, run);
 			}
 			synchronized (run) {
+				run.writesEnded = null;
 				run.openReads++;
 				run.files++;
+				run.feedsRead.add(feedKey);
 				if (notReimported) {
 					run.filesNotReimported++;
 				}
 			}
-			return new LineRead(group, run, startedAt);
+			return new LineRead(group, run, startedAt, inCategory);
+		}
+	}
+
+	/**
+	 * Lines a new run of a group may skip, {@code null} for none. A run that goes on after a stop skips none: a line sent
+	 * just before may not be recorded. Neither does a run while another one is not merged: the state does not tell what
+	 * that one wrote.
+	 */
+	private FeedLineSkipIndex skippable(Group group, Run run) {
+		Path state = statePath(group);
+		if (run.afterRestart || observationFiles(group).size() > 1
+				|| FeedLineRegistryFiles.invalidState(state, group.name, version) != null) {
+			return null;
+		}
+		try {
+			long lines = FeedLineRegistryFiles.stateHeader(state, version).second();
+			FeedLineSkipIndex index = FeedLineSkipIndex.build(state, lines, otherStates(group, run.datasourceName),
+					FeedLineStamp.dayOf(run.id), folder.resolve(group.safeName + "." + run.id + ".skip"));
+			if (index == null) {
+				logger.warn("Feed line registry of {}: run {} skips no line, its {} lines are too many for the index",
+						group.name, run.id, lines);
+			}
+			return index;
+		} catch (IOException | RuntimeException e) {
+			logger.error("Feed line registry of {}: run {} skips no line", group.name, run.id, e);
+			return null;
 		}
 	}
 
@@ -356,10 +539,56 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 
 		private long observationNanos;
 
-		private LineRead(Group group, Run run, long startedAt) {
+		private long skipped;
+
+		/** Mode {@code on}: sorted ids of the products in a category when the read started, {@code null} when unknown. */
+		private final long[] inCategory;
+
+		private LineRead(Group group, Run run, long startedAt, long[] inCategory) {
 			this.group = group;
 			this.run = run;
 			this.startedAt = startedAt;
+			this.inCategory = inCategory;
+		}
+
+		@Override
+		public boolean skips(FeedLineFingerprint.Line line, Market market) {
+			FeedLineSkipIndex skippable = run.skippable;
+			if (skippable == null || inCategory == null) {
+				return false;
+			}
+			long start = System.nanoTime();
+			long entry = skippable.find(line.fingerprint());
+			long id = FeedLineSkipIndex.gtin(entry);
+			if (entry == 0 || Arrays.binarySearch(inCategory, id) >= 0) {
+				return false;
+			}
+			record(id, line, FeedLineStamp.skipped(startedAt));
+			if (FeedLineSkipIndex.isOffer(entry)) {
+				skipping.activity().record(run.datasourceName, market, clock.millis());
+			}
+			skipped++;
+			observationNanos += System.nanoTime() - start;
+			return true;
+		}
+
+		/**
+		 * Only the offers the registry follows live beyond 2 days: those out of our categories, whose line can be skipped
+		 * once their write is confirmed.
+		 */
+		@Override
+		public void sending(DataFragment fragment, FeedLineFingerprint.Line line) {
+			Long id = inCategory == null ? null : barcodes.toProductId(fragment.gtin());
+			if (id == null || Arrays.binarySearch(inCategory, id) >= 0) {
+				return;
+			}
+			fragment.setExpiresAt(fragment.getLastIndexationDate() + OfferValidity.SKIPPABLE_FOR_MILLIS);
+			// Neither the fragment nor the columns of the line are held until the write
+			Run confirmed = run;
+			long gtin = id;
+			long fingerprint = line.fingerprint();
+			long stamp = FeedLineStamp.written(startedAt, FeedLineStamp.dayOf(run.id), PriceAggregationService.isOffer(fragment));
+			fragment.setOnWritten(() -> confirmed.written(gtin, fingerprint, stamp));
 		}
 
 		@Override
@@ -370,7 +599,12 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 				withoutGtin++;
 				return;
 			}
-			buffer.putLong(id).putLong(line.fingerprint()).putLong(startedAt);
+			record(id, line, FeedLineStamp.sent(startedAt));
+			observationNanos += System.nanoTime() - start;
+		}
+
+		private void record(long id, FeedLineFingerprint.Line line, long stamp) {
+			buffer.putLong(id).putLong(line.fingerprint()).putLong(stamp);
 			if (!buffer.hasRemaining()) {
 				flush();
 			}
@@ -378,7 +612,6 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			if (hash < run.sampleLimit) {
 				run.sample(hash, id, line);
 			}
-			observationNanos += System.nanoTime() - start;
 		}
 
 		@Override
@@ -386,11 +619,17 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			refused++;
 		}
 
+		@Override
+		public void abandoned() {
+			run.recordLost = true;
+		}
+
 		private void flush() {
 			buffer.flip();
 			try {
 				run.append(buffer);
 			} catch (IOException e) {
+				run.recordLost = true;
 				throw new UncheckedIOException("Cannot record the lines of run " + run.id + " of " + group.name, e);
 			} finally {
 				buffer.clear();
@@ -403,7 +642,8 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			try {
 				flush();
 			} finally {
-				run.readEnded(refused, withoutGtin, fingerprintNanos, observationNanos + System.nanoTime() - start);
+				run.readEnded(refused, withoutGtin, skipped, fingerprintNanos,
+						observationNanos + System.nanoTime() - start);
 			}
 			if (outcome == FeedReadOutcome.INTERRUPTED) {
 				// The api stops: the run is committed at the next pass, or goes on with the resumed one
@@ -413,13 +653,94 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 				if (!run.idle()) {
 					return;
 				}
-				if (!run.pass) {
-					commit(group, run, Kind.OFF_PASS);
-					return;
+				Optional<Kind> kind = endedAs(group, run);
+				if (kind.isPresent() && skipping != null) {
+					run.writesEnded = skipping.writes().writesEnded();
+				} else if (kind.isPresent()) {
+					commit(group, run, kind.get());
 				}
-				Optional<FeedPass> pass = journal.passEnded(group.name, run.id);
-				if (pass.isPresent()) {
-					commit(group, run, pass.get().incompleteBy() == null ? Kind.PASS_COMPLETE : Kind.PASS_INCOMPLETE);
+			}
+		}
+	}
+
+	/** What a run without a read in progress is, empty while its pass still has files to read. */
+	private Optional<Kind> endedAs(Group group, Run run) {
+		return !run.pass ? Optional.of(Kind.OFF_PASS) : journal.passEnded(group.name, run.id)
+				.map(pass -> pass.incompleteBy() == null ? Kind.PASS_COMPLETE : Kind.PASS_INCOMPLETE);
+	}
+
+	/**
+	 * Mode {@code on} (GOU-5707): merges the runs whose reads are over once the writes of their fragments have ended,
+	 * then the groups no longer read whose entries have not been seen for {@link #KEEP_UNSEEN}, and takes the longer
+	 * validity away from the offers of the GTINs these merges no longer hold (GOU-5708). Does nothing in the other modes,
+	 * whose runs are merged at the end of their last read.
+	 */
+	@Scheduled(fixedDelayString = "PT1M", initialDelayString = "PT1M")
+	public void commitWritten() {
+		if (skipping != null) {
+			for (Group group : groups.values()) {
+				synchronized (group) {
+					commitWritten(group);
+				}
+			}
+			commitUnseen();
+			if (skipping.absent() != null) {
+				skipping.absent().unfollowPending(clock.millis());
+			}
+		}
+	}
+
+	private void commitWritten(Group group) {
+		for (Run run : List.copyOf(group.runs.values())) {
+			if (run.writesEnded != null && run.writesEnded.getAsBoolean()) {
+				kindOf(group, run).ifPresent(kind -> commit(group, run, kind));
+			}
+		}
+	}
+
+	/**
+	 * What a run whose writes have ended is, empty while its pass waits for its verdict (GOU-5708). The read journal
+	 * alone does not prove a pass: a read cut by its network or falling in volume is judged later, and never while
+	 * offers do not expire by feed read. A pass removes at once what it did not see only when it is proven, when every
+	 * line it sent is in its observations and when this run read each feed of the pass: a line seen but not recorded,
+	 * or recorded by a former run of the same pass, would pass for absent.
+	 */
+	private Optional<Kind> kindOf(Group group, Run run) {
+		Kind kind = endedAs(group, run).orElse(Kind.PASS_INCOMPLETE);
+		if (kind != Kind.PASS_COMPLETE) {
+			return Optional.of(kind);
+		}
+		if (!run.complete() || !journal.feedsToRead(group.name, run.id).filter(run::read).isPresent()) {
+			return Optional.of(Kind.PASS_INCOMPLETE);
+		}
+		long now = clock.millis();
+		if (run.writesEndedAt == 0) {
+			run.writesEndedAt = now;
+		}
+		return switch (skipping.passes().verdict(group.name, run.id)) {
+		case COMPLETE -> Optional.of(Kind.PASS_COMPLETE);
+		case INCOMPLETE -> Optional.of(Kind.PASS_INCOMPLETE);
+		case PENDING -> now - run.writesEndedAt < VERDICT_WAIT.toMillis() ? Optional.empty()
+				: Optional.of(Kind.PASS_INCOMPLETE);
+		};
+	}
+
+	/**
+	 * Merges, without any read, the groups whose oldest entry has not been seen for {@link #KEEP_UNSEEN}: a feed down,
+	 * frozen or out of the configuration is no longer merged by its reads, and its offers would stay as long as their
+	 * longer validity. A group with a run not merged waits for it.
+	 */
+	private void commitUnseen() {
+		long now = clock.millis();
+		for (Path file : files("*.reg")) {
+			Header header = FeedLineRegistryFiles.stateHeader(file, version);
+			if (header == null || header.second() == 0 || header.fourth() >= now - KEEP_UNSEEN.toMillis()) {
+				continue;
+			}
+			Group group = groups.computeIfAbsent(header.group(), Group::new);
+			synchronized (group) {
+				if (file.equals(statePath(group)) && group.runs.isEmpty() && observationFiles(group).isEmpty()) {
+					commitFile(group, null, now, Kind.NO_READ, header.datasourceName(), null, true);
 				}
 			}
 		}
@@ -448,7 +769,7 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 					StandardOpenOption.WRITE);
 			Header header = Header.read(channel);
 			boolean kept = header != null && header.magic() == FeedLineRegistryFiles.OBSERVATIONS_MAGIC
-					&& header.version() == FeedLineRegistryFiles.VERSION && header.first() == runId
+					&& header.version() == version && header.first() == runId
 					&& Header.sameName(header.group(), group.name);
 			if (kept) {
 				long records = (channel.size() - FeedLineRegistryFiles.HEADER) / FeedLineRegistryFiles.RECORD;
@@ -458,7 +779,7 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			} else {
 				channel.truncate(0);
 				FeedLineRegistryFiles.writeFully(channel, new Header(FeedLineRegistryFiles.OBSERVATIONS_MAGIC,
-						FeedLineRegistryFiles.VERSION, runId, pass ? 1 : 0, group.name, datasourceName).bytes(), 0);
+						version, runId, pass ? 1 : 0, group.name, datasourceName).bytes(), 0);
 			}
 			return new Run(runId, pass, datasourceName, channel, kept);
 		} catch (IOException e) {
@@ -469,31 +790,22 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 	/** Commits the runs of a group older than a pass, in memory or left on disk by a stop of the api. */
 	private void commitOlderRuns(Group group, long passStartedAt) {
 		for (Run run : List.copyOf(group.runs.values())) {
-			if (run.pass && run.id < passStartedAt) {
+			// One whose reads are over keeps waiting for its writes
+			if (run.pass && run.id < passStartedAt && run.writesEnded == null) {
 				commit(group, run, Kind.PASS_INCOMPLETE);
 			}
 		}
 		for (Path file : observationFiles(group)) {
 			Long runId = runId(group, file);
 			if (runId != null && runId < passStartedAt && !group.runs.containsKey(runId)) {
-				Header header = observationsHeader(file);
+				Header header = FeedLineRegistryFiles.header(file, FeedLineRegistryFiles.OBSERVATIONS_MAGIC, version);
 				if (header == null || !Header.sameName(header.group(), group.name)) {
 					delete(file);
 				} else {
 					commitFile(group, file, runId, header.second() == 1 ? Kind.PASS_INCOMPLETE : Kind.OFF_PASS,
-							header.datasourceName(), null);
+							header.datasourceName(), null, false);
 				}
 			}
-		}
-	}
-
-	private static Header observationsHeader(Path file) {
-		try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ)) {
-			Header header = Header.read(channel);
-			return header != null && header.magic() == FeedLineRegistryFiles.OBSERVATIONS_MAGIC
-					&& header.version() == FeedLineRegistryFiles.VERSION ? header : null;
-		} catch (IOException e) {
-			return null;
 		}
 	}
 
@@ -525,34 +837,67 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 
 	/** Commits a run of a group, under the lock of the group. */
 	private void commit(Group group, Run run, Kind kind) {
+		boolean complete = run.complete();
 		run.close();
 		group.runs.remove(run.id);
-		commitFile(group, observationsPath(group, run.id), run.id, kind, run.datasourceName, run);
+		if (skipping != null) {
+			logger.info("Feed line registry of {}: run {} skipped {} lines", group.name, run.id, run.skipped);
+		}
+		commitFile(group, observationsPath(group, run.id), run.id, kind, run.datasourceName, run, complete);
 	}
 
 	/**
 	 * Merges the observations of a run into the state of its group, then measures and logs the run. A failure is
-	 * logged: the observations are dropped, the state stays as it was.
+	 * logged: the observations are dropped, the state stays as it was, except in {@code on}, where it no longer tells what
+	 * was written: it is dropped too, and the next pass sends every line.
 	 *
-	 * @param run the run in memory, {@code null} for observations left by a stop of the api
+	 * @param observations observations of the run, {@code null} for {@link Kind#NO_READ}
+	 * @param run          the run in memory, {@code null} for observations left by a stop of the api
+	 * @param complete     whether every line the run sent is in its observations
 	 */
-	private void commitFile(Group group, Path observations, long runId, Kind kind, String datasourceName, Run run) {
+	private void commitFile(Group group, Path observations, long runId, Kind ended, String datasourceName, Run run,
+			boolean complete) {
 		long start = System.nanoTime();
 		long now = clock.millis();
+		// Another run of the group is going on (GOU-5708): it may have skipped a line this one did not see, its
+		// observations are not merged yet. Nothing unseen is removed, a later merge will
+		boolean overlapped = skipping != null && (!group.runs.isEmpty()
+				|| observationFiles(group).stream().anyMatch(file -> !file.equals(observations)));
+		Kind kind = overlapped && ended == Kind.PASS_COMPLETE ? Kind.PASS_INCOMPLETE : ended;
 		Path state = statePath(group);
 		Path target = folder.resolve(group.safeName + ".reg.tmp");
-		String invalid = FeedLineRegistryFiles.invalidState(state, group.name);
+		// Named by its merge too: a run opened again under the same id never replaces GTINs still waiting
+		Path absent = folder.resolve(group.safeName + "." + runId + "." + now + FeedLineAbsentOffers.SUFFIX);
+		Path absentTmp = folder.resolve(absent.getFileName() + ".new");
+		String invalid = FeedLineRegistryFiles.invalidState(state, group.name, version);
 		if (invalid != null && !"missing".equals(invalid)) {
 			logger.warn("Feed line registry of {}: state not read ({}), started again from nothing", group.name, invalid);
 		}
 		try {
-			Header header = new Header(FeedLineRegistryFiles.STATE_MAGIC, FeedLineRegistryFiles.VERSION, now, 0,
-					group.name, datasourceName);
-			long[] categoryIds = categories();
-			Counts counts = new FeedLineRegistryMerge(kind, now - KEEP_UNSEEN.toMillis(), categoryIds)
-					.run(observations, invalid == null ? state : null, otherStates(group, datasourceName), target, header,
-							folder.resolve(group.safeName));
+			// The start of the last complete pass merged stays the one the state held, until a pass proves a later one
+			Header former = invalid == null ? FeedLineRegistryFiles.stateHeader(state, version) : null;
+			long completeBefore = skipping == null ? 0 : kind == Kind.PASS_COMPLETE ? runId : former == null ? 0 : former.third();
+			Header header = new Header(FeedLineRegistryFiles.STATE_MAGIC, version, now, 0,
+					group.name, datasourceName, completeBefore, 0);
+			long[] categoryIds = categories(false);
+			FeedLineRegistryMerge merge = new FeedLineRegistryMerge(kind, overlapped ? 0 : now - KEEP_UNSEEN.toMillis(),
+					categoryIds, skipping != null, complete);
+			if (skipping != null) {
+				// Only the offers seen before this merge are those of the GTINs it lets go
+				merge.absentTo(absentTmp, new Header(FeedLineRegistryFiles.ABSENT_MAGIC, version, now, 0, group.name,
+						datasourceName));
+			}
+			Counts counts = merge.run(observations, invalid == null ? state : null, otherStates(group, datasourceName),
+					target, header, folder.resolve(group.safeName));
+			if (Files.exists(absentTmp)) {
+				// Before the state: a stop between the two hands these GTINs over all the same, and the observations left
+				// are merged again
+				Files.move(absentTmp, absent, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			}
 			Files.move(target, state, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			if (skipping != null) {
+				view(group, state);
+			}
 			SampleComparison sample = compareSample(group, run, kind, categoryIds);
 			LineRegistryPassReport report = report(group, runId, kind, now, datasourceName, run, invalid,
 					categoryIds != null, counts, sample, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start),
@@ -561,15 +906,62 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			synchronized (reports) {
 				List<LineRegistryPassReport> kept = new ArrayList<>(KEPT_REPORTS);
 				kept.add(report);
-				reports.getOrDefault(group.name, List.of()).stream().limit(KEPT_REPORTS - 1L).forEach(kept::add);
+				// A group no longer read is merged by the clock once per file: only the last of these reports is kept, so
+				// that they leave those of its passes in place
+				reports.getOrDefault(group.name, List.of()).stream()
+						.filter(older -> kind != Kind.NO_READ || !Kind.NO_READ.name().equals(older.kind()))
+						.limit(KEPT_REPORTS - 1L).forEach(kept::add);
 				reports.put(group.name, List.copyOf(kept));
 				reportsFile.write(new ReportsFile(new TreeMap<>(reports)));
 			}
 		} catch (IOException | RuntimeException e) {
 			logger.error("Feed line registry of {}: commit of run {} failed, its lines are dropped", group.name, runId, e);
 			delete(target);
+			delete(absentTmp);
+			if (skipping != null) {
+				delete(state);
+				views.remove(group.name);
+			}
 		} finally {
-			delete(observations);
+			if (observations != null) {
+				delete(observations);
+			}
+		}
+	}
+
+	/** Keeps what a merge left in the state of a group, for {@link #isAbsent}; nothing when the state proves no absence. */
+	private void view(Group group, Path state) throws IOException {
+		Header header = FeedLineRegistryFiles.stateHeader(state, version);
+		FeedLineStateView view = header == null ? null : FeedLineStateView.open(state, header);
+		if (view == null) {
+			views.remove(group.name);
+		} else {
+			views.put(group.name, view);
+		}
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>Read from the state as the last merge of the group wrote it since the api started. No answer before that merge,
+	 * nor after a reset, a state lost or a failed merge: nothing is then gone because of the registry. A state started
+	 * again from nothing proves an absence once a complete pass is merged into it: the offers seen before the start of
+	 * that pass, whose GTIN it did not see, are gone.
+	 */
+	@Override
+	public boolean isAbsent(String datasourceConfigName, long gtin, long seenAt) {
+		FeedLineStateView view = views.get(datasourceConfigName);
+		return view != null && seenAt < view.completeBefore() && !view.holds(gtin);
+	}
+
+	@Override
+	public boolean isMerging(String datasourceConfigName) {
+		Group group = groups.get(datasourceConfigName);
+		if (group == null) {
+			return false;
+		}
+		synchronized (group) {
+			return !group.runs.isEmpty();
 		}
 	}
 
@@ -577,20 +969,24 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 	private List<Path> otherStates(Group group, String datasourceName) {
 		List<Path> others = new ArrayList<>();
 		for (Path file : files("*.reg")) {
-			Header header = FeedLineRegistryFiles.stateHeader(file);
+			Header header = FeedLineRegistryFiles.stateHeader(file, version);
 			if (header != null && !file.equals(statePath(group)) && Objects.equals(header.datasourceName(), datasourceName)
-					&& FeedLineRegistryFiles.invalidState(file, header.group()) == null) {
+					&& FeedLineRegistryFiles.invalidState(file, header.group(), version) == null) {
 				others.add(file);
 			}
 		}
 		return others;
 	}
 
-	/** Sorted ids of the products in a category, loaded at most once per {@link #CATEGORIES_TTL}. */
-	private long[] categories() {
+	/**
+	 * Sorted ids of the products in a category, {@code null} when unknown.
+	 *
+	 * @param reload true to load them now, false to load them at most once per {@link #CATEGORIES_TTL}
+	 */
+	private long[] categories(boolean reload) {
 		synchronized (categoriesLock) {
 			long now = clock.millis();
-			if (categoriesLoadedAt == 0 || now - categoriesLoadedAt >= CATEGORIES_TTL.toMillis()) {
+			if (reload || categoriesLoadedAt == 0 || now - categoriesLoadedAt >= CATEGORIES_TTL.toMillis()) {
 				try {
 					categories = categoryIds.get();
 				} catch (RuntimeException e) {
@@ -712,6 +1108,7 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 	private LineRegistryPassReport report(Group group, long runId, Kind kind, long now, String datasourceName, Run run,
 			String invalid, boolean categoriesKnown, Counts counts, SampleComparison sample, long commitMs,
 			long stateBytes) {
+		Long skipped = null;
 		List<ColumnChange> top = sample.columns.entrySet().stream()
 				.sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
 				.limit(TOP_COLUMNS).map(entry -> new ColumnChange(entry.getKey(), entry.getValue())).toList();
@@ -722,7 +1119,7 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 		long fingerprintNanos = 0;
 		long observationNanos = 0;
 		long sampledGtins = 0;
-		boolean afterRestart = true;
+		boolean afterRestart = kind != Kind.NO_READ;
 		if (run != null) {
 			synchronized (run) {
 				files = run.files;
@@ -733,6 +1130,7 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 				observationNanos = run.observationNanos;
 				sampledGtins = run.sample.size();
 				afterRestart = run.afterRestart;
+				skipped = skipping == null ? null : run.skipped;
 			}
 		}
 		return new LineRegistryPassReport(group.name, datasourceName, runId, kind.name(), now, afterRestart,
@@ -752,7 +1150,8 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 						sample.volatileOnly - sample.volatileOnlyInCategory, sample.changed - sample.changedInCategory,
 						counts.singleLineChanged - counts.singleLineChangedInCategory) : null,
 				TimeUnit.NANOSECONDS.toMillis(fingerprintNanos), TimeUnit.NANOSECONDS.toMillis(observationNanos),
-				commitMs, stateBytes);
+				commitMs, stateBytes, skipped, skipping == null ? null : counts.identicalSent,
+				skipping == null ? null : counts.unfollowed);
 	}
 
 	/**
@@ -806,6 +1205,7 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			for (Path file : files) {
 				removed |= delete(file);
 			}
+			views.remove(group.name);
 		}
 		synchronized (reports) {
 			if (reports.remove(datasourceConfigName) != null) {
@@ -832,13 +1232,13 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			}
 		}
 		for (Path file : files("*.reg")) {
-			Header header = FeedLineRegistryFiles.stateHeader(file);
+			Header header = FeedLineRegistryFiles.stateHeader(file, version);
 			if (header != null && Objects.equals(header.datasourceName(), datasourceName)) {
 				names.add(header.group());
 			}
 		}
 		for (Path file : files("*.obs")) {
-			Header header = observationsHeader(file);
+			Header header = FeedLineRegistryFiles.header(file, FeedLineRegistryFiles.OBSERVATIONS_MAGIC, version);
 			if (header != null && Objects.equals(header.datasourceName(), datasourceName)) {
 				names.add(header.group());
 			}

@@ -17,6 +17,8 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.helper.GenericFileLogger;
+import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.model.FeedStockValues;
@@ -145,6 +147,30 @@ public class FeedIndexingService implements HealthIndicator {
             this.read = read;
         }
 
+        /** A registry that failed skips nothing: the line is sent. */
+        @Override
+        public boolean skips(FeedLineFingerprint.Line line, Market market) {
+            if (!failed) {
+                try {
+                    return read.skips(line, market);
+                } catch (RuntimeException e) {
+                    failed(e);
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public void sending(DataFragment fragment, FeedLineFingerprint.Line line) {
+            if (!failed) {
+                try {
+                    read.sending(fragment, line);
+                } catch (RuntimeException e) {
+                    failed(e);
+                }
+            }
+        }
+
         @Override
         public void accepted(String gtin, FeedLineFingerprint.Line line) {
             if (!failed) {
@@ -180,6 +206,7 @@ public class FeedIndexingService implements HealthIndicator {
 
         private void failed(RuntimeException e) {
             failed = true;
+            read.abandoned();
             LOGGER.error("Feed line registry failed during {}: its next lines are not recorded", feedKey, e);
         }
     }
@@ -403,11 +430,13 @@ public class FeedIndexingService implements HealthIndicator {
 
     /**
      * Takes no new feed as soon as the api stops, well before {@link #destroy()}: the fragment queue then refuses the
-     * fragments of the reads in progress, so none of these reads may end {@link FeedReadOutcome#OK} (GOU-5092).
+     * fragments of the reads in progress, so none of these reads may end {@link FeedReadOutcome#OK} (GOU-5092). The
+     * downloads stop as well: none is tried again while the queues are emptied (GOU-5870).
      */
     @EventListener(ContextClosedEvent.class)
     public void contextClosed() {
         stopping = true;
+        feedWorkers.forEach(FeedIndexingWorker::stopDownloadsAtShutdown);
     }
 
     /**
@@ -422,7 +451,7 @@ public class FeedIndexingService implements HealthIndicator {
         stopping = true;
         for (FeedIndexingWorker worker : feedWorkers) {
             worker.logImportInterruptedByShutdown();
-            worker.discardNextFileAtShutdown();
+            worker.stopDownloadsAtShutdown();
         }
         int queued = queue.size();
         if (queued > 0) {
