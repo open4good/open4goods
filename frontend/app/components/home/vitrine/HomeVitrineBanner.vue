@@ -31,10 +31,34 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-// `sizes` follow the widths of the cluster in the styles below.
-const television = homeVitrineObject('tv')
-const washingMachine = homeVitrineObject('washing-machine')
-const smartphone = homeVitrineObject('smartphones')
+// Shown from 960 px on only (GOU-5948). `sizes` follow the widths of the cluster in the styles below.
+const products = [
+  {
+    name: 'television',
+    image: homeVitrineObject('tv'),
+    sizes: 'min(28.5vw, 410px, 45.5vh)',
+    speed: -0.06,
+    priority: 'high',
+  },
+  {
+    name: 'washing-machine',
+    image: homeVitrineObject('washing-machine'),
+    sizes: 'min(25.9vw, 372px, 41.3vh)',
+    speed: -0.2,
+    priority: 'high',
+  },
+  {
+    name: 'smartphone',
+    image: homeVitrineObject('smartphones'),
+    sizes: 'min(12.4vw, 178px, 19.8vh)',
+    speed: -0.42,
+    priority: undefined,
+  },
+] as const
+
+// What a smaller screen loads in their place: nothing. Hidden alone, they would still be downloaded.
+const NO_IMAGE =
+  'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
 
 const tileCutout = (id: string | undefined) =>
   hasHomeVitrineVisual(id) ? homeVitrineImage(id, 'tile') : undefined
@@ -97,33 +121,24 @@ const hasRatedCategories = computed(() => props.verticals.some(isRatedVertical))
         </form>
       </div>
 
-      <!-- In the first screen at every width: never lazy. The largest image is the television or the
-           washing machine, depending on the width. -->
+      <!-- In the first screen: never lazy. The largest of them is the largest element of the page. -->
       <div class="vitrine-banner__cluster" aria-hidden="true">
-        <img
-          class="vitrine-banner__television"
-          v-bind="television"
-          sizes="(min-width: 960px) min(28.5vw, 410px, 45.5vh), min(48vw, 230px)"
-          alt=""
-          fetchpriority="high"
-          data-parallax-scroll="-0.06"
-        />
-        <img
-          class="vitrine-banner__washing-machine"
-          v-bind="washingMachine"
-          sizes="(min-width: 960px) min(25.9vw, 372px, 41.3vh), min(35vw, 168px)"
-          alt=""
-          fetchpriority="high"
-          data-parallax-scroll="-0.2"
-          data-parallax-drift
-        />
-        <img
-          class="vitrine-banner__smartphone"
-          v-bind="smartphone"
-          sizes="(min-width: 960px) min(12.4vw, 178px, 19.8vh), min(21vw, 101px)"
-          alt=""
-          data-parallax-scroll="-0.42"
-        />
+        <picture v-for="product in products" :key="product.name">
+          <source
+            media="(min-width: 960px)"
+            :srcset="product.image.srcset"
+            :sizes="product.sizes"
+          />
+          <img
+            :class="`vitrine-banner__${product.name}`"
+            :src="NO_IMAGE"
+            :width="product.image.width"
+            :height="product.image.height"
+            alt=""
+            :fetchpriority="product.priority"
+            :data-parallax-scroll="product.speed"
+          />
+        </picture>
       </div>
 
       <CategoryIllustratedGrid
@@ -234,33 +249,9 @@ const hasRatedCategories = computed(() => props.verticals.some(isRatedVertical))
     background: rgb(var(--v-theme-gradient-start))
     color: rgb(var(--v-theme-text-on-gradient))
 
-  // Three products in % of the cluster, which alone follows the screen.
+  // On a phone or a tablet, the categories follow the search (GOU-5948).
   &__cluster
-    position: relative
-    width: 100%
-    max-width: 480px
-    margin: var(--space-8) auto 0
-    aspect-ratio: 350 / 126
-
-    img
-      position: absolute
-      height: auto
-      filter: drop-shadow(0 14px 12px rgba(var(--v-theme-shadow-primary-600), 0.32))
-
-  &__television
-    top: 9.5%
-    left: 0
-    width: 48%
-
-  &__washing-machine
-    top: 0
-    right: 3.4%
-    width: 34.9%
-
-  &__smartphone
-    top: 28.6%
-    left: 40.6%
-    width: 21.1%
+    display: none
 
   &__categories
     position: relative
@@ -382,16 +373,18 @@ const hasRatedCategories = computed(() => props.verticals.some(isRatedVertical))
       --v-field-padding-end: var(--space-8)
       --v-input-control-height: 60px
 
+    // Three products in % of the cluster, which alone follows the screen.
     &__cluster
+      display: block
       position: absolute
       top: 12px
       right: calc(-1 * var(--cluster-shift))
       width: var(--cluster-width)
-      max-width: none
-      margin: 0
       aspect-ratio: 640 / 560
 
       img
+        position: absolute
+        height: auto
         filter: drop-shadow(0 26px 22px rgba(var(--v-theme-shadow-primary-600), 0.32))
 
     &__television

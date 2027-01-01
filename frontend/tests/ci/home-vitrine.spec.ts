@@ -116,7 +116,8 @@ test.describe('without script', () => {
 })
 
 test.describe('movement on scroll', () => {
-  const product = '.home-banner [data-parallax-drift]'
+  const washingMachine = '.vitrine-banner__washing-machine'
+  const cooler = '.vitrine-questions__cooler'
   const movement = (selector: string) => {
     const { translate } = getComputedStyle(document.querySelector(selector)!)
     return translate === 'none' ? 0 : parseFloat(translate.split(' ')[1] ?? '0')
@@ -134,8 +135,12 @@ test.describe('movement on scroll', () => {
       await page.setViewportSize({ width, height: 844 })
       await page.emulateMedia({ reducedMotion })
       await page.goto('/', { waitUntil: 'networkidle' })
+      // No product in the banner of a phone (GOU-5948).
+      const product = width < 960 ? cooler : washingMachine
       const before = await page.evaluate(movement, product)
-      await page.evaluate(() => window.scrollTo(0, 200))
+      await (width < 960
+        ? page.locator(product).scrollIntoViewIfNeeded()
+        : page.evaluate(() => window.scrollTo(0, 200)))
       if (moves) {
         await expect
           .poll(() => page.evaluate(movement, product))
@@ -147,6 +152,52 @@ test.describe('movement on scroll', () => {
     })
   }
 })
+
+for (const { width, count } of [
+  { width: 390, count: 0 },
+  { width: 959, count: 0 },
+  { width: 960, count: 3 },
+  { width: 1440, count: 3 },
+]) {
+  // GOU-5948: hidden under 960 px, they would still be downloaded without their `<picture>`.
+  test(`${width} px: the banner asks for ${count} products`, async ({
+    page,
+  }) => {
+    const requests: string[] = []
+    page.on('request', request => requests.push(request.url()))
+    await page.setViewportSize({ width, height: 844 })
+    const response = await page.goto('/', { waitUntil: 'networkidle' })
+    const { candidates, shown, elsewhere, preloads } = await page.evaluate(
+      () => {
+        const cluster = '.vitrine-banner__cluster'
+        const sources = (selector: string) =>
+          [...document.querySelectorAll<HTMLImageElement>(selector)].map(
+            ({ currentSrc }) => currentSrc
+          )
+        return {
+          candidates: [...document.querySelectorAll(`${cluster} source`)]
+            .flatMap(source => source.getAttribute('srcset')!.split(','))
+            .map(one => new URL(one.trim().split(' ')[0]!, location.href).href),
+          shown: sources(`${cluster} img`).filter(src => /^http/.test(src)),
+          // Another section may show the same product.
+          elsewhere: sources(`img:not(${cluster} img)`),
+          preloads: [
+            ...document.querySelectorAll('link[rel="preload"][as="image"]'),
+          ].map(link => link.outerHTML),
+        }
+      }
+    )
+    expect(candidates).toHaveLength(6)
+    expect(shown).toHaveLength(count)
+    expect(
+      requests.filter(
+        url => candidates.includes(url) && !elsewhere.includes(url)
+      )
+    ).toHaveLength(count)
+    expect(preloads.join()).not.toContain('/homepage/vitrine/')
+    expect(response!.headers().link ?? '').not.toContain('/homepage/vitrine/')
+  })
+}
 
 // Blog, questions and search (GOU-5948).
 const QUESTIONS = '.vitrine-questions'
