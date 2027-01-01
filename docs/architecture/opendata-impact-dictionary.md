@@ -288,6 +288,8 @@ Le manifest donne le nombre de notes du fichier (`impactScore.publishedScores`) 
 
 Tous les critères bruts du fichier n'entrent pas dans la note : seuls ceux qui ont une colonne `{critere}_score` y entrent.
 
+Une catégorie peut être notée par modèle (réglage `impactscore.score-by-model-verticals`, vide par défaut, règle dans [`v3-design.md`](../impactscore/v3-design.md), § 10). Les fiches prouvées du même produit ont alors la même note et, quand elles ont une offre, la même position ; `impact_score_position` et `impact_score_rated_count` comptent des modèles, pas des lignes. La note d'un critère peut venir d'une autre fiche du modèle : elle peut donc être remplie quand la valeur brute de la ligne est vide, ou ne pas lui correspondre. Le fichier ne dit pas quelles lignes sont du même modèle. La formule et le script restent justes, ligne par ligne.
+
 ## Fichier d'échelle et recalcul des notes (catégorie en version 3)
 
 Avec le jeu d'une catégorie en version 3, le même passage publie son fichier d'échelle, `impact-{verticale}-scale.json`, nommé par le manifest du jeu (`impactScore.scaleFile`). Les deux fichiers portent les mêmes révisions. Une catégorie en version 1 ou 2 n'a pas de fichier d'échelle.
