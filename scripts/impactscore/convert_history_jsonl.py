@@ -7,7 +7,8 @@ hits, one JSON object per line (_id, _source.vertical, _source.scores.ECOSCORE.v
 _source.ranking.globalPosition/globalCount, _source.impactScoreMeta), such as
 ~paperclip/data/impactscore-history/2026-12-30/notes-prod.jsonl.gz.
 
-The export has no scale: scaleId stays empty. modelGroup stays empty until GOU-5603.
+The export has neither the scale nor the models: scaleId and modelGroup stay empty. Do not convert
+a day when the vertical is scored by model: its ranks count models, and the file could not say so.
 The date is --date, or the name of the folder of the input when it is a YYYY-MM-DD date.
 
 Standard library only. Usage:

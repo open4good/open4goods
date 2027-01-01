@@ -170,7 +170,10 @@ public class ImpactScoreHistoryIndexer {
 			}
 		}
 
+		// The pages of a model share one position, and count once in ratedCount (GOU-5878)
+		Set<String> models = new HashSet<>();
 		long[] positions = rated.stream().filter(r -> !r.text("position").isEmpty())
+				.filter(r -> r.text("modelGroup").isEmpty() || models.add(r.text("modelGroup")))
 				.mapToLong(r -> Long.parseLong(r.text("position"))).sorted().toArray();
 		Set<String> done = new HashSet<>();
 		for (Row row : rated) {

@@ -46,6 +46,9 @@ import org.slf4j.Logger;
  * refrigerant (GOU-3096). A source value missing from the table leaves the score absent.
  *
  * <p>In ImpactScore V3, a criterion that does not apply to a product ({@code v3.notApplicable}) gets no score.
+ *
+ * <p>With {@link ImpactScoreModels}, a criterion takes the value of its model, read on another page of the same product
+ * when that page has the better one.
  */
 public class Attribute2ScoreAggregationService extends AbstractScoreAggregationService {
 
@@ -62,8 +65,19 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 
         private final Map<Long, Map<String, Double>> absoluteValuesOverrides = new HashMap<>();
 
+        /** Values the pages of one model share (GOU-5878). */
+        private final ImpactScoreModels models;
+
         public Attribute2ScoreAggregationService(final Logger logger) {
+                this(logger, ImpactScoreModels.NONE);
+        }
+
+        /**
+         * @param models the models of the run: a criterion takes the value of its model, if another page gives it
+         */
+        public Attribute2ScoreAggregationService(final Logger logger, final ImpactScoreModels models) {
                 super(logger);
+                this.models = models;
         }
 
         @Override
@@ -78,6 +92,7 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 		Collection<IndexedAttribute> aggattrs = data.getAttributes().getIndexed().values();
 		// Attributes of the product by configured key, read by the derived scores
 		Map<String, IndexedAttribute> attributesByKey = new HashMap<>();
+		Map<String, ImpactScoreModels.Value> taken = models.taken(data);
 		for (IndexedAttribute aga : aggattrs) {
 			// Scoring from attribute
 			try {
@@ -97,30 +112,15 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 					// Scored from its value table only, see scoreTableCriteria()
 					continue;
 				}
+				if (taken.containsKey(attrConfig.getKey())) {
+					// Scored from another page of the model, see scoreTakenCriteria()
+					continue;
+				}
 
 				if (attrConfig.isAsScore() && !isNotApplicable(attrConfig.getKey(), data, vConf)) {
 					try {
 						Double rawScore = generateScoresFromAttribute(attrConfig.getKey(), aga, vConf.getAttributesConfig());
-						Double score = applyTransform(rawScore, attrConfig);
-						storeAbsoluteOverride(data, attrConfig.getKey(), rawScore, score);
-
-						// Processing cardinality
-						incrementCardinality(attrConfig.getKey(), score, vConf);
-
-						Score s = new Score(attrConfig.getKey(), score);
-						s.setAbsolute(new Cardinality());
-						s.getAbsolute().setValue(score);
-						// The datasources of the retained value (GOU-2301)
-						List<String> valueSources = aga.sourcesOfValue(aga.getValue());
-						if (!valueSources.isEmpty()) {
-							s.getMetadatas().put(SCORE_SOURCE_METADATA, String.join(",", valueSources));
-						}
-						String sourceUpdatedAt = sourceUpdatedAt(data, valueSources);
-						if (sourceUpdatedAt != null) {
-							s.getMetadatas().put(SCORE_SOURCE_UPDATED_AT_METADATA, sourceUpdatedAt);
-						}
-						// Saving in product
-						data.getScores().put(s.getName(), s);
+						storeAttributeScore(data, vConf, attrConfig, rawScore, aga, data);
 					} catch (ValidationException e) {
 						handleMissingScore(data, attrConfig, aga, vConf, e);
 					}
@@ -130,8 +130,71 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 				dedicatedLogger.error("Error while processing attribute {}", aga);
 			}
 		}
-		scoreDerivedAttributes(data, vConf, attributesByKey);
-		scoreTableCriteria(data, vConf, attributesByKey);
+		scoreDerivedAttributes(data, vConf, attributesByKey, taken);
+		scoreTableCriteria(data, vConf, attributesByKey, taken);
+		scoreTakenCriteria(data, vConf, taken);
+	}
+
+	/**
+	 * Scores the criteria whose value comes from another page of the same model (GOU-5878), as they would be on that
+	 * page, and records where the value comes from ({@link Score#TWIN_GTIN_METADATA}).
+	 *
+	 * @param data  the product
+	 * @param vConf the vertical configuration
+	 * @param taken the values, by criterion
+	 */
+	private void scoreTakenCriteria(Product data, VerticalConfig vConf, Map<String, ImpactScoreModels.Value> taken) {
+		taken.forEach((criterion, value) -> {
+			AttributeConfig attribute = vConf.getAttributesConfig().getAttributeConfigByKey(criterion);
+			try {
+				Score score;
+				if (value.attribute() == null) {
+					score = storeScore(data, vConf, attribute, value.raw());
+					score.getMetadatas().put(SCORE_SOURCE_METADATA, value.attributes());
+				} else {
+					score = storeAttributeScore(data, vConf, attribute, value.raw(), value.attribute(), value.page());
+				}
+				ImpactScoreModels.writeProvenance(score, value.page(), value.electedFrom());
+			} catch (ValidationException e) {
+				// Already read once to choose it: two pages of the model would not have the same score
+				throw new IllegalStateException("Criterion " + criterion + " of " + value.page().getId(), e);
+			}
+		});
+	}
+
+	/**
+	 * Stores the score of an attribute, recording the datasources of its value.
+	 *
+	 * @param data   the product to score
+	 * @param aga    the attribute the value is read from
+	 * @param holder the product that holds this attribute: {@code data}, or another page of its model
+	 */
+	private Score storeAttributeScore(Product data, VerticalConfig vConf, AttributeConfig attrConfig, Double rawScore,
+			IndexedAttribute aga, Product holder) throws ValidationException {
+		Score s = storeScore(data, vConf, attrConfig, rawScore);
+		// The datasources of the retained value (GOU-2301)
+		List<String> valueSources = aga.sourcesOfValue(aga.getValue());
+		if (!valueSources.isEmpty()) {
+			s.getMetadatas().put(SCORE_SOURCE_METADATA, String.join(",", valueSources));
+		}
+		String sourceUpdatedAt = sourceUpdatedAt(holder, valueSources);
+		if (sourceUpdatedAt != null) {
+			s.getMetadatas().put(SCORE_SOURCE_UPDATED_AT_METADATA, sourceUpdatedAt);
+		}
+		return s;
+	}
+
+	/** Stores the score of a raw value, before normalisation, and counts it in the statistics of the cohort. */
+	private Score storeScore(Product data, VerticalConfig vConf, AttributeConfig attrConfig, Double rawScore)
+			throws ValidationException {
+		Double score = applyTransform(rawScore, attrConfig);
+		storeAbsoluteOverride(data, attrConfig.getKey(), rawScore, score);
+		incrementCardinality(attrConfig.getKey(), score, vConf);
+		Score s = new Score(attrConfig.getKey(), score);
+		s.setAbsolute(new Cardinality());
+		s.getAbsolute().setValue(score);
+		data.getScores().put(s.getName(), s);
+		return s;
 	}
 
 	/**
@@ -143,15 +206,17 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 	 * @param data            the product
 	 * @param vConf           the vertical configuration
 	 * @param attributesByKey the product attributes, by configured key
+	 * @param taken           the criteria scored from another page of the model
 	 */
-	private void scoreTableCriteria(Product data, VerticalConfig vConf, Map<String, IndexedAttribute> attributesByKey) {
+	private void scoreTableCriteria(Product data, VerticalConfig vConf, Map<String, IndexedAttribute> attributesByKey,
+			Map<String, ImpactScoreModels.Value> taken) {
 		if (vConf.getAttributesConfig() == null || vConf.getImpactScoreConfig() == null) {
 			return;
 		}
 		for (Map.Entry<String, Double> weight : vConf.getImpactScoreConfig().activeCriteriasPonderation().entrySet()) {
 			ImpactScoreCriterionValueTable table = vConf.getImpactScoreConfig().criterionValueTable(weight.getKey());
 			if (table == null || weight.getValue() == null || weight.getValue() <= 0.0
-					|| isNotApplicable(weight.getKey(), data, vConf)) {
+					|| taken.containsKey(weight.getKey()) || isNotApplicable(weight.getKey(), data, vConf)) {
 				continue;
 			}
 			AttributeConfig criterion = vConf.getAttributesConfig().getAttributeConfigByKey(weight.getKey());
@@ -202,8 +267,10 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 	 * @param data            the product
 	 * @param vConf           the vertical configuration
 	 * @param attributesByKey the product attributes, by configured key
+	 * @param taken           the criteria scored from another page of the model
 	 */
-	private void scoreDerivedAttributes(Product data, VerticalConfig vConf, Map<String, IndexedAttribute> attributesByKey) {
+	private void scoreDerivedAttributes(Product data, VerticalConfig vConf, Map<String, IndexedAttribute> attributesByKey,
+			Map<String, ImpactScoreModels.Value> taken) {
 		if (vConf.getAttributesConfig() == null || vConf.getImpactScoreConfig() == null) {
 			return;
 		}
@@ -213,7 +280,8 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 				continue;
 			}
 			Double weight = weights.get(derived.getKey());
-			if (weight == null || weight <= 0.0 || isNotApplicable(derived.getKey(), data, vConf)) {
+			if (weight == null || weight <= 0.0 || taken.containsKey(derived.getKey())
+					|| isNotApplicable(derived.getKey(), data, vConf)) {
 				continue;
 			}
 			DerivedValue value = derivedValue(derived, attributesByKey, vConf.getAttributesConfig());
@@ -386,14 +454,7 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 	private void storeDerivedScore(Product data, VerticalConfig vConf, AttributeConfig derived, Double rawScore,
 			String source) {
 		try {
-			Double score = applyTransform(rawScore, derived);
-			storeAbsoluteOverride(data, derived.getKey(), rawScore, score);
-			incrementCardinality(derived.getKey(), score, vConf);
-			Score s = new Score(derived.getKey(), score);
-			s.setAbsolute(new Cardinality());
-			s.getAbsolute().setValue(score);
-			s.getMetadatas().put(SCORE_SOURCE_METADATA, source);
-			data.getScores().put(s.getName(), s);
+			storeScore(data, vConf, derived, rawScore).getMetadatas().put(SCORE_SOURCE_METADATA, source);
 		} catch (ValidationException e) {
 			dedicatedLogger.warn("Derived score {} failed for {} from {}", derived.getKey(), data.getId(), source, e);
 		}
