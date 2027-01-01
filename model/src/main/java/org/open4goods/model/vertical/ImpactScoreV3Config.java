@@ -36,6 +36,12 @@ public class ImpactScoreV3Config {
 	/** Criteria that do not apply to some products of the vertical. Empty by default. */
 	private List<ImpactScoreNotApplicableRule> notApplicable = new ArrayList<>();
 
+	/**
+	 * Why each criterion has its weight: a sentence and its sources, for the pages and the API (GOU-5825). Optional, and
+	 * part of neither revision: no score reads it. A weighted criterion without sentence only gives a warning.
+	 */
+	private Map<String, ImpactScoreCriterionRationale> criteriaRationales = new HashMap<>();
+
 	public Map<String, Double> getCriteriasPonderation() {
 		return criteriasPonderation;
 	}
@@ -74,5 +80,13 @@ public class ImpactScoreV3Config {
 
 	public void setNotApplicable(List<ImpactScoreNotApplicableRule> notApplicable) {
 		this.notApplicable = notApplicable;
+	}
+
+	public Map<String, ImpactScoreCriterionRationale> getCriteriaRationales() {
+		return criteriaRationales;
+	}
+
+	public void setCriteriaRationales(Map<String, ImpactScoreCriterionRationale> criteriaRationales) {
+		this.criteriaRationales = criteriaRationales == null ? new HashMap<>() : criteriaRationales;
 	}
 }

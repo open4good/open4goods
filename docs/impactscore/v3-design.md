@@ -43,6 +43,7 @@ version 3 changes, nothing else:
 | `criteriaScoring` | how the bounds of a criterion are chosen when the scale file is generated; the batch never reads it |
 | `criteriaValueTables` | value tables of the criteria of the V3 matrix |
 | `notApplicable` | criteria that do not apply to some products (section 4) |
+| `criteriaRationales` | why each criterion has its weight: `sentence` by language and `sources` (`title`, `url`, optional `quote` and `celex`), the keys of the evidence of a weights proposal ([generation](../ai_impact_score_generation.md)). Optional, shown by the API only, part of neither revision. In version 3, a weighted criterion without sentence in French gives a warning at startup, never a refusal |
 
 Everything else stays read in the `v2` block, which version 3 requires:
 `minRealWeightCoverage`, `minRealCriteriaCount`, `eprelRequired`,
