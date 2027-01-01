@@ -152,9 +152,31 @@ const GRAPH: Record<string, [string[], string[]]> = {
   ],
   [style(`${APP}/components/shared/BlogAndCompare.vue`)]: [[], []],
   [`${APP}/pages/index.vue`]: [
-    [`${APP}/components/shared/ImpactScore.vue`],
+    [
+      `${APP}/components/shared/ImpactScore.vue`,
+      `${APP}/components/home/HomeSection.vue`,
+    ],
+    [`${APP}/components/home/vitrine/HomeVitrine.vue`],
+  ],
+  [`${APP}/components/home/vitrine/HomeVitrine.vue`]: [
+    [
+      style(`${APP}/components/home/vitrine/HomeVitrine.vue`),
+      `${APP}/components/home/vitrine/HomeVitrineBanner.vue`,
+      `${APP}/components/home/HomeSection.vue`,
+    ],
     [],
   ],
+  [style(`${APP}/components/home/vitrine/HomeVitrine.vue`)]: [[], []],
+  [`${APP}/components/home/vitrine/HomeVitrineBanner.vue`]: [
+    [style(`${APP}/components/home/vitrine/HomeVitrineBanner.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/home/vitrine/HomeVitrineBanner.vue`)]: [[], []],
+  [`${APP}/components/home/HomeSection.vue`]: [
+    [style(`${APP}/components/home/HomeSection.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/home/HomeSection.vue`)]: [[], []],
   [`${APP}/pages/blog/index.vue`]: [
     [
       style(`${APP}/pages/blog/index.vue`),
@@ -306,6 +328,18 @@ describe('createStyleChunkResolver', () => {
     ).toBe('styles-compare')
     // Shared with another content page: it stays in the content sheet.
     expect(chunkOf(style(`${APP}/components/shared/BlogAndCompare.vue`))).toBe(
+      'styles-content'
+    )
+  })
+
+  it('keeps the styles only the "Vitrine" home page renders off the content sheet (GOU-5944)', () => {
+    for (const component of ['HomeVitrine', 'HomeVitrineBanner']) {
+      expect(
+        chunkOf(style(`${APP}/components/home/vitrine/${component}.vue`))
+      ).toBe('styles-home-vitrine')
+    }
+    // Shared with the current home page: no third sheet for it.
+    expect(chunkOf(style(`${APP}/components/home/HomeSection.vue`))).toBe(
       'styles-content'
     )
   })

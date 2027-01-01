@@ -503,7 +503,8 @@ public class SitemapGenerationService {
 
 	/**
 	 * The vertical's effective ImpactScore methodology version, environment override included: the sitemap keeps the
-	 * impact scores the site shows, those of that version only (design {@code docs/impactscore/v2-design.md}, 4.2).
+	 * impact scores the site shows, those that version accepts ({@link ImpactScoreConfig#currentMethodologyVersions(int)},
+	 * design {@code docs/impactscore/v2-design.md}, 4.2).
 	 *
 	 * @param vertical enabled vertical
 	 * @return the effective version, 1 without ImpactScore configuration
@@ -519,11 +520,12 @@ public class SitemapGenerationService {
 	 * (GOU-4734).
 	 *
 	 * @param vertical enabled vertical
-	 * @return the revision, {@code null} without ImpactScore configuration (no revision rule)
+	 * @return the revision, {@code null} for no revision rule: without ImpactScore configuration, or when the batch scores
+	 *         every product without offers ({@link ImpactScoreConfig#requiredRevisionWithoutOffers()})
 	 */
 	static String currentMethodologyRevision(VerticalConfig vertical) {
 		ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
-		return impactScoreConfig == null ? null : impactScoreConfig.getMethodologyRevision();
+		return impactScoreConfig == null ? null : impactScoreConfig.requiredRevisionWithoutOffers();
 	}
 
 	/**

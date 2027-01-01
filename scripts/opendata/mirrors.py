@@ -74,6 +74,7 @@ VERTICAL_LABELS = {
     "dishwasher": "lave-vaisselle",
     "freezer": "congélateurs",
     "laptop": "ordinateurs portables",
+    "monitor": "écrans d'ordinateur",
     "oven": "fours",
     "refrigerator": "réfrigérateurs",
     "smartphones": "smartphones",

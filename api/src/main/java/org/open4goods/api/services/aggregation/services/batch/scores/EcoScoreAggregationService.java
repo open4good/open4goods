@@ -163,41 +163,8 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 					LOGGER.warn("EcoScore criteria '{}' is missing in batch. Applying missing-value policy.", scoreName));
 		}
 
-		// Compute the ecoscore from existing scores
-		for (Product data : datas) {
-			try {
-				Double score = v2 ? generateV2EcoScore(data, vConf) : generateEcoScore(data, vConf, normalizedWeights);
-				if (score == null) {
-					if (v2) {
-						// Not rated: no ImpactScore at all, the real sub-scores stay
-						data.getScores().remove(ECOSCORE_SCORENAME);
-					} else {
-						LOGGER.warn("EcoScore rating skipped for {} due to missing sub-scores", data.getId());
-					}
-					continue;
-				}
+		computeEcoScores(datas, vConf, normalizedWeights);
 
-				// Processing cardinality
-				incrementCardinality(ECOSCORE_SCORENAME, score, vConf);
-
-				// Saving the actual score in the product, it will be relativized after this
-				// batch (see super().done())
-				Score s = new Score(ECOSCORE_SCORENAME, score);
-				s.setAbsolute(new Cardinality());
-				s.getAbsolute().setValue(score);
-				if (vConf.getImpactScoreConfig().isV3Active()) {
-					s.getMetadatas().put(ImpactScoreScale.REVISION_METADATA, vConf.getImpactScoreConfig().getScaleRevision());
-				}
-				data.getScores().put(s.getName(), s);
-				
-			} catch (ValidationException e) {
-				LOGGER.error("Ecoscore aggregation failed for {} : {}", data.getId(), e.getMessage());
-			} catch (Exception e) {
-				LOGGER.error("CRITICAL: Unexpected error in EcoScore generation loop for {}: {}", data.getId(), e.getMessage(), e);
-				throw e;
-			}
-		}
-		
 		LOGGER.info("EcoScore computed. Calling super.done()");
 		super.done(datas, vConf);
 		LOGGER.info("super.done() finished. Products with real ecoscore calculation...");
@@ -221,19 +188,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 		}
 
 		try {
-			// EcoScore absolute stays on 0-20 scale; relativ is scaled to 0-5
-			// so that Score.on20() and Score.percent() produce correct values.
-			double relativScale = StandardiserService.DEFAULT_MAX_RATING / ECOSCORE_TARGET_SCALE;
-			for (Product product : productsWithRealEcoScore) {
-				Cardinality absolute = product.ecoscore().getAbsolute();
-				Cardinality relativ = new Cardinality(absolute);
-				relativ.setValue(absolute.getValue() * relativScale);
-				relativ.setMin(absolute.getMin() != null ? absolute.getMin() * relativScale : null);
-				relativ.setMax(absolute.getMax() != null ? absolute.getMax() * relativScale : null);
-				relativ.setAvg(absolute.getAvg() != null ? absolute.getAvg() * relativScale : null);
-				product.ecoscore().setRelativ(relativ);
-				product.ecoscore().setValue(absolute.getValue());
-			}
+			productsWithRealEcoScore.forEach(EcoScoreAggregationService::scaleEcoScore);
 	
 			///////////////////////
 			// EcoScore ranking and "best alternativ" reach
@@ -288,6 +243,94 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 		}
 		LOGGER.info("EcoScore done() finished.");
 
+	}
+
+	/**
+	 * Computes the ImpactScore of products outside the cohort from their sub-scores, just normalised on the scales of
+	 * the cohort, and their assessment metadata (GOU-5912). They get no rank and count in no statistics. A product the
+	 * method cannot rate loses its score, by the same rule as in the cohort.
+	 *
+	 * @param products the products outside the cohort
+	 * @param vConf    the vertical configuration
+	 */
+	@Override
+	public void doneOutsideCohort(Collection<Product> products, VerticalConfig vConf) {
+		if (vConf.getImpactScoreConfig() == null) {
+			return;
+		}
+		Map<String, Double> normalizedWeights = normalizeWeights(vConf);
+		if (normalizedWeights.isEmpty()) {
+			return;
+		}
+		computeEcoScores(products, vConf, normalizedWeights);
+		Cardinality cohort = absoluteCardinalities.get(ECOSCORE_SCORENAME);
+		long scoredAt = System.currentTimeMillis();
+		for (Product product : products) {
+			if (hasRealEcoScore(product)) {
+				if (cohort != null) {
+					Cardinality absolute = new Cardinality(cohort);
+					absolute.setValue(product.ecoscore().getValue());
+					product.ecoscore().setAbsolute(absolute);
+				}
+				scaleEcoScore(product);
+			}
+			product.setImpactScoreMeta(assess(product, vConf, scoredAt));
+			product.setRanking(new EcoScoreRanking());
+		}
+	}
+
+	/** Computes the ImpactScore of each product from its normalised sub-scores; a product not rated in V2 loses it. */
+	private void computeEcoScores(Collection<Product> datas, VerticalConfig vConf, Map<String, Double> normalizedWeights) {
+		boolean v2 = isMethodologyAtLeastV2(vConf);
+		for (Product data : datas) {
+			try {
+				Double score = v2 ? generateV2EcoScore(data, vConf) : generateEcoScore(data, vConf, normalizedWeights);
+				if (score == null) {
+					if (v2) {
+						// Not rated: no ImpactScore at all, the real sub-scores stay
+						data.getScores().remove(ECOSCORE_SCORENAME);
+					} else {
+						LOGGER.warn("EcoScore rating skipped for {} due to missing sub-scores", data.getId());
+					}
+					continue;
+				}
+
+				// Processing cardinality
+				incrementCardinality(ECOSCORE_SCORENAME, score, vConf);
+
+				// Saving the actual score in the product, it will be relativized after this
+				// batch (see super().done())
+				Score s = new Score(ECOSCORE_SCORENAME, score);
+				s.setAbsolute(new Cardinality());
+				s.getAbsolute().setValue(score);
+				if (vConf.getImpactScoreConfig().isV3Active()) {
+					s.getMetadatas().put(ImpactScoreScale.REVISION_METADATA, vConf.getImpactScoreConfig().getScaleRevision());
+				}
+				data.getScores().put(s.getName(), s);
+
+			} catch (ValidationException e) {
+				LOGGER.error("Ecoscore aggregation failed for {} : {}", data.getId(), e.getMessage());
+			} catch (Exception e) {
+				LOGGER.error("CRITICAL: Unexpected error in EcoScore generation loop for {}: {}", data.getId(), e.getMessage(), e);
+				throw e;
+			}
+		}
+	}
+
+	/**
+	 * The absolute ImpactScore stays on the 0-20 scale; relativ is scaled to 0-5, so that {@code Score.on20()} and
+	 * {@code Score.percent()} produce correct values.
+	 */
+	private static void scaleEcoScore(Product product) {
+		double relativScale = StandardiserService.DEFAULT_MAX_RATING / ECOSCORE_TARGET_SCALE;
+		Cardinality absolute = product.ecoscore().getAbsolute();
+		Cardinality relativ = new Cardinality(absolute);
+		relativ.setValue(absolute.getValue() * relativScale);
+		relativ.setMin(absolute.getMin() != null ? absolute.getMin() * relativScale : null);
+		relativ.setMax(absolute.getMax() != null ? absolute.getMax() * relativScale : null);
+		relativ.setAvg(absolute.getAvg() != null ? absolute.getAvg() * relativScale : null);
+		product.ecoscore().setRelativ(relativ);
+		product.ecoscore().setValue(absolute.getValue());
 	}
 
 	/**
@@ -372,7 +415,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	/**
 	 * Recomputes the ImpactScore of a product from the sub-scores it already holds, outside a batch.
 	 *
-	 * <p>Used for products a batch does not rescore (no offers) whose stored ImpactScore is wrong. Their
+	 * <p>Used for products a batch does not rescore (no offers and no rating) whose stored ImpactScore is wrong. Their
 	 * sub-scores keep the relative values of the batch that produced them, so the result is the score that batch
 	 * should have stored. The ranking is restored from {@link EcoScoreRanking}, which that batch computed on the
 	 * weighted score.

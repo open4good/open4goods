@@ -514,6 +514,49 @@ describe('ProductVigilanceSection', () => {
       expect(linesOf(contradicted(CAPACITY), locale)[1]).toBe(sentence)
     })
 
+    it.each([
+      [
+        'fr-FR',
+        "Même modèle, autre couleur d'après les marchands.",
+        "Couleur\u00a0: blanc ici, noir sur l'autre fiche (titres des marchands).",
+      ],
+      [
+        'en-US',
+        'Same model, another colour according to the merchants.',
+        'Couleur: blanc here, noir on the other page (merchant titles).',
+      ],
+      [
+        'de-AT',
+        'Gleiches Modell, laut Händlern in einer anderen Farbe.',
+        'Couleur: blanc hier, noir auf der anderen Produktseite (Händlertitel).',
+      ],
+    ])(
+      'says that only the colour differs in %s',
+      (locale, sentence, colors) => {
+        expect(
+          linesOf(
+            contradicted({
+              kind: 'MEASURE',
+              key: 'COLOR',
+              name: 'Couleur',
+              value: 'blanc',
+              otherValue: 'noir',
+            }),
+            locale
+          ).slice(0, 2)
+        ).toEqual([sentence, colors])
+      }
+    )
+
+    // Another contradiction comes first in front-api: the notice does not say "same model".
+    it.each([
+      ['fr-FR', 'Modèle proche, mais différent.'],
+      ['en-US', 'Similar model, but not the same.'],
+      ['de-AT', 'Ähnliches, aber nicht dasselbe Modell.'],
+    ])('keeps "different" for another difference in %s', (locale, sentence) => {
+      expect(linesOf(contradicted(CAPACITY), locale)[0]).toBe(sentence)
+    })
+
     it('links the other page by its name', () => {
       const link = mountNearModel(contradicted(CAPACITY)).find(`${CARD} a`)
       expect(link.attributes('href')).toBe(OTHER_PAGE.fullSlug)
@@ -575,7 +618,7 @@ describe('ProductVigilanceSection', () => {
       expect(
         linesOf(contradicted({ kind: 'CORRECTION', key: 'SEPARATE' }))
       ).toEqual([
-        'Vérifié par notre équipe\u00a0: ce sont deux modèles différents.',
+        'Vérifié par notre équipe\u00a0: le fabricant distingue ces deux références.',
         LINK_LINE,
       ])
     })
@@ -598,7 +641,7 @@ describe('ProductVigilanceSection', () => {
         expect(
           linesOf({ ...OTHER_PAGE, confidence: 'UNPROVEN', difference })
         ).toEqual([
-          'Aucun marchand ne confirme le modèle exact de cette fiche.',
+          "Nous n'avons pas pu vérifier qu'il s'agit du même appareil.",
           LINK_LINE,
         ])
       }

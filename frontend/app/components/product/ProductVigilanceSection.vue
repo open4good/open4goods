@@ -382,15 +382,18 @@ const nearModelLines = computed<string[]>(() => {
       return [t('product.vigilance.nearModel.different')]
     case 'separate':
       return [t('product.vigilance.nearModel.separate')]
+    case 'color':
     case 'measure':
     case 'label': {
       const { name, value, otherValue } = statement
       const values = { name, value, otherValue }
       return [
-        t('product.vigilance.nearModel.different'),
-        statement.kind === 'measure'
-          ? t('product.vigilance.nearModel.measure', values)
-          : t('product.vigilance.nearModel.label', values),
+        statement.kind === 'color'
+          ? t('product.vigilance.nearModel.color')
+          : t('product.vigilance.nearModel.different'),
+        statement.kind === 'label'
+          ? t('product.vigilance.nearModel.label', values)
+          : t('product.vigilance.nearModel.measure', values),
       ]
     }
     case 'bundle': {

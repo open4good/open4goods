@@ -1,8 +1,8 @@
 package org.open4goods.services.productrepository.workers;
 
 import java.util.List;
+import java.util.function.Predicate;
 
-import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,21 +65,24 @@ public class FullProductIndexationWorker implements Runnable {
 	 * @throws InterruptedException if interrupted while waiting for a product
 	 */
 	void indexNextPage() throws InterruptedException {
-		final IndexationQueue<Product> queue = service.getFullProductQueue();
+		final IndexationQueue<ProductWrite> queue = service.getFullProductQueue();
 		// The batch keeps the queue order: two updates of a product in one bulk apply in the order they were queued
-		final IndexationQueue.Batch<Product> batch = queue.take(dequeuePageSize, pauseDuration);
+		final IndexationQueue.Batch<ProductWrite> batch = queue.take(dequeuePageSize, pauseDuration);
 		if (batch == null) {
 			return;
 		}
-		final List<Product> buffer = batch.items();
+		final List<ProductWrite> buffer = batch.items();
 		int notWritten = buffer.size();
+		Predicate<ProductWrite> written = write -> false;
 		try {
-			service.store(buffer);
+			service.write(buffer);
 			notWritten = 0;
+			written = write -> true;
 			logger.info ("{} has indexed {} products. {} Remaining in queue",workerName,  buffer.size(), queue.size());
 		} catch (final BulkFailureException e) {
 			int rejected = service.getFullIndexationRejections().record(e);
 			notWritten = rejected;
+			written = IndexationRejections.writtenDespite(e, ProductWrite::id);
 			// No stack: the ids and the reasons tell enough
 			logger.error("{}: {} of {} products rejected by Elasticsearch, not written: {}", workerName, rejected,
 					buffer.size(), e.getFailedDocuments());
@@ -88,7 +91,7 @@ public class FullProductIndexationWorker implements Runnable {
 			logger.error("Error while dequeing DataFragments, {}: up to {} products not written", workerName,
 					buffer.size(), e);
 		} finally {
-			queue.done(batch, notWritten);
+			queue.done(batch, notWritten, written);
 		}
 	}
 }

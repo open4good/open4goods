@@ -133,20 +133,11 @@ public class BrandSiteCatalog {
     }
 
     private static void validateSite(String prefix, Site site, List<String> errors) {
-        Set<String> origins = new HashSet<>();
         if (site.hosts() == null || site.hosts().isEmpty()) {
             errors.add(prefix + ".hosts: at least one host is required");
-        } else {
-            for (String host : site.hosts()) {
-                URI uri = parse(host);
-                if (uri == null || uri.getHost() == null || !("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))
-                        || !(uri.getRawPath() == null || uri.getRawPath().isEmpty())) {
-                    errors.add(prefix + ".hosts: '" + host + "' must be scheme://host[:port] without path");
-                } else {
-                    origins.add(BrandSite.origin(uri));
-                }
-            }
         }
+        Set<String> origins = validateHosts(prefix + ".hosts", site.hosts(), errors);
+        validateHosts(prefix + ".image-hosts", site.imageHosts(), errors);
         if (site.sitemaps() == null || site.sitemaps().isEmpty()) {
             errors.add(prefix + ".sitemaps: at least one sitemap is required");
         } else {
@@ -171,6 +162,21 @@ public class BrandSiteCatalog {
         validateExtraction(prefix, site.extraction(), errors);
         validateLabels(prefix, site.labels(), errors);
         validateRanges(prefix, site, errors);
+    }
+
+    /** @return the origins of the valid hosts */
+    private static Set<String> validateHosts(String prefix, List<String> hosts, List<String> errors) {
+        Set<String> origins = new HashSet<>();
+        for (String host : hosts == null ? List.<String>of() : hosts) {
+            URI uri = parse(host);
+            if (uri == null || uri.getHost() == null || !("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))
+                    || !(uri.getRawPath() == null || uri.getRawPath().isEmpty())) {
+                errors.add(prefix + ": '" + host + "' must be scheme://host[:port] without path");
+            } else {
+                origins.add(BrandSite.origin(uri));
+            }
+        }
+        return origins;
     }
 
     private static void validateRanges(String prefix, Site site, List<String> errors) {

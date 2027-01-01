@@ -8,11 +8,14 @@ import static org.open4goods.model.product.ProductCondition.OCCASION;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -230,6 +233,117 @@ class SameProductGroupsTest {
 		assertJoined(first, second);
 	}
 
+	// Colours (GOU-5890)
+
+	/** Real titles; the evidence names the most frequent family of each page, whichever page is judged first. */
+	@ParameterizedTest(name = "{0}: {1} / {2} -> {3}")
+	@CsvSource(delimiter = '|', textBlock = """
+			G 5611       | Miele G 5611 SC Active Lave-vaisselle inox | Lave-vaisselle MIELE G 5611 Active Blanc | GREY/WHITE
+			TSG 7405     | Bomann TSG 7405 noir;Lave-vaisselle TSG 7405 Schwarz | Bomann TSG7405 Blanche | BLACK/WHITE
+			FK244.4      | Amica FK244.4X Réfrigérateur INOX | Amica FK244.4 Réfrigérateur blanc | GREY/WHITE
+			EBO 7911     | Four EBO 7911 anthracite | Four EBO 7911 noir |
+			EBO 7911     | Four EBO 7911 anthracite | Four EBO 7911 gris |
+			EBO 7911     | Four EBO 7911 gris anthracite | Four EBO 7911 noir |
+			EBO 7911     | Four EBO 7911 anthracite | Four EBO 7911 blanc | GREY/WHITE
+			EBO 7911     | Four EBO 7911 noir | Four EBO 7911 |
+			EBO 7911     | Four EBO 7911 inox et noir | Four EBO 7911 blanc |
+			EBO 7911     | Four EBO 7911 noir;Four EBO 7911 inox;Four EBO 7911 inox 60 L | Four EBO 7911 blanc | GREY/WHITE
+			EBO 7911     | Four EBO 7911 noir;Four EBO 7911 inox | Four EBO 7911 noir |
+			EBO 7911     | Four EBO 7911 noirmont | Four EBO 7911 blanc |
+			""")
+	void twoPagesWithoutACommonColourAreNotJoined(String model, String titles, String otherTitles, String colors) {
+		assertColors(model, titles.split(";"), otherTitles.split(";"), colors);
+	}
+
+	/**
+	 * One wrong title does not make two colours agree; a tie agrees with each of its families (GOU-5894). Number of
+	 * titles by colour word.
+	 */
+	@ParameterizedTest(name = "{0} / {1} -> {2}")
+	@CsvSource(delimiter = '|', textBlock = """
+			blanc 5, gris 1       | gris 5          | WHITE/GREY
+			blanc 4, noir 2       | noir 5          | WHITE/BLACK
+			blanc 3, noir 1       | noir 1, gris 2  | WHITE/GREY
+			blanc 1, noir 1       | noir 1          |
+			blanc 1, noir 1       | gris 2          | WHITE/GREY
+			anthracite 2, blanc 1 | noir 3          |
+			anthracite 2, blanc 1 | gris 3          |
+			anthracite 2, noir 1  | gris 3          | BLACK/GREY
+			blanc 5, gris 1       | hublot 2        |
+			""")
+	void theMostFrequentColourOfEachPageIsCompared(String titles, String otherTitles, String colors) {
+		assertColors("KB 7346", titlesByColor("KB 7346", titles), titlesByColor("KB 7346", otherTitles), colors);
+	}
+
+	/** {@code blanc 2, gris 1}: two distinct titles in white, one in grey. */
+	private static String[] titlesByColor(String model, String counts) {
+		return Stream.of(counts.split(", ")).map(count -> count.split(" "))
+				.flatMap(count -> IntStream.rangeClosed(1, Integer.parseInt(count[1]))
+						.mapToObj(shop -> "Bomann " + model + " " + count[0] + " boutique" + shop))
+				.toArray(String[]::new);
+	}
+
+	/** Judge the two pages in both orders; {@code colors} is null when they are joined. */
+	private static void assertColors(String model, String[] titles, String[] otherTitles, String colors) {
+		for (boolean swapped : List.of(false, true)) {
+			Product first = sold(A, model, 400, swapped ? otherTitles : titles);
+			Product second = sold(B, model, 410, swapped ? titles : otherTitles);
+			group("washing-machine|HISENSE|" + model.replaceAll("\\W", ""), first, second);
+
+			SameProductGroups.assign(List.of(first, second), colored(), SameProductCorrections.NONE, NOW, MAX_AGE);
+
+			if (colors == null) {
+				assertJoined(first, second);
+				continue;
+			}
+			assertThat(first.getModelGroup().getConfidence()).isEqualTo(Confidence.CERTAIN);
+			assertSeparate(second, Confidence.CONTRADICTED);
+			String[] read = colors.split("/");
+			assertThat(second.getModelGroup().getEvidence()).extracting(Evidence::kind)
+					.containsExactly(EvidenceKind.TITLE, EvidenceKind.MEASURE);
+			assertThat(second.getModelGroup().getEvidence().getLast()).isEqualTo(new Evidence(EvidenceKind.MEASURE,
+					"COLOR", read[swapped ? 0 : 1], read[swapped ? 1 : 0], first.gtin()));
+
+			SameProductGroups.assign(List.of(first, second), vertical(), SameProductCorrections.NONE, NOW, MAX_AGE);
+			assertJoined(first, second);
+		}
+	}
+
+	/** Televisions: merchants say grey, black or blue of the same one, so its vertical only lists white and black. */
+	@Test
+	void aColourThatTheVerticalDoesNotListIsNotRead() {
+		Product grey = sold(A, "WFQP901418VM", 400, "TV WFQP901418VM gris");
+		Product black = sold(B, "WFQP901418VM", 410, "TV WFQP901418VM noir");
+		VerticalConfig tv = vertical();
+		tv.getSameProduct().setColors(Map.of("WHITE", List.of("blanc"), "BLACK", List.of("noir")));
+
+		judge(SameProductCorrections.NONE, grey, black);
+		SameProductGroups.assign(List.of(grey, black), tv, SameProductCorrections.NONE, NOW, MAX_AGE);
+
+		assertJoined(grey, black);
+	}
+
+	/** "Same model, another colour" is only said when nothing else separates the page and a title cites the model. */
+	@Test
+	void theColourIsTheLastDifferenceAndNeedsTheProofOfTheModel() {
+		Product white = sold(A, "WFQP901418VM", 400, "WFQP901418VM blanc");
+		addOffer(white, "second-shop", 405);
+		Product heavier = sold(B, "WFQP901418VM", 410, "WFQP901418VM noir 12 kg");
+		Product whiteOf9 = sold(C, "WFQP901418VM", 420, "WFQP901418VM blanc 9 kg");
+		judge(SameProductCorrections.NONE, white, heavier, whiteOf9);
+		SameProductGroups.assign(List.of(white, heavier, whiteOf9), colored(), SameProductCorrections.NONE, NOW,
+				MAX_AGE);
+		assertJoined(white, whiteOf9);
+		assertSeparate(heavier, Confidence.CONTRADICTED);
+		assertThat(heavier.getModelGroup().getEvidence()).extracting(Evidence::name)
+				.containsSubsequence("KILOGRAMS", "COLOR");
+
+		Product unproven = sold(B, "WFQP901418VM", 410, "Lave-linge hublot noir");
+		judge(SameProductCorrections.NONE, white, unproven);
+		SameProductGroups.assign(List.of(white, unproven), colored(), SameProductCorrections.NONE, NOW, MAX_AGE);
+		assertSeparate(unproven, Confidence.UNPROVEN);
+	}
+
 	// Group
 
 	@Test
@@ -325,6 +439,24 @@ class SameProductGroupsTest {
 		assertThat(first.getModelGroup().getConfidence()).isEqualTo(Confidence.CERTAIN);
 		assertThat(first.getModelGroup().getRelation()).isEqualTo(Relation.UNCERTAIN);
 		assertThat(report).isEqualTo(new SameProductGroups.Report(1, 0, 1, 1, 0, 0));
+	}
+
+	/** The master is judged first: a page set apart from it is no witness for the next ones (GOU-5876). */
+	@Test
+	void pagesSeparatedFromTheMasterStayApartFromEachOtherWithoutASameLine() {
+		Product master = sold(A, "WFQP901418VM", 400, "WFQP901418VM");
+		addOffer(master, "second-shop", 405);
+		Product second = sold(B, "WFQP901418VM", 410, "WFQP901418VM");
+		Product third = sold(C, "WFQP901418VM", 420, "WFQP901418VM");
+		SameProductCorrections separate = corrections(Decision.SEPARATE, A, B, A, C);
+
+		judge(separate, master, second, third);
+		assertSeparate(second, Confidence.CONTRADICTED);
+		assertSeparate(third, Confidence.CONTRADICTED);
+
+		judge((id, otherId) -> separate.find(id, otherId)
+				.or(() -> corrections(Decision.SAME, B, C).find(id, otherId)), master, second, third);
+		assertJoined(second, third);
 	}
 
 	@Test
@@ -950,6 +1082,17 @@ class SameProductGroupsTest {
 		SameProductConfig sameProduct = new SameProductConfig();
 		sameProduct.setLabelAttributes(List.of("ENERGY_CONSUMPTION_100_CYCLES"));
 		vertical.setSameProduct(sameProduct);
+		return vertical;
+	}
+
+	/** The same vertical, which reads three colours. */
+	private static VerticalConfig colored() {
+		VerticalConfig vertical = vertical();
+		Map<String, List<String>> colors = new LinkedHashMap<>();
+		colors.put("WHITE", List.of("blanc", "blanche"));
+		colors.put("GREY", List.of("gris", "inox", "anthracite"));
+		colors.put("BLACK", List.of("noir", "schwarz", "anthracite"));
+		vertical.getSameProduct().setColors(colors);
 		return vertical;
 	}
 

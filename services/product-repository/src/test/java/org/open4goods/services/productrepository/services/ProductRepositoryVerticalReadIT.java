@@ -17,10 +17,10 @@ import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
-import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
+import org.springframework.data.elasticsearch.core.query.Query;
 
 /**
  * GOU-3417: the vertical batch loads every product of its vertical, with or without offers, through a point in time
@@ -38,6 +38,8 @@ class ProductRepositoryVerticalReadIT {
 
     private static final long FIRST_ID = 6_000_000_000_000L;
 
+    static ElasticsearchTemplate operations;
+
     static ProductRepository repository;
 
     @BeforeAll
@@ -46,7 +48,7 @@ class ProductRepositoryVerticalReadIT {
                 .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
-        ElasticsearchOperations operations = new ElasticsearchTemplate(client, ElasticsearchTestConverters.springBootConverter());
+        operations = new ElasticsearchTemplate(client, ElasticsearchTestConverters.springBootConverter());
         repository = new ProductRepository(operations);
         operations.indexOps(Product.class).createWithMapping();
 
@@ -79,6 +81,35 @@ class ProductRepositoryVerticalReadIT {
         assertThat(products).filteredOn(p -> p.getOffersCount() == 0).hasSize(REFRIGERATORS - (REFRIGERATORS + 2) / 3);
         // Complete products: the classification reads the offer names
         assertThat(products).allSatisfy(p -> assertThat(p.getOfferNames()).isNotEmpty());
+    }
+
+    /**
+     * GOU-5867: a product written is read in its former version until the next refresh, 80 s in production. The batch
+     * that follows an EPREL replay reads the vertical after {@code refreshVertical}, which refreshes its index too.
+     */
+    @Test
+    void aWriteIsReadAfterTheRefreshOfTheVertical() {
+        IndexCoordinates verticalIndex = IndexCoordinates.of(ProductIndexWriter.verticalIndex("tumble-drier"));
+        operations.execute(client -> client.indices().create(r -> r.index(verticalIndex.getIndexName() + "-1")
+                .aliases(verticalIndex.getIndexName(), a -> a)
+                .settings(s -> s.refreshInterval(t -> t.time("-1")))));
+        ProductRepository repository = new ProductRepository(operations, List.of("tumble-drier"));
+        VerticalConfig dryers = vertical("tumble-drier");
+        Product product = new Product(FIRST_ID - 1);
+        product.setVertical("tumble-drier");
+        repository.forceIndex(product);
+        try (Stream<Product> stream = repository.getProductsMatchingVerticalId(dryers)) {
+            assertThat(stream).isEmpty();
+        }
+
+        assertThat(operations.count(Query.findAll(), verticalIndex)).isZero();
+
+        repository.refreshVertical("tumble-drier");
+
+        assertThat(operations.count(Query.findAll(), verticalIndex)).isEqualTo(1);
+        try (Stream<Product> stream = repository.getProductsMatchingVerticalId(dryers)) {
+            assertThat(stream).extracting(Product::getId).containsExactly(FIRST_ID - 1);
+        }
     }
 
     @Test

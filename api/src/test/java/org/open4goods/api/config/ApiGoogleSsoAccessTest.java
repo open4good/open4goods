@@ -13,12 +13,14 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.api.services.OnDemandBatchStatus;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.icecat.repository.IcecatCategoryRepository;
 import org.open4goods.icecat.repository.IcecatFeatureGroupRepository;
@@ -54,6 +56,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Shows, on the whole api context served by Tomcat, that api is "pure Google SSO" for people (GOU-1392, GOU-1393):
@@ -231,6 +235,32 @@ class ApiGoogleSsoAccessTest {
     void theAdminKeyOpensAProtectedEndpointAndActuator() throws Exception {
         assertThat(send(request(ADMIN_ENDPOINT).header("Authorization", ADMIN_KEY)).statusCode()).isEqualTo(200);
         assertThat(send(request("/actuator/health").header("Authorization", ADMIN_KEY)).statusCode()).isEqualTo(200);
+    }
+
+    /** GOU-5867: same access as the other batch routes, and no field for what is not known yet. */
+    @Test
+    void theBatchStatusNeedsTheAdminKey() throws Exception {
+        HttpResponse<String> response = send(request("/batch/status").header("Authorization", ADMIN_KEY));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"startedAt\":\"").contains("\"lastRun\":{\"state\":\"IDLE\"}")
+                .doesNotContain("\"running\"");
+        assertThat(send(request("/batch/status")).statusCode()).isEqualTo(401);
+        assertThat(send(request("/batch/status").header("Authorization", TEST_KEY)).statusCode()).isEqualTo(403);
+        for (String key : List.of(TEST_KEY, METRIKS_KEY)) {
+            assertThat(send(request("/batch/tv").POST(HttpRequest.BodyPublishers.noBody()).header("Authorization", key))
+                    .statusCode()).isIn(401, 403);
+        }
+    }
+
+    /** The json of the api leaves nulls and empty lists out, but a reader must see zero refused products and false. */
+    @Test
+    void theBatchStatusKeepsZeroAndFalse() {
+        String json = context.getBean(JsonMapper.class).writeValueAsString(new OnDemandBatchStatus("run", "tv", false,
+                OnDemandBatchStatus.State.COMPLETED, Instant.EPOCH, Instant.EPOCH, 0L, 0L, null, null, List.of()));
+
+        assertThat(json).contains("\"eprelReplay\":false", "\"durationSeconds\":0", "\"rejected\":0",
+                "\"startedAt\":\"1970-01-01T00:00:00Z\"").doesNotContain("alerts", "error", "endLine");
     }
 
     @Test

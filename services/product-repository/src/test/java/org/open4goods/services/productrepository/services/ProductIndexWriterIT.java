@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.StringReader;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
@@ -22,7 +24,10 @@ import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.model.product.Score;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
+import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
+import org.open4goods.services.productrepository.workers.ProductWrite;
+import org.open4goods.services.productrepository.workers.StoredVertical;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.slf4j.LoggerFactory;
@@ -30,13 +35,17 @@ import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
+import org.springframework.data.elasticsearch.core.MultiGetItem;
 import org.springframework.data.elasticsearch.core.RefreshPolicy;
+import org.springframework.data.elasticsearch.core.convert.ElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
+import org.springframework.data.elasticsearch.core.query.Query;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
 
 /**
@@ -67,9 +76,13 @@ class ProductIndexWriterIT {
 
 	private static long nextId = 1;
 
+	/** Ids of each multi-get sent, and number of the other raw requests: the bulks, once the mappings are read. */
+	private static final List<List<String>> MULTI_GETS = new ArrayList<>();
+	private static final AtomicInteger RAW_REQUESTS = new AtomicInteger();
+
 	@BeforeAll
 	static void createIndexes() {
-		operations = new ElasticsearchTemplate(ElasticsearchClients.createImperative(
+		operations = new CountingTemplate(ElasticsearchClients.createImperative(
 				Rest5Clients.getRest5Client(ClientConfiguration.builder()
 						.connectedTo(SharedElasticsearchContainer.httpHostAddress()).build()), null, new Jackson3JsonpMapper()),
 				ElasticsearchTestConverters.springBootConverter());
@@ -78,6 +91,26 @@ class ProductIndexWriterIT {
 		createVerticalIndex("tv", false);
 		createVerticalIndex("smartphones", false);
 		createVerticalIndex("laptop", true);
+	}
+
+	/** Records the reads of the previous verticals and the bulks (GOU-5711). */
+	private static final class CountingTemplate extends ElasticsearchTemplate {
+
+		private CountingTemplate(ElasticsearchClient client, ElasticsearchConverter converter) {
+			super(client, converter);
+		}
+
+		@Override
+		public <T> List<MultiGetItem<T>> multiGet(Query query, Class<T> type, IndexCoordinates index) {
+			MULTI_GETS.add(List.copyOf(query.getIds()));
+			return super.multiGet(query, type, index);
+		}
+
+		@Override
+		public <T> T execute(ClientCallback<T> callback) {
+			RAW_REQUESTS.incrementAndGet();
+			return super.execute(callback);
+		}
 	}
 
 	private static void createVerticalIndex(String vertical, boolean writeBlocked) {
@@ -132,6 +165,148 @@ class ProductIndexWriterIT {
 		assertThat(holds("products-v-tv", leaving)).isFalse();
 		assertThat(operations.indexOps(IndexCoordinates.of("products-v-washing-machine")).exists()).isFalse();
 		assertThat(rejections.snapshot().total()).isZero();
+	}
+
+	/** GOU-5711: the vertical the aggregation read goes with the write, down to the bulk of the worker. */
+	@Test
+	void writeOfAProductReadByTheAggregationReadsNoVertical() throws Exception {
+		Product unchanged = product("tv");
+		Product moving = product("tv");
+		Product unclassified = product(null);
+		Product created = product("smartphones");
+		writer.index(List.of(unchanged, moving, unclassified, product("smartphones")), GLOBAL);
+		ProductRepository repository = withoutWorkers("tv", "smartphones");
+		// The mappings of both vertical indexes are read once per writer, here
+		repository.store(List.of(product("tv"), product("smartphones")));
+
+		AggregationLookup read = repository.multiGetForAggregation(
+				List.of(unchanged.getId(), moving.getId(), unclassified.getId(), created.getId()));
+		assertThat(read.found()).hasSize(3);
+		read.found().get(moving.getId()).setVertical("smartphones");
+		read.found().get(unclassified.getId()).setVertical("tv");
+		read.found().put(created.getId(), created);
+		MULTI_GETS.clear();
+		repository.addToFullindexationQueue(read.found().values(), read, written -> null);
+		int requests = RAW_REQUESTS.get();
+		writeQueue(repository);
+
+		assertThat(MULTI_GETS).as("no read of the previous verticals").isEmpty();
+		assertThat(RAW_REQUESTS.get() - requests).as("one bulk: the former copy leaves with the new one").isEqualTo(1);
+		assertThat(globalVertical(moving)).isEqualTo("smartphones");
+		assertThat(holds("products-v-smartphones", moving)).isTrue();
+		assertThat(holds("products-v-tv", moving)).isFalse();
+		assertThat(holds("products-v-tv", unchanged)).isTrue();
+		assertThat(holds("products-v-tv", unclassified)).isTrue();
+		assertThat(globalVertical(created)).isEqualTo("smartphones");
+		assertThat(holds("products-v-smartphones", created)).isTrue();
+		assertThat(repository.getFullIndexationRejections().snapshot().total()).isZero();
+	}
+
+	@Test
+	void onlyTheWritesWithoutTheirStoredVerticalAreRead() {
+		Product known = product("tv");
+		Product unknown = product("tv");
+		Product both = product("tv");
+		writer.index(List.of(known, unknown, both), GLOBAL);
+		List.of(known, unknown, both).forEach(product -> product.setVertical("smartphones"));
+		MULTI_GETS.clear();
+
+		// The last product has two writes in the page, one of them unknown: the index is read, and believed
+		writer.write(List.of(new ProductWrite(known, StoredVertical.of("tv")), ProductWrite.of(unknown),
+				new ProductWrite(both, StoredVertical.of("laptop")), ProductWrite.of(both)), GLOBAL);
+
+		assertThat(MULTI_GETS).containsExactly(List.of(String.valueOf(unknown.getId()), String.valueOf(both.getId())));
+		assertThat(List.of(known, unknown, both)).allSatisfy(product -> {
+			assertThat(holds("products-v-tv", product)).isFalse();
+			assertThat(holds("products-v-smartphones", product)).isTrue();
+		});
+		assertThat(rejections.snapshot().total()).isZero();
+	}
+
+	@Test
+	void productTwiceInAPageLeavesACopyInItsLastVerticalOnly() {
+		Product first = product("tv");
+		writer.index(List.of(first), GLOBAL);
+		first.setVertical("smartphones");
+		Product second = product("tv");
+		second.setId(first.getId());
+		Product third = product(null);
+		third.setId(first.getId());
+		StoredVertical read = StoredVertical.of("tv");
+
+		writer.write(List.of(new ProductWrite(first, read), new ProductWrite(second, read)), GLOBAL);
+		assertThat(globalVertical(first)).isEqualTo("tv");
+		assertThat(holds("products-v-tv", first)).isTrue();
+		assertThat(holds("products-v-smartphones", first)).isFalse();
+
+		writer.write(List.of(new ProductWrite(first, read), new ProductWrite(third, read)), GLOBAL);
+		assertThat(globalVertical(first)).isNull();
+		assertThat(holds("products-v-tv", first)).isFalse();
+		assertThat(holds("products-v-smartphones", first)).isFalse();
+	}
+
+	/**
+	 * GOU-5711: the batch moves a product from tv to smartphones between the read of a feed and its write. The write
+	 * puts tv back and leaves the copy of smartphones, that the reconciliation of smartphones deletes, alone.
+	 */
+	@Test
+	void copyLeftByAMoveDuringTheAggregationIsDeletedByTheReconciliation() throws Exception {
+		Product product = product("tv");
+		Product valid = product("smartphones");
+		writer.index(List.of(product, valid), GLOBAL);
+		ProductRepository repository = withoutWorkers("tv", "smartphones");
+		AggregationLookup read = repository.multiGetForAggregation(List.of(product.getId()));
+		product.setVertical("smartphones");
+		repository.store(List.of(product));
+
+		repository.addToFullindexationQueue(read.found().values(), read, written -> null);
+		writeQueue(repository);
+
+		assertThat(globalVertical(product)).as("the last write").isEqualTo("tv");
+		assertThat(holds("products-v-tv", product)).isTrue();
+		assertThat(holds("products-v-smartphones", product)).as("copy the writer does not know").isTrue();
+
+		assertThat(repository.reconcileVerticalIndex("tv")).isNotNull();
+		ProductIndexWriter.Reconciliation smartphones = repository.reconcileVerticalIndex("smartphones");
+
+		assertThat(smartphones.deleted()).isEqualTo(1);
+		assertThat(holds("products-v-smartphones", product)).isFalse();
+		assertThat(holds("products-v-smartphones", valid)).isTrue();
+		assertThat(holds("products-v-tv", product)).isTrue();
+		assertThat(globalVertical(product)).isEqualTo("tv");
+		assertThat(globalVertical(valid)).isEqualTo("smartphones");
+	}
+
+	@Test
+	void storedVerticalIsNotWrittenInTheDocument() {
+		Product product = rated("tv", "ECOSCORE");
+		writer.index(List.of(product), GLOBAL);
+		List<Map<?, ?>> before = List.of(source(Product.INDEX_ALIAS, product), source("products-v-tv", product));
+
+		writer.write(List.of(new ProductWrite(product, StoredVertical.of("tv"))), GLOBAL);
+
+		assertThat(List.<Map<?, ?>>of(source(Product.INDEX_ALIAS, product), source("products-v-tv", product)))
+				.isEqualTo(before);
+	}
+
+	private static ProductRepository withoutWorkers(String... verticals) {
+		IndexationConfig config = new IndexationConfig();
+		config.setProductWorkers(0);
+		config.setPartialProductWorkers(0);
+		return new ProductRepository(config, operations, List.of(verticals));
+	}
+
+	/** Writes the full queue in one page, as its worker does. */
+	private static void writeQueue(ProductRepository repository) throws InterruptedException {
+		repository.write(repository.getFullProductQueue().take(ProductIndexWriter.PAGE_SIZE, 0).items());
+	}
+
+	private static Map<?, ?> source(String index, Product product) {
+		return operations.get(String.valueOf(product.getId()), Map.class, IndexCoordinates.of(index));
+	}
+
+	private static Object globalVertical(Product product) {
+		return source(Product.INDEX_ALIAS, product).get("vertical");
 	}
 
 	@Test
@@ -191,9 +366,9 @@ class ProductIndexWriterIT {
 		Set<Thread> workers = ConcurrentHashMap.newKeySet();
 		ProductRepository repository = new ProductRepository(config, operations, List.of("tv")) {
 			@Override
-			public void store(Collection<Product> data) {
+			public void write(Collection<ProductWrite> writes) {
 				workers.add(Thread.currentThread());
-				super.store(data);
+				super.write(writes);
 			}
 		};
 		try {

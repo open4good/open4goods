@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.ToLongFunction;
 import java.util.function.UnaryOperator;
@@ -39,6 +40,8 @@ import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
 import org.open4goods.services.productrepository.workers.FullProductIndexationWorker;
 import org.open4goods.services.productrepository.workers.IndexationQueue;
+import org.open4goods.services.productrepository.workers.ProductWrite;
+import org.open4goods.services.productrepository.workers.StoredVertical;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.services.productrepository.workers.PartialProductIndexationWorker;
 import org.open4goods.services.productrepository.workers.PendingWrites;
@@ -277,7 +280,7 @@ public class ProductRepository implements DisposableBean {
 
 
 	// The file queue implementation for Full products (no partial updates)
-	private IndexationQueue<Product> fullProductQueue;
+	private IndexationQueue<ProductWrite> fullProductQueue;
 
 	// The file queue implementation for Full products (no partial updates)
 	private IndexationQueue<ProductPartialUpdateHolder> partialProductQueue;
@@ -404,7 +407,7 @@ public class ProductRepository implements DisposableBean {
 		this.updateRetryOnConflict = indexationConfig.getUpdateRetryOnConflict();
 
 		this.fullProductQueue = new IndexationQueue<>("full products", indexationConfig.getProductsQueueMaxSize(),
-				pendingWrites.<Product>tracker(Product::getId));
+				pendingWrites.<ProductWrite>tracker(ProductWrite::id));
 		this.partialProductQueue = new IndexationQueue<>("partial products", indexationConfig.getPartialProductsQueueMaxSize(),
 				pendingWrites.<ProductPartialUpdateHolder>tracker(ProductPartialUpdateHolder::getProductId));
 
@@ -792,13 +795,14 @@ public class ProductRepository implements DisposableBean {
 	 * <p>Only an impact score of the vertical's current methodology counts (design
 	 * {@code docs/impactscore/v2-design.md}, section 4.2), so that the sitemap keeps no product the site shows as
 	 * not rated: in version 1, a score without {@code impactScoreMeta.methodologyVersion} (legacy) or of version 1;
-	 * from version 2, a score of that version only; without offers, a score of the current revision only
-	 * ({@link #currentImpactScoreQuery(int, String, Collection)}).
+	 * from version 2, a score of that version only, and in version 3 one of version 2 too until the batch
+	 * ({@link ImpactScoreConfig#currentMethodologyVersions(int)}); without offers, a score of
+	 * {@code currentMethodologyRevision} only ({@link #currentImpactScoreQuery(int, String, Collection)}).
 	 *
 	 * @param vertical                   vertical id
 	 * @param market                     market of the edition, whose offers count
 	 * @param currentMethodologyVersion  the vertical's effective ImpactScore methodology version
-	 * @param currentMethodologyRevision the vertical's {@code ImpactScoreConfig.getMethodologyRevision()},
+	 * @param currentMethodologyRevision the vertical's {@code ImpactScoreConfig.requiredRevisionWithoutOffers()},
 	 *                                   {@code null} for no revision rule
 	 * @param cohortMarkets              markets of the ImpactScore cohort ({@code ImpactScoreConfig.getCohortMarkets()})
 	 * @return streaming export, to be closed by the caller
@@ -829,7 +833,9 @@ public class ProductRepository implements DisposableBean {
 	 * methodology, 1 otherwise. Same rule as {@link #currentImpactScoreQuery(Map)} and
 	 * {@code ImpactScoreConfig.isCurrentMethodology}: a vertical missing from the map has no rule (any score counts),
 	 * a product without recorded version is of version 1, a product without offers on a market of the cohort needs the
-	 * current revision ({@code offersCounts}: the paths of their offers counts, by vertical).
+	 * revision of {@code ImpactScoreConfig.requiredRevisionWithoutOffers()}, any one when it is {@code null}
+	 * ({@code offersCounts}: the paths of their offers counts, by vertical). {@code %s} is
+	 * {@link #OTHER_VERSION} or {@link #NOT_ACCEPTED_VERSION}.
 	 */
 	private static final String CURRENT_IMPACT_SCORE_SCRIPT = """
 	    if (!doc.containsKey('scores.ECOSCORE.value') || doc['scores.ECOSCORE.value'].size() == 0) { return 1; }
@@ -837,7 +843,7 @@ public class ProductRepository implements DisposableBean {
 	    if (current == null) { return 0; }
 	    int version = (!doc.containsKey('impactScoreMeta.methodologyVersion')
 	        || doc['impactScoreMeta.methodologyVersion'].size() == 0) ? 1 : (int) doc['impactScoreMeta.methodologyVersion'].value;
-	    if (version != (int) current) { return 1; }
+	    if (%s) { return 1; }
 	    def revision = params.revisions.get(doc['vertical'].value);
 	    if (revision == null) { return 0; }
 	    for (def field : params.offersCounts.get(doc['vertical'].value)) {
@@ -848,15 +854,31 @@ public class ProductRepository implements DisposableBean {
 	        && doc['impactScoreMeta.methodologyRevision'].value == revision ? 0 : 1;
 	    """;
 
+	/** Version clause of {@link #CURRENT_IMPACT_SCORE_SCRIPT} while no vertical accepts another version than its own. */
+	private static final String OTHER_VERSION = "version != (int) current";
+
+	/** The same, once a vertical accepts several versions ({@link ImpactScoreConfig#currentMethodologyVersions(int)}). */
+	private static final String NOT_ACCEPTED_VERSION =
+	    "!params.acceptedVersions.get(doc['vertical'].value).contains(version)";
+
 	/**
 	 * Products of the given methodology version, rated or not (design section 4.2): version 1 also takes the products
-	 * without recorded version.
+	 * without recorded version, version 3 those of version 2
+	 * ({@link ImpactScoreConfig#currentMethodologyVersions(int)}). To keep to products with offers, or to complete with
+	 * the revision: alone, it lets in scores of version 2 to hide until the next batch.
 	 *
 	 * @param methodologyVersion the vertical's effective ImpactScore methodology version
 	 * @return the version clause alone, without any condition on the score
 	 */
 	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentMethodologyQuery(int methodologyVersion) {
 	    var versionField = METHODOLOGY_VERSION_FIELD;
+	    var accepted = ImpactScoreConfig.currentMethodologyVersions(methodologyVersion);
+	    if (accepted.size() > 1) {
+	        var values = accepted.stream().map(version -> co.elastic.clients.elasticsearch._types.FieldValue.of((long) version))
+	            .toList();
+	        return co.elastic.clients.elasticsearch._types.query_dsl.Query
+	            .of(q -> q.terms(t -> t.field(versionField).terms(v -> v.value(values))));
+	    }
 	    var sameVersion = co.elastic.clients.elasticsearch._types.query_dsl.Query
 	        .of(q -> q.term(t -> t.field(versionField).value(methodologyVersion)));
 	    return methodologyVersion == 1
@@ -868,25 +890,17 @@ public class ProductRepository implements DisposableBean {
 	}
 
 	/**
-	 * Products holding an impact score of the given methodology version (design section 4.2): the products a page
-	 * shows as rated. Shared by the sitemap and the brand score of the front-api (GOU-3556).
-	 *
-	 * @param methodologyVersion the vertical's effective ImpactScore methodology version
-	 * @return version 1: a score and no recorded version or version 1; otherwise a score of that version
-	 */
-	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(int methodologyVersion) {
-	    return currentImpactScoreQuery(methodologyVersion, null, List.of(Market.FR));
-	}
-
-	/**
-	 * {@link #currentImpactScoreQuery(int)}, and for a product without offers on a market of the cohort
-	 * ({@code offersCount} 0 or missing) a score of the given revision of the matrix (GOU-4734): the batch only
-	 * rescores the products with offers, so one without offers keeps the score of an older matrix. Same rule as
+	 * Products holding an impact score of the given methodology version ({@link #currentMethodologyQuery(int)}), and
+	 * for a product without offers on a market of the cohort ({@code offersCount} 0 or missing) a score of the given
+	 * revision of the matrix (GOU-4734): until the batch rescores it (GOU-5912), it keeps the score of an older matrix.
+	 * Same rule as
 	 * {@code ImpactScoreConfig.isCurrentMethodology(ImpactScoreConfig, Product)}.
 	 *
 	 * @param methodologyVersion  the vertical's effective ImpactScore methodology version
-	 * @param methodologyRevision the vertical's {@code ImpactScoreConfig.getMethodologyRevision()}, {@code null} for no
-	 *                            revision rule
+	 * @param methodologyRevision the vertical's {@code ImpactScoreConfig.requiredRevisionWithoutOffers()}, {@code null}
+	 *                            for no revision rule. In version 3 it alone keeps out the scores of version 2 of the
+	 *                            products without offers: {@code null} only when the batch scores every one of them
+	 *                            ({@code ImpactScoreConfig.isScoredWithoutOffers()})
 	 * @param cohortMarkets       markets of the cohort ({@code ImpactScoreConfig.getCohortMarkets()}), not empty
 	 * @return the products a page shows as rated
 	 */
@@ -944,7 +958,7 @@ public class ProductRepository implements DisposableBean {
 	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(ImpactScoreConfig config) {
 	    return config == null
 	        ? co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.exists(e -> e.field(IMPACT_SCORE_FIELD)))
-	        : currentImpactScoreQuery(config.effectiveMethodologyVersion(), config.getMethodologyRevision(),
+	        : currentImpactScoreQuery(config.effectiveMethodologyVersion(), config.requiredRevisionWithoutOffers(),
 	            config.getCohortMarkets());
 	}
 
@@ -1017,19 +1031,27 @@ public class ProductRepository implements DisposableBean {
 	    Map<String, Integer> versionByVertical = new HashMap<>();
 	    Map<String, String> revisionByVertical = new HashMap<>();
 	    Map<String, List<String>> offersCountsByVertical = new HashMap<>();
+	    Map<String, List<Integer>> acceptedByVertical = new HashMap<>();
 	    if (configByVertical != null) {
 	        configByVertical.forEach((vertical, config) -> {
 	            versionByVertical.put(vertical, config.effectiveMethodologyVersion());
-	            revisionByVertical.put(vertical, config.getMethodologyRevision());
+	            acceptedByVertical.put(vertical,
+	                ImpactScoreConfig.currentMethodologyVersions(config.effectiveMethodologyVersion()));
+	            revisionByVertical.put(vertical, config.requiredRevisionWithoutOffers());
 	            offersCountsByVertical.put(vertical, config.getCohortMarkets().stream()
 	                .map(market -> MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT)).toList());
 	        });
 	    }
-	    var script = co.elastic.clients.elasticsearch._types.Script.of(s -> s
-	        .source(src -> src.scriptString(CURRENT_IMPACT_SCORE_SCRIPT))
-	        .params("versions", co.elastic.clients.json.JsonData.of(versionByVertical))
-	        .params("revisions", co.elastic.clients.json.JsonData.of(revisionByVertical))
-	        .params("offersCounts", co.elastic.clients.json.JsonData.of(offersCountsByVertical)));
+	    boolean severalAccepted = acceptedByVertical.values().stream().anyMatch(versions -> versions.size() > 1);
+	    var script = co.elastic.clients.elasticsearch._types.Script.of(s -> {
+	        s.source(src -> src.scriptString(CURRENT_IMPACT_SCORE_SCRIPT
+	                .formatted(severalAccepted ? NOT_ACCEPTED_VERSION : OTHER_VERSION)))
+	            .params("versions", co.elastic.clients.json.JsonData.of(versionByVertical))
+	            .params("revisions", co.elastic.clients.json.JsonData.of(revisionByVertical))
+	            .params("offersCounts", co.elastic.clients.json.JsonData.of(offersCountsByVertical));
+	        return severalAccepted
+	            ? s.params("acceptedVersions", co.elastic.clients.json.JsonData.of(acceptedByVertical)) : s;
+	    });
 	    return SortOptions.of(o -> o.script(ss -> ss
 	        .script(script)
 	        .type(co.elastic.clients.elasticsearch._types.ScriptSortType.Number)
@@ -1501,7 +1523,7 @@ public class ProductRepository implements DisposableBean {
 	public void index(final Product p) {
 
 		logger.info("Queuing single product : {}", p.gtin());
-		enqueue(fullProductQueue, List.of(p));
+		enqueue(fullProductQueue, List.of(ProductWrite.of(p)), write -> null);
 	}
 
 //	/**
@@ -1524,28 +1546,67 @@ public class ProductRepository implements DisposableBean {
 //	}
 
 	/**
-	 * Bulk Index multiple Product
+	 * Queues complete products whose vertical in the index is unknown: the writer reads it before their write.
 	 *
-	 * @param p
+	 * @param data the products, written in their order
 	 */
 	public void addToFullindexationQueue(Collection<Product> data) {
 
+		addToFullindexationQueue(data, new AggregationLookup(Map.of(), Set.of()), product -> null);
+	}
+
+	/**
+	 * Queues complete products aggregated from a read of the index: the vertical each one had there goes with its write,
+	 * and the writer does not read it again (GOU-5711).
+	 *
+	 * @param data      the products, written in their order
+	 * @param read      the read of the index these products come from
+	 * @param onWritten gives what to run once Elasticsearch has written a product, {@code null} for nothing (GOU-5707).
+	 *                  Never run for a product refused, lost with its bulk or dropped by a stop of the api
+	 */
+	public void addToFullindexationQueue(Collection<Product> data, AggregationLookup read,
+			Function<Product, Runnable> onWritten) {
+
 		logger.info("Queuing {} products", data.size());
-		enqueue(fullProductQueue, data);
+		enqueue(fullProductQueue, data.stream()
+				.map(product -> new ProductWrite(product, read.storedVertical(product.getId()))).toList(),
+				write -> onWritten.apply(write.product()));
 	}
 
 	public void addToPartialIndexationQueue(Collection<ProductPartialUpdateHolder> data) {
 
+		addToPartialIndexationQueue(data, partial -> null);
+	}
+
+	/**
+	 * Queues partial updates, with what to run once each is written, as
+	 * {@link #addToFullindexationQueue(Collection, AggregationLookup, Function)} (GOU-5707).
+	 */
+	public void addToPartialIndexationQueue(Collection<ProductPartialUpdateHolder> data,
+			Function<ProductPartialUpdateHolder, Runnable> onWritten) {
+
 		logger.info("Queuing {} products", data.size());
-		enqueue(partialProductQueue, data);
+		enqueue(partialProductQueue, data, onWritten);
+	}
+
+	/**
+	 * @return a check that turns true once every write queued before this call has ended, written or not (GOU-5707)
+	 */
+	public BooleanSupplier writesEnded() {
+		if (fullProductQueue == null) {
+			return () -> true;
+		}
+		long full = fullProductQueue.queued();
+		long partial = partialProductQueue.queued();
+		return () -> fullProductQueue.settledThrough() >= full && partialProductQueue.settledThrough() >= partial;
 	}
 
 	/** Queues elements in order. Those a closed queue or an interruption leaves out are counted in one log line. */
-	private static <T> void enqueue(IndexationQueue<T> queue, Collection<T> data) {
+	private static <T> void enqueue(IndexationQueue<T> queue, Collection<T> data, Function<T, Runnable> onWritten) {
 		int refused = 0;
 		for (T element : data) {
 			try {
-				if (queue == null || !queue.put(element)) {
+				if (queue == null || !queue.put(element, onWritten.apply(element))) {
 					refused++;
 				}
 			} catch (InterruptedException e) {
@@ -1734,7 +1795,8 @@ public class ProductRepository implements DisposableBean {
 						new OfferState(indexed.getLastChange(), indexed.getPrice(), indexed.getOffersCount()));
 			}
 		}
-		for (Product queued : fullProductQueue) {
+		for (ProductWrite write : fullProductQueue) {
+			Product queued = write.product();
 			if (queued.getId() != null && byId.containsKey(queued.getId()) && byId.get(queued.getId()) != queued) {
 				keepNewest(newest, queued.getId(),
 						new OfferState(queued.getLastChange(), queued.getPrice(), queued.getOffersCount()));
@@ -1784,10 +1846,19 @@ public class ProductRepository implements DisposableBean {
 	}
 
 	public void store(Collection<Product> data) {
-	    logger.info("Indexing {} products", data.size());
+	    write(data.stream().map(ProductWrite::of).toList());
+	}
 
-	    data.forEach(Product::refreshSources);
-	    indexWriter.index(data, currentIndex());
+	/**
+	 * Writes products taken from the full indexation queue.
+	 *
+	 * @param writes the products, written in their order, with the vertical each had in the index when it was read
+	 */
+	public void write(Collection<ProductWrite> writes) {
+	    logger.info("Indexing {} products", writes.size());
+
+	    writes.forEach(write -> write.product().refreshSources());
+	    indexWriter.write(writes, currentIndex());
 	}
 
 	/**
@@ -1925,8 +1996,24 @@ public class ProductRepository implements DisposableBean {
 	 * @param found     products present in the index, keyed by {@link Product#getId()}
 	 * @param failedIds ids whose lookup failed on Elasticsearch side: the product
 	 *                  may exist, so it must not be treated as a new one
+	 * @param verticals vertical of each id read, {@code null} when the product has none or is absent, noted at the
+	 *                  read: the aggregation then changes the products and adds the new ones to {@code found}
+	 *                  (GOU-5711)
 	 */
-	public record AggregationLookup(Map<Long, Product> found, Set<Long> failedIds) {
+	public record AggregationLookup(Map<Long, Product> found, Set<Long> failedIds, Map<Long, String> verticals) {
+
+		/** A lookup that does not know the vertical of its products in the index. */
+		public AggregationLookup(Map<Long, Product> found, Set<Long> failedIds) {
+			this(found, failedIds, Map.of());
+		}
+
+		/**
+		 * @param id a product id, may be null
+		 * @return its vertical in the index at the read, unknown when the id was not read
+		 */
+		public StoredVertical storedVertical(Long id) {
+			return id != null && verticals.containsKey(id) ? StoredVertical.of(verticals.get(id)) : StoredVertical.UNKNOWN;
+		}
 	}
 
 	/**
@@ -1952,8 +2039,15 @@ public class ProductRepository implements DisposableBean {
 			return new AggregationLookup(found, failedIds);
 		}
 
-		lookup(ids.stream().distinct().toList(), found, failedIds);
-		return new AggregationLookup(found, failedIds);
+		List<Long> read = ids.stream().distinct().toList();
+		lookup(read, found, failedIds);
+		Map<Long, String> verticals = new HashMap<>();
+		for (Long id : read) {
+			if (!failedIds.contains(id)) {
+				verticals.put(id, found.containsKey(id) ? found.get(id).getVertical() : null);
+			}
+		}
+		return new AggregationLookup(found, failedIds, verticals);
 	}
 
 	private void lookup(List<Long> ids, Map<Long, Product> found, Set<Long> failedIds) {
@@ -2760,7 +2854,7 @@ public class ProductRepository implements DisposableBean {
 //		});
 	}
 
-	public IndexationQueue<Product> getFullProductQueue() {
+	public IndexationQueue<ProductWrite> getFullProductQueue() {
 		return fullProductQueue;
 	}
 
@@ -2793,6 +2887,20 @@ public class ProductRepository implements DisposableBean {
 	 */
 	public ProductIndexWriter.Reconciliation reconcileVerticalIndex(String verticalId) {
 		return indexWriter.reconcile(verticalId, currentIndex());
+	}
+
+	/**
+	 * Makes the products written so far visible to the searches at once, instead of at the next {@code refresh_interval}
+	 * (80 s): in the global index, where a batch loads all its products from, with or without vertical, and in the index
+	 * of the vertical when it has one (ADR 0026).
+	 *
+	 * @param verticalId the vertical just written
+	 */
+	public void refreshVertical(String verticalId) {
+		elasticsearchOperations.indexOps(currentIndex()).refresh();
+		if (indexWriter.writesVertical(verticalId)) {
+			elasticsearchOperations.indexOps(IndexCoordinates.of(ProductIndexWriter.verticalIndex(verticalId))).refresh();
+		}
 	}
 
 	/**

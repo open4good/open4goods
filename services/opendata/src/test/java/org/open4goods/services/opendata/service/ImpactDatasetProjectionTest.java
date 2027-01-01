@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -79,8 +80,19 @@ class ImpactDatasetProjectionTest {
         assertThat(new String(mapper.writeValueAsBytes(projected), StandardCharsets.UTF_8)).contains("datasource-39.example.com");
     }
 
+    /**
+     * @param document a whole product
+     * @param fields   the {@code _source} fields of a read
+     * @return what Elasticsearch returns of the document for these fields
+     */
+    static ObjectNode project(ObjectNode document, Collection<String> fields) {
+        ObjectNode projected = document.objectNode();
+        fields.forEach(field -> copy(document, projected, field.split("\\."), 0));
+        return projected;
+    }
+
     /** Copies the {@code path} of {@code from} into {@code to}, mapping over arrays like an Elasticsearch source filter. */
-    private void copy(JsonNode from, ObjectNode to, String[] path, int depth) {
+    private static void copy(JsonNode from, ObjectNode to, String[] path, int depth) {
         JsonNode node = from.get(path[depth]);
         if (node == null) {
             return;

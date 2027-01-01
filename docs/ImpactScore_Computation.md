@@ -27,15 +27,30 @@ product (1). A criterion shows its position from the best product, `count - rank
 
 ### 5. Persistence after a batch
 
-`BatchService.batch(vertical)` re-indexes every product of the vertical but only
-scores the products that have offers and are not excluded. After scoring:
+`BatchService.batch(vertical)` re-indexes every product of the vertical. The
+products that have offers and are not excluded are the cohort: they alone make
+the bounds, the means and the ranks.
+
+Once the cohort is scored, the batch rescores the rated products without offers
+on the scales of the cohort (`ScoringBatchedAggregator.scoreOutsideCohort`,
+GOU-5912), so that an offer coming back never shows a score of an older method.
+They change nothing in the cohort and get no rank. A criterion that no product
+of the cohort holds has no scale this day: it is a missing criterion for them,
+except in version 3 when its bounds are frozen
+([`v3-design.md`](impactscore/v3-design.md), section 1). Without cohort or
+weights they keep their last score, except in a vertical listed in
+`impactscore.score-without-offers-verticals` (section 9). `batch-timings.log`
+gives the number of products rescored and the number no longer rated.
+
+After scoring:
 
 - excluded products and products unmatched from the vertical lose all their
   scores and their ranking;
-- products without offers keep their last score, without rank (they stay in the
-  sitemap, GOU-1744). Their `EcoScoreRanking` is reset and every score's
+- products without offers keep their score, just rescored, without rank (they
+  stay in the sitemap, GOU-1744); one the current method cannot rate becomes not
+  rated, like a product with offers, and leaves the sitemap. Their `EcoScoreRanking` is reset and every score's
   `ranking`, `lowestScoreId` and `highestScoreId` are cleared (GOU-2071): the
-  ranks of an earlier cohort would contradict today's cohort. If their Impact
+  ranks of an earlier cohort would contradict today's cohort. In V1, if their Impact
   Score is a composite, which only the defect above produces, it is recomputed
   from the sub-scores they hold, then its rank is cleared too; it is removed only
   when it cannot be recomputed;

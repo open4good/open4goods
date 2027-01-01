@@ -213,25 +213,25 @@ class LaptopIcecatFeatureRulesTest {
 	}
 
 	/**
-	 * GOU-4202: the shipped laptop vertical never excludes a laptop with brand and model for missing_eprel. Its scoring
-	 * layer (GOU-4311) would exclude a laptop that the V2 thresholds do not rate for missing_eprel_low_coverage; while
-	 * the vertical is hidden, {@code lowCoverageExclusion: false} keeps it (GOU-4532), and it stays not rated below 3
-	 * real criteria.
+	 * GOU-4202: the shipped laptop vertical never excludes a laptop with brand and model for missing_eprel. GOU-5928: a
+	 * laptop that the V2 thresholds do not rate (below 3 real criteria) is excluded for missing_eprel_low_coverage, a
+	 * rated one stays.
 	 */
 	@Test
-	void aLaptopWithoutEprelIsKeptAndRatedOnlyFromThreeRealCriteria() {
+	void aLaptopWithoutEprelIsKeptOnlyWhenRatedFromThreeRealCriteria() {
 		Product product = new Product(199251207075L);
 		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "HP");
 		product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "15-FD0000");
 
-		assertThat(laptop.getLowCoverageExclusion()).isFalse();
-		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses()).isEmpty();
+		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses())
+				.containsExactly("missing_eprel_low_coverage");
 		assertThat(ImpactScoreCoverage.notRatedReasonFromAttributes(product, laptop))
 				.isEqualTo(ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA);
 
 		product.getAttributes().getIndexed().put("TCO_CERTIFIED", new IndexedAttribute("TCO_CERTIFIED", "10"));
 		product.getAttributes().getIndexed().put("RAM_UPGRADEABLE", new IndexedAttribute("RAM_UPGRADEABLE", "YES"));
-		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses()).isEmpty();
+		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses())
+				.containsExactly("missing_eprel_low_coverage");
 		assertThat(ImpactScoreCoverage.notRatedReasonFromAttributes(product, laptop))
 				.as("two real criteria, fewer than minRealCriteriaCount")
 				.isEqualTo(ImpactScoreMeta.NotRatedReason.FEW_CRITERIA);

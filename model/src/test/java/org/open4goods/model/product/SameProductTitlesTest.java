@@ -120,17 +120,16 @@ class SameProductTitlesTest {
 
 	/**
 	 * Electrolux KOFFP46H on the beta: a combined microwave oven is one appliance, not a lot. The first titles are the
-	 * beta ones, the last one the usual wording of a combined oven. Its referential model, {@code KOFFP46H 949498277},
-	 * is not cited by these titles: the test gives the model they cite.
+	 * beta ones, the last one the usual wording of a combined oven.
 	 */
 	@Test
 	void aCombinedMicrowaveOvenIsNotALot() {
-		Product first = page(7_332_543_997_411L, "oven", "ELECTROLUX", "KOFFP46H",
+		Product first = page(7_332_543_997_411L, "oven", "ELECTROLUX", "KOFFP46H 949498277",
 				"Four micro-ondes encastrable ELECTROLUX KOFFP46H");
-		Product second = page(7_333_394_113_166L, "oven", "ELECTROLUX", "KOFFP46H",
+		Product second = page(7_333_394_113_166L, "oven", "ELECTROLUX", "KOFFP46H 949498277",
 				"Four micro-ondes encastrable ELECTROLUX KOFFP46H", "Four chaleur tournante ELECTROLUX KOFFP46H",
 				"Four combiné micro-ondes encastrable ELECTROLUX KOFFP46H 43 L");
-		group("oven|ELECTROLUX|KOFFP46H", first, second);
+		group("oven|ELECTROLUX|KOFFP46H949498277", first, second);
 
 		judge(vertical("oven"), first, second);
 
@@ -594,6 +593,182 @@ class SameProductTitlesTest {
 		judge(vertical("tv"), p631, refurbished);
 
 		assertJoined(p631, refurbished);
+	}
+
+	// The product number glued behind the model (GOU-5881)
+
+	@ParameterizedTest(name = "{0} / {1} -> cites {2}, other model {3}")
+	@CsvSource(delimiter = '|', textBlock = """
+			Lave-vaisselle encastrable BEKO BDFN26440WC        | BDFN26440WC 7650303977 | true  | false
+			Lave-vaisselle BDFN26440WC 7650303977 14 couverts  | BDFN26440WC 7650303977 | true  | false
+			Lave-vaisselle BEKO BDFN26440XC                    | BDFN26440WC 7650303977 | false | true
+			Lave-vaisselle BDFN26440WC 7650303999              | BDFN26440WC 7650303977 | false | true
+			Lave-vaisselle BDFN26440WC 3497674178277           | BDFN26440WC 7650303977 | true  | false
+			GORENJE GKP415-21                                  | GKP415-21_090246151    | true  | false
+			Lave-linge ELVF44C 8 kg                            | 8012098 ELVF44C        | true  | false
+			Congélateur Liebherr CNsfd 7723-20                 | CNsfd 7723 998765432   | true  | false
+			Lave-linge hublot ESSENTIEL B ELF1014-4b           | ELF1014-2N 8009875     | false | true
+			Lave linge ELF1014-2n 8009875 10 kg                | ELF1014-2N 8009875     | true  | false
+			Lave linge 97537014 blanc                          | 97537014 12345678      | false | false
+			Lave linge W7X blanc                               | W7X 12345678           | false | false
+			""")
+	void theTitlesCiteTheModelWithoutItsProductNumber(String title, String model, boolean cites, boolean otherModel) {
+		SameProductProof.TitleReading reading = SameProductProof.readTitle(title, ProductDuplicateGroups.baseModel(model),
+				DuplicateGroupOutsiders.citedModel(model), List.of());
+
+		assertThat(reading.cites()).isEqualTo(cites);
+		assertThat(reading.otherModel()).isEqualTo(otherModel);
+	}
+
+	@ParameterizedTest(name = "{0} -> {1}")
+	@CsvSource(delimiter = '|', textBlock = """
+			BDFN26440WC 7650303977 | BDFN26440WC
+			GKP415-21_090246151    | GKP41521
+			8012098 ELVF44C        | ELVF44C
+			ELF1014-2N 8009875     | ELF10142N8009875
+			97537014 12345678      | 9753701412345678
+			97537014               | 97537014
+			W7X 12345678           | W7X12345678
+			BTWHS 6261 FR/EF       | BTWHS6261FR
+			85P8K                  | 85P8K
+			""")
+	void onlyAProductNumberWrittenApartLeavesTheModel(String model, String cited) {
+		assertThat(DuplicateGroupOutsiders.citedModel(model)).isEqualTo(cited);
+	}
+
+	@Test
+	void theHobAfterTheProductNumberMakesALot() {
+		List<List<String>> terms = List.of(List.of("HOTTE"));
+
+		assertThat(SameProductProof.readTitle("Four KOFFP46H 949498277 + KCT 97", "KOFFP46H949498277", "KOFFP46H", terms)
+				.bundle()).isTrue();
+		assertThat(SameProductProof.readTitle("Four KOFFP46H 949498277", "KOFFP46H949498277", "KOFFP46H", terms).bundle())
+				.isFalse();
+	}
+
+	@Test
+	void pagesOfOneProductNumberAreJoinedByTheShortModelAndTwoNumbersAreNot() {
+		Product first = page(1L, "dishwasher", "BEKO", "BDFN26440WC 7650303977", "Lave-vaisselle BEKO BDFN26440WC");
+		Product second = page(2L, "dishwasher", "BEKO", "BDFN26440WC 7650303977", "BEKO BDFN26440WC 14 couverts");
+		Product third = page(3L, "dishwasher", "BEKO", "BDFN26440WC 7650303999", "Lave-vaisselle BEKO BDFN26440WC");
+		Product fourth = page(4L, "dishwasher", "BEKO", "BDFN26440WC 7650303999", "BDFN26440WC");
+		List<Product> pages = List.of(first, second, third, fourth);
+		VerticalConfig vertical = vertical("dishwasher");
+		assertThat(pages).extracting(page -> ProductDuplicateGroups.groupKey(page, vertical)).containsExactly(
+				"dishwasher|BEKO|BDFN26440WC7650303977", "dishwasher|BEKO|BDFN26440WC7650303977",
+				"dishwasher|BEKO|BDFN26440WC7650303999", "dishwasher|BEKO|BDFN26440WC7650303999");
+		group("dishwasher|BEKO|BDFN26440WC7650303977", first, second);
+		group("dishwasher|BEKO|BDFN26440WC7650303999", third, fourth);
+
+		judge(vertical, first, second, third, fourth);
+
+		assertJoined(first, second);
+		assertJoined(third, fourth);
+	}
+
+	/** On the beta: {@code EW6S326A 914342347} and {@code EW6S326ABL 914342346} have two EPREL numbers. */
+	@Test
+	void electroluxEw6s326aIsNotTheEw6s326abl() {
+		Product mixed = page(7_333_394_125_336L, "washing-machine", "ELECTROLUX", "EW6S326ABL 914342346",
+				"Electrolux EW6S326ABL washing machine", "Lave linge hublot EW6S326A 914342347 6 kg 1151 tr/min 60 cm");
+		Product white = page(7_333_394_125_343L, "washing-machine", "ELECTROLUX", "EW6S326ABL 914342346",
+				"Electrolux EW6S326A washing machine", "Lave-linge Electrolux Ew6s326abl 6 Kg 1200 Tr/min Blanc");
+		group("washing-machine|ELECTROLUX|EW6S326ABL914342346", mixed, white);
+
+		judge(vertical("washing-machine"), mixed, white);
+
+		assertDoubt(mixed, SameProductProof.OTHER_MODEL);
+		assertSeparate(white, Confidence.CERTAIN);
+	}
+
+	// A shortened model next to the whole one (GOU-5887)
+
+	/** The pairs that the beta joined wrongly after GOU-5881 (batch of 31/12/2026), with their real titles. */
+	@ParameterizedTest(name = "{2} is not {4}")
+	@CsvSource(delimiter = '|', textBlock = """
+			washing-machine | BM34WFU48411A 7004840052 | Beko BM34WFU48411 - Blanc | 8690842670770 | Lave-linge Beko Bm34wfu48411a , Gris Anthracite, Capacité De 8 Kg | 8690842682193
+			oven            | BBCM13300XC 7780382909   | BBCM13300X                | 8690842453267 | BBCM13300XC | 8690842522147
+			refrigerator    | B5RCNE406HXBR 7282343715 | Réfrigérateur - combiné 3, B5RCNE406HXB Gris | 8690842497162 | Réfrigérateur congélateur bas Beko B5RCNE406HXBR | 8690842616174
+			refrigerator    | B7RCNE407HXBR1 7282347602 | B7RCNE407HXBR            | 8690842580147 | Réfrigérateur congélateur en bas Beko Séries bPRO 700 B7RCNE407HXBR1 355 L Noir Carbone | 8690842674341
+			""")
+	void aShortenedModelIsNotTheWholeOneOfAnotherPage(String vertical, String model, String shortTitle, long shortId,
+			String wholeTitle, long wholeId) {
+		for (boolean shortFirst : List.of(true, false)) {
+			Product shortened = page(shortId, vertical, "BEKO", model, shortTitle);
+			Product whole = page(wholeId, vertical, "BEKO", model, wholeTitle);
+			// The first page is the master, judged first when it may be proven
+			Product[] pages = shortFirst ? new Product[] { shortened, whole } : new Product[] { whole, shortened };
+			group(vertical + "|BEKO|" + ProductDuplicateGroups.baseModel(model), pages);
+
+			judge(vertical(vertical), pages);
+
+			assertSeparate(shortened, Confidence.UNPROVEN);
+			assertSeparate(whole, Confidence.CERTAIN);
+		}
+	}
+
+	@ParameterizedTest(name = "{0} / {1} -> {2}")
+	@CsvSource(delimiter = '|', textBlock = """
+			Lave-linge hublot Beko BM34WFU48411A      | BM34WFU48411A 7004840052 | true
+			BM34WFU48411A7004840052                   | BM34WFU48411A 7004840052 | true
+			Beko BM34WFU48411 Anthracite              | BM34WFU48411A 7004840052 | false
+			Beko BM34WFU48411 Anthracite BM34WFU48411A | BM34WFU48411A 7004840052 | true
+			Lave-linge EW6S326A blanc                 | EW6S326ABL 914342346     | false
+			Electrolux LND5FE18S 177 cm               | LND5FE18S1 925503387     | false
+			Refrigerateur ICSE1783-2098081751 bleu    | ICSE1783-2_098081751     | true
+			Refrigerateur ICSE1783 2098081751 bleu    | ICSE1783-2_098081751     | true
+			""")
+	void theNextWordDoesNotCompleteAShortenedModel(String title, String model, boolean whole) {
+		assertThat(SameProductProof.holdsWhole(title, ProductDuplicateGroups.baseModel(model),
+				DuplicateGroupOutsiders.citedModel(model))).isEqualTo(whole);
+	}
+
+	/** Its titles hold another number, so the page that cites the whole model is not proven, but it is a witness. */
+	@Test
+	void theWholeModelOfAnUnprovenPageIsEnough() {
+		Product doubtful = page(1L, "washing-machine", "ELECTROLUX", "EW6S326ABL 914342346", "Electrolux EW6S326ABL",
+				"Lave linge hublot EW6S326A 914342347 6 kg");
+		Product first = page(2L, "washing-machine", "ELECTROLUX", "EW6S326ABL 914342346", "Electrolux EW6S326A");
+		Product second = page(3L, "washing-machine", "ELECTROLUX", "EW6S326ABL 914342346", "EW6S326A blanc");
+		group("washing-machine|ELECTROLUX|EW6S326ABL914342346", doubtful, first, second);
+
+		judge(vertical("washing-machine"), doubtful, first, second);
+
+		assertDoubt(doubtful, SameProductProof.OTHER_MODEL);
+		assertSeparate(first, Confidence.UNPROVEN);
+		assertSeparate(second, Confidence.UNPROVEN);
+	}
+
+	/** The 72 L BBIE12100X no longer contradicts the 66 L BBIE12100XC. */
+	@Test
+	void theWholeModelIsJudgedBeforeTheShortenedOne() {
+		Product shortened = page(8_690_842_522_932L, "oven", "BEKO", "BBIE12100XC 7727188412",
+				"Four électrique - BEKO - Bbie12100X - 72 L - Classe A - Pyrolyse");
+		Product whole = page(8_690_842_429_293L, "oven", "BEKO", "BBIE12100XC 7727188412",
+				"Beko BBIE12100XC four 66 L 2400 W Acier inoxydable");
+		group("oven|BEKO|BBIE12100XC7727188412", shortened, whole);
+
+		judge(vertical("oven"), shortened, whole);
+
+		assertSeparate(whole, Confidence.CERTAIN);
+		assertSeparate(shortened, Confidence.CONTRADICTED);
+	}
+
+	@ParameterizedTest(name = "{1}: {2} = {3}")
+	@CsvSource(delimiter = '|', textBlock = """
+			dishwasher      | BDIN38560CF 7690303877 | Lave-vaisselle BEKO BDIN38560C | Lave-vaisselle BEKO BDIN38560C - 15 couverts - Reconditionné - Très bon état
+			oven            | Y6POC67WH0 949284700   | Four encastrable ELECTROLUX FOE Y6POC67WH | Electrolux - Four Encastrable Foe Y6poc67wh
+			washing-machine | VTD36026 -01           | Vedette - Lave Linge Top Vtd36026 | Lave-linge VEDETTE VTD36026-01 - 6 kg
+			""")
+	void aShortenedModelStillProvesWithoutTheWholeOneOrWithoutAProductNumber(String vertical, String model,
+			String title, String otherTitle) {
+		Product first = page(1L, vertical, "BEKO", model, title);
+		Product second = page(2L, vertical, "BEKO", model, otherTitle);
+		group(vertical + "|BEKO|" + ProductDuplicateGroups.baseModel(model), first, second);
+
+		judge(vertical(vertical), first, second);
+
+		assertJoined(first, second);
 	}
 
 	// Helpers

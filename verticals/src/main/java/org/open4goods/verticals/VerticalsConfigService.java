@@ -95,6 +95,14 @@ public class VerticalsConfigService {
 	 */
 	public static final String RESERVED_PLACES_VERTICALS_PROPERTY = "impactscore.reserved-places-verticals";
 
+	/**
+	 * Property listing the verticals in ImpactScore version 3 whose products without offers nor score are scored too, out
+	 * of the ranking (GOU-5820), comma-separated; blank or {@code none}: none. api, which scores them, front-api and ui, which
+	 * tell the current scores ({@link ImpactScoreConfig#requiredRevisionWithoutOffers()}), must receive the same value
+	 * ({@code BrandCriteriaVerticalsParityTest} of front-api).
+	 */
+	public static final String SCORE_WITHOUT_OFFERS_VERTICALS_PROPERTY = "impactscore.score-without-offers-verticals";
+
 	private static final String DEFAULT_CONFIG_FILENAME = "_default.yml";
 
 	private final List<String> configPaths = new ArrayList<>();
@@ -176,6 +184,9 @@ public class VerticalsConfigService {
 	/** Verticals whose first places are reserved (impactscore.reserved-places-verticals, GOU-5744). */
 	private final Set<String> reservedPlacesVerticals;
 
+	/** Verticals whose products without offers nor score are scored too (impactscore.score-without-offers-verticals, GOU-5820). */
+	private final Set<String> scoreWithoutOffersVerticals;
+
 	/** Whether a vertical in ImpactScore version 3 may use a provisional scale: a simulation or a test only. */
 	private final boolean provisionalScalesAllowed;
 
@@ -228,7 +239,23 @@ public class VerticalsConfigService {
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
 			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals) {
 		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
-				brandCriteriaVerticals, reservedPlacesVerticals, false);
+				brandCriteriaVerticals, reservedPlacesVerticals, Set.of());
+	}
+
+	/**
+	 * Builds the service and loads the configurations.
+	 *
+	 * @param scoreWithoutOffersVerticals ids of the verticals in version 3 whose products without offers nor score are
+	 *                                    scored too ({@code impactscore.score-without-offers-verticals}, GOU-5820); none
+	 *                                    by default
+	 * @throws IllegalStateException as the other constructors, or when a listed vertical is not in version 3
+	 */
+	public VerticalsConfigService(SerialisationService serialisationService,
+			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
+			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals,
+			Set<String> scoreWithoutOffersVerticals) {
+		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
+				brandCriteriaVerticals, reservedPlacesVerticals, scoreWithoutOffersVerticals, false);
 	}
 
 	/**
@@ -243,10 +270,20 @@ public class VerticalsConfigService {
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
 			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals,
 			boolean provisionalScalesAllowed) {
+		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
+				brandCriteriaVerticals, reservedPlacesVerticals, Set.of(), provisionalScalesAllowed);
+	}
+
+	/** Every setting at once, for the constructors above and the tests of this package. */
+	VerticalsConfigService(SerialisationService serialisationService,
+			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
+			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals,
+			Set<String> scoreWithoutOffersVerticals, boolean provisionalScalesAllowed) {
 		super();
 		this.provisionalScalesAllowed = provisionalScalesAllowed;
 		this.brandCriteriaVerticals = Set.copyOf(brandCriteriaVerticals);
 		this.reservedPlacesVerticals = Set.copyOf(reservedPlacesVerticals);
+		this.scoreWithoutOffersVerticals = Set.copyOf(scoreWithoutOffersVerticals);
 		this.serialisationService = serialisationService;
 		this.googleTaxonomyService = googleTaxonomyService;
 		this.resourceResolver = resourceResolver;
@@ -434,6 +471,15 @@ public class VerticalsConfigService {
 			}
 			logger.info("ImpactScore methodology of vertical {}: version {}, revision {}", vertical.getId(),
 					impactScoreConfig.effectiveMethodologyVersion(), impactScoreConfig.getMethodologyRevision());
+		}
+		for (String listed : scoreWithoutOffersVerticals) {
+			VerticalConfig vertical = vConfs.get(listed);
+			ImpactScoreConfig impactScoreConfig = vertical == null ? null : vertical.getImpactScoreConfig();
+			if (impactScoreConfig == null || !impactScoreConfig.isV3Active()) {
+				throw new IllegalStateException(SCORE_WITHOUT_OFFERS_VERTICALS_PROPERTY + ": " + listed
+						+ " is not a vertical in ImpactScore version 3");
+			}
+			impactScoreConfig.setScoredWithoutOffers(true);
 		}
 	}
 
@@ -1396,8 +1442,41 @@ public class VerticalsConfigService {
 			return getVerticalByCategoryVote(productCategoriessByDatasource, eprelProductGroup, eprelApplianceType,
 					eprelCompartmentTypes, icecatCategoryId);
 		}
-		return getVerticalByHistoricalRule(productCategoriessByDatasource, eprelProductGroup, eprelApplianceType,
-				eprelCompartmentTypes, icecatCategoryId);
+		return unclassifiedProductsLast(productCategoriessByDatasource, icecatCategoryId,
+				unclassifiedProductsOnly -> getVerticalByHistoricalRule(productCategoriessByDatasource,
+						eprelProductGroup, eprelApplianceType, eprelCompartmentTypes, icecatCategoryId,
+						unclassifiedProductsOnly));
+	}
+
+	/**
+	 * Applies a rule a first time without the {@code unclassifiedProductsOnly} verticals, as if they did not exist,
+	 * then with them when it gives nothing (GOU-5623). A product classified without them therefore keeps its vertical,
+	 * and their categories never weigh on it.
+	 *
+	 * @param categoriesByDatasource product categories keyed by datasource
+	 * @param icecatCategoryId       Icecat category id of the product, or null
+	 * @param rule                   the rule, given true to read the {@code unclassifiedProductsOnly} verticals too
+	 * @return the matching vertical, or null
+	 */
+	private VerticalConfig unclassifiedProductsLast(Map<String, String> categoriesByDatasource,
+			Integer icecatCategoryId, Function<Boolean, VerticalConfig> rule) {
+		VerticalConfig vertical = rule.apply(false);
+		if (vertical != null || categoriesByDatasource.entrySet().stream()
+				.map(entry -> matchingVertical(entry.getKey(), entry.getValue(), icecatCategoryId))
+				.noneMatch(matched -> matched != null && matched.isUnclassifiedProductsOnly())) {
+			return vertical;
+		}
+		return rule.apply(true);
+	}
+
+	/**
+	 * {@link #matchingVertical(String, String, Integer)}, ignoring the {@code unclassifiedProductsOnly} verticals
+	 * unless asked for (GOU-5623).
+	 */
+	private VerticalConfig matchingVertical(String datasource, String category, Integer icecatCategoryId,
+			boolean unclassifiedProductsOnly) {
+		VerticalConfig matched = matchingVertical(datasource, category, icecatCategoryId);
+		return matched != null && matched.isUnclassifiedProductsOnly() && !unclassifiedProductsOnly ? null : matched;
 	}
 
 	/**
@@ -1410,16 +1489,17 @@ public class VerticalsConfigService {
 	 * @param eprelApplianceType             EPREL appliance type of the product, or null
 	 * @param eprelCompartmentTypes          EPREL compartment types of the product, or null
 	 * @param icecatCategoryId               Icecat category id of the product, or null
+	 * @param unclassifiedProductsOnly       whether to read the {@code unclassifiedProductsOnly} verticals too
 	 * @return the matching vertical, or null
 	 */
 	private VerticalConfig getVerticalByHistoricalRule(Map<String, String> productCategoriessByDatasource,
 			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes,
-			Integer icecatCategoryId) {
+			Integer icecatCategoryId, boolean unclassifiedProductsOnly) {
 
 		VerticalConfig vc = null;
 
 		for (Entry<String, String> category : productCategoriessByDatasource.entrySet()) {
-			vc = matchingVertical(category.getKey(), category.getValue(), icecatCategoryId);
+			vc = matchingVertical(category.getKey(), category.getValue(), icecatCategoryId, unclassifiedProductsOnly);
 			if (null != vc) {
 				break;
 			}
@@ -1667,8 +1747,9 @@ public class VerticalsConfigService {
 	 * <ol>
 	 * <li>EPREL first (GOU-1700): a candidate whose {@code eprelGroupNames}
 	 * contain the product EPREL group wins, whatever the votes. A group belongs to
-	 * one vertical at most, and EPREL still never assigns a vertical that no
-	 * category matches.</li>
+	 * one vertical at most, {@code unclassifiedProductsOnly} verticals aside:
+	 * monitor shares the group of tv, and only comes after it (GOU-5623). EPREL
+	 * still never assigns a vertical that no category matches.</li>
 	 * <li>When the EPREL group belongs to a vertical that no category matches, no
 	 * vertical: the categories contradict EPREL, and the aggregation then keeps
 	 * an EPREL-confirmed current vertical instead of moving the product to the
@@ -1691,6 +1772,10 @@ public class VerticalsConfigService {
 	 * </ol>
 	 * Only the tie of the last step depends on the order of the map, through the
 	 * historical rule.
+	 *
+	 * <p>The {@code unclassifiedProductsOnly} verticals only enter the vote when it
+	 * gives nothing without them, and step 4 does not apply to them: on a tie the
+	 * product stays without vertical, whatever the order of the map (GOU-5623).
 	 *
 	 * <p>Outside four populations this rule gives the historical result: products
 	 * with a vertical and a category carrying a nature marker that is not an
@@ -1763,6 +1848,19 @@ public class VerticalsConfigService {
 		if (categoriesByDatasource == null || categoriesByDatasource.isEmpty()) {
 			return null;
 		}
+		return unclassifiedProductsLast(categoriesByDatasource, icecatCategoryId,
+				unclassifiedProductsOnly -> getVerticalByCategoryVote(categoriesByDatasource, eprelProductGroup,
+						eprelApplianceType, eprelCompartmentTypes, icecatCategoryId, unclassifiedProductsOnly));
+	}
+
+	/**
+	 * The vote itself, see {@link #getVerticalByCategoryVote(Map, String, String, Collection, Integer)}.
+	 *
+	 * @param unclassifiedProductsOnly whether to read the {@code unclassifiedProductsOnly} verticals too
+	 */
+	private VerticalConfig getVerticalByCategoryVote(Map<String, String> categoriesByDatasource,
+			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes,
+			Integer icecatCategoryId, boolean unclassifiedProductsOnly) {
 
 		// The vertical matched by each non-blank category (null when none), and the candidates sorted by id
 		List<String> categories = new ArrayList<>();
@@ -1772,7 +1870,8 @@ public class VerticalsConfigService {
 			if (StringUtils.isBlank(entry.getValue())) {
 				continue;
 			}
-			VerticalConfig matched = matchingVertical(entry.getKey(), entry.getValue(), icecatCategoryId);
+			VerticalConfig matched = matchingVertical(entry.getKey(), entry.getValue(), icecatCategoryId,
+					unclassifiedProductsOnly);
 			categories.add(entry.getValue());
 			matchedVerticals.add(matched);
 			if (matched != null) {
@@ -1825,13 +1924,14 @@ public class VerticalsConfigService {
 				tiedWithoutMarker.add(candidate.getId());
 			}
 		}
-		if (winner != null || tiedWithoutMarker.isEmpty()) {
+		// With the unclassifiedProductsOnly verticals, only they can tie: no vertical on a doubt (GOU-5623)
+		if (winner != null || tiedWithoutMarker.isEmpty() || unclassifiedProductsOnly) {
 			return winner;
 		}
 
 		// A tie opposed only by other verticals: the historical rule decides (GOU-2317)
 		VerticalConfig historical = getVerticalByHistoricalRule(categoriesByDatasource, eprelProductGroup,
-				eprelApplianceType, eprelCompartmentTypes, icecatCategoryId);
+				eprelApplianceType, eprelCompartmentTypes, icecatCategoryId, false);
 		if (historical != null && tiedWithoutMarker.contains(historical.getId())) {
 			logger.debug("Vertical {} kept on a tie by the historical rule", historical.getId());
 			return historical;

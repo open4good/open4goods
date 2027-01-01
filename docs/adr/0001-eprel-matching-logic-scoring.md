@@ -503,3 +503,67 @@ Lenovo 42 → 197, no product lost or changed, no other brand changed, no diagon
 
 The search signature does not change: the products left without match get the rule at their next miss refresh
 (`api.eprel-miss-refresh-days`, 7), so the batch is not lengthened. Out of scope: MSI, LG, Philips, Asus.
+
+## Amendment (GOU-5914, 01/01/2027): the "+" that ends a model name
+
+`ProductModelCandidateHelper.compactModel` leaves the "+" out, and the stored catalogue model has lost its final "+".
+`Tab A9` and `Tab A9+` were therefore equal for every rule, and the freshest record won: 14 of the 582 matched prod
+tablets had the record of the other model. The helper also serves the URLs and other matchings, so it does not change.
+
+Switch `eprel-matching.plus-sign-guard` (default `true`, off in prod until the beta proof), after the conflicting code
+guard and before the curated table, on a record given neither by the GTIN nor by its reference (`PlusSignMatcher`):
+
+1. The name is the EPREL model without its final "+" or "Plus", and without its supplier. Only what directly follows the
+   name in a label counts: `Tab A9+`, `TAB A9 + - GRIS`, `Tab A9 Plus` and `Pro+5G` are "+" models; `8+256 Go`,
+   `Tab A9 + étui` and `plus de 300 litres` are not; `Tab A9 + 128 Go` and `Tab A9 Pro+` say nothing of `Tab A9`.
+2. A strict majority of the offer titles that hold the name decides. Otherwise a model, alternate model or MPN written
+   with the "+" does; one written without it proves nothing. Such a reference against titles without "+" leaves the
+   question open.
+3. Read as the record is: the record is kept. Read the other way: the record of the same name and the same supplier
+   replaces it, or none. Nothing read: a "+" record is removed, a record without "+" is removed only when the supplier
+   also registers the "+" model.
+
+An energy class that ends a model (`KG39 A+`) is no part of its name. Split systems are left out: their "+" joins two
+units. The search signature does not change: a matched product gets the rule at its next refresh
+(`api.eprel-refresh-days`, 2), a product without match at its next miss refresh (7).
+
+Measured offline on the matched prod tablets of 01/01/2027: 582 matches before and after, none gained, none lost, 14
+changed (Doogee Tab A9, A9+, A9 Pro, A9 Pro+, Tab E3+ and Tab G6+), all read and right. On the 14,265 prod smartphones
+with offers: 5,114 matches become 5,105, none gained, none changed, 9 lost (Ulefone Armor 34 Plus, 34 Pro Plus and 27T
+Plus, Logicom Orion E2 Plus, Brondi Amico Vero 4G+, none registered under that name; and three Blackview BV6200 whose
+model `BV6200 PLUS` came from the record itself).
+
+Out of scope: a "+" inside the identifier, as in `The Fairphone (Gen.6+) Model: FP6`. The six Fairphone products matched
+to the Gen.6 and Gen.6+ records are right without this rule.
+
+## Amendment (GOU-5915, 01/01/2027): references given by the merchants
+
+Some merchants give the EPREL reference themselves, in raw attributes that no rule read: on rakuten.com,
+`EPREL CERTIFICATION CODE` (the registration number, `2261267`) and `NUMERO DE MODELE DU FABRICANT` (the regulatory
+model, `A3268`). The catalogue model of these products is often a commercial name ("IPAD AIR 11").
+
+Switch `eprel-matching.merchant-references` (Java default and `application.yml`: off; on in beta; prod after the beta
+proof), with the attribute names in `merchant-code-attributes` and `merchant-model-attributes`:
+
+1. Last resort: the rule runs after every other rule, the curated table included, and only for a product still without
+   match. It also runs after an ambiguity, because the merchant names the record. An existing match is never replaced: a
+   merchant code that names another model is logged (`outcome=kept_other`).
+2. The registration number first, then the model number. Merchants get the number wrong more often: 16 iPad Air have the
+   code of A3460 and the number A3459. The model number serves only when no code gives an accepted record.
+3. The record must be in the groups of the vertical, under the catalogue brand, without another GTIN. Brand
+   equivalences are not used. A record of another screen size is refused when the sources give sizes
+   (`merchant-screen-size-attributes`) and none is the size of the record, in inches or centimetres: a 40" Sharp
+   carries the code of the 32" model. One agreeing source is enough, because merchant sizes are wrong too. Under
+   `plus-sign-guard`, a record whose final "+" the labels contradict is refused too; labels that say nothing leave the
+   choice to the merchant. Records of several models give no match. The guards "unit sold alone" and
+   `conflicting-code-guard` apply, each under its own switch.
+4. The match is traced in `datasourceCodes["eprel.merchantReference"]`, in the `eprel_merchant_reference` lines and in
+   the `byMerchant=` count of `eprel-match.log`. The catalogue model is kept and the EPREL model is not learned, so no
+   other rule can confirm the match later. With the switch off, or when the merchants stop giving a reference, the next
+   batch removes the match.
+5. The references are part of the search signature: a new merchant code starts a new search at the next batch.
+
+Measure on prod, 01/01/2027, on the nine open verticals: of the products with offers and without match, 405
+carry a reference, all from rakuten.com, and 66 gain a match, all by the registration number (the numbers alone are older
+smartphones that EPREL does not hold). On the products already matched, the merchant code agrees in about 95 % of the
+cases.

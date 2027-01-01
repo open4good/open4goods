@@ -212,6 +212,9 @@ or a provider/feed name; see the
   the whole catalogue, then an impact pass over the impact verticals only (GOU-2556), with INFO progress lines
 - Write the zips in a temporary folder, check disk space and the row guard, then publish atomically
 - Write `gtin-manifest.json`, `isbn-manifest.json` and `manifest.json` last (rows, bytes, sha256, fill rates)
+- For a vertical in ImpactScore version 3 only, close its impact dataset with the stored ImpactScore and its detail
+  (GOU-5828): read through `ImpactScoreBreakdown.ofStored` alone, never computed nor conditioned here, and the pass
+  projects everything that method reads; a column once published keeps its name and its place
 - Expose the generation status, health and metrics; generation runs in the api only (GOU-2248)
 - Publish the zips and manifests on R2 through its S3 API after a successful pass, disabled by default
   (`OpenDataPublisher`, GOU-2289): temporary key, read back and sha256, copy, `manifest.json` last, budget guard

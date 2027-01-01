@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import org.open4goods.services.opendata.model.ColumnManifest;
+import org.open4goods.services.opendata.model.ImpactScoreManifest;
 import org.open4goods.model.product.Product;
 
 /**
@@ -23,6 +25,8 @@ import org.open4goods.model.product.Product;
  * @param indexCount     products this dataset should hold in the index, counted at the start of the pass
  * @param columnDocs     unit, label and source of the columns, empty when the dataset does not describe them
  * @param rowMapper      conversion of a product into a CSV row of {@code header.length} cells
+ * @param impactScore    what the manifest says of the ImpactScore of the file, read once the rows are written; gives
+ *                       {@code null} for a dataset without ImpactScore
  */
 public record DatasetDefinition(
             String id,
@@ -35,7 +39,18 @@ public record DatasetDefinition(
             Predicate<Product> selector,
             LongSupplier indexCount,
             List<ColumnManifest> columnDocs,
-            Function<Product, String[]> rowMapper) {
+            Function<Product, String[]> rowMapper,
+            Supplier<ImpactScoreManifest> impactScore) {
+
+    /**
+     * Dataset without ImpactScore.
+     */
+    public DatasetDefinition(String id, String filename, File zipFile, File finalZipFile, File manifestFile,
+            String publicFilename, String[] header, Predicate<Product> selector, LongSupplier indexCount,
+            List<ColumnManifest> columnDocs, Function<Product, String[]> rowMapper) {
+        this(id, filename, zipFile, finalZipFile, manifestFile, publicFilename, header, selector, indexCount, columnDocs,
+                rowMapper, () -> null);
+    }
 
     /** Number of data rows of the sample published with each dataset. */
     public static final int SAMPLE_ROWS = 20;

@@ -24,6 +24,7 @@ import java.util.function.Predicate;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.util.SourceFilters;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
+import org.open4goods.services.productrepository.workers.ProductWrite;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.BulkFailureException;
@@ -60,9 +61,12 @@ import co.elastic.clients.transport.TransportException;
  * when the product's vertical is one of {@value #VERTICAL_INDEXES_PROPERTY}, the alias
  * {@code products-v-<verticalId>}, in the same bulk request. Without a listed vertical, the global index only.
  * <p>
- * The writer does not trust callers to carry the previous vertical: before each bulk it reads {@code vertical} from
- * the global index for the ids of the page ({@code mget}, at most {@value #PAGE_SIZE} ids) and deletes the id from the
- * previous vertical index when it differs. An item refused by a vertical index is counted in the
+ * When the vertical of a product changes, the same bulk deletes its id from the index of the previous one: the vertical
+ * the global index holds, never the one the product had before the caller changed it. A caller that read the product in
+ * the global index just before gives that vertical with the write ({@link ProductWrite#stored()}, GOU-5711: the feeds);
+ * for the other writes of the page, the writer reads {@code vertical} there before the bulk ({@code mget}, at most
+ * {@value #PAGE_SIZE} ids). When another write moves the product between the read of the caller and its write, a copy
+ * can stay in the index of that other vertical until its {@link #reconcile}. An item refused by a vertical index is counted in the
  * {@link IndexationRejections} and logged; it never fails the global write, the nightly batch rewrites the vertical.
  * A scripted update ({@link #update}) runs the same painless script on both targets, in the same bulk. After the batch
  * of a vertical, {@link #reconcile} removes from its index the products that left it.
@@ -109,7 +113,7 @@ public class ProductIndexWriter {
 	/** Ids of the products to replay on the new global index after the copy, one document per id */
 	public static final String REPLAY_INDEX = "products-next-replay";
 
-	/** Products per bulk of full writes, and ids per previous-vertical read */
+	/** Products per bulk of full writes, and ids at most per previous-vertical read */
 	static final int PAGE_SIZE = 200;
 
 	/** Minimum time between two logs of the items refused because the index of a vertical is missing */
@@ -273,23 +277,34 @@ public class ProductIndexWriter {
 	}
 
 	/**
-	 * Writes complete products, {@value #PAGE_SIZE} per bulk. A bulk refused as too large is sent again in halves.
+	 * Writes complete products whose vertical in the global index is unknown, see {@link #write}.
 	 *
 	 * @param products complete products, written in their order
+	 * @param global the global products index or alias
+	 * @throws BulkFailureException as {@link #write}
+	 */
+	public void index(Collection<Product> products, IndexCoordinates global) {
+		write(products.stream().map(ProductWrite::of).toList(), global);
+	}
+
+	/**
+	 * Writes complete products, {@value #PAGE_SIZE} per bulk. A bulk refused as too large is sent again in halves.
+	 *
+	 * @param writes complete products, written in their order, with their vertical in the global index when it is known
 	 * @param global the global products index or alias
 	 * @throws BulkFailureException holding the products the global index refused, those too large to be sent alone
 	 *         included; the others are written
 	 */
-	public void index(Collection<Product> products, IndexCoordinates global) {
+	public void write(Collection<ProductWrite> writes, IndexCoordinates global) {
 		Map<String, FailureDetails> failed = new LinkedHashMap<>();
 		if (!writesSeveralIndexes()) {
-			List<IndexQuery> queries = products.stream()
+			List<IndexQuery> queries = writes.stream().map(ProductWrite::product)
 					.map(p -> new IndexQueryBuilder().withId(String.valueOf(p.getId())).withObject(p).build())
 					.toList();
 			failed.putAll(sendInHalves(queries, part -> bulkIndex(part, global), query -> new Weight(query.getId(),
 					bytes(operations.getElasticsearchConverter().mapObject(query.getObject())))));
 		} else {
-			List<Product> list = new ArrayList<>(products);
+			List<ProductWrite> list = new ArrayList<>(writes);
 			for (int from = 0; from < list.size(); from += PAGE_SIZE) {
 				failed.putAll(indexPage(list.subList(from, Math.min(from + PAGE_SIZE, list.size())), global));
 			}
@@ -521,12 +536,13 @@ public class ProductIndexWriter {
 	private record ProductOperations(String id, Document document, Bulk bulk) {
 	}
 
-	private Map<String, FailureDetails> indexPage(List<Product> page, IndexCoordinates global) {
+	private Map<String, FailureDetails> indexPage(List<ProductWrite> page, IndexCoordinates global) {
 		// The vertical held by the global index, updated as the page writes it: an id twice in a page moves once
 		Map<Long, String> stored = verticals.isEmpty() ? new HashMap<>() : storedVerticals(page, global);
 		Map<String, Map<String, Long>> undeclared = new TreeMap<>();
 		List<ProductOperations> parts = new ArrayList<>();
-		for (Product product : page) {
+		for (ProductWrite write : page) {
+			Product product = write.product();
 			String id = String.valueOf(product.getId());
 			Document document = operations.getElasticsearchConverter().mapObject(product);
 			Bulk bulk = new Bulk();
@@ -647,10 +663,20 @@ public class ProductIndexWriter {
 	private record DeclaredKeys(Set<String> scores, Set<String> attributes, long loadedAt) {
 	}
 
-	/** The verticals stored in the global index, by product id; a product absent or not read is missing. */
-	private Map<Long, String> storedVerticals(List<Product> products, IndexCoordinates global) {
+	/**
+	 * The verticals stored in the global index, by product id: given with the writes, or read here for the products that
+	 * have a write without it. A product absent or not read is missing. A product twice in the page keeps its first
+	 * vertical, the later writes follow the page.
+	 */
+	private Map<Long, String> storedVerticals(List<ProductWrite> page, IndexCoordinates global) {
 		Map<Long, String> stored = new HashMap<>();
-		List<String> ids = products.stream().map(p -> String.valueOf(p.getId())).distinct().toList();
+		page.stream().filter(write -> write.stored().known() && write.stored().vertical() != null)
+				.forEach(write -> stored.putIfAbsent(write.id(), write.stored().vertical()));
+		List<String> ids = page.stream().filter(write -> !write.stored().known()).map(write -> String.valueOf(write.id()))
+				.distinct().toList();
+		if (ids.isEmpty()) {
+			return stored;
+		}
 		var query = new NativeQueryBuilder().withIds(ids)
 				.withSourceFilter(SourceFilters.projection(new String[] { "vertical" }, null)).build();
 		for (MultiGetItem<Product> item : operations.multiGet(query, Product.class, global)) {

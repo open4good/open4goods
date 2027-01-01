@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ProductLineDto } from './ProductLineDto'
+import {
+  ProductLineDtoFromJSON,
+  ProductLineDtoFromJSONTyped,
+  ProductLineDtoToJSON,
+  ProductLineDtoToJSONTyped,
+} from './ProductLineDto'
 import type { ProductPriceHistoryDto } from './ProductPriceHistoryDto'
 import {
   ProductPriceHistoryDtoFromJSON,
@@ -112,6 +119,10 @@ export interface ProductOffersDto {
    * Headline offer (GOU-4562): the offer the top of the page puts forward, with its condition. The cheapest second-hand offer (OCCASION or REFURBISHED) when there is one, otherwise the cheapest new offer; stable at equal price. The page, the JSON-LD price range and the Google CSS input all describe this offer and the offers of its condition bucket (NEW, or every second-hand condition): never recompute it.
    */
   headlineOffer?: ProductAggregatedPriceDto
+  /**
+   * Line that the product stands for, only in a list with one entry per line
+   */
+  line?: ProductLineDto
 }
 
 /**
@@ -212,6 +223,8 @@ export function ProductOffersDtoFromJSONTyped(
       json['headlineOffer'] == null
         ? undefined
         : ProductAggregatedPriceDtoFromJSON(json['headlineOffer']),
+    line:
+      json['line'] == null ? undefined : ProductLineDtoFromJSON(json['line']),
   }
 }
 
@@ -263,5 +276,6 @@ export function ProductOffersDtoToJSONTyped(
     newLastOfferSeen: value['newLastOfferSeen'],
     occasionLastOfferSeen: value['occasionLastOfferSeen'],
     headlineOffer: ProductAggregatedPriceDtoToJSON(value['headlineOffer']),
+    line: ProductLineDtoToJSON(value['line']),
   }
 }

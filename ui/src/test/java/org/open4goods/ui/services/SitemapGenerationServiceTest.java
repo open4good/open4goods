@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
@@ -255,6 +258,33 @@ class SitemapGenerationServiceTest {
 
 		impactScoreConfig.setMethodologyVersionOverride(2);
 		assertThat(SitemapGenerationService.currentMethodologyVersion(piloted)).isEqualTo(2);
+	}
+
+	/** GOU-5820: the pages without offers of a vertical whose batch scores them too keep their score of version 2. */
+	@Test
+	void productExportAsksForNoRevisionWhenTheBatchScoresTheProductsWithoutOffers() throws Exception {
+		VerticalConfig scoredWithoutOffers = vertical("tv", "televiseurs");
+		ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+		impactScoreConfig.setMethodologyVersion(3);
+		scoredWithoutOffers.setImpactScoreConfig(impactScoreConfig);
+		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(scoredWithoutOffers));
+		Product withV2Score = product(2L, "tv", "2-v2-score");
+		withV2Score.setImpactScoreMeta(meta(2));
+		withV2Score.getImpactScoreMeta().setMethodologyRevision("0123abcd");
+		withV2Score.setOffersCount(0);
+		when(repository.exportVerticalForSitemap(eq("tv"), any(), eq(3), any(), any()))
+				.thenAnswer(call -> Stream.of(withV2Score));
+
+		assertThat(service.generate()).isTrue();
+		verify(repository, atLeastOnce()).exportVerticalForSitemap(eq("tv"), any(), eq(3),
+				eq(impactScoreConfig.getMethodologyRevision()), any());
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc")).isEmpty();
+
+		impactScoreConfig.setScoredWithoutOffers(true);
+		assertThat(service.generate()).isTrue();
+		verify(repository, atLeastOnce()).exportVerticalForSitemap(eq("tv"), any(), eq(3), isNull(), any());
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc"))
+				.containsExactly("https://nudger.fr/televiseurs/2-v2-score");
 	}
 
 	@Test

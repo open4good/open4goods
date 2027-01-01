@@ -9,7 +9,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import co.elastic.clients.elasticsearch._types.KnnSearch;
+import co.elastic.clients.elasticsearch._types.Script;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
+import co.elastic.clients.json.JsonpSerializable;
+import co.elastic.clients.json.JsonpUtils;
+import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -22,9 +26,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
+import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.services.productrepository.config.IndexationConfig;
+import org.open4goods.services.productrepository.workers.StoredVertical;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.ElasticsearchErrorCause;
@@ -93,6 +100,15 @@ class ProductRepositoryTest
 
         assertThat(lookup.found()).containsOnlyKeys(7333394145372L);
         assertThat(lookup.failedIds()).containsExactly(8690842629433L);
+        // GOU-5711: the vertical is the one of the read, whatever the aggregation does to the products
+        lookup.found().get(7333394145372L).setVertical("dishwasher");
+        lookup.found().put(1L, new Product(1L));
+        assertThat(lookup.storedVertical(7333394145372L)).as("stored without vertical").isEqualTo(StoredVertical.NONE);
+        assertThat(lookup.storedVertical(1L)).as("absent").isEqualTo(StoredVertical.NONE);
+        assertThat(lookup.storedVertical(8690842629433L)).as("lookup failed").isEqualTo(StoredVertical.UNKNOWN);
+        assertThat(lookup.storedVertical(2L)).as("not asked for").isEqualTo(StoredVertical.UNKNOWN);
+        assertThat(new ProductRepository.AggregationLookup(new HashMap<>(), Set.of()).storedVertical(1L))
+                .as("lookup without verticals").isEqualTo(StoredVertical.UNKNOWN);
     }
 
     /** GOU-5754: a lookup that fails is left out of the result, but not without a trace. */
@@ -407,14 +423,55 @@ class ProductRepositoryTest
         assertThat(submitted.getPageable().getPageSize()).isEqualTo(2);
     }
 
+    /**
+     * GOU-5820: what versions 1 and 2 send to Elasticsearch, written out, so that a rule of version 3 cannot change it.
+     * GOU-1882: from version 2, a legacy score (no recorded version) or a score of version 1 does not count.
+     */
     @Test
-    void currentImpactScoreQueryKeepsOnlyScoresOfTheVersionFromV2()
+    void versionsOneAndTwoSendTheSameQueriesAndSortWhateverVersionThreeAccepts()
     {
-        // GOU-1882: in V2 a legacy score (no recorded version) or a V1 score does not keep a product in the sitemap
-        BoolQuery currentScore = ProductRepository.currentImpactScoreQuery(2).bool();
-        assertThat(currentScore.must()).hasSize(2);
-        assertThat(currentScore.must().get(0).exists().field()).isEqualTo("scores.ECOSCORE.value");
-        assertThat(currentScore.must().get(1).term().field()).isEqualTo("impactScoreMeta.methodologyVersion");
-        assertThat(currentScore.must().get(1).term().value().longValue()).isEqualTo(2L);
+        String offeredOrRevision = "{\"bool\":{\"minimum_should_match\":\"1\",\"should\":["
+                + "{\"range\":{\"offersCount\":{\"gt\":0.0}}},"
+                + "{\"term\":{\"impactScoreMeta.methodologyRevision\":{\"value\":\"0123abcd\"}}}]}}";
+        String exists = "{\"exists\":{\"field\":\"scores.ECOSCORE.value\"}}";
+        String version1 = "{\"bool\":{\"minimum_should_match\":\"1\",\"should\":["
+                + "{\"term\":{\"impactScoreMeta.methodologyVersion\":{\"value\":1}}},"
+                + "{\"bool\":{\"must_not\":[{\"exists\":{\"field\":\"impactScoreMeta.methodologyVersion\"}}]}}]}}";
+        String version2 = "{\"term\":{\"impactScoreMeta.methodologyVersion\":{\"value\":2}}}";
+
+        assertThat(json(ProductRepository.currentMethodologyQuery(1))).isEqualTo(version1);
+        assertThat(json(ProductRepository.currentMethodologyQuery(2))).isEqualTo(version2);
+        assertThat(json(ProductRepository.currentImpactScoreQuery(1, "0123abcd", Set.of(Market.FR))))
+                .isEqualTo("{\"bool\":{\"must\":[" + exists + "," + version1 + "," + offeredOrRevision + "]}}");
+        assertThat(json(ProductRepository.currentImpactScoreQuery(2, "0123abcd", Set.of(Market.FR))))
+                .isEqualTo("{\"bool\":{\"must\":[" + exists + "," + version2 + "," + offeredOrRevision + "]}}");
+
+        ImpactScoreConfig config1 = new ImpactScoreConfig();
+        ImpactScoreConfig config2 = new ImpactScoreConfig();
+        config2.setMethodologyVersion(2);
+        Script script = ProductRepository.currentImpactScoreSort(Map.of("tv", config1, "oven", config2)).script().script();
+        assertThat(script.source().scriptString()).isEqualTo("""
+                if (!doc.containsKey('scores.ECOSCORE.value') || doc['scores.ECOSCORE.value'].size() == 0) { return 1; }
+                def current = params.versions.get(doc['vertical'].size() == 0 ? '' : doc['vertical'].value);
+                if (current == null) { return 0; }
+                int version = (!doc.containsKey('impactScoreMeta.methodologyVersion')
+                    || doc['impactScoreMeta.methodologyVersion'].size() == 0) ? 1 : (int) doc['impactScoreMeta.methodologyVersion'].value;
+                if (version != (int) current) { return 1; }
+                def revision = params.revisions.get(doc['vertical'].value);
+                if (revision == null) { return 0; }
+                for (def field : params.offersCounts.get(doc['vertical'].value)) {
+                    if (doc.containsKey(field) && doc[field].size() > 0 && doc[field].value > 0) { return 0; }
+                }
+                return doc.containsKey('impactScoreMeta.methodologyRevision')
+                    && doc['impactScoreMeta.methodologyRevision'].size() > 0
+                    && doc['impactScoreMeta.methodologyRevision'].value == revision ? 0 : 1;
+                """);
+        assertThat(script.params()).containsOnlyKeys("versions", "revisions", "offersCounts");
+        assertThat(script.params().get("versions").to(Map.class)).isEqualTo(Map.of("tv", 1, "oven", 2));
+    }
+
+    private static String json(JsonpSerializable query)
+    {
+        return JsonpUtils.toJsonString(query, new Jackson3JsonpMapper());
     }
 }

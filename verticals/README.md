@@ -492,13 +492,18 @@ EPREL group belongs to the vertical is never excluded (GOU-1700): an indoor unit
 FTXM35A, stays. A majority and not one title: one merchant writing "unite interieure" in the title of a complete
 air conditioner does not remove it, and the decision is stable since offer names accumulate (the 50 most recent).
 
+**Bundles (GOU-5910).** `bundleExclusionTerms` (`oven`) keeps the product in the vertical but excludes it, cause `bundle`,
+when strictly more than half of its distinct offer names sell another appliance with it (`ExclusionRules`,
+`ProductBundles`). EPREL does not lift it: the record is the one of the oven, the price the one of the bundle.
+
 **EPREL rule of a vertical (GOU-4202).** `eprelRequired: false` in the vertical YAML (`laptop`) keeps a product
 without EPREL label when it has a brand and a model, even without ImpactScore criterion; without criterion, no coverage
 is checked. The key wins over `v2.eprelRequired`. Absent (every other vertical), the ImpactScore configuration decides as
-before (`ExclusionRules`, `docs/impactscore/v2-design.md`). `lowCoverageExclusion: false` (`laptop` while hidden,
-GOU-4532) also keeps a product without EPREL label that the ImpactScore thresholds would not rate: no
-`missing_eprel_low_coverage`, the product stays not rated. Absent or `true`, the coverage rule applies; set it back to
-`true`, or remove it, when the vertical opens.
+before (`ExclusionRules`, `docs/impactscore/v2-design.md`). `lowCoverageExclusion: false` (no vertical today,
+`laptop` from GOU-4532 to GOU-5928) also keeps a product without EPREL label that the ImpactScore thresholds would not
+rate: no `missing_eprel_low_coverage`, the product stays not rated. Absent or `true`, the coverage rule applies. It is
+for a hidden vertical: remove it, and let a batch pass, before the vertical opens, else its unrated products are
+indexable until the next batch.
 
 **Icecat category rule (GOU-3919).** A vertical with `icecatCategoryRequired: true` (`laptop`) is dropped when
 Icecat files the product in another category than the `icecatCategoryId` of its matrix (151 "Laptops"): an
@@ -594,6 +599,34 @@ and run
 mvn --offline -pl verticals -am test -Dtest=TitleExclusionReplayTest -Dsurefire.failIfNoSpecifiedTests=false \
   -Dtitles.replay.input=/abs/path/export.json -Dtitles.replay.output=/abs/path/report.md
 ```
+
+## Vertical for unclassified products only (GOU-5623)
+
+`unclassifiedProductsOnly: true` in a vertical YAML (`monitor` only, `false` by default) makes its `matchingCategories`
+count only for a product that no other vertical takes. A monitor and a television share one EPREL group
+(`electronicdisplays`), and some merchant categories mix both: without this rule, a television with one row in a monitor
+category could leave `tv`, on EPREL or on a tie of votes.
+
+- **Two passes** (`VerticalsConfigService`, vote and historical rule). The first one ignores the vertical, as if its YAML
+  did not exist: its rows abstain. The second one reads it, only when the first gives no vertical.
+- **Tie**: in the second pass of the vote, as many rows for the vertical as against it give no vertical, whatever the
+  order of the rows. The historical rule still depends on that order, as for every vertical.
+- **Current vertical** (`TaxonomyRealTimeAggregationService`), when EPREL confirms it by its group:
+  - in another vertical (`tv`), a product without any matching category stays there, also against the categories of
+    `monitor`;
+  - in `monitor`, a product stays there although the first pass now gives `tv`: its EPREL record is only found by the
+    batch of `monitor`, after its classification. It leaves for `tv` only when its EPREL category is one that `tv`
+    admits (`TELEVISION`, not in its `excludedEprelCategories`). A record without category keeps it in `monitor`.
+    Without EPREL record, the rows alone decide at each aggregation.
+- **Invariant**: a product that has a vertical without `monitor`, from its rows or kept by EPREL, is never taken by
+  `monitor`. Proof:
+  `CategoryVoteTest#monitorTakesNoProductFromAnotherVertical`, on every fixture of `category-vote`, in both rules and
+  several orders of the categories (every one up to six rows, a sample beyond), and
+  `TaxonomyRealTimeAggregationServiceCategoryVoteTest#aMonitorStaysAMonitorOnceItsEprelRecordIsFound`.
+- **Consequence**: a real monitor already in `tv` stays there, where the EPREL category rule leaves it unrated, as
+  before.
+- A merchant category still belongs to one vertical only
+  (`VerticalYamlValidationTest#noMerchantCategoryOfMonitorIsClaimedByAnotherVertical`).
 
 ## Refine your choice (GOU-5126)
 
@@ -737,8 +770,10 @@ A vertical without a `PRIMARY` axis has no name and no line.
 **Vocabulary, in the vertical YAML** (`variants` block of `smartphones.yml`): generic words skipped before a name,
 optional and kept words by brand, the pattern of a clean manufacturer code, name suffixes, network words, measure and
 capacity units, plausible storage steps, largest memory, memory card and virtual memory words, colour phrases (shades)
-and their `COLOR`, `packWords` (phrases of a title that sells the phone with something else) and `followingWords` (words
-that may follow a name without changing the model). Any other word right after a name, in at least half of the titles of
+and their `COLOR`, `packWords` (phrases of a title that sells the phone with something else), `plusWords` (words after a
+`+` that do not make a pack: "+ eSIM"; any other word after a `+` that does not touch the word before it does, except a
+network, a memory, a memory card or a shade), `otherProductWords` (words that name another product wherever they are:
+"leitzphone", "factice") and `followingWords` (words that may follow a name without changing the model). Any other word right after a name, in at least half of the titles of
 a page that give a name, may be a missing suffix: the page is `UNPROVEN`, evidence `UNKNOWN_WORD`, a line of its own. The
 "Variant lines" log of the batch gives the number of these pages and the most frequent words. Add the word to `suffixes` when it
 names another model, to `followingWords` when it does not, to `shades` when it is a colour.
@@ -749,7 +784,8 @@ names another model, to `followingWords` when it does not, to `shades` when it i
   ("Galaxy S25", not "GALAXY S25"); `candidateKey`: vertical, brand and name.
 - `confidence`: `CONTRADICTED` when a title gives another storage or memory than the stored one, or when the stored
   storage is not a plausible step (12 GB is a memory); `UNPROVEN` when a title names another model, when an unknown word
-  follows the name, when storage is missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
+  follows the name, when at least half of the titles have a word of `otherProductWords` (evidence `OTHER_PRODUCT`), when
+  storage is missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
 - `lineKey` and `lineHead`: a line is one name and one storage, and one memory when the name comes with several
   (`onlyWhenSeveral`). A page that is not `CERTAIN` is a line of its own. The line head follows
   `ProductDuplicateGroups.MASTER_ORDER` with its stability rule (`lineHeadId`, `lineChallengerId`).
@@ -762,7 +798,9 @@ names another model, to `followingWords` when it does not, to `shades` when it i
 **Flags.** Names, proof and lines are computed whatever the flags; nothing reads them while they are off:
 
 - `variants.enabled` (vertical YAML, `false` in `_default.yml` and `smartphones.yml`): turns the variants on.
-  Today it only lets the batch carry the offers of the `SAME_PRODUCT` pages (`modelGroup.twins`, lot 1 code).
+  The batch then carries the offers of the `SAME_PRODUCT` pages (`modelGroup.twins`, lot 1 code), the product page
+  shows them with its own, and its answer carries `base.variants` (GOU-5764). The cards and counts of the category hold
+  one entry per line (GOU-5763, `front-api/README.md`, "One entry per line").
 - `variants.google` (`false`): sends the variants to Google (GOU-5765). The page of a line of two variant heads or more
   carries `base.productGroup`, which the frontend renders as a `ProductGroup` (`productGroupID` =
   `VariantLines.productGroupId`, 32 hexadecimal characters of the SHA-256 of the line key; `variesBy` color;
@@ -773,12 +811,12 @@ names another model, to `followingWords` when it does not, to `shades` when it i
   capacities keep their own. Every page of a line publishes the name of its line head (`VariantLines.lineName`). The
   CSS feed sends `item_group_id` and `color`, leaves out the non-head pages (`NOT_VARIANT_HEAD`) and sends their
   head with their offers, by the YAML flag only.
-- `variants.enabled-verticals` (api and front-api, same value, empty everywhere) turns a vertical on in one
-  environment; `variants.google-verticals` (front-api and ui, same value; `smartphones` in beta, empty in prod)
+- `variants.enabled-verticals` (api and front-api, same value; `smartphones` in beta, empty in prod) turns a vertical on
+  in one environment; `variants.google-verticals` (front-api and ui, same value; `smartphones` in beta, empty in prod)
   likewise for the page and the sitemap, not for the CSS feed. `BrandCriteriaVerticalsParityTest` checks both
   lists. An unknown vertical in the api list stops the startup.
 - The lot 1 readers (lists, near model, Google CSS feed, page) stay off for `smartphones`, which
-  `SameProductGroups` never concerns; the brand top keeps the pages of a line apart.
+  `SameProductGroups` never concerns; the brand top keeps one page per named model, once the variants are on.
 
 **Line summary and variants (GOU-5760, `VariantSummaries`, model).** The batch also stores, from the pages of the
 named model:
@@ -795,7 +833,9 @@ A fresh offer is valid now and seen in the last `maxOfferAge`, as for the twins.
 (`TwinOffersSweepService`, every 10 minutes) recomputes both for the verticals that `variants.enabled` or
 `variants.enabled-verticals` turns on, and writes a page only when a value changed or an expiry is near; its
 script does nothing when the line of the page changed since the read. In front-api, `ProductVariantsService` reads
-them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. No page calls it yet.
+them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. The product page calls it
+once, for `base.productGroup` and `base.variants`. Its `card` gives the lists the line of a head from the stored summary,
+without that read.
 
 **Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
 unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product,

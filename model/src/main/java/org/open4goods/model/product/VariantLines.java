@@ -80,6 +80,9 @@ public final class VariantLines {
 	/** Evidence name of a word after the name that the vocabulary does not know: maybe another model. */
 	static final String UNKNOWN_WORD = "UNKNOWN_WORD";
 
+	/** Evidence name of a word that names another product, wherever it is in the title. */
+	static final String OTHER_PRODUCT = "OTHER_PRODUCT";
+
 	private static final Market MASTER_MARKET = Market.FR;
 
 	private static final Comparator<Product> BY_ID = Comparator.comparing(Product::getId,
@@ -326,6 +329,60 @@ public final class VariantLines {
 			return name;
 		}
 		return variantIds.stream().map(names).filter(StringUtils::isNotBlank).findFirst().orElse(null);
+	}
+
+	/**
+	 * Start of the line keys of the proven pages of a vertical; the key of a page alone on its line is its GTIN.
+	 *
+	 * @param verticalId vertical id
+	 * @return the prefix, to tell in Elasticsearch the lines of the vertical from those a page brought from another one
+	 */
+	public static String lineKeyPrefix(String verticalId) {
+		return verticalId + ProductDuplicateGroups.KEY_SEPARATOR;
+	}
+
+	/**
+	 * Memory that tells the line of a page from another one of the same model and storage: the stored one, else the one
+	 * its titles agree on.
+	 *
+	 * @param group link of the page
+	 * @return the memory of its line key, in the unit of the axis; {@code null} when the key holds none
+	 */
+	public static Double lineMemory(ProductModelGroup group) {
+		String model = group.getCandidateKey() + ProductDuplicateGroups.KEY_SEPARATOR;
+		String key = group.getLineKey();
+		String memory = key == null || !key.startsWith(model) ? ""
+				: StringUtils.substringAfter(key.substring(model.length()), ProductDuplicateGroups.KEY_SEPARATOR);
+		return memory.isEmpty() ? null : Double.valueOf(memory);
+	}
+
+	/**
+	 * Whether a variant stored on a page is a product of the line of that page.
+	 *
+	 * @param group   link of the page
+	 * @param variant one of its {@link ProductModelGroup#getVariants()}
+	 * @return {@code true} for the variants of the same line, or for the page itself when it is alone on its line
+	 */
+	public static boolean isInLine(ProductModelGroup group, VariantList.Variant variant) {
+		String key = group.getLineKey();
+		if (key == null || group.getConfidence() != Confidence.CERTAIN || variant.storage() == null
+				|| !key.startsWith(group.getCandidateKey() + ProductDuplicateGroups.KEY_SEPARATOR)) {
+			// A barcode may have lost its leading zeros on one side only
+			return key != null && variant.gtin() != null
+					&& StringUtils.stripStart(key, "0").equals(StringUtils.stripStart(variant.gtin(), "0"));
+		}
+		String storage = group.getCandidateKey() + ProductDuplicateGroups.KEY_SEPARATOR + format(variant.storage());
+		return key.equals(storage) || variant.memory() != null
+				&& key.equals(storage + ProductDuplicateGroups.KEY_SEPARATOR + format(variant.memory()));
+	}
+
+	/**
+	 * @param vertical vertical, may be {@code null}
+	 * @return the key of the colour attribute that {@link LineSummary#colors()} holds, {@code null} without one
+	 */
+	public static String colourAttribute(VerticalConfig vertical) {
+		Axes axes = axes(vertical);
+		return axes == null ? null : axes.colour();
 	}
 
 	/** The axes of the vertical, {@code null} without a primary axis. */
@@ -581,6 +638,11 @@ public final class VariantLines {
 			evidence.add(unknown);
 			disputed = true;
 		}
+		Evidence otherProduct = otherProduct(titles, rawTitles);
+		if (otherProduct != null) {
+			evidence.add(otherProduct);
+			disputed = true;
+		}
 		return new Named(key, cased.getOrDefault(key, written.getOrDefault(key, key)), disputed, evidence);
 	}
 
@@ -599,6 +661,20 @@ public final class VariantLines {
 		String citing = IntStream.range(0, titles.size()).filter(i -> word.equals(titles.get(i).unknown()))
 				.mapToObj(rawTitles::get).findFirst().orElseThrow();
 		return new Evidence(EvidenceKind.TITLE, UNKNOWN_WORD, citing, word, null);
+	}
+
+	/**
+	 * A word that names another product ({@code Leitzphone}, {@code Factice}) in at least half of the titles of the
+	 * page; {@code null} otherwise.
+	 */
+	private static Evidence otherProduct(List<Reading> titles, List<String> rawTitles) {
+		List<Integer> citing = IntStream.range(0, titles.size()).filter(i -> titles.get(i).other() != null).boxed()
+				.toList();
+		if (citing.isEmpty() || citing.size() * 2 < titles.size()) {
+			return null;
+		}
+		int first = citing.getFirst();
+		return new Evidence(EvidenceKind.TITLE, OTHER_PRODUCT, rawTitles.get(first), titles.get(first).other(), null);
 	}
 
 	/** Words by decreasing count, then in alphabetical order. */

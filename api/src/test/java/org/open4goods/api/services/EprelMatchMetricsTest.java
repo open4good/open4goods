@@ -66,6 +66,18 @@ class EprelMatchMetricsTest {
 	}
 
 	@Test
+	void countsTheMatchesByMerchantReference() {
+		Product byMerchant = product(1001L, "A", "m1", 1, eprel(9L));
+		byMerchant.getDatasourceCodes().put(Product.EPREL_MERCHANT_REFERENCE_CODE, 2400001L);
+
+		EprelMatchMetrics.Result r = EprelMatchMetrics.measure(List.of(byMerchant,
+				product(1003L, "A", "m3", 1, eprel(1003L))));
+
+		assertThat(r.matched()).isEqualTo(2);
+		assertThat(r.byMerchant()).isEqualTo(1);
+	}
+
+	@Test
 	void noEligibleProductGivesRateZeroWithoutFailing() {
 		assertThat(EprelMatchMetrics.measure(List.of()).rate()).isZero();
 	}
