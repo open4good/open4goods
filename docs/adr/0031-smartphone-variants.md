@@ -43,6 +43,9 @@ A smartphone model is its brand and the **commercial name** its offer titles giv
   A known colour phrase after the name wins over a suffix: "Realme 16 Air White" is a Realme 16. A number followed by
   a unit (`Go`, `mAh`, `MP`, `Hz`) is a measure, not a name. Family words that stay in the name (`Redmi Note`, `Edge`, `Razr`) are part of it. Accents,
   case and punctuation do not count; letters glued to digits are split (`THINKPHONE25`).
+  A colour or a generic word of four letters or more glued after the digits of a name is split from it, and so is the
+  brand or an optional family word glued before it: `17ULTRANOIR` is a 17 Ultra, `GALAXYS25VERT` an S25 (GOU-5974).
+  Anything else glued there stays a part of the model (`GALAXYS25FE`).
 - **Suffixes change the phone.** `S25`, `S25+`, `S25 Ultra`, `S25 Edge` and `S25 FE` are five models.
   `+` and `Plus` after the name are one suffix: `S25+` and `S25 Plus` have the same key (GOU-5850).
   A `+` glued to the network word is not a suffix: "S25 5G+coque" is an S25 (GOU-5950).
@@ -57,6 +60,9 @@ A smartphone model is its brand and the **commercial name** its offer titles giv
   stays one of the `followingWords`: an ordinary Xiaomi 17 Ultra cites it.
 - **Capacities.** A number without a unit counts next to another capacity: "8/256", "8+256 Go" and "16Go/512" (memory
   16, storage 512).
+  A capacity that is neither a storage step (`plausibleStorage`) nor a multiple of the largest one (2 TB) is never a
+  storage (GOU-5974). Up to `maxMemory` it is a memory. Up to `maxExtendedMemory` it is an **extended memory**, the
+  memory with its virtual part: "36 Go", "(12+24) Go", "48 Go RAM". Above, it says nothing ("1524GB").
 - **Network.** `5G` or `4G` is part of the name only where both versions exist under the same name in the vertical
   (Redmi Note 14 4G and 5G, Galaxy A16). Elsewhere it is dropped ("moto g35" and "moto g35 5G" are one name). Where both
   exist, a title without it gives no name.
@@ -134,9 +140,17 @@ A page that meets both an `UNPROVEN` rule and a `CONTRADICTED` rule is `CONTRADI
 `UNPROVEN`, which wins over `CERTAIN`. Example: C17 Mini 6927391706042, titles "64 Go" and "1 To", stored 1,024 GB:
 two storages (`UNPROVEN`) and one that differs from the stored one (`CONTRADICTED`), so `CONTRADICTED`.
 
-- **Same product** (`SAME_PRODUCT`, ADR 0027) inside a line needs, in addition: the same memory, a known and equal
-  shade. Joined pages carry their twins' offers by the code of lot 1. Two pages of a line with different shades, or a
-  shade unknown on one, stay `VARIANT` of each other. Two guards (GOU-5850):
+A capacity that is no storage never contradicts the storage, and an extended memory never contradicts the memory
+(GOU-5974). Two storage steps in the titles still do, also when the smaller one is 16 or 32 GB ("32 Go + 256 Go").
+When the titles of a page only give an extended memory, the page takes the memory of the certain pages of its model and
+storage it can come from: "36 Go" joins the 12 GB phone. The extended memory must be a whole multiple of that memory, at
+most four times it. Without exactly one such memory, the extended memory tells the line itself: 36 GB and 48 GB of one
+storage may be two phones, so they stay apart.
+
+- **Same product** (`SAME_PRODUCT`, ADR 0027) inside a line needs, in addition: the same memory, written the same
+  way ("36 Go" is not proof of a "12 Go" phone), and a known and equal shade. Joined pages carry their twins' offers by
+  the code of lot 1. Two pages of a line with different shades, or a shade unknown on one, stay `VARIANT` of each
+  other. Two guards (GOU-5850):
   - **Contradicted shade.** When the colour of the shade read differs from the stored `COLOR`, the shade is unknown. No
     tolerance, not even grey and silver: a doubt keeps the pages apart. Without a stored `COLOR`, nothing changes.
   - **Packs.** A page with a pack phrase (`packWords`: "pack", "montre", "+ coque"...) in at least half of its titles is

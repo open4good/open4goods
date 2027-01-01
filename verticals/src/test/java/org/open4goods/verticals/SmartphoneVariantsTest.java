@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -581,6 +582,106 @@ class SmartphoneVariantsTest {
 
 		assertThat(List.of(right, wrong, camera)).extracting(page -> page.getModelGroup().getConfidence())
 				.containsExactly(Confidence.CERTAIN, Confidence.CONTRADICTED, Confidence.CERTAIN);
+	}
+
+	/** GOU-5974: a capacity that is no storage step is a memory, or a memory with its virtual part; never a storage. */
+	@Test
+	void aCapacityThatIsNoStorageStepDoesNotContradictTheStorage() {
+		Map<String, Integer> storages = new LinkedHashMap<>();
+		storages.put("Oukitel WP62 5G 36Go + 512Go", 512);
+		storages.put("Oukitel WP62 5G 24GO+256GO", 256);
+		storages.put("Oukitel WP62 5G (12+36)Go+256Go", 256);
+		storages.put("Oukitel WP62 5G 36(12+24)+512Go", 512);
+		storages.put("Oukitel WP62 5G (16+32)Go + 512Go", 512);
+		storages.put("Oukitel WP62 5G Android 1524GB+512GB", 512);
+		storages.put("Oukitel WP62 5G 512Go ROM 6.6\" 48 Go RAM", 512);
+		storages.put("Oukitel WP62 5G 32 Go RAM 512 Go", 512);
+
+		storages.forEach((title, storage) -> {
+			ProductModelGroup group = alone("OUKITEL", storage, title);
+			assertThat(group.getConfidence()).as(title).isEqualTo(Confidence.CERTAIN);
+			assertThat(group.getCandidateKey()).as(title).isEqualTo("smartphones|OUKITEL|WP62");
+		});
+	}
+
+	/** GOU-5974: two storage steps stay a contradiction, also when the smaller one could be a memory. */
+	@Test
+	void twoStorageStepsStayAContradiction() {
+		for (String title : List.of("Samsung Galaxy S25 256 Go 512 Go", "Samsung Galaxy S25 256 Go + 512 Go",
+				"Samsung Galaxy S25 32 Go + 256 Go", "Samsung Galaxy S25 32 Go 256 Go", "Samsung Galaxy S25 2 To 256 Go")) {
+			assertThat(alone("SAMSUNG", 256, title).getConfidence()).as(title).isNotEqualTo(Confidence.CERTAIN);
+		}
+		for (String title : List.of("Samsung Galaxy S25 512 Go", "Samsung Galaxy S25 16 Go", "Samsung Galaxy S25 32 Go",
+				"Samsung Galaxy S25 2 To")) {
+			assertThat(alone("SAMSUNG", 256, title).getConfidence()).as(title).isEqualTo(Confidence.CONTRADICTED);
+		}
+		assertThat(alone("SAMSUNG", 256, "Samsung Galaxy S25 16 Go", "Samsung Galaxy S25 256 Go").getConfidence())
+				.isEqualTo(Confidence.CONTRADICTED);
+		assertThat(alone("SAMSUNG", 256, "Samsung Galaxy S25 32 Go", "Samsung Galaxy S25 256 Go").getConfidence())
+				.isEqualTo(Confidence.CONTRADICTED);
+	}
+
+	/** GOU-5974: "36 Go" is the "12 Go" phone with virtual memory: one line, but no proof that it is the same product. */
+	@Test
+	void anExtendedMemoryJoinsTheOnlyMemoryItCanComeFrom() {
+		Product real = phone(6221300289252L, "OUKITEL", 512, 12, "Oukitel WP62 12 Go 512 Go Noir");
+		Product total = phone(9344458581393L, "OUKITEL", 512, null, "Oukitel WP62 36Go + 512Go Noir");
+		Product sum = phone(8806095800070L, "OUKITEL", 512, null, "Oukitel WP62 (12+24)Go + 512Go Noir");
+
+		assign(real, total, sum);
+
+		assertThat(List.of(real, total, sum)).extracting(page -> page.getModelGroup().getLineKey())
+				.containsOnly("smartphones|OUKITEL|WP62|512");
+		assertThat(total.getModelGroup().getRelation()).isNotEqualTo(Relation.SAME_PRODUCT);
+		assertThat(sum.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
+	}
+
+	/** GOU-5974: without one memory they can both come from, 36 GB and 48 GB may be two phones. */
+	@Test
+	void twoExtendedMemoriesWithoutARealOneStayApart() {
+		Product first = phone(6221300289252L, "OUKITEL", 512, null, "Oukitel WP62 36Go + 512Go Noir");
+		Product second = phone(9344458581393L, "OUKITEL", 512, null, "Oukitel WP62 48Go + 512Go Noir");
+		// 30 is no multiple of 12, and 36 is more than four times 8
+		Product twelve = phone(8806095800071L, "OUKITEL", 256, 12, "Oukitel WP62 12 Go 256 Go Noir");
+		Product thirty = phone(8806095800072L, "OUKITEL", 256, null, "Oukitel WP62 30Go + 256Go Noir");
+		Product eight = phone(8806095800073L, "OUKITEL", 128, 8, "Oukitel WP62 8 Go 128 Go Noir");
+		Product forty = phone(8806095800074L, "OUKITEL", 128, null, "Oukitel WP62 40Go + 128Go Noir");
+
+		assign(first, second, twelve, thirty, eight, forty);
+
+		assertThat(List.of(first, second, twelve, thirty, eight, forty))
+				.extracting(page -> page.getModelGroup().getLineKey()).doesNotHaveDuplicates();
+	}
+
+	/** GOU-5974: a common word or a colour, before the name or glued to it, is not a part of the model. */
+	@Test
+	void aCommonWordOrAShadeGluedToTheNameIsNotAModel() {
+		assertName("ONEPLUS", "NORD6", "OnePlus Smartphones Nord 6 256 Go");
+		assertName("APPLE", "18PROMAX", "Apple Série 18 Pro Max 256 Go");
+		assertName("ALCATEL", "FLAT3C", "Alcatel Pas Cher FLAT 3C 256 Go");
+		assertName("SAMSUNG", "S25", "Samsung GALAXYS25VERT 256 Go");
+		assertName("XIAOMI", "17ULTRA", "Xiaomi 17ULTRANOIR 256 Go");
+		assertName("XIAOMI", "17ULTRA", "Xiaomi 17 Ultra Noir 256 Go");
+	}
+
+	/** GOU-5974: what is glued and is in no list stays a part of the model. */
+	@Test
+	void aModelSuffixGluedToTheNameStays() {
+		assertName("SAMSUNG", "S25FE", "Samsung GALAXYS25FE 256 Go");
+		assertName("SAMSUNG", "S25ULTRA", "Samsung GALAXYS25ULTRA 256 Go");
+		assertName("XIAOMI", "17PRO", "Xiaomi 17PRO 256 Go");
+		assertName("XIAOMI", "REDMINOTE15PRO", "Xiaomi REDMINOTE15PRO 256 Go");
+	}
+
+	private static void assertName(String brand, String key, String title) {
+		assertThat(alone(brand, 256, title).getCandidateKey()).as(title).isEqualTo("smartphones|" + brand + "|" + key);
+	}
+
+	/** Model group of a page alone in its line. */
+	private static ProductModelGroup alone(String brand, int storage, String... titles) {
+		Product page = phone(8806095800075L, brand, storage, null, titles);
+		assign(page);
+		return page.getModelGroup();
 	}
 
 	/** Relation of a page next to a page of the bare phone with the same storage and memory. */

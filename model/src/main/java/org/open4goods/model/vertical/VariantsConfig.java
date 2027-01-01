@@ -54,6 +54,9 @@ public class VariantsConfig {
 	/** Largest memory: in {@code 8 + 256} or {@code 8/256}, the first value is a memory up to it. */
 	private Double maxMemory;
 
+	/** Largest memory with its virtual part: {@code 36 Go}, {@code 12 + 24 Go}. Above it, a capacity says nothing. */
+	private Double maxExtendedMemory;
+
 	/** Words after a capacity, or just before it, that make it a memory: {@code RAM}. */
 	private List<String> memoryWords = new ArrayList<>();
 
@@ -219,6 +222,14 @@ public class VariantsConfig {
 
 	public void setMaxMemory(Double maxMemory) {
 		this.maxMemory = maxMemory;
+	}
+
+	public Double getMaxExtendedMemory() {
+		return maxExtendedMemory;
+	}
+
+	public void setMaxExtendedMemory(Double maxExtendedMemory) {
+		this.maxExtendedMemory = maxExtendedMemory;
 	}
 
 	public List<String> getMemoryWords() {
