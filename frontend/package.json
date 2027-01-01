@@ -80,7 +80,7 @@
     "@nuxtjs/sitemap": "8.6.2",
     "@openapitools/openapi-generator-cli": "2.45.0",
     "@playwright/test": "1.66.1",
-    "@shikijs/engine-oniguruma": "4.8.2",
+    "@shikijs/engine-oniguruma": "4.8.3",
     "@types/markdown-it": "14.2.0",
     "@typescript-eslint/parser": "8.77.0",
     "@vite-pwa/nuxt": "1.1.1",
