@@ -29,7 +29,9 @@ const PAGES: ReadonlyArray<{
     sheets: ['styles-core'],
     inlineSheets: ['styles-reading'],
   },
-  { path: '/', sheets: ['styles-core', 'styles-content'] },
+  // Off the sheet of the other content pages (GOU-5948).
+  { path: '/', sheets: ['styles-core', 'styles-home'] },
+  { path: '/blog', sheets: ['styles-core', 'styles-content'] },
   {
     path: '/televiseurs',
     sheets: ['styles-core', 'styles-category', 'styles-listing'],

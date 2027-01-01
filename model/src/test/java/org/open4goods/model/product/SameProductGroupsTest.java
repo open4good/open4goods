@@ -103,6 +103,26 @@ class SameProductGroupsTest {
 		assertThat(report).isEqualTo(new SameProductGroups.Report(2, 0, 0, 0, 1, 2));
 	}
 
+	/**
+	 * GOU-5878: 8 kg, 9 kg and no capacity. The last one joins whichever is judged first, and the report counts the group;
+	 * a capacity on every page, or a pair to keep apart, leaves no such choice.
+	 */
+	@Test
+	void aPageThatCouldJoinEitherOfTwoPagesMakesTheGroupAmbiguous() {
+		String title = "Lave-linge WFQP901418VM";
+		Product first = sold(A, "WFQP901418VM", 400, title + " 8 kg");
+		Product second = sold(B, "WFQP901418VM", 400, title + " 9 kg");
+		Product silent = sold(C, "WFQP901418VM", 400, title);
+
+		assertThat(judge(SameProductCorrections.NONE, first, second, silent).ambiguous()).isEqualTo(1);
+		assertJoined(first, silent);
+		assertThat(judge(SameProductCorrections.NONE, first, second).ambiguous()).isZero();
+		assertThat(judge(SameProductCorrections.NONE, first, silent).ambiguous()).isZero();
+		assertThat(judge(SameProductCorrections.NONE, first, second, sold(C, "WFQP901418VM", 400, title + " 8 kg"))
+				.ambiguous()).isZero();
+		assertThat(judge(corrections(Decision.SEPARATE, B, C), first, second, silent).ambiguous()).isZero();
+	}
+
 	// Measures
 
 	@ParameterizedTest(name = "{0} / {1} -> {2}")

@@ -124,6 +124,9 @@ import tools.jackson.databind.json.JsonMapper;
  * <ul>
  * <li>{@code export-date} (required), {@code scale-source} (required): the data, written in the file;</li>
  * <li>{@code scale-provisional}, {@code true} by default: {@code false} for a production export only;</li>
+ * <li>{@code score-by-model}: verticals, comma separated, whose pages of one proven model give one value per criterion
+ * and count once ({@code impactscore.score-by-model-verticals}, GOU-5878). The export must hold the {@code modelGroup} of
+ * every page, those without offers included;</li>
  * <li>{@code low-value-rule}: {@code P25} by default, {@code WORST_QUARTER_MEAN} or {@code P25_ELSE_MEAN};</li>
  * <li>{@code v3-params}: as {@code params}, for the fields of the {@code v3} block.</li>
  * </ul>
@@ -242,6 +245,7 @@ class ImpactScoreSimulationTest {
 			Path scales, Path output) throws Exception {
 		ImpactScoreConfig config = vertical.getImpactScoreConfig();
 		List<Product> cohort = new ArrayList<>();
+		List<Product> pages = new ArrayList<>();
 		try (BufferedReader reader = new BufferedReader(new InputStreamReader(
 				new GZIPInputStream(Files.newInputStream(file), 1 << 16), StandardCharsets.UTF_8), 1 << 20)) {
 			String line;
@@ -250,14 +254,23 @@ class ImpactScoreSimulationTest {
 					continue;
 				}
 				Product product = read(line, vertical);
-				boolean offers = product.getOffersCount() != null && product.getOffersCount() > 0;
-				if (offers && !ExclusionRules.evaluate(product, vertical).excluded()) {
+				if (ExclusionRules.evaluate(product, vertical).excluded()) {
+					continue;
+				}
+				product.setExcluded(false);
+				pages.add(product);
+				if (product.getOffersCount() != null && product.getOffersCount() > 0) {
 					cohort.add(product);
 				}
 			}
 		}
+		// The proof is the one of the last batch before the export, stored on each page; without offers, a page only gives
+		// its values
+		ImpactScoreModels models = Set.of(System.getProperty("impactscore.simulation.score-by-model", "").split(","))
+				.contains(vertical.getId()) ? ImpactScoreModels.of(pages, vertical) : ImpactScoreModels.NONE;
 
-		ImpactScoreScaleGenerator.Generated generated = ImpactScoreScaleGenerator.generate(cohort, vertical, origin);
+		ImpactScoreScaleGenerator.Generated generated = ImpactScoreScaleGenerator.generate(cohort, models, vertical,
+				origin);
 		Path scaleFile = scales.resolve(vertical.getId() + ".v3.yml");
 		Files.writeString(scaleFile, ImpactScoreScaleGenerator.yaml(generated.scale(), scaleCommand()));
 		config.setScale(serialisation.fromYaml(Files.readString(scaleFile), ImpactScoreScale.class));
@@ -265,7 +278,7 @@ class ImpactScoreSimulationTest {
 		config.refreshScaleRevision(vertical.getAttributesConfig());
 
 		aggregationFacadeService(Files.createTempDirectory("impactscore-simulation"), brandService(Map.of()))
-				.getScoringAggregator().score(cohort, vertical);
+				.getScoringAggregator(models).score(cohort, vertical);
 		List<String> keys = generated.criteria().stream().map(ImpactScoreScaleGenerator.CriterionReport::criterion).toList();
 		List<String> lines = new ArrayList<>();
 		lines.add("id,brand,model,v3_status,v3_reason,v3_coverage,v3_real,v3_total,v3_value,v3_position,v3_count,"
@@ -289,8 +302,8 @@ class ImpactScoreSimulationTest {
 		generated.criteria().stream().filter(ImpactScoreScaleGenerator.CriterionReport::p25IsBest)
 				.forEach(c -> LOGGER.warn("{} {} : p25 equals the best known note, {} ({} known, {} unknown)", vertical.getId(),
 						c.criterion(), c.bestKnown(), c.known(), c.unknown()));
-		LOGGER.info("Version 3 of {} : cohort {}, rated {}, scale {}", vertical.getId(), cohort.size(),
-				generated.scale().getRatedCount(), config.getScaleRevision());
+		LOGGER.info("Version 3 of {} : cohort {}, {} models of {} pages, rated {}, scale {}", vertical.getId(),
+				cohort.size(), models.size(), models.pageCount(), generated.scale().getRatedCount(), config.getScaleRevision());
 		return generated.criteria().stream().map(c -> String.join(",", vertical.getId(), c.criterion(), str(c.weight()),
 				str(c.min()), str(c.max()), str(c.lowValue()), str(c.p25()), str(c.bestKnown()), str(c.known()),
 				str(c.unknown()), str(c.notApplicable()), str(c.p25IsBest()))).toList();
@@ -302,7 +315,7 @@ class ImpactScoreSimulationTest {
 				"  mvn -pl api -am test -Dtest='ImpactScoreSimulationTest#simulateV3' -Dsurefire.failIfNoSpecifiedTests=false",
 				"    -Dimpactscore.simulation.input=<folder of the exports> -Dimpactscore.simulation.scales=<this folder>"));
 		for (String name : List.of("export-date", "scale-source", "scale-provisional", "low-value-rule", "reparse",
-				"params", "v3-params")) {
+				"score-by-model", "params", "v3-params")) {
 			String value = System.getProperty("impactscore.simulation." + name, "");
 			if (!value.isBlank()) {
 				command.add("    -Dimpactscore.simulation." + name + "="

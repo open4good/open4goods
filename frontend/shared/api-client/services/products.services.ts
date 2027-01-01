@@ -50,7 +50,8 @@ export const useProductService = (edition: Edition) => {
 
   const getProductByGtin = async (
     gtin: string | number,
-    joinedOffers = false
+    joinedOffers = false,
+    signal?: AbortSignal
   ): Promise<ProductDto> => {
     const parsedGtin =
       typeof gtin === 'number' ? gtin : Number.parseInt(gtin, 10)
@@ -60,11 +61,14 @@ export const useProductService = (edition: Edition) => {
     }
 
     try {
-      return await resolveApi().product({
-        gtin: parsedGtin,
-        edition,
-        ...(joinedOffers && { joinedOffers }),
-      })
+      return await resolveApi().product(
+        {
+          gtin: parsedGtin,
+          edition,
+          ...(joinedOffers && { joinedOffers }),
+        },
+        signal && { signal }
+      )
     } catch (error) {
       console.error('Error fetching product:', error)
       throw error

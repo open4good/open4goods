@@ -30,8 +30,25 @@ public class EcoScoreRanking {
 	// The better item id in the specialisation (item just after)
 	private String specializedBetter;
 
-	
-	
+	/**
+	 * @return another instance with the same values
+	 */
+	public EcoScoreRanking copy() {
+		EcoScoreRanking copy = new EcoScoreRanking();
+		copy.globalPosition = globalPosition;
+		copy.globalCount = globalCount;
+		copy.globalBest = globalBest;
+		copy.globalBetter = globalBetter;
+		copy.reservedCount = reservedCount;
+		copy.scorePosition = scorePosition;
+		copy.scoreWorse = scoreWorse;
+		copy.specializedPosition = specializedPosition;
+		copy.specializedCount = specializedCount;
+		copy.specializedBest = specializedBest;
+		copy.specializedBetter = specializedBetter;
+		return copy;
+	}
+
 	/**
 	 * Whether the product holds one of the reserved places of its vertical (GOU-5744).
 	 *

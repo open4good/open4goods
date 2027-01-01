@@ -42,6 +42,12 @@ weights they keep their last score, except in a vertical listed in
 `impactscore.score-without-offers-verticals` (section 9). `batch-timings.log`
 gives the number of products rescored and the number no longer rated.
 
+In a vertical in version 3 listed in `impactscore.score-by-model-verticals`, none
+by default, the batch then proves the same products and scores again, with one
+value per criterion, one score and one position per model (GOU-5878,
+[`v3-design.md`](impactscore/v3-design.md), section 10). The checks below see the
+second scores only.
+
 After scoring:
 
 - excluded products and products unmatched from the vertical lose all their

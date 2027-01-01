@@ -455,13 +455,16 @@ const homeCategories = async ({ page, theme }: Visit) => {
 // Dark A complete (docs/design/mode-sombre.md, choices 2 and 4, GOU-3893)
 
 // Light surfaces kept on purpose: the action colour (couleurs.md rule 2), the white frame of product photos
-// (mockup `carte-produit.html`), note pastilles and score bars, and loaders.
+// (mockup `carte-produit.html`), note pastilles and score bars, loaders, and on the "Vitrine" home page the arrow of the
+// EU energy label and the price marker (GOU-5946).
 const KEPT_LIGHT = [
   '.product-card__media-wrapper',
   '.product-gallery-wrapper',
   '.impact-score-note__dot',
   '.impact-score-panel__fill',
   '.v-progress-linear',
+  '.vitrine-product__energy',
+  '.vitrine-product__gauge > span',
 ].join(', ')
 
 const { themes: COLOUR_ROLES } = JSON.parse(

@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -30,6 +31,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 
@@ -42,10 +44,12 @@ import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.BrandReliabilityFlag;
 import org.open4goods.api.config.yml.ImpactScoreGuardProperties;
+import org.open4goods.api.config.yml.SameProductSettings;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.ImpactScoreBatchGuard;
+import org.open4goods.api.services.ImpactScoreHistoryIndexer;
 import org.open4goods.api.services.ImpactScoreHistoryWriter;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
@@ -64,11 +68,16 @@ import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.attribute.ValueProvenance;
+import org.open4goods.model.impactscore.ImpactScoreHistory;
 import org.open4goods.model.impactscore.ImpactScoreSnapshot;
+import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.model.rating.Cardinality;
@@ -82,6 +91,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
+import org.open4goods.services.productrepository.impactscore.ImpactScoreHistoryRepository;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -92,6 +102,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -125,6 +137,8 @@ class ImpactScoreRealVerticalsTest {
     private static final long V3_WITHOUT_OFFERS = 10_000L;
     private static final long V3_RATED_WITHOUT_OFFERS = 20_000L;
     private static final long V3_EXTREME = 9999L;
+    /** First id of the pages of {@link #modelPage}, ten per model. */
+    private static final long MODEL = 4_000_000_000_000L;
 
     /**
      * ImpactScore, rank and position of {@link #products(VerticalConfig)} on every real vertical, recorded with the
@@ -1268,7 +1282,8 @@ class ImpactScoreRealVerticalsTest {
             throws Exception {
         Map<String, AppliedScale> scales = aggregationFacadeService(folder).getScoringAggregator().score(cohort, vertical);
         new ImpactScoreHistoryWriter(folder.resolve("history"), null, null,
-                Clock.fixed(Instant.parse("2027-01-" + day + "T10:00:00Z"), ZoneOffset.UTC)).write(vertical, cohort, scales);
+                Clock.fixed(Instant.parse("2027-01-" + day + "T10:00:00Z"), ZoneOffset.UTC)).write(vertical, cohort, scales,
+                ImpactScoreModels.NONE);
         return JsonMapper.builder().build()
                 .readTree(folder.resolve("history/" + vertical.getId() + "/2027-01-" + day + ".scale.json").toFile())
                 .get("scaleId").asString();
@@ -1457,8 +1472,8 @@ class ImpactScoreRealVerticalsTest {
                         .toList());
     }
 
-    /** The whole product, as the batch queues it for indexation, whatever the order of its maps. */
-    private static String stored(Product product) {
+    /** The whole product, or a part of it, as the batch queues it for indexation, whatever the order of its maps. */
+    private static String stored(Object product) {
         JsonMapper json = JsonMapper.builder()
                 .enable(tools.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
         try {
@@ -1588,6 +1603,503 @@ class ImpactScoreRealVerticalsTest {
         });
     }
 
+    /** The verticals that {@code impactscore.score-by-model-verticals} accepts, in version 3. */
+    static Stream<VerticalConfig> modelScoreVerticals() throws Exception {
+        List<VerticalConfig> accepted = version3Verticals()
+                .filter(vertical -> !Set.of("air-conditioner", "smartphones").contains(vertical.getId())).toList();
+        assertThat(accepted).hasSize(7);
+        return accepted.stream();
+    }
+
+    /**
+     * GOU-5878: a model per criterion, whose first page lacks it and whose second page knows everything. In a vertical
+     * scored by model, each page gets the score of a page that knows everything, all pages of a model hold one position
+     * and count once, and the other products keep their score. The joined view, the attributes and the proof are those
+     * of a batch that scores page by page; a second batch changes nothing.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("modelScoreVerticals")
+    void thePagesOfOneModelShareOneScoreAndOnePosition(VerticalConfig vertical, @TempDir Path folder) throws Exception {
+        List<String> criteria = new ArrayList<>(
+                new TreeSet<>(vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet()));
+        List<Product> alone = modelsPerCriterion(vertical, criteria);
+        List<Product> byModel = modelsPerCriterion(vertical, criteria);
+
+        batchModels(vertical, folder.resolve("alone"), alone, Set.of(), Set.of());
+        batchModels(vertical, folder.resolve("by-model"), byModel, Set.of(vertical.getId()), Set.of());
+
+        for (int i = 0; i < alone.size(); i++) {
+            assertThat(proof(byModel.get(i))).as("the proof of %s", alone.get(i).getId()).isEqualTo(proof(alone.get(i)));
+        }
+        Map<Long, Product> on = byId(byModel);
+        Map<Long, Product> off = byId(alone);
+        double complete = on.get(3000L).ecoscore().getValue();
+        assertThat(complete).isEqualTo(off.get(3000L).ecoscore().getValue());
+        int changed = 0;
+        for (int i = 0; i < criteria.size(); i++) {
+            String criterion = criteria.get(i);
+            Product without = on.get(MODEL + 10L * i);
+            Product knowing = on.get(MODEL + 10L * i + 1);
+            assertThat(without.getModelGroup().getGtins()).as(criterion)
+                    .containsExactly(without.gtin(), knowing.gtin());
+            assertThat(without.ecoscore().getValue()).as("score without %s", criterion).isEqualTo(complete);
+            assertThat(knowing.ecoscore().getValue()).as("score with %s", criterion).isEqualTo(complete);
+            assertThat(stored(without.getRanking())).as(criterion).isEqualTo(stored(knowing.getRanking()));
+            assertThat(without.ecoscore().getRanking()).isEqualTo(knowing.ecoscore().getRanking());
+            assertThat(without.getScores().get(criterion).getMetadatas()).as(criterion)
+                    .containsEntry(Score.TWIN_GTIN_METADATA, knowing.gtin());
+            assertThat(knowing.getScores().values()).allSatisfy(
+                    score -> assertThat(score.getMetadatas()).doesNotContainKey(Score.TWIN_GTIN_METADATA));
+            assertThat(without.getImpactScoreMeta().getRealWeightCoverage()).isEqualTo(1.0);
+            assertThat(ImpactScoreBreakdown.ofStored(without, vertical.getImpactScoreConfig())).isPresent();
+            Score alonePage = off.get(without.getId()).ecoscore();
+            changed += alonePage == null || !alonePage.getValue().equals(complete) ? 1 : 0;
+        }
+        assertThat(changed).as("models whose first page has another score, or none, page by page").isGreaterThan(1);
+
+        assertThat(brokenRules(vertical, alone)).as("no check breaks by model only")
+                .containsAll(brokenRules(vertical, byModel));
+
+        List<Product> others = byModel.stream().filter(page -> page.getId() < MODEL).toList();
+        assertThat(v3Notes(others, vertical)).isEqualTo(
+                v3Notes(alone.stream().filter(page -> page.getId() < MODEL).toList(), vertical));
+        int counted = (int) others.stream().filter(page -> page.ecoscore() != null).count() + criteria.size();
+        assertThat(on.get(3000L).getRanking().getGlobalCount()).as("each model counts once").isEqualTo(counted);
+        assertThat(off.get(3000L).getRanking().getGlobalCount()).as("page by page, each page counts")
+                .isEqualTo(alone.stream().filter(page -> page.ecoscore() != null).count()).isGreaterThan(counted);
+        assertThat(on.get(3000L).ecoscore().getAbsolute().getCount()).isEqualTo(counted);
+        assertThat(byModel).allSatisfy(
+                page -> assertThat(page.getRanking().getGlobalPosition()).isLessThanOrEqualTo(counted));
+
+        List<String> first = byModel.stream().map(ImpactScoreRealVerticalsTest::undated).toList();
+        batchModels(vertical, folder.resolve("again"), byModel, Set.of(vertical.getId()), Set.of());
+        for (int i = 0; i < first.size(); i++) {
+            assertSameContent("second batch", undated(byModel.get(i)), first.get(i));
+        }
+
+        // Out of the list, or back in version 2, each page has its own score again and no trace of its twin
+        batchModels(vertical, folder.resolve("back"), byModel, Set.of(), Set.of());
+        assertThat(v3Notes(byModel, vertical)).isEqualTo(v3Notes(alone, vertical));
+        assertThat(byModel).allSatisfy(page -> assertThat(page.getScores().values()).allSatisfy(
+                score -> assertThat(score.getMetadatas()).doesNotContainKey(Score.TWIN_GTIN_METADATA)));
+        vertical.getImpactScoreConfig().setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V2);
+        batchModels(vertical, folder.resolve("v2"), alone, Set.of(), Set.of());
+        batchModels(vertical, folder.resolve("v2-listed"), byModel, Set.of(vertical.getId()), Set.of());
+        for (int i = 0; i < alone.size(); i++) {
+            assertSameContent("listed in version 2", undated(byModel.get(i)), undated(alone.get(i)));
+        }
+    }
+
+    /**
+     * GOU-5878: a page without offers gives its values, and the joined view does not. The twin of an offered page keeps
+     * from one batch to the next the score it only has thanks to its model, never a rank, and loses it with the model; an
+     * excluded page and an unproven one give nothing. Without {@code impactscore.score-without-offers-verticals}, a page
+     * without offers that was never rated stays so, and still gives its values.
+     */
+    @Test
+    void aTwinWithoutOffersGivesItsValuesAndNeverEntersTheRanking(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = modelScoreVerticals().filter(v -> "dishwasher".equals(v.getId())).findFirst().orElseThrow();
+        ImpactScoreConfig config = vertical.getImpactScoreConfig();
+        Set<String> all = config.activeCriteriasPonderation().keySet();
+        List<Map<Long, Product>> runs = new ArrayList<>();
+        for (Set<String> joined : List.of(Set.<String>of(), Set.of(vertical.getId()))) {
+            List<Product> pages = new ArrayList<>(v3Products(vertical));
+            // Offered, without its warranty nor its noise: known by a page without offers never rated
+            pages.add(modelPage(vertical, 1, 0, "WFQP901418VM", true, without(without(all, "WARRANTY"), "NOISE_LEVEL")));
+            pages.add(sourced(sourced(modelPage(vertical, 1, 1, "WFQP901418VM", false, Set.of()), "WARRANTY", "2",
+                    "shop-a", "shop-b"), "NOISE_LEVEL", "44", "shop-a"));
+            // Only known by an excluded page, then by a page whose titles prove nothing
+            pages.add(modelPage(vertical, 2, 0, "KDX4100AXB", true, without(all, "WARRANTY")));
+            Product excluded = modelPage(vertical, 2, 1, "KDX4100AXB", true, all);
+            excluded.setExcluded(true);
+            excluded.setExcludedCauses(new java.util.HashSet<>(Set.of("REFURBISHED")));
+            pages.add(excluded);
+            pages.add(modelPage(vertical, 3, 0, "RTZ7300GLU", true, without(all, "WARRANTY")));
+            Product unproven = modelPage(vertical, 3, 1, "RTZ7300GLU", true, all);
+            unproven.setOfferNames(new LinkedHashSet<>(List.of("Lave-vaisselle Hisense")));
+            pages.add(unproven);
+            // Rated by an older batch, without offers since, and nothing but its warranty left
+            pages.add(modelPage(vertical, 4, 0, "MNP5200HQS", true, all));
+            Product former = modelPage(vertical, 4, 1, "MNP5200HQS", false, Set.of("WARRANTY"));
+            former.getScores().put(Product.ECOSCORE_NAME, new Score(Product.ECOSCORE_NAME, 11.0));
+            pages.add(former);
+            Map<Long, Product> byId = byId(pages);
+            runs.add(byId);
+            Product offered = byId.get(MODEL + 10);
+            Product twin = byId.get(MODEL + 11);
+
+            List<String> first = null;
+            for (String run : List.of("first batch", "second batch")) {
+                List<String> lines = batchModels(vertical, folder.resolve(run + joined), pages, Set.of(vertical.getId()), joined);
+
+                assertThat(lines).as(run).contains("Batch of vertical dishwasher : scored again with one value per model, "
+                        + "2 models of 4 pages, 0 groups where another order of the pages would join others");
+                assertThat(offered.getScores().get("WARRANTY").getValue()).as(run).isEqualTo(2.0);
+                assertThat(offered.getScores().get("WARRANTY").getMetadatas()).as(run)
+                        .containsEntry(Score.TWIN_GTIN_METADATA, twin.gtin()).containsEntry(Score.TWIN_SOURCE_METADATA, "shop-a")
+                        .containsEntry(Attribute2ScoreAggregationService.SCORE_SOURCE_METADATA, "shop-a,shop-b");
+                assertThat(offered.getAttributes().getIndexed()).as("no attribute moves").doesNotContainKey("WARRANTY");
+                assertThat(twin.ecoscore()).as("%s: never rated, without the setting of the pages without offers", run).isNull();
+                for (long alone : List.of(MODEL + 20, MODEL + 30)) {
+                    assertThat(byId.get(alone).ecoscore()).as(run).isNotNull();
+                    assertThat(byId.get(alone).getScores()).as("%s: unknown, hence the low value", run)
+                            .doesNotContainKey("WARRANTY");
+                }
+                assertThat(byId.get(MODEL + 21).ecoscore()).as("excluded").isNull();
+                assertThat(former.ecoscore().getValue()).as("%s: rated by its model alone", run)
+                        .isEqualTo(byId.get(MODEL + 40).ecoscore().getValue());
+                assertThat(List.of(twin, former)).as(run).allSatisfy(page -> {
+                    assertThat(page.getRanking().getGlobalPosition()).isZero();
+                    assertThat(page.getScores().values()).allSatisfy(score -> assertThat(score.getRanking()).isNull());
+                });
+                // The cohort holds no model of two offered pages: the count is the one of the offered rated pages
+                assertThat(offered.getRanking().getGlobalCount()).as(run).isEqualTo(pages.stream()
+                        .filter(page -> page.getOffersCount() > 0 && page.ecoscore() != null).count());
+                assertThat(twin.getModelGroup().getTwins() != null).as("joined view").isEqualTo(!joined.isEmpty());
+                assertThat(offered.getModelGroup().getTwinAttributes() == null ? Set.of()
+                        : offered.getModelGroup().getTwinAttributes().keySet()).as("joined view, without the warranty")
+                        .isEqualTo(joined.isEmpty() ? Set.of() : Set.of("NOISE_LEVEL"));
+                assertThat(offered.getScores().get("NOISE_LEVEL").getValue()).as(run).isEqualTo(44.0);
+                List<String> scores = pages.stream().map(ImpactScoreRealVerticalsTest::scores).toList();
+                assertSameContent(run, String.join("\n", scores), String.join("\n", first == null ? scores : first));
+                first = scores;
+            }
+        }
+        // The joined view writes the offers and the attributes of the twins, which the second run found stored
+        runs.getFirst().forEach((id, page) -> assertSameContent("joined view, page " + id, scores(runs.getLast().get(id)),
+                scores(page)));
+
+        List<Product> pages = new ArrayList<>(runs.getLast().values());
+        Product offered = runs.getLast().get(MODEL + 10);
+        Product twin = runs.getLast().get(MODEL + 11);
+        Product former = runs.getLast().get(MODEL + 41);
+        config.setScoredWithoutOffers(true);
+        batchModels(vertical, folder.resolve("without-offers"), pages, Set.of(vertical.getId()), Set.of());
+        assertThat(twin.ecoscore().getValue()).as("rated with the values of its model").isEqualTo(offered.ecoscore().getValue());
+        assertThat(twin.getRanking().getGlobalPosition()).isZero();
+        assertThat(twin.getImpactScoreMeta().getRealWeightCoverage()).isEqualTo(1.0);
+        config.setScoredWithoutOffers(false);
+
+        // The title of the former page no longer proves anything: its own score at the next batch, here none
+        former.setOfferNames(new LinkedHashSet<>(List.of("Lave-vaisselle Hisense")));
+        batchModels(vertical, folder.resolve("left"), pages, Set.of(vertical.getId()), Set.of());
+        assertNotRated(former, ImpactScoreMeta.NotRatedReason.FEW_CRITERIA);
+        assertThat(former.getScores().values()).allSatisfy(
+                score -> assertThat(score.getMetadatas()).doesNotContainKey(Score.TWIN_GTIN_METADATA));
+    }
+
+    /**
+     * GOU-5878: when the whole model no longer knows enough, its page without offers loses its score for good: no batch
+     * scores it again. It must then hold what it has alone, and nothing of a model it can leave unnoticed.
+     */
+    @Test
+    void aPageWithoutOffersThatItsModelNoLongerRatesKeepsNothingOfIt(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = modelScoreVerticals().filter(v -> "dishwasher".equals(v.getId())).findFirst().orElseThrow();
+        List<Product> pages = new ArrayList<>(v3Products(vertical));
+        Product offered = modelPage(vertical, 1, 0, "WFQP901418VM", true,
+                vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet());
+        Product former = sourced(modelPage(vertical, 1, 1, "WFQP901418VM", false, Set.of()), "WARRANTY", "2", "shop-a");
+        former.getScores().put(Product.ECOSCORE_NAME, new Score(Product.ECOSCORE_NAME, 11.0));
+        pages.addAll(List.of(offered, former));
+        Set<String> byModel = Set.of(vertical.getId());
+        batchModels(vertical, folder.resolve("rated"), pages, byModel, Set.of());
+        assertThat(former.ecoscore().getValue()).isEqualTo(offered.ecoscore().getValue());
+
+        // EPREL withdraws the record: a noise level is left, and a warranty from a better source
+        offered.getAttributes().getIndexed().clear();
+        sourced(sourced(offered, "WARRANTY", "1", "eprel"), "NOISE_LEVEL", "44", "shop-a");
+        for (String run : List.of("lost", "next")) {
+            batchModels(vertical, folder.resolve(run), pages, byModel, Set.of());
+
+            assertThat(offered.getScores().keySet()).as("%s: the offered page is still scored with its model", run)
+                    .contains("WARRANTY", "NOISE_LEVEL");
+            assertNotRated(offered, ImpactScoreMeta.NotRatedReason.LOW_COVERAGE);
+            assertNotRated(former, ImpactScoreMeta.NotRatedReason.FEW_CRITERIA);
+            assertThat(former.getScores().get("WARRANTY").getValue()).as("%s: its own warranty", run).isEqualTo(2.0);
+            assertThat(former.getScores()).as(run).doesNotContainKey("NOISE_LEVEL");
+            assertThat(former.getImpactScoreMeta().getRealCriteria()).as(run).containsExactly("WARRANTY");
+            assertThat(former.getScores().values()).as(run).allSatisfy(
+                    score -> assertThat(score.getMetadatas()).doesNotContainKey(Score.TWIN_GTIN_METADATA));
+        }
+
+        // With an offer it is not rated either, on the values of its model. Then the offer goes, and the setting too
+        String alone = scores(former);
+        former.setOffersCount(1);
+        batchModels(vertical, folder.resolve("offered"), pages, byModel, Set.of());
+        assertNotRated(former, ImpactScoreMeta.NotRatedReason.LOW_COVERAGE);
+        assertThat(former.getScores().get("NOISE_LEVEL").getMetadatas())
+                .containsEntry(Score.TWIN_GTIN_METADATA, offered.gtin());
+        former.setOffersCount(0);
+        batchModels(vertical, folder.resolve("offer lost"), pages, Set.of(), Set.of());
+        assertSameContent("offer lost", scores(former), alone);
+    }
+
+    /**
+     * GOU-5878: the history of a product gives the share of the ranked models placed behind it, like its page, whether
+     * the batch counts pages or models, with ties. The files name the models they count, so a rebuild finds every day
+     * again, those written before the setting, with it and after it.
+     */
+    @Test
+    void theHistoryGivesTheShareOfThePageWhetherPagesOrModelsAreCounted(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = modelScoreVerticals().filter(v -> "dishwasher".equals(v.getId())).findFirst().orElseThrow();
+        Set<String> all = vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet();
+        List<Product> pages = new ArrayList<>();
+        // Ten models, from the worst to the best: three pages for the first five, one for the others, a tie
+        for (int model = 0; model < 10; model++) {
+            int place = model == 7 ? 6 : model;
+            for (int page = 0; page < (model < 5 ? 3 : 1); page++) {
+                pages.add(sourced(sourced(
+                        modelPage(vertical, model, page, "WFQP9" + (char) ('A' + model) + "1418VM", true, all),
+                        "NOISE_LEVEL", String.valueOf(56 - place), "shop"),
+                        "WATER_CONSUMPTION", String.valueOf(16 - place), "shop"));
+            }
+        }
+        Map<String, ImpactScoreHistory> documents = new TreeMap<>();
+        ImpactScoreHistoryRepository index = mock(ImpactScoreHistoryRepository.class);
+        doAnswer(call -> {
+            List<ImpactScoreHistory> saved = call.getArgument(0);
+            saved.forEach(document -> documents.put(document.gtin(), document));
+            return null;
+        }).when(index).saveAll(any());
+        Path files = folder.resolve("history");
+        ImpactScoreHistoryIndexer indexer = new ImpactScoreHistoryIndexer(files, index);
+
+        Map<Product, List<List<Long>>> shown = new java.util.IdentityHashMap<>();
+        // One point per week: a day without the setting, one with it, then without it again
+        for (String day : List.of("2027-02-01", "2027-02-08", "2027-02-15")) {
+            boolean byModel = "2027-02-08".equals(day);
+            batchModels(vertical, folder.resolve(day), pages, byModel ? Set.of(vertical.getId()) : Set.of(), Set.of(),
+                    batch -> {
+                        batch.setImpactScoreHistoryWriter(new ImpactScoreHistoryWriter(files, null, null,
+                                Clock.fixed(Instant.parse(day + "T12:00:00Z"), ZoneOffset.UTC)));
+                        batch.setImpactScoreHistoryIndexer(indexer);
+                    });
+
+            List<String> lines = gunzip(files.resolve("dishwasher/" + day + ".csv.gz")).lines().skip(1).toList();
+            assertThat(lines).hasSize(20).allSatisfy(line -> {
+                long gtin = Long.parseLong(line.substring(0, line.indexOf(',')));
+                long model = (gtin - MODEL) / 10;
+                assertThat(line.substring(line.lastIndexOf(',') + 1)).as(line)
+                        .isEqualTo(byModel && model < 5 ? String.valueOf(MODEL + 10 * model) : "");
+            });
+            for (Product page : pages) {
+                shown.computeIfAbsent(page, key -> new ArrayList<>())
+                        .add(List.of(page.ecoscore().getRanking().longValue(), page.getRanking().getGlobalCount()));
+                assertThat(documents.get(String.valueOf(page.getId())).points()).as("page %s, %s", page.getId(), day)
+                        .extracting(point -> List.of(point.placedAfter(), point.ratedCount()))
+                        .isEqualTo(shown.get(page));
+            }
+            Product seventh = byId(pages).get(MODEL + 60);
+            assertThat(shown.get(seventh).getLast()).as("six models worse, five of them with three pages")
+                    .isEqualTo(byModel ? List.of(6L, 10L) : List.of(16L, 20L));
+        }
+
+        Map<String, ImpactScoreHistory> daily = Map.copyOf(documents);
+        documents.clear();
+        indexer.rebuild();
+        assertThat(documents).isEqualTo(daily);
+    }
+
+    /**
+     * GOU-5878: EPREL says one year and a merchant two, then two merchants disagree: one value, one score, and the
+     * sources of each page unchanged.
+     */
+    @Test
+    void twoPagesThatDisagreeShareTheValueOfTheBestSource(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = modelScoreVerticals().filter(v -> "dishwasher".equals(v.getId())).findFirst().orElseThrow();
+        Set<String> all = vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet();
+        List<Product> pages = new ArrayList<>(v3Products(vertical));
+        Product merchant = modelPage(vertical, 1, 0, "WFQP901418VM", true, all);
+        Product official = modelPage(vertical, 1, 1, "WFQP901418VM", true, all);
+        sourced(merchant, "WARRANTY", "2", "shop-a", "shop-b");
+        sourced(official, "WARRANTY", "1", "eprel");
+        sourced(merchant, "NOISE_LEVEL", "40", "shop-a");
+        sourced(official, "NOISE_LEVEL", "44", "shop-c");
+        pages.addAll(List.of(merchant, official));
+
+        batchModels(vertical, folder, pages, Set.of(vertical.getId()), Set.of());
+
+        assertThat(merchant.getScores().get("WARRANTY").getValue()).isEqualTo(1.0);
+        assertThat(merchant.getScores().get("WARRANTY").getMetadatas())
+                .containsEntry(Score.TWIN_GTIN_METADATA, official.gtin()).containsEntry(Score.TWIN_SOURCE_METADATA, "eprel");
+        assertThat(official.getScores().get("WARRANTY").getValue()).isEqualTo(1.0);
+        assertThat(official.getScores().get("WARRANTY").getMetadatas()).doesNotContainKey(Score.TWIN_GTIN_METADATA);
+        assertThat(merchant.getScores().get("NOISE_LEVEL").getValue()).as("tie: the least favourable").isEqualTo(44.0);
+        assertThat(merchant.ecoscore().getValue()).isEqualTo(official.ecoscore().getValue());
+        assertThat(merchant.getRanking().getGlobalPosition()).isEqualTo(official.getRanking().getGlobalPosition());
+        assertThat(merchant.getAttributes().getIndexed().get("WARRANTY").getValue()).isEqualTo("2");
+        assertThat(merchant.getAttributes().getIndexed().get("NOISE_LEVEL").getValue()).isEqualTo("40");
+    }
+
+    /**
+     * GOU-5878: a page without capacity joins the one of the two others that is judged first, elected on the score each
+     * page has alone. The shared score never changes that choice, from one batch to the next, not even when the other page
+     * comes first: the proof is at each batch the one of a vertical scored page by page.
+     */
+    @Test
+    void theSharedScoreNeverChangesWhichPagesAreJoined(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = modelScoreVerticals().filter(v -> "dishwasher".equals(v.getId())).findFirst().orElseThrow();
+        Set<String> all = vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet();
+        List<List<Product>> runs = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            List<Product> pages = new ArrayList<>(v3Products(vertical));
+            // The lowest GTIN: it would be elected if it had the score of its model
+            pages.add(modelPage(vertical, 1, 0, "WFQP901418VM", true, Set.of()));
+            pages.add(modelPage(vertical, 1, 1, "WFQP901418VM", true, all));
+            pages.add(modelPage(vertical, 1, 2, "WFQP901418VM", true, all));
+            pages.get(pages.size() - 2).setOfferNames(new LinkedHashSet<>(List.of("Hisense WFQP901418VM 13 couverts")));
+            pages.getLast().setOfferNames(new LinkedHashSet<>(List.of("Hisense WFQP901418VM 14 couverts")));
+            runs.add(pages);
+        }
+        List<Product> alone = runs.getFirst();
+        List<Product> byModel = runs.getLast();
+        Set<List<String>> joined = new LinkedHashSet<>();
+        for (int run = 1; run <= 4; run++) {
+            // From the second batch, the page judged first has worse values than the other one
+            String gtin = joined.isEmpty() ? null : joined.iterator().next().getLast();
+            for (List<Product> pages : runs) {
+                pages.stream().filter(page -> page.gtin().equals(gtin)).forEach(
+                        page -> sourced(sourced(page, "NOISE_LEVEL", "90", "shop"), "WATER_CONSUMPTION", "90", "shop"));
+            }
+            batchModels(vertical, folder.resolve("alone" + run), alone, Set.of(), Set.of());
+            List<String> lines = batchModels(vertical, folder.resolve("by-model" + run), byModel,
+                    Set.of(vertical.getId()), Set.of());
+
+            for (int i = 0; i < alone.size(); i++) {
+                assertThat(proof(byModel.get(i))).as("batch %s, page %s", run, alone.get(i).getId())
+                        .isEqualTo(proof(alone.get(i)));
+            }
+            Map<Long, Product> on = byId(byModel);
+            Product silent = on.get(MODEL + 10);
+            List<String> gtins = silent.getModelGroup().getGtins();
+            assertThat(gtins).as("batch %s", run).hasSize(2).contains(silent.gtin());
+            joined.add(gtins);
+            assertThat(lines).contains("Batch of vertical dishwasher : scored again with one value per model, 1 models of 2 "
+                    + "pages, 1 groups where another order of the pages would join others");
+            Product other = byModel.stream().filter(page -> page.gtin().equals(gtins.getLast())).findFirst().orElseThrow();
+            assertThat(silent.ecoscore().getValue()).isEqualTo(other.ecoscore().getValue());
+            assertThat(byId(alone).get(MODEL + 10).ecoscore()).as("it knows nothing alone").isNull();
+        }
+        assertThat(joined).as("it ends with the values of the other page").hasSize(2);
+    }
+
+    /** The cohort of {@link #v3Products} and, for each criterion, the two pages of a model: one lacks it, one is complete. */
+    private static List<Product> modelsPerCriterion(VerticalConfig vertical, List<String> criteria) {
+        List<Product> pages = new ArrayList<>(v3Products(vertical));
+        for (int i = 0; i < criteria.size(); i++) {
+            String model = "WFQP9" + (char) ('A' + i) + "1418VM";
+            String missing = criteria.get(i);
+            Set<String> others = new TreeSet<>(criteria);
+            others.removeIf(criterion -> criterion.equals(missing) || vertical.getAttributesConfig()
+                    .getAttributeConfigByKey(criterion).getScoreSources().contains(missing));
+            pages.add(modelPage(vertical, i, 0, model, true, others));
+            pages.add(modelPage(vertical, i, 1, model, true, new TreeSet<>(criteria)));
+        }
+        return pages;
+    }
+
+    /** A page named by its brand and model, whose title proves the model, with the first value of the given criteria. */
+    private static Product modelPage(VerticalConfig vertical, int model, int page, String name, boolean offered,
+            Set<String> criteria) {
+        Product product = new Product(MODEL + 10L * model + page);
+        product.setVertical(vertical.getId());
+        product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "HISENSE");
+        product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, name);
+        product.setOfferNames(new LinkedHashSet<>(List.of("Hisense " + name)));
+        criteria.forEach(criterion -> giveValue(product, vertical, criterion, 0));
+        if (offered) {
+            AggregatedPrice offer = new AggregatedPrice();
+            offer.setDatasourceName("shop");
+            offer.setPrice(400.0);
+            offer.setTimeStamp(System.currentTimeMillis());
+            product.getPrice().getOffers().add(offer);
+        }
+        product.setOffersCount(offered ? 1 : 0);
+        return product;
+    }
+
+    private static Product sourced(Product page, String key, String value, String... datasources) {
+        IndexedAttribute attribute = new IndexedAttribute(key, value);
+        for (String datasource : datasources) {
+            SourcedAttribute source = new SourcedAttribute();
+            source.setDataSourcename(datasource);
+            source.setValue(value);
+            attribute.getSource().add(source);
+        }
+        attribute.setProvenance(new ValueProvenance("eprel".equals(datasources[0]) ? "EPREL" : "MERCHANT", datasources[0],
+                null, null, null, null));
+        page.getAttributes().getIndexed().put(key, attribute);
+        return page;
+    }
+
+    private static Set<String> without(Set<String> criteria, String criterion) {
+        Set<String> others = new TreeSet<>(criteria);
+        others.remove(criterion);
+        return others;
+    }
+
+    /** One batch of a vertical on these pages; gives back the lines of its timings log. */
+    private static List<String> batchModels(VerticalConfig vertical, Path folder, List<Product> pages,
+            Set<String> byModel, Set<String> joined) {
+        return batchModels(vertical, folder, pages, byModel, joined, batch -> {
+        });
+    }
+
+    private static List<String> batchModels(VerticalConfig vertical, Path folder, List<Product> pages,
+            Set<String> byModel, Set<String> joined, Consumer<BatchService> settings) {
+        ProductRepository repository = mock(ProductRepository.class);
+        when(repository.getProductsMatchingVerticalId(vertical)).thenAnswer(call -> pages.stream());
+        BatchService batch = batchService(vertical, folder, repository);
+        batch.setImpactScoreGuard(guard());
+        batch.setSameProduct(new SameProductSettings(joined, SameProductCorrections.NONE, Set.of(), byModel));
+        settings.accept(batch);
+        ch.qos.logback.classic.Logger timings = (ch.qos.logback.classic.Logger) LoggerFactory
+                .getLogger(BatchService.TIMINGS_LOGGER);
+        ListAppender<ILoggingEvent> lines = new ListAppender<>();
+        lines.start();
+        ch.qos.logback.classic.Level level = timings.getLevel();
+        timings.setLevel(ch.qos.logback.classic.Level.INFO);
+        timings.addAppender(lines);
+        try {
+            batch.batch(vertical);
+        } finally {
+            timings.detachAppender(lines);
+            timings.setLevel(level);
+        }
+        verify(repository, atLeastOnce()).addToFullindexationQueue(anyCollection());
+        return lines.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+    }
+
+    private static ImpactScoreBatchGuard guard() {
+        return new ImpactScoreBatchGuard(new ImpactScoreGuardProperties(), null, null, ShippedSourceClasses.RESOLVER);
+    }
+
+    /** The rules of the real checks that the scored products of a batch break. */
+    private static Set<String> brokenRules(VerticalConfig vertical, List<Product> pages) {
+        List<Product> scored = pages.stream().filter(page -> !page.isExcluded() && page.getOffersCount() > 0).toList();
+        return guard().verify(vertical, scored).violations().stream().map(ImpactScoreBatchGuard.Violation::rule)
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
+    private static Map<Long, Product> byId(List<Product> pages) {
+        Map<Long, Product> byId = new java.util.LinkedHashMap<>();
+        pages.forEach(page -> byId.put(page.getId(), page));
+        return byId;
+    }
+
+    private static String proof(Product page) {
+        return stored(page.getModelGroup()) + stored(page.getDuplicateGroup()).replaceAll("\"[a-zA-Z]*At\":\\d+", "")
+                + stored(page.getAttributes());
+    }
+
+    private static String undated(Product page) {
+        return stored(page).replaceAll("\"(timeStamp|[a-zA-Z]*Since|[a-zA-Z]*At)\":\\d+", "");
+    }
+
+    private static String scores(Product page) {
+        return stored(page.getScores()) + stored(page.getRanking());
+    }
+
     /**
      * ImpactScore of each product and note of its criteria. The ranks depend on the other products, and so do the
      * scores out of the matrix, which no frozen scale covers.
@@ -1684,6 +2196,8 @@ class ImpactScoreRealVerticalsTest {
         AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
         when(aggregation.score(eq(vertical), anySet(), anySet()))
                 .thenAnswer(call -> scoring.score(vertical, call.getArgument(1), call.getArgument(2)));
+        when(aggregation.score(eq(vertical), anySet(), anySet(), any())).thenAnswer(
+                call -> scoring.score(vertical, call.getArgument(1), call.getArgument(2), call.getArgument(3)));
         BatchService batch = new BatchService(aggregation, mock(CompletionFacadeService.class),
                 mock(VerticalsConfigService.class), repository, mock(FeedIndexingService.class), mock(FeedService.class),
                 mock(SerialisationService.class), mock(ResourceService.class), mock(ApiProperties.class));
@@ -1704,6 +2218,12 @@ class ImpactScoreRealVerticalsTest {
                     + json.toJson(product.getImpactScoreMeta()));
         }
         return scored;
+    }
+
+    private static String gunzip(Path file) throws Exception {
+        try (InputStream in = new GZIPInputStream(Files.newInputStream(file))) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     private static void assertNotRated(Product product, ImpactScoreMeta.NotRatedReason reason) {

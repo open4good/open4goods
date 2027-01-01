@@ -348,6 +348,11 @@ class ImpactScoreBatchGuardTest {
 		assertThat(guard.verify(washingMachine, cohort).violations()).extracting(Violation::message)
 				.containsExactly("ENERGY_EFFICIENCY_INDEX: 1 rated products scored from a non-official source over an "
 						+ "EPREL or registry value, e.g. " + cohort.get(0).gtin() + " (ENERGY_EFFICIENCY_INDEX=MERCHANT over EPREL)");
+
+		// GOU-5878: scored on the value of another page of its model, whose sources are not those of this page
+		cohort.get(0).getScores().get("ENERGY_EFFICIENCY_INDEX").getMetadatas().put(Score.TWIN_GTIN_METADATA,
+				cohort.get(1).gtin());
+		assertThat(guard.verify(washingMachine, cohort).violations()).isEmpty();
 	}
 
 	/**

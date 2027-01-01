@@ -109,7 +109,13 @@ public final class TwinAttributes {
 						Comparator.nullsLast(Comparator.<SourceConfidence>naturalOrder()));
 	}
 
-	private static boolean isFallback(String sourceClass) {
+	/**
+	 * Whether a value was read from the titles or derived, so that it comes after the one of any other source.
+	 *
+	 * @param sourceClass {@link org.open4goods.model.attribute.ValueProvenance#sourceClass()}, may be {@code null}
+	 * @return {@code true} for {@link SourceKind#TITLE_RULES} and {@link SourceKind#COMPUTED}
+	 */
+	public static boolean isFallback(String sourceClass) {
 		return SourceKind.TITLE_RULES.name().equals(sourceClass) || SourceKind.COMPUTED.name().equals(sourceClass);
 	}
 

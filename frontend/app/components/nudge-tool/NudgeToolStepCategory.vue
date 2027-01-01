@@ -524,36 +524,6 @@ watch(
   padding-bottom: 0px;
   height: 100%;
 
-  &__header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    text-align: center;
-  }
-
-  &__title-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  &__step {
-    display: flex;
-    align-items: center;
-  }
-
-  &__title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin: 0;
-  }
-
-  &__subtitle {
-    color: rgb(var(--v-theme-text-neutral-secondary));
-    margin: 0;
-  }
-
   &__slider {
     display: flex;
     align-items: stretch;

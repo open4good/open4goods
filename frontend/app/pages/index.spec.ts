@@ -280,6 +280,7 @@ mockNuxtImport('useI18n', () => () => ({
 
     return translate(key, resolvedParams, count)
   },
+  n: (value: number) => String(value),
   tm: (key: string) => messages[key],
   te: (key: string) => Boolean(messages[key]),
   locale: localeRef,
@@ -558,12 +559,12 @@ describe.each([
     }
   )
 
-  it('shows the image of the first section from the server render, with priority', async () => {
+  it('shows the image of the first section from the server render, with priority in the first screen only', async () => {
     const wrapper = await mountHomePage()
 
-    const image = wrapper.find('.home-solution__capture')
-    expect(image.attributes('loading')).toBe('eager')
-    expect(image.attributes('fetchpriority')).toBe('high')
+    const image = wrapper.find('#home-essentials img')
+    expect(image.attributes('loading')).toBe(vitrine ? 'lazy' : 'eager')
+    expect(image.attributes('fetchpriority')).toBe(vitrine ? undefined : 'high')
     expect(wrapper.find('#home-essentials').html()).not.toContain(
       'section-reveal__content--hidden'
     )
@@ -572,17 +573,21 @@ describe.each([
   it('shows the highlights once, under titles without emoji in both languages', async () => {
     const wrapper = await mountHomePage()
 
-    expect(wrapper.findAll('.home-hero-highlights')).toHaveLength(1)
+    const highlights = wrapper.find('#home-promises')
+    expect(wrapper.findAll('.home-hero-highlights')).toHaveLength(
+      vitrine ? 0 : 1
+    )
+    // The only count of the mocked answers is that of the partners.
     expect(
-      wrapper.findAll('.home-hero-highlights__title').map(title => title.text())
+      highlights.findAll(vitrine ? 'h3' : 'h2').map(title => title.text())
     ).toEqual([
       'home.promises.titles.impact',
-      'home.promises.titles.price',
+      vitrine
+        ? expect.stringContaining('home.vitrine.figures.price.label')
+        : 'home.promises.titles.price',
       'home.promises.titles.ethics',
     ])
-    const highlights = wrapper.find('.home-hero-highlights').text()
-    expect(highlights).toContain('home.promises.price.merchants')
-    expect(highlights).toContain('home.promises.ethics.origin')
+    expect(highlights.text()).toContain('home.promises.ethics.origin')
 
     const textsOf = (node: object): string[] =>
       Object.values(node).flatMap(value =>
@@ -597,6 +602,7 @@ describe.each([
         home.promises.ethics,
         home.assistant,
         home.solution.v2,
+        home.vitrine,
       ])
     )
     expect(enTexts).toHaveLength(frTexts!.length)
@@ -604,6 +610,19 @@ describe.each([
       expect(text).toBeTruthy()
       expect(text).not.toMatch(EMOJI)
     }
+  })
+
+  it('asks for the product shown in detail only with the flag', async () => {
+    // The `afterAll` of the first home page has removed it.
+    vi.stubGlobal('$fetch', fetchSpy)
+    clearNuxtData('home-featured-product')
+    await mountHomePage()
+
+    expect(
+      (fetchSpy.mock.calls as unknown[][]).filter(
+        ([url]) => url === '/api/home/featured-product'
+      )
+    ).toHaveLength(vitrine ? 1 : 0)
   })
 
   // Its code and its request wait for the visitor: nothing in the server HTML nor before its place is on screen.
