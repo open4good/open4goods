@@ -476,6 +476,8 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 
 ## Dix premières places réservées aux produits assez renseignés (30/12/2026)
 
+- **Abandonnée** : Goulven, 01/01/2027 (GOU-5961). Éteinte en bêta (GOU-5965), jamais allumée en prod. Le reste de cette
+  entrée décrit la règle telle qu'elle avait été décidée ; son code est retiré ensuite (GOU-5966).
 - **Décision** : Goulven, 30/12/2026 (approbation b4eb9aad, règle 4). Mesure et mise en œuvre : GOU-5744. Livrée éteinte :
   l'allumage attend que la phrase qui l'explique soit au-dessus de la liste et dans le HTML du serveur, et que le temps de
   réponse du tri soit mesuré.
@@ -488,10 +490,10 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   d'autres : le rang de la fiche reste celui de la liste.
 - **Clés** : `v2.reservedPlaces` (`places`, `minRealWeightCoverage`) dans `impactscores/<verticale>.yml` ;
   `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide par défaut et en prod.
-- **Bêta** (GOU-5766) : allumée dans les `application-beta.yml` de api et front-api, même valeur, pour les neuf
-  verticales qui ont un bloc `v2.reservedPlaces` (toutes sauf `air-conditioner`). La phrase est au-dessus de la liste et
-  dans le HTML du serveur. Les deux modules changent dans la même PR : en bêta, jusqu'au calcul suivant, la phrase
-  précède la règle, et les listes gardent l'ordre des notes tant que le batch n'a pas rangé les places.
+- **Bêta** : allumée le temps d'un essai (GOU-5766), éteinte le 01/01/2027 (GOU-5965) dans api et front-api, par la même
+  PR. Au redémarrage, les listes reprennent l'ordre des notes et les phrases disparaissent ; les rangs des fiches suivent
+  au calcul suivant. L'alerte "Qualité de la donnée faible", dont le seuil vient de cette règle, disparaît aussi, comme en
+  prod.
 - **Limite** : les doublons que les listes masquent font partie du classement du batch et peuvent occuper une place.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Allumage** : api d'abord, puis front-api une fois un calcul passé. Dans l'autre ordre, la liste, la page de méthode et
@@ -533,7 +535,8 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
     ([`v2-design.md`](v2-design.md)) ;
   - le "critère manquant" de l'entrée du 17/12 (Cohorte européenne unique) : poids réparti, sans valeur de remplacement ;
   - "Aucune valeur estimée dans la note" du 29/12 (Moniteurs), pour la valeur basse seulement. Une valeur déduite d'une
-    autre fiche, d'une famille ou d'un modèle n'entre toujours pas dans la note ;
+    autre fiche, d'une famille ou d'un modèle n'entre toujours pas dans la note, sauf entre fiches prouvées du même
+    produit (entrée suivante) ;
   - les dix premières places du 30/12.
 - **Limite** : quand le premier quart égale la meilleure valeur connue, ne rien déclarer vaut autant que la meilleure
   valeur. C'est le cas de la garantie des climatiseurs (données ouvertes du 27/12/2026 : 17 valeurs connues, toutes de 2
@@ -550,6 +553,53 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Clés** : bloc `v3` de `impactscores/<verticale>.yml` et `impactscores/scales/<verticale>.v3.yml`.
 - **Version de méthode** : `methodologyVersion: 3`, une verticale à la fois.
 - **Retour arrière** : revenir à `methodologyVersion: 2`, puis le calcul suivant.
+
+## Version 3 du calcul : une seule note par modèle (31/12/2026)
+
+- **Décision** : Goulven, 31/12/2026 (GOU-5809). Mise en œuvre : GOU-5878, livrée éteinte.
+- **Règle** : les fiches prouvées du même produit (ADR 0027, `SAME_PRODUCT` et `CERTAIN`) ont une seule valeur par critère,
+  une seule note et une seule position. Une fiche sans offre donne ses valeurs, une fiche exclue n'en donne pas, une
+  fiche incertaine est notée seule.
+- **Choix de la valeur** : ordre des sources de la matrice, garantie comprise, puis la valeur la plus fréquente, puis celle
+  qui a le plus de sources, puis la moins favorable au produit. Détail : [`v3-design.md`](v3-design.md), § 10.
+- **Valeur d'une jumelle** : elle passe avant la valeur basse. Elle sert à la note seulement, aucun attribut ne change.
+- **Places** : un modèle compte une fois, dans le classement comme dans les échelles figées.
+- **Périmètre** : version 3 et réglage `impactscore.score-by-model-verticals`, vide. Liste prévue : TV, fours,
+  lave-vaisselle, lave-linge, réfrigérateurs ; congélateurs et caves à vin après contrôle. Climatiseurs, smartphones et
+  portables hors périmètre : le démarrage les refuse.
+- **Avant l'allumage** : produire de nouvelles échelles, qui comptent chaque modèle une fois.
+- **Version de méthode** : `methodologyRevision` inchangée, les critères et les poids ne bougent pas.
+- **Retour arrière** : vider le réglage, puis le calcul suivant. Un retour en version 2 suffit aussi.
+
+## Open data : la note et son détail publiés avec la version 3 (31/12/2026)
+
+- **Décision** : Goulven, 31/12/2026 : la note, la position, la part connue, les échelles et la version sont publiées en
+  open data, avec la nouvelle version de la méthode.
+- **Remplace, pour les catégories en version 3 seulement** : "valeurs brutes uniquement" du 15/11/2026 (ni score agrégé,
+  ni sous-score, ni percentile, ni rang). Cette règle n'est pas dans ce registre : elle est dans
+  [`opendata-impact-dictionary.md`](../architecture/opendata-impact-dictionary.md) et
+  [`opendata.md`](../architecture/opendata.md). Le jeu d'une catégorie en version 1 ou 2 reste aux valeurs brutes.
+- **Mise en œuvre (GOU-5828)**, livrée éteinte : aucune catégorie n'est en version 3, et aucun fichier publié ne change.
+  - **Motif** : en version 3, la note d'un produit ne dépend plus des autres produits. Elle se refait depuis le fichier
+    et l'échelle de sa catégorie, ce qui n'était pas possible avant.
+  - **Colonnes** : avec la note, son rang et la part connue, le jeu `impact-<catégorie>` donne l'effectif classé, le
+    statut et sa raison, les critères sans objet, la version et les deux révisions du calcul, sa date, et la note de 0 à
+    5 de chaque critère. Les colonnes existantes gardent nom et place ; celles de la note ferment le fichier, avec un
+    `datasetVersion` de plus.
+  - **Échelles** : poids, bornes, valeurs basses, règles "sans objet" et seuils, dans un fichier par catégorie. Ce
+    fichier n'est pas encore livré.
+  - **Ce qui est publié est ce qui est enregistré** : l'export recopie l'évaluation du dernier calcul, il ne calcule
+    aucune note. Une évaluation qui n'est pas de la révision de méthode en vigueur, notée ou non, n'est pas publiée, ni
+    une note que l'échelle en vigueur ne redonne pas, ni celle d'un produit exclu depuis : la ligne reste vide.
+  - **Refus du jeu** : le manifest compte les produits notés, avec offres, laissés sans note. Quand ils sont trop
+    nombreux, ou qu'il n'y a aucune note à publier, le jeu n'est pas publié et le fichier précédent reste en ligne :
+    c'est le cas entre le passage d'une catégorie à la version 3, ou un changement de poids ou d'échelle, et le calcul
+    suivant.
+  - **Jamais publié** : la valeur basse comme valeur d'un produit (elle est dans l'échelle, pas dans la colonne d'un
+    critère) ; la note d'une autre version de la méthode ; `DATA_QUALITY`.
+- **Clés** : `methodologyVersion: 3` de la catégorie. Rien d'autre à activer.
+- **Retour arrière** : revenir à `methodologyVersion: 2`. Au passage suivant, le jeu reprend ses colonnes et son
+  `datasetVersion` d'avant.
 
 ## Portables : seuils définitifs (01/01/2027)
 

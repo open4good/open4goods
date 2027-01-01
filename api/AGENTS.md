@@ -184,6 +184,23 @@ dans `attributes.indexed` : les notes, les causes d'exclusion, les filtres et l'
 
 `same-product.enabled-verticals` doit avoir la même valeur dans front-api (`BrandCriteriaVerticalsParityTest`).
 
+**Une note par modèle** (GOU-5878, `docs/impactscore/v3-design.md`, 10) : dans une verticale en version 3 ET listée dans
+`impactscore.score-by-model-verticals` (vide, lu par l'api seule), l'ordre du batch change : note fiche par fiche,
+groupes et preuve, `ImpactScoreModels`, seconde note complète, contrôles et historique, puis offres et attributs des
+jumelles. Hors de la liste, l'ordre et les appels ci-dessus.
+
+- La preuve lit la note propre de chaque fiche (fiche maître jugée en premier) : ne jamais lui donner la note partagée, elle
+  changerait les fiches réunies.
+- Une valeur de jumelle n'entre dans la note que par `ImpactScoreModels`, jamais par `modelGroup.twins` ni
+  `twinAttributes`. Le générateur d'échelles passe par le même code.
+- Origine lisible dans `scores.<CRITERE>.metadatas` : `twinGtin` et `twinSource`, absents quand la fiche donne elle-même la
+  valeur, à la meilleure source.
+- L'historique quotidien écrit le modèle dans `modelGroup`, seulement dans ce cas : `ImpactScoreHistoryIndexer` compte une
+  fois les lignes d'un même modèle, comme `position` et `ratedCount`.
+- Une fiche sans offre que son modèle ne note pas reprend ses propres scores (`BatchService.scoreByModel`) : les batchs
+  suivants ne la voient plus. `ratedWithoutOffers` reprend une fois celle qui porte encore une valeur de jumelle.
+- Échec de la preuve ou de la seconde note : rien n'est indexé. Échec des jumelles : log, le batch continue.
+
 ## Sauvegarde produits
 
 `BackupService.backupProducts()` écrit `products-backup-{N}.gz` dans `api.backup.data-backup-folder`, puis
@@ -1816,7 +1833,9 @@ Taux d'appariement EPREL (GOU-3418) : les lignes `eprel_match vertical=... byGti
 (`EprelMatchLogFile`, propriété `api.batch.eprel-match-log-file`, mêmes chemin par défaut et rétention, classe
 commune `DedicatedLogFile`). Les équivalences de marque acceptées sur modèle égal (GOU-3280) y vont aussi
 (GOU-3629) : ligne `EPREL supplier ... of <n° EPREL> accepted for brand ... on an equal model, vertical ...`, écrite
-par le logger enfant `EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER`, qui hérite du niveau INFO et du fichier.
+par le logger enfant `EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER`, qui hérite du niveau INFO et du fichier. Les fiches
+que la garde `plus-sign-guard` refuse ou remplace (GOU-5954) y vont de même, par `EprelMatchMetrics.PLUS_SIGN_LOGGER` : ligne
+`EPREL <n° EPREL> (<modèle>) not kept for ...: its labels read ..., replaced by <n° EPREL>` ou `no match`, puis `, vertical ...`.
 Dernier import réussi du catalogue EPREL (GOU-5092) : jauge `eprel.catalogue.last.success.timestamp`
 (`/actuator/metrics`), en secondes depuis 1970, NaN tant qu'aucun import n'a réussi depuis le démarrage de l'api. Elle
 n'avance que si au moins un produit a été lu et qu'aucun groupe ni aucune écriture Elasticsearch n'a échoué ; un groupe
@@ -1848,14 +1867,16 @@ catalogue nommant Samsung, plusieurs codes = rejet ; sinon nom commercial lu jus
 `commercial-name-brands` (Ulefone, Doogee, Cubot) dans un titre, suivi de la fin, d'une ponctuation, d'un mot
 générique ou d'une quantité, plusieurs noms = rejet) ont chacune leur interrupteur
 sous `eprel-matching` (ADR 0001). Garde `conflicting-code-guard` (GOU-4178, avant la table curée) : un
-rattachement qui ne vient pas du GTIN est retiré quand un autre code de la fiche (modèle, `akaModels`, MPN, coupés aux
-virgules) est le modèle exact d'un EPREL d'un autre modèle et d'une marque compatible (Redmi `2510ERA8BG` à côté du
-code marchand erroné `24115RA8EG`) ; seule la table curée tranche alors. Une unité de l'EPREL retenu (modèle coupé
+rattachement qui ne vient pas du GTIN est en conflit quand un autre code de la fiche (modèle, `akaModels`, MPN, coupés
+aux virgules) est le modèle exact d'un EPREL d'un autre modèle et d'une marque compatible (Redmi `2510ERA8BG` à côté du
+code marchand erroné `24115RA8EG`). Les titres d'offres choisissent (`settleConflictingCodes`, GOU-5939) : le modèle
+nommé par strictement plus de titres que chaque autre est retenu, celui du rattachement (`F84B15WHS` à côté de
+`F84B15MBS`) ou celui d'un autre code (`RB440N4BWE` à côté de `RB440N4BCE`) ; un modèle contenu dans un autre nommé
+par le même titre ne compte pas. Égalité ou aucun modèle nommé : rattachement retiré, seule la table curée tranche
+alors. Une unité de l'EPREL retenu (modèle coupé
 aux ` / `, virgules et points-virgules) n'est pas un conflit : l'unité extérieure `1U25S2SM1FA` d'un split Haier, aussi
-enregistrée seule (60698), garde `AS25S2SF1FA-BH / 1U25S2SM1FA` (GOU-4229). Si une majorité stricte des titres nomme le
-modèle d'un des codes en conflit, et aucun autre modèle de la marque, c'est lui qui est retenu (`selectTitledCode`,
-GOU-4964 : Essentiel B `ELF814-4b` à côté de `ELF814-2b 7158448000`). Coupée en prod (`application-prod.yml`,
-GOU-4225) jusqu'à la preuve bêta de GOU-4229. Garde `shared-code-guard` (GOU-4943, `SharedModelCodes`) : un code que
+enregistrée seule (60698), garde `AS25S2SF1FA-BH / 1U25S2SM1FA` (GOU-4229). Coupée en prod (`application-prod.yml`)
+jusqu'à la preuve bêta de GOU-5939. Garde `shared-code-guard` (GOU-4943, `SharedModelCodes`) : un code que
 plusieurs modèles EPREL de la marque portent après des textes différents (`W566C` de Valberg) ne prouve aucun modèle ;
 le titre doit nommer un seul de ces modèles en entier, sans son numéro d'article, sinon pas de rattachement, et le
 modèle appris d'un ancien rattachement est oublié (`unprovenModels`), sauf si une MPN le porte, même écrite pareil : une
@@ -1883,7 +1904,16 @@ rattachements seulement. Le modèle et la marque d'un enregistrement de la table
 l'agrégation n'ajoute pas ce modèle, et la recherche oublie ceux qu'un rattachement de la table a appris. La colonne `displayModel` (GOU-5429) donne un modèle affiché à une fiche
 qui n'en a pas, posé et retiré avec le rattachement (`datasourceCodes["model.curated"]`) : une règle d'appariement lit
 `Product.provenModel()`, jamais `Product.model()`. Format et procédure d'ajout :
-[EPREL curated matches](../docs/operations/eprel-curated-matches.md). Tables d'alias : un code de la fiche que tous
+[EPREL curated matches](../docs/operations/eprel-curated-matches.md). Référence donnée par un marchand (GOU-5915,
+`merchant-references`, `false` par défaut et en prod, `true` en bêta) : tout dernier repli, après la table curée et
+même après une ambiguïté, pour une fiche encore sans rattachement. Le numéro EPREL des attributs bruts
+`merchant-code-attributes` d'abord, puis le numéro de modèle de `merchant-model-attributes` ; fiche EPREL d'un groupe de
+la verticale, de la marque catalogue, sans autre GTIN ni autre diagonale (`merchant-screen-size-attributes`) ; plusieurs modèles = pas de rattachement ; gardes "unité vendue
+seule" et `conflicting-code-guard` appliquées (les titres peuvent confirmer la fiche du
+marchand, pas la remplacer). Un rattachement existant n'est jamais remplacé, la divergence est
+journalisée. Trace `datasourceCodes["eprel.merchantReference"]`, lignes `eprel_merchant_reference` et `byMerchant=` dans
+`eprel-match.log` ; le modèle EPREL n'est pas appris ; coupée, le batch suivant retire ces rattachements seulement.
+Tables d'alias : un code de la fiche que tous
 les titres votants contredisent (2 au moins) est oublié avant la recherche, `contradictedModels` (GOU-4854,
 [EPREL smartphones](../docs/datasources/integration/05-eprel-smartphones.md)). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements

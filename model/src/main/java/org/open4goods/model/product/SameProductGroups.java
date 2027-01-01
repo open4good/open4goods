@@ -63,11 +63,20 @@ public final class SameProductGroups {
 	 * @param corrected    pages whose verdict comes from the corrections table, also counted in their confidence
 	 * @param groups       joined groups, of at least two pages
 	 * @param joinedPages  pages in those groups
+	 * @param ambiguous    candidate groups where the page judged first decides which pages are joined: a page that the
+	 *                     rule could join stays out because of one joined page, while nothing separates it from
+	 *                     another one (8 kg, 9 kg and a page without capacity)
 	 */
-	public record Report(int certain, int unproven, int contradicted, int corrected, int groups, int joinedPages) {
+	public record Report(int certain, int unproven, int contradicted, int corrected, int groups, int joinedPages,
+			int ambiguous) {
 
 		/** Report of a vertical that is not concerned. */
 		public static final Report EMPTY = new Report(0, 0, 0, 0, 0, 0);
+
+		/** Figures without any ambiguous group. */
+		public Report(int certain, int unproven, int contradicted, int corrected, int groups, int joinedPages) {
+			this(certain, unproven, contradicted, corrected, groups, joinedPages, 0);
+		}
 	}
 
 	/** Verdict on one page, before the joined pages are known. */
@@ -110,7 +119,13 @@ public final class SameProductGroups {
 				|| (extraEnabledVerticals != null && extraEnabledVerticals.contains(vertical.getId()));
 	}
 
-	private static boolean isConcerned(VerticalConfig vertical) {
+	/**
+	 * Whether the rule may join pages of a vertical, whatever its flag.
+	 *
+	 * @param vertical vertical, may be {@code null}
+	 * @return {@code false} for a vertical without duplicate groups and for the {@link #EXCLUDED_VERTICALS}
+	 */
+	public static boolean isConcerned(VerticalConfig vertical) {
 		return ProductDuplicateGroups.isConcerned(vertical) && !EXCLUDED_VERTICALS.contains(vertical.getId());
 	}
 
@@ -183,6 +198,10 @@ public final class SameProductGroups {
 		List<List<Verdict>> joined = new ArrayList<>();
 		List<Page> others = new ArrayList<>(pages);
 		others.removeAll(proven);
+		boolean ambiguous = others.stream().filter(page -> isProvable(page)
+				&& correction(page, proven, corrections, Decision.SEPARATE) == null)
+				.anyMatch(page -> proven.stream().anyMatch(
+						witness -> SameProductProof.contradictions(page, witness, rescaledAttributes).isEmpty()));
 		if (!proven.isEmpty()) {
 			List<Verdict> group = new ArrayList<>(proven.stream()
 					.map(page -> new Verdict(page, Confidence.CERTAIN, titleEvidence(page))).toList());
@@ -206,7 +225,7 @@ public final class SameProductGroups {
 			}
 		}
 
-		Report report = Report.EMPTY;
+		Report report = new Report(0, 0, 0, 0, 0, 0, ambiguous ? 1 : 0);
 		for (List<Verdict> group : joined) {
 			Product head = head(pagesOf(group), masterId, baseModel, vertical, nowMillis, maxOfferAge);
 			List<String> gtins = group.stream().map(verdict -> verdict.page().product()).sorted(BY_ID)
@@ -359,6 +378,7 @@ public final class SameProductGroups {
 
 	private static Report sum(Report a, Report b) {
 		return new Report(a.certain() + b.certain(), a.unproven() + b.unproven(), a.contradicted() + b.contradicted(),
-				a.corrected() + b.corrected(), a.groups() + b.groups(), a.joinedPages() + b.joinedPages());
+				a.corrected() + b.corrected(), a.groups() + b.groups(), a.joinedPages() + b.joinedPages(),
+				a.ambiguous() + b.ambiguous());
 	}
 }

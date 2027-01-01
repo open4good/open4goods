@@ -43,6 +43,7 @@ version 3 changes, nothing else:
 | `criteriaScoring` | how the bounds of a criterion are chosen when the scale file is generated; the batch never reads it |
 | `criteriaValueTables` | value tables of the criteria of the V3 matrix |
 | `notApplicable` | criteria that do not apply to some products (section 4) |
+| `criteriaRationales` | why each criterion has its weight: `sentence` by language and `sources` (`title`, `url`, optional `quote` and `celex`), the keys of the evidence of a weights proposal ([generation](../ai_impact_score_generation.md)). Optional, shown by the API only, part of neither revision. In version 3, a weighted criterion without sentence in French gives a warning at startup, never a refusal |
 
 Everything else stays read in the `v2` block, which version 3 requires:
 `minRealWeightCoverage`, `minRealCriteriaCount`, `eprelRequired`,
@@ -384,3 +385,82 @@ What a reader must expect:
   first score, and a rated page can be indexed without an offer;
 - `scores.ECOSCORE` without a rank is not the sign of an old score any more: read
   `impactScoreMeta`.
+
+## 10. One score per model
+
+Several GTINs can be the same product (ADR 0027). In the verticals of
+`impactscore.score-by-model-verticals`, comma-separated, the pages proven to be one model share
+one value per criterion, one score and one position. The list is empty by default: no score
+changes.
+
+- **Its own list**, whatever `same-product.enabled-verticals` (the joined view) and
+  `impactscore.score-without-offers-verticals` (section 9). Read by `api` alone.
+- **Version 3 only.** In version 2 a listed vertical is scored page by page, so a return to
+  version 2 does not need the list to change.
+- **The start stops** on an unknown vertical, on one the proof does not judge (`laptop`) or
+  that has variants (`smartphones`), and on one with a `notApplicable` rule (`air-conditioner`).
+  That rule is read on each page, by the batch and by the readers: if only one page of a model
+  matched it, two pages of one model would count different criteria.
+
+**Who shares.** The pages that are not excluded and whose `modelGroup` is `SAME_PRODUCT` and
+`CERTAIN`. An uncertain page is scored alone. A page without offers gives its values like the
+others; an excluded page gives nothing.
+
+**Which value.** For each weighted criterion, among the pages that have a value in
+`attributes.indexed`, read as the scoring reads it:
+
+1. the best source, in the order of the `sources` of the matrix; a value read from a title or
+   derived comes last;
+2. at equal source, the value most pages give;
+3. then the one with the most sources;
+4. then the least favourable to the product.
+
+Examples: a warranty of 1 year from EPREL wins over 2 years from a merchant. Two merchants that
+give 40 and 44 dB on one page each: 44. The warranty is shared although the matrix declares it
+`scope: VARIANT`, which only keeps it out of the joined view. Between pages, an Icecat warranty
+follows the matrix too, before a merchant's; on a single page it only fills a missing one.
+
+- A criterion is unknown, hence at the low value, only when no page of the model knows it. The
+  coverage and the "not rated" thresholds are those of the model.
+- A criterion computed from several attributes is read whole on one page. When no page holds all
+  of them, it is unknown. When it has several possible attributes, their order in the
+  configuration (`scoreSources`) comes before the order of the sources.
+- The brand criterion takes the most frequent value of the pages, then the lowest.
+- The attributes do not change. The scores out of the matrix stay those of each page.
+
+**Positions.** One page per model enters the count, the statistics and the ranks: the head of
+the group, or the lowest GTIN when the head has no offer. The other pages with offers get the
+same position. A page without offers has no position, and is rated only in the two cases of
+section 9. When its model does not rate it either, the batch gives it back what it has alone,
+with nothing of its twins: no later batch may score it again.
+
+**Order of the batch.** The proof elects the page it judges first with the score each page has
+alone. So the batch scores page by page, proves the models, scores again with them, then runs
+its checks, snapshot and history on the second scores, and last joins the offers and the
+attributes of the twins. `modelGroup` is the same as without the setting, with one
+exception. Between pages without offers the score breaks the ties, and a page can hold one thanks
+to its model alone: the head, the canonical page and, in an ambiguous group, the joined pages can
+differ. When the proof or the second scoring fails, nothing
+is indexed.
+
+`batch-timings.log` gives the number of models and of ambiguous groups, `scored again with one
+value per model`: in an ambiguous group (8 kg, 9 kg and a page without capacity), the page judged
+first decides which one the third page joins, and so whose values it takes.
+
+**Origin of a value.** `scores.<KEY>.metadatas` of a page whose value comes from another one has
+`twinGtin`, the GTIN of that page, and `twinSource`, the datasources it was kept from, when they
+are known. Both are absent when the page itself gives the value from the best source. A page that
+holds the same value from a lesser source has them. `metadatas` is not indexed: the mapping does
+not change, and `front-api` returns it as it is.
+
+**Scale.** A frozen scale counts each model once, with the same code as the batch
+(`ImpactScoreModels`). Before a vertical is listed, generate its scale again with
+`-Dimpactscore.simulation.score-by-model=<verticals>`, on an export that holds the pages without
+offers and the `modelGroup` of each page.
+
+**Daily history.** In the CSV file, `position` and `ratedCount` count models, as on the page, and
+`modelGroup` names the model of each line, so the index counts the models placed behind
+([snapshots.md](snapshots.md)). The counts of `scale.json`, of the monthly snapshot and of the
+batch checks still count pages.
+
+A page that leaves its model gets its own score back at the next batch.

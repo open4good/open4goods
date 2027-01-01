@@ -56,26 +56,6 @@ const showSkeleton = computed(
 
 <style scoped lang="scss">
 .nudge-step-recos {
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-
-  &__title {
-    margin: 0;
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-
-  &__subtitle {
-    margin: 0;
-    color: rgb(var(--v-theme-text-neutral-secondary));
-  }
-
   &__outdated {
     opacity: 0.5;
   }

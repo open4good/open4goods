@@ -186,6 +186,12 @@ public class Product implements Standardisable {
 	public static final String EPREL_GTIN_REFERENCE_CODE = "eprel.gtinReference";
 
 	/**
+	 * Key of {@link #datasourceCodes} marking an EPREL match that only the EPREL code or the manufacturer model number
+	 * given by a merchant proves (GOU-5915), valued with the registration number. Absent for every other match.
+	 */
+	public static final String EPREL_MERCHANT_REFERENCE_CODE = "eprel.merchantReference";
+
+	/**
 	 * Key of {@link #datasourceCodes} marking a model written from the laptop family of the titles (GOU-4688), valued
 	 * with the hash code of the value written, see {@link #adoptModelFamily(String)}. Absent for every other model.
 	 */
@@ -220,8 +226,8 @@ public class Product implements Standardisable {
 	 * publicly (GOU-2302).
 	 */
 	public static final Set<String> TECHNICAL_DATASOURCE_CODES = Set.of(EPREL_SEARCH_SIGNATURE_CODE,
-			EPREL_CURATED_MATCH_CODE, EPREL_GTIN_REFERENCE_CODE, WIKIDATA_MISS_CODE, ICECAT_MISS_CODE, MODEL_FAMILY_CODE,
-			CURATED_MODEL_CODE);
+			EPREL_CURATED_MATCH_CODE, EPREL_GTIN_REFERENCE_CODE, EPREL_MERCHANT_REFERENCE_CODE, WIKIDATA_MISS_CODE,
+			ICECAT_MISS_CODE, MODEL_FAMILY_CODE, CURATED_MODEL_CODE);
 
 	/**
 	 * The sources contributing to this product: the keys of {@link #datasourceCodes} minus
@@ -600,13 +606,14 @@ public class Product implements Standardisable {
 	/**
 	 * Tells whether the referentiel brand only comes from EPREL (GOU-3106): it equals the EPREL supplier (current
 	 * record or {@code akaBrands.eprel}) and no other datasource offered it. The referentiel slot does not keep
-	 * its source, so this is the only way to tell an EPREL-borrowed brand from a catalogue one.
+	 * its source, so this is the only way to tell an EPREL-borrowed brand from a catalogue one. The brand of a match
+	 * by a merchant reference ({@link #EPREL_MERCHANT_REFERENCE_CODE}) is a catalogue one: it proved that match.
 	 *
 	 * @return {@code true} when the brand rests on EPREL alone; {@code false} when blank or vouched for elsewhere
 	 */
 	public boolean isBrandOnlyFromEprel() {
 		String brand = brand();
-		if (StringUtils.isBlank(brand)) {
+		if (StringUtils.isBlank(brand) || datasourceCodes.containsKey(EPREL_MERCHANT_REFERENCE_CODE)) {
 			return false;
 		}
 		String normalized = normalizeBrand(brand);

@@ -31,6 +31,8 @@ class EprelConflictingCodeMatchingTest {
 
 	private static final String SMARTPHONES = "smartphonestablets20231669";
 	private static final String WASHERS = "washingmachines2019";
+	private static final String FRIDGES = "refrigeratingappliances2019";
+	private static final String TVS = "electronicdisplays";
 	private static final String GTIN = "6932554490133";
 
 	private static final List<EprelProduct> RECORDS = List.of(
@@ -120,15 +122,94 @@ class EprelConflictingCodeMatchingTest {
 	}
 
 	@Test
-	void titlesThatNameBothModelsOrNoneLeaveTheConflict() {
+	void titlesThatNameBothModelsEquallyOrNoneLeaveTheConflict() {
 		Product both = essentielB("ESSENTIEL B ELF814-4B", "ESSENTIEL B ELF814-2b 7158448000");
-		Product partly = essentielB("ESSENTIEL B ELF814-4B", "Lave-linge hublot ESSENTIEL B 8 kg");
 		Product none = essentielB("Lave-linge hublot ESSENTIEL B 8 kg");
 
-		for (Product product : List.of(both, partly, none)) {
+		for (Product product : List.of(both, none)) {
 			service(matching(p -> {}), washerSearch()).processProduct(vertical(WASHERS), product);
 			assertThat(product.getEprelDatas()).as("%s", product.getOfferNames()).isNull();
 		}
+	}
+
+	/** GOU-5939: a title that names no model does not count against the only one named. */
+	@Test
+	void oneTitleIsEnoughWhenNoOtherModelIsNamed() {
+		Product product = essentielB("ESSENTIEL B ELF814-4B", "Lave-linge hublot ESSENTIEL B 8 kg");
+
+		service(matching(p -> {}), washerSearch()).processProduct(vertical(WASHERS), product);
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("1643734");
+	}
+
+	/** GOU-5939: 8806096053553, F84B15WHS with the alternate model F84B15MBS, which no title names. */
+	@Test
+	void theRecordFoundStaysWhenTheTitlesNameItsModel() {
+		Product product = product("8806096053553", "LG", "F84B15WHS", "LG F84B15WHS machine à laver Charge avant 8 kg",
+				"Lave-linge 8 kg F84B15WHS LG", "Lave-linge hublot blanc connecté - LG - 8 kg - 1400 tr/min");
+		product.getAkaModels().addAll(List.of("F84B15MBS", "F84B15WHS MOTEUR INVERTER DIRECT DRIVE"));
+		product.getExternalIds().getMpn().addAll(List.of("F84B15MBS", "F84B15WHS"));
+
+		service(matching(p -> {}), titledSearch()).processProduct(vertical(WASHERS), product);
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2009223");
+		assertThat(product.model()).isEqualTo("F84B15WHS");
+	}
+
+	/** GOU-5939: 6921727056016, 15 titles of 17 name the white fridge, the catalogue model is the black one. */
+	@Test
+	void theRecordOfTheModelMoreTitlesNameReplacesTheOneFound() {
+		Product product = product("6921727056016", "HISENSE", "RB440N4BCE",
+				"Réfrigérateur Combiné Hisense RB440N4BWE Blanc", "RB440N4BWE",
+				"refrigerateur HISENSE RB440N4BCE pose libre combiné à froid statique");
+		product.getAkaModels().addAll(List.of("RB440N4BWE", "S0438436"));
+
+		for (int search = 1; search <= 2; search++) {
+			service(matching(p -> {}), titledSearch()).processProduct(vertical(FRIDGES), product);
+
+			assertThat(product.getExternalIds().getEprel()).as("search %s", search).isEqualTo("336775");
+			assertThat(product.model()).as("search %s", search).isEqualTo("RB440N4BWE");
+		}
+	}
+
+	/** GOU-5939: 3701335302865 (prod), a few titles name the other model. */
+	@Test
+	void aMinorityOfTitlesNamingTheOtherModelDoesNotRemoveTheRecord() {
+		Product product = product("3701335302865", "LES PETITS CHAMPS", "CAVCD91",
+				"CAVCD91 - Cave de conservation dual zone 91 bouteilles pose libre",
+				"Cave à vin - LES PETITS CHAMPS - CAVCD91 - 91 bouteilles", "Les Petits Champs CAVV140");
+		product.getAkaModels().add("CAVV140");
+
+		service(matching(p -> {}), titledSearch()).processProduct(vertical(FRIDGES), product);
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("940900");
+	}
+
+	/** GOU-5939: 5901292526580, two titles for each record, and titles naming only what both models share. */
+	@Test
+	void aTieBetweenTheModelsLeavesNoMatch() {
+		Product product = product("5901292526580", "TCL", "85Q8C-UKX1",
+				"Smart TV tcl 85Q8C-UKX1 85 pouces 4K QLEDLCD", "TCL 85Q8C 85\" (215 cm) 4K QD-Mini LED",
+				"Smart TV 85Q8C-UKX1 85 pouces 4K QLEDLCD", "TCL 85Q8C", "Tcl 85Q8CX1 QLED 4K UHD 85 \" Noir",
+				"85Q8CX1 QLED 4K UHD 85 \" Noir");
+		product.getAkaModels().addAll(List.of("85Q8CX1", "85Q8C"));
+
+		service(matching(p -> {}), titledSearch()).processProduct(vertical(TVS), product);
+
+		assertThat(product.getExternalIds().getEprel()).isNull();
+		assertThat(product.getEprelDatas()).isNull();
+	}
+
+	/** GOU-5939, synthetic models: a title naming the longer model does not name the one it contains. */
+	@Test
+	void aModelContainedInAnotherIsNotCountedTwice() {
+		Product product = product("8806096053553", "LG", "B15WHS", "LG F84B15WHS lave-linge", "LG B15WHS lave-linge",
+				"Lave-linge F84B15WHS");
+		product.getAkaModels().add("F84B15WHS");
+
+		service(matching(p -> {}), titledSearch()).processProduct(vertical(WASHERS), product);
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2009223");
 	}
 
 	/** GOU-4694: under XIAOMI too, the record of another Redmi model conflicts (Xiaomi, Redmi, POCO brand group). */
@@ -178,6 +259,20 @@ class EprelConflictingCodeMatchingTest {
 				EprelTitleReferenceMatchingTest.record("297246", "ESSENTIELB", "ELF814-2b 7158448000", WASHERS, 297429L),
 				EprelTitleReferenceMatchingTest.record("1347212", "ESSENTIEL B", "ELF814-3b", WASHERS, 1349138L),
 				EprelTitleReferenceMatchingTest.record("1643734", "Essentiel b", "ELF814-4b", WASHERS, 1645716L)));
+	}
+
+	/** The EPREL records of the GOU-5939 cases (prod, connector, 01/01/2027), {@code B15WHS} excepted. */
+	private static FrozenEprelSearchService titledSearch() {
+		return new FrozenEprelSearchService(List.of(
+				EprelTitleReferenceMatchingTest.record("2009223", "LG Electronics", "F84B15WHS", WASHERS, 2011384L),
+				EprelTitleReferenceMatchingTest.record("2017652", "LG Electronics", "F84B15MBS", WASHERS, 2019823L),
+				EprelTitleReferenceMatchingTest.record("900903", "LG Electronics", "B15WHS", WASHERS, 900903L),
+				EprelTitleReferenceMatchingTest.record("336776", "HISENSE", "RB440N4BCE", FRIDGES, 336959L),
+				EprelTitleReferenceMatchingTest.record("336775", "HISENSE", "RB440N4BWE", FRIDGES, 336958L),
+				EprelTitleReferenceMatchingTest.record("940900", "LES PETITS CHAMPS", "CAVCD91", FRIDGES, 942285L),
+				EprelTitleReferenceMatchingTest.record("941179", "LES PETITS CHAMPS", "CAVV140", FRIDGES, 942564L),
+				EprelTitleReferenceMatchingTest.record("2326094", "TCL", "85Q8C-UKX1", TVS, 2328488L),
+				EprelTitleReferenceMatchingTest.record("2179824", "TCL", "85Q8CX1", TVS, 2182056L)));
 	}
 
 	private static FrozenEprelSearchService search() {

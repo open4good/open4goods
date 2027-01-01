@@ -149,6 +149,41 @@
       "subtitle": "Das Vergleichsportal, das die Umweltwirkung von Haushaltsgeräten und Technik bewertet.",
       "categoriesTitle": "Die bewerteten Kategorien"
     },
+    "vitrine": {
+      "product": {
+        "energyClass": "Energieeffizienzklasse",
+        "waterValue": "{value} l",
+        "waterLabel": "Wasser pro Zyklus",
+        "priceLabel": "neu, beim günstigsten Händler",
+        "priceLowest": "Tiefstpreis",
+        "priceHighest": "Höchstpreis",
+        "warrantyLabel": "Garantie",
+        "noiseValue": "{value} dB",
+        "noiseLabel": "Geräuschpegel",
+        "source": "{name}, Stand: {date}.",
+        "link": "Zur Produktseite"
+      },
+      "figures": {
+        "impact": {
+          "label": "Produkte mit einer Note von 0 bis 20",
+          "coverage": "{link} für {categories} veröffentlicht.",
+          "categories": "{count} Kategorien",
+          "coverageWithoutCount": "{link} für jede bewertete Kategorie veröffentlicht."
+        },
+        "price": {
+          "label": "Partnerhändler",
+          "history": "Erkennen Sie den richtigen Kaufzeitpunkt mit dem Verlauf des besten Preises, neu und gebraucht, für {count} Produkte."
+        },
+        "ethics": {
+          "count": "{count} Mio.",
+          "label": "Produkte als {link}",
+          "openData": "offene Daten",
+          "code": "Der Code von Nudger ist {link}.",
+          "openSource": "Open Source",
+          "ranking": "Rangfolge ohne Verbindung zur Affiliate-Vergütung."
+        }
+      }
+    },
     "assistant": {
       "title": "Nicht sicher, was Sie brauchen?",
       "subtitle": "Der Assistent stellt Ihnen einige Fragen und schlägt dann die bestbewerteten Produkte vor, die dazu passen.",

@@ -108,7 +108,4 @@ const isVisible = computed(() => Boolean(props.reveal))
 .home-faq__panel-text
   //background: rgba(var(--v-theme-surface-primary-080), 0.4)
   background: rgb(var(--v-theme-surface-page))
-
-.home-faq__text-content
-  padding-block: var(--space-8)
 </style>

@@ -84,6 +84,17 @@ final class ImpactScoreScaleGenerator {
 	 * @throws IllegalStateException when a weighted criterion has no known value among the rated products, or no bounds
 	 */
 	static Generated generate(Collection<Product> cohort, VerticalConfig vertical, Origin origin) {
+		return generate(cohort, ImpactScoreModels.NONE, vertical, origin);
+	}
+
+	/**
+	 * Generates the scale of a vertical scored by model (GOU-5878): the pages of one model give one value per criterion
+	 * and count once in the bounds, the low values and the counts, as in the batch.
+	 *
+	 * @param models the models of the vertical, built with the pages without offers, which the cohort leaves out
+	 */
+	static Generated generate(Collection<Product> cohort, ImpactScoreModels models, VerticalConfig vertical,
+			Origin origin) {
 		ImpactScoreConfig config = vertical.getImpactScoreConfig();
 		if (!config.isV3Active()) {
 			throw new IllegalStateException(vertical.getId() + " is not in version 3");
@@ -96,7 +107,7 @@ final class ImpactScoreScaleGenerator {
 		});
 
 		Map<String, AppliedScale> applied = new ScoringBatchedAggregator(
-				List.of(new CleanScoreAggregationService(LOGGER), new ChosenBounds())).score(cohort, vertical);
+				List.of(new CleanScoreAggregationService(LOGGER), new ChosenBounds(models)), models).score(cohort, vertical);
 		ImpactScoreScale scale = new ImpactScoreScale();
 		Map<String, ImpactScoreScale.Criterion> criteria = new TreeMap<>();
 		weights.keySet().forEach(criterion -> criteria.put(criterion, bounds(vertical.getId(), criterion,
@@ -110,8 +121,9 @@ final class ImpactScoreScaleGenerator {
 		config.setScale(scale);
 
 		new ScoringBatchedAggregator(List.of(new CleanScoreAggregationService(LOGGER),
-				new Attribute2ScoreAggregationService(LOGGER), new EcoScoreAggregationService(LOGGER))).score(cohort, vertical);
-		List<Product> rated = cohort.stream()
+				new Attribute2ScoreAggregationService(LOGGER, models), new EcoScoreAggregationService(LOGGER)), models)
+				.score(cohort, vertical);
+		List<Product> rated = models.counted(cohort).stream()
 				.filter(p -> ImpactScoreMeta.Status.RATED.name().equals(p.getImpactScoreMeta().getStatus())).toList();
 		scale.setRatedCount(rated.size());
 
@@ -223,8 +235,8 @@ final class ImpactScoreScaleGenerator {
 
 		private final Map<String, AttributeConfig> chosen = new HashMap<>();
 
-		private ChosenBounds() {
-			super(LOGGER);
+		private ChosenBounds(ImpactScoreModels models) {
+			super(LOGGER, models);
 		}
 
 		@Override
