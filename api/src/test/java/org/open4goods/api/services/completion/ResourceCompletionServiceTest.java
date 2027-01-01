@@ -780,13 +780,21 @@ class ResourceCompletionServiceTest {
         primary.getTags().add(ResourceTag.PRIMARY.toString());
         Resource cover = analysedImage(awinUrl("a.jpg", "6", "k1"), "shop", 1, null);
         cover.setTimeStamp(4_000L);
+        // Their analysis succeeded; the one of the images above failed, the cover included
+        Resource recentWithEmbedding = analysedImage(awinUrl("a.jpg", "8", "k1"), "shop", 1, new float[] { 1.0f, 0.0f });
+        recentWithEmbedding.setTimeStamp(6_000L);
+        Resource oldWithEmbedding = analysedImage(awinUrl("a.jpg", "9", "k1"), "shop", 1, new float[] { 1.0f, 0.0f });
+        oldWithEmbedding.setTimeStamp(5_000L);
+        Resource emptyEmbedding = analysedImage(awinUrl("a.jpg", "10", "k1"), "shop", 1, new float[0]);
+        emptyEmbedding.setTimeStamp(1_500L);
         Resource leftOut = analysedImage(awinUrl("a.jpg", "7", "k1"), "shop", 1, null);
         leftOut.setEvicted(true);
         Product product = new Product(123L);
         product.setCoverImagePath(cover.path());
 
         // Each one stays among those that come after it
-        List<Resource> order = List.of(cover, primary, old, recent, pendingPrimary, pending);
+        List<Resource> order = List.of(cover, oldWithEmbedding, recentWithEmbedding, primary, old, emptyEmbedding, recent,
+                pendingPrimary, pending);
         for (int i = 0; i < order.size(); i++) {
             product.setResources(new HashSet<>(order.subList(i, order.size())));
             product.getResources().add(leftOut);

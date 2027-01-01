@@ -13,6 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.resource.Resource;
@@ -69,9 +70,11 @@ public final class ImageIdentity {
 	}
 
 	/**
-	 * Leaves one image per key and per source. Kept first: the cover, an analysed image, a {@code PRIMARY} one, then
-	 * the oldest. An analysed image goes before a {@code PRIMARY} one never downloaded: no completion reads a product
-	 * without vertical or offer, and {@link SourceImageCap#dropPending} may remove a pending image: both would be lost.
+	 * Leaves one image per key and per source. Kept first: the cover, an analysed image, one with an embedding, a
+	 * {@code PRIMARY} one, then the oldest. An analysed image goes before a {@code PRIMARY} one never downloaded: no
+	 * completion reads a product without vertical or offer, and {@link SourceImageCap#dropPending} may remove a pending
+	 * image: both would be lost. An image without embedding would stay alone in its group: the clustering reads only the
+	 * embedding, and an image already processed is not analysed again.
 	 * The {@code PRIMARY} mark of a copy removed goes to the one that stays, in the same field: the election of the cover
 	 * and the cap of the source read it. Resources without source or left out ({@code evicted}) are not touched, and no
 	 * file is deleted.
@@ -120,10 +123,15 @@ public final class ImageIdentity {
 		return !resource.isEvicted() && StringUtils.isNotBlank(resource.getDatasourceName());
 	}
 
+	private static boolean hasEmbedding(Resource resource) {
+		return resource.getImageInfo() != null && ArrayUtils.isNotEmpty(resource.getImageInfo().getEmbedding());
+	}
+
 	private static Comparator<Resource> keptFirst(String cover) {
 		// The path of a resource never downloaded cannot be computed: its type is unknown
 		return Comparator.comparing((Resource r) -> r.getResourceType() == null || !r.path().equals(cover))
 				.thenComparing(r -> r.getResourceType() != ResourceType.IMAGE)
+				.thenComparing(r -> !hasEmbedding(r))
 				.thenComparing(r -> !SourceImageCap.isDeclaredPrimary(r))
 				.thenComparing(r -> r.getTimeStamp() == null ? Long.MAX_VALUE : r.getTimeStamp())
 				.thenComparing(Resource::getUrl);

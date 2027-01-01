@@ -342,8 +342,9 @@ l'adresse telle quelle. `Resource.equals` compare toujours l'adresse entière.
 - **Ingestion** : une image déjà tenue par la même source sous la même clé reçoit les étiquettes du fragment, rien n'est
   ajouté. L'adresse en place reste, jamais la plus récente : `cacheKey`, l'adresse publique et la couverture en dépendent.
 - **Copies déjà en place** (`ImageIdentity.dropDuplicates`) : une seule reste par clé et par source. Ordre : la couverture,
-  une image analysée, une image `PRIMARY`, la plus ancienne. Une image analysée passe avant une `PRIMARY` jamais
-  téléchargée : une source au plafond retirerait ensuite celle-ci, et l'image serait perdue. La marque `PRIMARY` d'une
+  une image analysée, une image avec embedding, une image `PRIMARY`, la plus ancienne. Une image analysée passe avant une
+  `PRIMARY` jamais téléchargée : une source au plafond retirerait ensuite celle-ci, et l'image serait perdue. Une image
+  sans embedding resterait seule dans son groupe, car une image déjà traitée n'est pas réanalysée. La marque `PRIMARY` d'une
   copie retirée passe à celle qui reste, dans le même champ (`tags` ou `hardTags`), jusqu'au fragment suivant, qui fixe les
   étiquettes. Les ressources sans source ou écartées (`evicted`) ne sont pas touchées.
 - **Où** : au début de la complétion, qui précède l'agrégation dans le batch, puis dans `MediaAggregationService` à chaque
