@@ -18,6 +18,7 @@ import {
   resolveCriterionPoints,
   resolveFrozenCriterion,
   resolvePossibleRange,
+  withFrozenCriterion,
 } from './_impact-score-v3'
 
 // Invented values, with the real messages.
@@ -227,6 +228,39 @@ describe('criterion', () => {
       resolveCriterionPoints({ criterion: 'C', points: 2.06, maxPoints: 3.44 })
     ).toEqual({ points: 2.1, max: 3.4, lost: 1.3 })
     expect(resolveCriterionPoints({ criterion: 'C' })).toBeNull()
+  })
+})
+
+describe('withFrozenCriterion', () => {
+  const view = { id: 'C', label: 'C', relativeValue: null, value: null }
+  const known = (extra = {}) => ({
+    version: 3,
+    criterion: {
+      criterion: 'C',
+      status: 'known' as const,
+      value: 8.5,
+      relativeValue: 4.25,
+      ...extra,
+    },
+    config: bounds(0, 10),
+    unit: null,
+  })
+
+  it('fills a value the product has no attribute for, and keeps the others', () => {
+    expect(withFrozenCriterion(view, known(), fr)).toMatchObject({
+      attributeValue: '8,5',
+      on20: 17,
+    })
+    expect(
+      withFrozenCriterion({ ...view, attributeValue: '8.5 dB' }, known(), fr)
+        .attributeValue
+    ).toBe('8.5 dB')
+  })
+
+  it('invents no value for an unknown criterion', () => {
+    expect(
+      withFrozenCriterion(view, known({ status: 'unknown' }), fr).attributeValue
+    ).toBeUndefined()
   })
 })
 

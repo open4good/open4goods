@@ -323,7 +323,10 @@ export const withFrozenCriterion = (
         : view.on20,
   }
   if (coded) shown.distribution = []
-  if (!coded && !frozen.criterion?.valueLabel) return shown
+  // Without an indexed attribute, the value is the one the API froze.
+  const known = frozen.criterion?.status === 'known'
+  const missing = known && (view.attributeValue ?? '') === ''
+  if (!coded && !missing && !frozen.criterion?.valueLabel) return shown
   const value = formatCriterionValue(frozen, i18n)
   return {
     ...shown,

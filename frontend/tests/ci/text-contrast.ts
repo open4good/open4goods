@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test'
 
 /**
- * Visible texts of the page under the WCAG 2.x AA threshold, and how many were measured: a page left in error would
- * pass with nothing measured. A text on a gradient is measured against each stop, as the beta acceptance script does
- * (GOU-3894); a text on a photo is left out.
+ * Visible texts of the page, or of `root`, under the WCAG 2.x AA threshold, and how many were measured: a page left in
+ * error would pass with nothing measured. A text on a gradient is measured against each stop, as the beta acceptance
+ * script does (GOU-3894); a text on a photo is left out.
  */
-export const readContrastFailures = (page: Page) =>
-  page.evaluate(() => {
+export const readContrastFailures = (page: Page, root = 'body') =>
+  page.evaluate(selector => {
     // Chromium writes some computed colours as `color(srgb r g b / a)`, channels from 0 to 1.
     const rgba = (value: string) => {
       const scale = value.startsWith('color(srgb') ? 255 : 1
@@ -36,7 +36,7 @@ export const readContrastFailures = (page: Page) =>
     const result: string[] = []
     let count = 0
 
-    for (const element of document.body.querySelectorAll('*')) {
+    for (const element of document.querySelectorAll(`${selector} *`)) {
       const text = [...element.childNodes]
         .filter(node => node.nodeType === Node.TEXT_NODE)
         .map(node => node.textContent?.trim())
@@ -111,4 +111,4 @@ export const readContrastFailures = (page: Page) =>
       }
     }
     return { failures: result, measured: count }
-  })
+  }, root)
