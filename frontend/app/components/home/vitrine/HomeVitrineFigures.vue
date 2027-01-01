@@ -181,9 +181,9 @@ const airConditioner = homeVitrineObject('air-conditioner')
   &__panel
     position: relative
 
-    // Each panel covers the slanted bottom of the one before.
+    // Each panel covers the whole slant of the one before: the page never shows between them.
     & + &
-      margin-top: -18px
+      margin-top: -20px
 
     img
       position: absolute
@@ -195,19 +195,19 @@ const airConditioner = homeVitrineObject('air-conditioner')
 
     &--impact
       --flat: var(--v-theme-gradient-start)
-      --shape: polygon(0 8%, 100% 0, 100% 94%, 0 100%)
+      --shape: polygon(0 24px, 100% 0, 100% calc(100% - 18px), 0 100%)
 
       img
         width: 84px
 
     &--price
       --flat: var(--v-theme-gradient-end)
-      --shape: polygon(0 6%, 100% 0, 100% 100%, 0 94%)
+      --shape: polygon(0 18px, 100% 0, 100% 100%, 0 calc(100% - 18px))
 
     &--ethics
       --flat: var(--v-theme-brand-ink)
       --ink: var(--v-theme-text-on-inverse)
-      --shape: polygon(0 0, 100% 7%, 100% 100%, 0 100%)
+      --shape: polygon(0 0, 100% 18px, 100% 100%, 0 100%)
 
   &__body
     height: 100%
@@ -222,6 +222,7 @@ const airConditioner = homeVitrineObject('air-conditioner')
       font-weight: 700
       line-height: 1.15
       letter-spacing: -0.01em
+      text-wrap: balance
 
       strong
         display: block
@@ -246,7 +247,6 @@ const airConditioner = homeVitrineObject('air-conditioner')
     h3.vitrine-figures__words
       padding-inline-end: 110px
       font-size: 30px
-      text-wrap: balance
 
 @media (min-width: 960px)
   .vitrine-figures
@@ -283,7 +283,7 @@ const airConditioner = homeVitrineObject('air-conditioner')
 
         img
           top: 20px
-          right: 60px
+          right: min(60px, 12%)
           width: min(330px, 72%)
 
     &__body

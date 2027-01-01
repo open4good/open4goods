@@ -247,6 +247,7 @@ const source = computed(() => {
     box-shadow: var(--shadow-3)
 
   &__values
+    --value-size: clamp(26px, 7.4vw, 30px)
     display: grid
     align-content: start
     gap: 20px
@@ -259,14 +260,17 @@ const source = computed(() => {
 
     strong
       display: block
-      font-size: clamp(26px, 7.4vw, 30px)
+      font-size: var(--value-size)
       font-weight: 700
       line-height: 1.1
       letter-spacing: -0.02em
 
-  // The note keeps its own sizes, except its width.
-  &__note
+  // The note of the product page, in the width of the column and with the size of the other values.
+  &__values &__note
     width: auto
+
+    :deep(.impact-score-note__value)
+      font-size: var(--value-size)
 
   &__energy
     display: inline-block
@@ -349,13 +353,11 @@ const source = computed(() => {
 
     &__values
       grid-row: 1
+      --value-size: 34px
       gap: 44px
 
       li
         max-width: 300px
-
-      strong
-        font-size: 34px
 
       &:nth-of-type(1)
         justify-items: end
@@ -374,9 +376,5 @@ const source = computed(() => {
       grid-template-columns: minmax(0, 1fr) 470px minmax(0, 1fr)
 
     &__values
-      strong
-        font-size: 44px
-
-      :deep(.impact-score-note__value)
-        font-size: 44px
+      --value-size: 44px
 </style>
