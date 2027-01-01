@@ -310,6 +310,7 @@ class CategoryMappingServiceFullDtoTest {
                 Map.entry("dishwasher", List.of("ENERGY_CONSUMPTION", "DURABILITY", "REPARABILITY")),
                 Map.entry("freezer", List.of("ENERGY_CONSUMPTION", "DURABILITY")),
                 Map.entry("laptop", List.of("REPARABILITY")),
+                Map.entry("monitor", List.of("ENERGY_CONSUMPTION", "DURABILITY")),
                 Map.entry("oven", List.of("ENERGY_CONSUMPTION")),
                 Map.entry("refrigerator", List.of("ENERGY_CONSUMPTION", "DURABILITY")),
                 Map.entry("smartphones", List.of("ENERGY_CONSUMPTION", "DURABILITY", "REPARABILITY")),
