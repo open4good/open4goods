@@ -64,6 +64,24 @@ for (const theme of ['light', 'dark'] as const) {
       const { failures, measured } = await readContrastFailures(page, '#impact')
       expect(failures).toEqual([])
       expect(measured).toBeGreaterThan(50)
+
+      // The open card fits in its table: nothing scrolls sideways.
+      const table = page.locator('.impact-details')
+      await table
+        .locator('.impact-details__label', { hasText: 'Garantie' })
+        .first()
+        .getByRole('button')
+        .first()
+        .click()
+      await expect(table).toContainText('0 an vaut 0/20')
+      expect(
+        await table
+          .locator('.v-table__wrapper')
+          .evaluate(element => element.scrollWidth - element.clientWidth)
+      ).toBeLessThanOrEqual(0)
+      const scale = await readContrastFailures(page, '.impact-subscore-scale')
+      expect(scale.failures).toEqual([])
+      expect(scale.measured).toBeGreaterThan(0)
       expect(
         await page.evaluate(
           () =>

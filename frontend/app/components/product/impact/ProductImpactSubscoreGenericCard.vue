@@ -15,7 +15,10 @@
         </p>
       </div>
 
-      <div class="impact-subscore__attribute-right">
+      <div
+        class="impact-subscore__attribute-right"
+        :class="{ 'impact-subscore__attribute-right--wrap': score.frozen }"
+      >
         <div class="impact-subscore__attribute-value-row">
           <span class="impact-subscore__attribute-value">
             {{ absoluteValue ?? '—' }}
@@ -296,6 +299,13 @@ const coefficientValue = computed(() => {
 
 .impact-subscore__coefficient {
   align-self: center;
+}
+
+/* Version 3: on a phone, the chip is wider than the card. */
+.impact-subscore__attribute-right--wrap :deep(.impact-coefficient-badge) {
+  height: auto;
+  padding-block: 0.25rem;
+  white-space: normal;
 }
 
 .impact-subscore__badge {
