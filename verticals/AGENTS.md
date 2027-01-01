@@ -271,7 +271,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   `overridesSources` on an entry (GOU-4448, empty by default) lets a value read in a merchant category replace an
   indexed value whose sources are all listed there; never on a title or attribute signal, never when the derivation
   is ambiguous. `overridesValues` (GOU-4462, empty by default: any value) limits it to the listed indexed values.
-  `OVEN_INSTALLATION_TYPE` lists `rakuten.com` and `FREE_STANDING` on `BUILT_IN` only: `FULLY_INTEGRATED` stays.
+  `OVEN_INSTALLATION_TYPE` lists `rakuten.com` on both entries: a built-in category replaces `FREE_STANDING`, a cooker
+  category replaces `BUILT_IN`. It has no `FULLY_INTEGRATED`: "Intégré" is `BUILT_IN` for an oven (GOU-5911), while
+  `INSTALLATION_TYPE` keeps the two apart.
   `numericRange` (GOU-4505: `attribute`, `sources`, `min`, `max`, bounds included) is a signal read on an indexed
   numeric value; it replaces an indexed value like a category does, and `overridesSourceClasses` (`MERCHANT`) lists
   source classes instead of datasources. `LOADING_TYPE` and `WASHING_MACHINE_TYPE` use the EPREL `WIDTH`: at least
