@@ -98,7 +98,7 @@ const COVERAGE: Array<{
   },
   {
     checks: ['legalText'],
-    paths: ['/mentions-legales'],
+    paths: ['/mentions-legales', '/politique-confidentialite'],
     viewports: [PHONE, DESKTOP],
     states: ['light cookie', 'dark cookie'],
   },

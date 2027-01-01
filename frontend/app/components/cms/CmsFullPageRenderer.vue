@@ -249,7 +249,7 @@ useHead(() => ({
   .cms-sandbox
     // About 72 characters of this text: `ch` is the width of a "0", wider than its average letter (as GOU-4817).
     :deep(:is(p, ul, ol))
-      max-width: 52ch
+      max-width: 51ch
       margin: 0 0 var(--space-16)
 
     :deep(:is(ul, ol))

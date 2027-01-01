@@ -1011,13 +1011,11 @@
         "sortAscending": "Sort products from lowest to highest",
         "sortDescending": "Sort products from highest to lowest",
         "sortField": "Change the field used to sort products",
-        "viewCards": "Show products as cards",
         "viewList": "Show products as a list",
         "viewTable": "Show products in a table view"
       },
       "unknownBrand": "Unknown brand",
       "untitledProduct": "Unnamed product",
-      "viewCards": "Card view",
       "viewList": "List view",
       "viewTable": "Table view",
       "listCard": {

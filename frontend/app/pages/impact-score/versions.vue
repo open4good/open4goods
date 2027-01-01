@@ -37,7 +37,7 @@
             </time>
             <span v-else>{{ t('impactScoreVersionsPage.noDate') }}</span>
           </p>
-          <p class="text-body-medium mb-3">
+          <p class="impact-score-versions__text text-body-medium mb-3">
             <strong>{{ t('impactScoreVersionsPage.scopeLabel') }}</strong>
             {{ t(`impactScoreVersionsPage.entries.${entry.id}.scope`) }}
           </p>
@@ -68,7 +68,7 @@
       <h2 class="text-title-large font-weight-bold mt-8 mb-2">
         {{ t('impactScoreVersionsPage.howToRead.title') }}
       </h2>
-      <p class="text-body-large">
+      <p class="impact-score-versions__text text-body-large">
         {{ t('impactScoreVersionsPage.howToRead.body') }}
       </p>
     </v-container>
@@ -144,6 +144,10 @@ useHead(() => ({
   background: rgb(var(--v-theme-surface-default))
   border-radius: var(--radius-card, 16px)
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.24)
+
+.impact-score-versions__text,
+.impact-score-versions__changes
+  max-width: var(--layout-reading-max-width)
 
 .impact-score-versions__changes
   padding-left: var(--space-16)

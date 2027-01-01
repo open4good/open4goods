@@ -13,7 +13,7 @@ describe('category filter hash serialisation', () => {
     const state: CategoryHashState = {
       search: 'smartphone',
       pageNumber: 2,
-      view: 'cards',
+      view: 'table',
       activeSubsets: ['eco', 'budget'],
       impactExpanded: true,
       filters: {
@@ -34,6 +34,16 @@ describe('category filter hash serialisation', () => {
 
     const deserialised = deserializeCategoryHashState(serialised)
     expect(deserialised).toEqual(state)
+  })
+
+  // GOU-5963: links shared before the "cards" view was removed.
+  it('drops a view that no longer exists and keeps the rest of the link', () => {
+    const link = { view: 'cards', search: 'oled' } as unknown
+    const hash = buildCategoryHash(link as CategoryHashState)
+
+    expect(deserializeCategoryHashState(hash.slice(1))).toEqual({
+      search: 'oled',
+    })
   })
 
   it('returns null when payload is empty or invalid', () => {

@@ -58,6 +58,6 @@ withDefaults(
   font-size: 1rem;
   color: rgba(var(--v-theme-text-secondary), 0.85);
   line-height: 1.5;
-  max-width: 65ch;
+  max-width: var(--layout-reading-max-width);
 }
 </style>
