@@ -116,9 +116,10 @@ public class VerticalConfig {
 	private List<String> eprelGroupNames = new ArrayList<>();
 
 	/**
-	 * EPREL appliance types ({@code categorySpecificAttributes.applianceType}, compared ignoring case) that the EPREL
-	 * group does not confirm for this vertical, for example {@code COMBI} (refrigerator-freezer) in the freezer
-	 * vertical, which shares its group with the refrigerator one (GOU-3538). Empty by default.
+	 * EPREL appliance types ({@code categorySpecificAttributes.applianceType}, else {@code deviceType}, compared ignoring
+	 * case) that the EPREL group does not confirm for this vertical: {@code COMBI} (refrigerator-freezer) in the freezer
+	 * vertical, which shares its group with the refrigerator one (GOU-3538), {@code SMARTPHONE} in the tablet one
+	 * (GOU-5916). Empty by default.
 	 */
 	private List<String> eprelExcludedApplianceTypes = new ArrayList<>();
 

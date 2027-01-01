@@ -43,7 +43,7 @@ All of these, on the environment to reindex:
 1. The vertical indexes are active and read. The lean index does not index the
    scores nor the indexed attributes: without them, the filters and sorts of the
    category pages break at the switch. The `products-v-<id>` of every configured vertical exist
-   (11 with `monitor`, GOU-5623):
+   (12 with `tablet`, GOU-5916):
 
    ```bash
    curl -s -K /etc/open4goods/ops-es-readonly.curlrc 'http://<es>:9200/_alias/products-v-*' \

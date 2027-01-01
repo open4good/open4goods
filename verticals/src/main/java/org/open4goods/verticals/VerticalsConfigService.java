@@ -1748,7 +1748,8 @@ public class VerticalsConfigService {
 	 * <li>EPREL first (GOU-1700): a candidate whose {@code eprelGroupNames}
 	 * contain the product EPREL group wins, whatever the votes. A group belongs to
 	 * one vertical at most, {@code unclassifiedProductsOnly} verticals aside:
-	 * monitor shares the group of tv, and only comes after it (GOU-5623). EPREL
+	 * monitor shares the group of tv, tablet that of smartphones, and both only
+	 * come after them (GOU-5623, GOU-5916). EPREL
 	 * still never assigns a vertical that no category matches.</li>
 	 * <li>When the EPREL group belongs to a vertical that no category matches, no
 	 * vertical: the categories contradict EPREL, and the aggregation then keeps

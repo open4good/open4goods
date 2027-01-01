@@ -53,6 +53,8 @@ import org.open4goods.api.services.ImpactScoreHistoryIndexer;
 import org.open4goods.api.services.ImpactScoreHistoryWriter;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
+import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
+import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.model.Company;
 import org.open4goods.brand.model.CompanyScore;
@@ -70,6 +72,8 @@ import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
+import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.impactscore.ImpactScoreHistory;
 import org.open4goods.model.impactscore.ImpactScoreSnapshot;
 import org.open4goods.model.price.AggregatedPrice;
@@ -89,6 +93,7 @@ import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
+import org.open4goods.services.eprelservice.service.EprelSearchService;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreHistoryRepository;
@@ -101,9 +106,11 @@ import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -2223,6 +2230,95 @@ class ImpactScoreRealVerticalsTest {
                     + json.toJson(product.getImpactScoreMeta()));
         }
         return scored;
+    }
+
+    /**
+     * GOU-5916: from the raw EPREL record to the note, with the shipped matrix. A tablet is rated on its five criteria;
+     * one without EPREL record, or with a phone one, is excluded and keeps no score.
+     */
+    @Test
+    void tabletsAreRatedOnTheFiveCriteriaOfTheirEprelRecord(@TempDir Path logs) throws Exception {
+        VerticalConfig vertical = realVertical("tablet");
+        vertical.getImpactScoreConfig().setMethodologyVersionOverride(null);
+        Set<String> criteria = Set.of("EU_REPAIRABILITY_INDEX", "CLASSE_ENERGY", "BATTERY_ENDURANCE_CYCLES", "WARRANTY",
+                "FREE_FALL_RELIABILITY_CLASS");
+
+        List<Product> tablets = new ArrayList<>();
+        List<String> classes = List.of("A", "B", "C", "D", "E");
+        for (int i = 0; i < 5; i++) {
+            tablets.add(tablet(vertical, 1L + i, "TABLET", Map.of("repairabilityIndex", 4.5 - i * 0.6,
+                    "batteryEnduranceInCycles", 20 - i * 3, "repeatedFreeFallReliabilityClass", classes.get(i),
+                    "guaranteeDuration", i < 3 ? 24 : 12), classes.get(i), "5 ans"));
+        }
+        Product yearsInsteadOfMonths = tablet(vertical, 6L, "TABLET", Map.of("repairabilityIndex", 3.23,
+                "batteryEnduranceInCycles", 10, "repeatedFreeFallReliabilityClass", "B", "guaranteeDuration", 2), "B", null);
+        Product withoutEprel = tablet(vertical, 7L, null, Map.of(), null, "2 ans");
+        Product phone = tablet(vertical, 8L, "SMARTPHONE", Map.of("repairabilityIndex", 3.23,
+                "batteryEnduranceInCycles", 10, "repeatedFreeFallReliabilityClass", "B", "guaranteeDuration", 24), "B", null);
+
+        assertThat(withoutEprel.getExcludedCauses()).containsExactly("missing_eprel");
+        assertThat(phone.getExcludedCauses()).containsExactly("eprel_category_SMARTPHONE");
+        // The EPREL warranty, in months, wins over the 5 years of the merchant; below 12 it is not a number of months
+        assertThat(tablets).extracting(p -> p.getAttributes().getIndexed().get("WARRANTY").getNumericValue())
+                .containsExactly(2.0, 2.0, 2.0, 1.0, 1.0);
+        assertThat(yearsInsteadOfMonths.getAttributes().getIndexed()).doesNotContainKey("WARRANTY");
+        assertThat(tablets.get(0).getAttributes().getIndexed().get("BATTERY_ENDURANCE_CYCLES").getNumericValue())
+                .isEqualTo(2000.0);
+
+        List<Product> cohort = new ArrayList<>(tablets);
+        cohort.add(yearsInsteadOfMonths);
+        assertThat(cohort).noneMatch(Product::isExcluded);
+        aggregationFacadeService(logs).getScoringAggregator().score(cohort, vertical);
+
+        assertThat(tablets).allSatisfy(p -> {
+            assertThat(p.getImpactScoreMeta().getStatus()).isEqualTo(ImpactScoreMeta.Status.RATED.name());
+            assertThat(p.getImpactScoreMeta().getRealCriteria()).containsExactlyInAnyOrderElementsOf(criteria);
+            assertThat(p.getImpactScoreMeta().getRealCriteriaCount()).isEqualTo(5);
+            assertThat(p.ecoscore()).isNotNull();
+        });
+        assertThat(yearsInsteadOfMonths.getImpactScoreMeta().getRealCriteriaCount()).isEqualTo(4);
+        assertThat(tablets).extracting(p -> p.ecoscore().getValue()).as("from the best record to the worst")
+                .isSortedAccordingTo(Comparator.reverseOrder()).doesNotHaveDuplicates();
+        assertThat(List.of(withoutEprel, phone)).extracting(Product::ecoscore).containsOnlyNulls();
+    }
+
+    /** A tablet aggregated from its raw EPREL record (none when {@code deviceType} is null) and a merchant warranty. */
+    private static Product tablet(VerticalConfig vertical, long gtin, String deviceType, Map<String, Object> record,
+            String energyClass, String merchantWarranty) throws Exception {
+        Product product = new Product(gtin);
+        product.setVertical(vertical.getId());
+        product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "SAMSUNG");
+        product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "SM-X" + gtin);
+        BrandService brands = mock(BrandService.class);
+        when(brands.resolve(anyString(), any())).thenAnswer(call -> new Brand(call.getArgument(0)));
+        AttributeRealtimeAggregationService attributes = new AttributeRealtimeAggregationService(brands,
+                LoggerFactory.getLogger(ImpactScoreRealVerticalsTest.class), mock(IcecatFeatureResolver.class),
+                ShippedSourceClasses.RESOLVER, new SimpleMeterRegistry());
+        if (merchantWarranty != null) {
+            DataFragment merchant = new DataFragment();
+            merchant.setDatasourceName("amazon.fr");
+            merchant.addAttribute("GARANTIE", merchantWarranty, "fr", null);
+            attributes.onDataFragment(merchant, product, vertical);
+        }
+        if (deviceType != null) {
+            EprelProduct eprel = new EprelProduct();
+            eprel.setProductGroup("smartphonestablets20231669");
+            eprel.setEnergyClass(energyClass);
+            eprel.getCategorySpecificAttributes().putAll(record);
+            eprel.getCategorySpecificAttributes().put("deviceType", deviceType);
+            product.setEprelDatas(eprel);
+            ApiProperties properties = new ApiProperties();
+            EprelCompletionService completion = new EprelCompletionService(mock(VerticalsConfigService.class),
+                    mock(ProductRepository.class), properties, mock(EprelSearchService.class),
+                    mock(AggregationFacadeService.class), Clock.systemUTC());
+            Set<DataFragment> fragments = ReflectionTestUtils.invokeMethod(completion, "getEprelAttributesFragments",
+                    product, vertical);
+            for (DataFragment fragment : fragments) {
+                attributes.onDataFragment(fragment, product, vertical);
+            }
+        }
+        attributes.onProduct(product, vertical);
+        return product;
     }
 
     private static String gunzip(Path file) throws Exception {

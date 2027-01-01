@@ -634,8 +634,9 @@ offers it for ovens (rule of 2.5).
   `eprel_category_<CATEGORY>`. `OTHER` (GOU-3536): 13 TV products on 04/12,
   professional and interactive displays, mobile screens and monitors, no
   consumer television. A blank category or `TELEVISION` stays. No reclassification. The hidden
-  `monitor` vertical (GOU-5623) has its own list, `[TELEVISION, SIGNAGE, OTHER]`, and takes no `tv` product. Applied in V1
-  too (GOU-3490): a scope rule, not a rating rule.
+  `monitor` vertical (GOU-5623) has its own list, `[TELEVISION, SIGNAGE, OTHER]`, and takes no `tv` product. The phones and tablets share
+  an EPREL group without category: `deviceType` stands in for a blank one, and the hidden `tablet` vertical (GOU-5916)
+  excludes `SMARTPHONE`. Applied in V1 too (GOU-3490): a scope rule, not a rating rule.
 - **Hotel televisions** (GOU-5744): `v2.excludedModels`, a map from brand to
   full references, empty by default, cause `excluded_model`. EPREL files these
   sets as `TELEVISION`, so the category cannot tell them apart. A reference is

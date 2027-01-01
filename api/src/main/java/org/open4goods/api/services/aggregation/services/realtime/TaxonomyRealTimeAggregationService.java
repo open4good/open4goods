@@ -10,6 +10,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -180,14 +181,27 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 	/**
 	 * @param data the product
 	 * @return the EPREL appliance type of the product ({@code COMBI},
-	 *         {@code ONE_COMPARTMENT}...), or null without EPREL data or type
+	 *         {@code ONE_COMPARTMENT}...), else its device type ({@code TABLET},
+	 *         {@code SMARTPHONE}, GOU-5916): no EPREL group has both. Null without
+	 *         EPREL data or type
 	 */
 	static String eprelApplianceType(final Product data) {
-		if (data.getEprelDatas() == null || data.getEprelDatas().getCategorySpecificAttributes() == null) {
+		if (data.getEprelDatas() == null) {
 			return null;
 		}
-		Object applianceType = data.getEprelDatas().getCategorySpecificAttributes().get("applianceType");
-		return applianceType == null ? null : StringUtils.trimToNull(applianceType.toString());
+		String applianceType = textAttribute(data.getEprelDatas(), "applianceType");
+		return applianceType != null ? applianceType : eprelDeviceType(data.getEprelDatas());
+	}
+
+	/** The EPREL device type, in the group shared by the phones and the tablets, or null. */
+	static String eprelDeviceType(final EprelProduct eprel) {
+		return textAttribute(eprel, "deviceType");
+	}
+
+	private static String textAttribute(final EprelProduct eprel, final String key) {
+		Object value = eprel.getCategorySpecificAttributes() == null ? null
+				: eprel.getCategorySpecificAttributes().get(key);
+		return value == null ? null : StringUtils.trimToNull(value.toString());
 	}
 
 	/**

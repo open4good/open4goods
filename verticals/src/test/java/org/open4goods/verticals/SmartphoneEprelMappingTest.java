@@ -49,19 +49,20 @@ class SmartphoneEprelMappingTest {
     }
 
     @Test
-    void eprelWarrantyIsTheOnlySourceInSmartphonesAndMonitorsOnly() throws Exception {
+    void eprelWarrantyIsTheOnlySourceInSmartphonesMonitorsAndTabletsOnly() throws Exception {
         VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
         for (VerticalConfig vertical : service.getConfigsWithoutDefault()) {
             VerticalConfig.WarrantyParserConfig warranty = vertical.getParsers().getWarranty();
             assertThat(warranty.getEprelOnlyWhenPresent()).as("eprelOnlyWhenPresent of %s", vertical.getId())
-                    .isEqualTo(Set.of("smartphones", "monitor").contains(vertical.getId()));
+                    .isEqualTo(Set.of("smartphones", "monitor", "tablet").contains(vertical.getId()));
             // GOU-5122: decided for TVs only, some smartphones have a real 5-year warranty
             assertThat(warranty.getEprelIgnoredFromYearsWhenEqualToSupport())
                     .as("eprelIgnoredFromYearsWhenEqualToSupport of %s", vertical.getId())
                     .isEqualTo("tv".equals(vertical.getId()) ? 5.0 : null);
+            // the phones and the tablets share one EPREL group, and the rule on its values
             assertThat(warranty.getEprelIgnoredBelowRawValue()).as("eprelIgnoredBelowRawValue of %s", vertical.getId())
-                    .isEqualTo("smartphones".equals(vertical.getId()) ? 12.0 : null);
+                    .isEqualTo(Set.of("smartphones", "tablet").contains(vertical.getId()) ? 12.0 : null);
             // the bounds of _default.yml stay
             assertThat(warranty.getMinYears()).as("minYears of %s", vertical.getId()).isEqualTo(0.5);
             assertThat(warranty.getMaxYears()).as("maxYears of %s", vertical.getId()).isEqualTo(10.0);

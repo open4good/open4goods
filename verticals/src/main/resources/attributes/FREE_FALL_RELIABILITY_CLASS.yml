@@ -2,7 +2,7 @@
 # FREE_FALL_RELIABILITY_CLASS — Free-fall reliability class (GOU-1891)
 # Source: EPREL, group smartphonestablets20231669 (Reg. (EU) 2023/1669), key "repeatedFreeFallReliabilityClass".
 # Not mapped to the French REPAIRABILITY_INDEX (scale of 10): different scale and law.
-# Not wired into the V1 impact score matrix; V2 wiring is a CTO decision.
+# ImpactScore V2 criterion of tablet (GOU-5916, docs/impactscore/decisions.md, "Tablettes : note"); not rated in smartphones.
 # ============================================================================
 key: "FREE_FALL_RELIABILITY_CLASS"
 userBetterIs: "GREATER"
@@ -33,6 +33,13 @@ scoreDescription:
   fr: "Résistance aux chutes répétées, classe A à E de l'étiquette énergie européenne"
   de: "Widerstandsfähigkeit gegen wiederholte Stürze, Klasse A bis E des europäischen Energielabels"
   en: "Repeated free-fall reliability class A to E of the EU energy label"
+scoreUtility:
+  fr: "Reprend la classe déclarée par le fabricant dans la base européenne EPREL, de A à E : elle dit combien de chutes répétées l'appareil supporte. Un appareil qui résiste aux chutes se remplace moins souvent, ce qui réduit les impacts de fabrication."
+  de: >-
+    Übernimmt die vom Hersteller in der europäischen Datenbank EPREL angegebene Klasse von A bis E: Sie sagt, wie viele
+    wiederholte Stürze das Gerät aushält. Ein sturzfestes Gerät wird seltener ersetzt, das verringert die Auswirkungen
+    der Herstellung.
+  en: "Uses the class declared by the manufacturer in the EU EPREL database, from A to E: it tells how many repeated falls the device withstands. A device that survives falls is replaced less often, which cuts manufacturing impacts."
 participateInScores:
   - DURABILITY
 attributeValuesOrdering: "MAPPED"

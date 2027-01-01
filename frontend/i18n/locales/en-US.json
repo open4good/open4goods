@@ -1243,6 +1243,12 @@
           "first": "Ranked first",
           "tiedFirst": "Tied for first"
         },
+        "tablet": {
+          "name": "tablets",
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
+        },
         "tv": {
           "name": "TVs",
           "rated": "rated",
@@ -2213,6 +2219,7 @@
         "oven": "Ovens",
         "refrigerator": "Refrigerators",
         "smartphones": "Smartphones",
+        "tablet": "Tablets",
         "tv": "TVs",
         "washing-machine": "Washing machines",
         "wine-cooler": "Wine coolers"

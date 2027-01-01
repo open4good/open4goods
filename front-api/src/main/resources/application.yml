@@ -55,7 +55,7 @@ variants:
 # the api, which creates the indexes, and hold every configured vertical (BrandCriteriaVerticalsParityTest). An index
 # not created yet gives way to the global index.
 product-index:
-  vertical-indexes: tv,smartphones,laptop,monitor,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
+  vertical-indexes: tv,smartphones,laptop,monitor,tablet,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
 
 brand:
   # Daily download of the brand referential (GOU-4967), at the time of the api, so that both serve the same one.

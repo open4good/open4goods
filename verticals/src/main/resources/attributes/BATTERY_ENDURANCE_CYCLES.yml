@@ -32,6 +32,13 @@ scoreDescription:
   fr: "Nombre de cycles de charge garantis avec 80 % de capacité"
   de: "Anzahl garantierter Ladezyklen bei 80 % Restkapazität"
   en: "Guaranteed charge cycles at 80% capacity"
+scoreUtility:
+  fr: "Reprend le nombre de cycles de charge déclaré par le fabricant dans la base européenne EPREL : après ce nombre, la batterie garde au moins 80 % de sa capacité. Une batterie qui s'use moins vite retarde le remplacement de l'appareil et réduit les impacts de fabrication."
+  de: >-
+    Übernimmt die vom Hersteller in der europäischen Datenbank EPREL angegebene Zahl der Ladezyklen: Danach hat der
+    Akku noch mindestens 80 % seiner Kapazität. Ein Akku, der langsamer altert, verzögert den Ersatz des Geräts und
+    verringert die Auswirkungen der Herstellung.
+  en: "Uses the number of charge cycles declared by the manufacturer in the EU EPREL database: after them, the battery still holds at least 80% of its capacity. A battery that wears out more slowly delays the replacement of the device and cuts manufacturing impacts."
 participateInScores:
   - DURABILITY
 synonyms:
