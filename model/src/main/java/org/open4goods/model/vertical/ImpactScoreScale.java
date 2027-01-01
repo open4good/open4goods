@@ -17,6 +17,23 @@ public class ImpactScoreScale {
 	 */
 	public static final String REVISION_METADATA = "scaleRevision";
 
+	/**
+	 * Places a value between two bounds, on an output range: linear, then clamped to the range. The only formula of a
+	 * minimum-maximum with fixed bounds, for the frozen scale ({@link ImpactScoreConfig#relative}) and for the
+	 * {@code MINMAX_FIXED} normalization of the attributes.
+	 *
+	 * @param value    the value
+	 * @param min      the lowest bound, placed at {@code rangeMin}
+	 * @param max      the highest bound, placed at {@code rangeMax}, above {@code min}
+	 * @param rangeMin lowest value of the output range
+	 * @param rangeMax highest value of the output range
+	 * @return the place of the value
+	 */
+	public static double place(double value, double min, double max, double rangeMin, double rangeMax) {
+		double normalized = (value - min) / (max - min);
+		return Math.max(rangeMin, Math.min(rangeMax, rangeMin + normalized * (rangeMax - rangeMin)));
+	}
+
 	/** Id of the vertical the scale belongs to. */
 	private String vertical;
 

@@ -200,3 +200,36 @@ product with offers that is not excluded, rated or not. Two cases differ:
   (`v2-design.md`, 2.5): same score and same revisions as with offers, without a rank. Its
   criteria are measured on the frozen scale, even those no product with offers holds. The
   others keep the assessment of their last batch, so possibly version 2.
+
+## 7. Explaining a stored score
+
+`ImpactScoreBreakdown` (`model`) is the only place that adds up a score from version 2,
+with the status, the note and the weight of each criterion. A criterion gives
+`4 x weight x value / countedWeight` points out of 20. The batch calls `of(product,
+config)` and stores its `score`. A reader calls `ofStored(product, config)`.
+
+`ImpactScoreConfig.relative(attribute, value)` gives the note of a value on the frozen
+scale, clamped and in the direction of the criterion. `value` is in the unit of
+`scores.<KEY>.value`. The batch stores the result in `scores.<KEY>.relativ.value`. A
+brand criterion has its own scale.
+
+`ofStored` is empty unless its breakdown is the one of the stored score. All of this must
+be true:
+
+- version 3 is active, and `impactScoreMeta.status` is `RATED`;
+- `impactScoreMeta.methodologyRevision` is `getMethodologyRevision()`: same version,
+  weights and value tables. The version alone does not show that a weight changed since
+  the batch;
+- `scores.ECOSCORE.metadatas.scaleRevision` is `getScaleRevision()`: same bounds and low
+  values;
+- the sum gives back `scores.ECOSCORE.value` (gap of 1e-9 at most). The two revisions do
+  not cover the attributes of the product: an EPREL completion run outside the batch can
+  change whether a criterion applies, and the score only follows at the next batch;
+- the known criteria are those of `impactScoreMeta.realCriteria`, in any order. The sum
+  alone does not show that a known criterion was not loaded when its value is the low
+  value.
+
+The reader loads the product with `scores`, `impactScoreMeta` and `attributes.all`.
+Without the attributes, "not applicable" reads as "unknown": the sum differs, and the
+result is empty. An empty result means "show the score without its detail", never "not
+rated".
