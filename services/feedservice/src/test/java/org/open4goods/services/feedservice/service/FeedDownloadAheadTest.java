@@ -81,6 +81,10 @@ class FeedDownloadAheadTest {
     /** Paths requested, in order. */
     private final List<String> requests = new CopyOnWriteArrayList<>();
     private final Map<String, byte[]> bodies = new ConcurrentHashMap<>();
+    /** Answers HTTP 503 left to give before the file. */
+    private final Map<String, AtomicInteger> unavailable = new ConcurrentHashMap<>();
+    /** Date of the first request of each path. */
+    private final Map<String, Long> firstRequests = new ConcurrentHashMap<>();
 
     /** Holds the answer of the first file until every feed is queued. */
     private final CountDownLatch queued = new CountDownLatch(1);
@@ -111,7 +115,13 @@ class FeedDownloadAheadTest {
         server.createContext("/", exchange -> {
             String name = exchange.getRequestURI().getPath().substring(1);
             requests.add(name);
+            firstRequests.putIfAbsent(name, System.currentTimeMillis());
             await(queued);
+            if (unavailable.containsKey(name) && unavailable.get(name).getAndDecrement() > 0) {
+                exchange.sendResponseHeaders(503, -1);
+                exchange.close();
+                return;
+            }
             byte[] body = bodies.get(name);
             if (body == null) {
                 exchange.sendResponseHeaders(404, -1);
@@ -222,6 +232,49 @@ class FeedDownloadAheadTest {
         assertThat(requests).containsExactly("a.csv", "missing.csv", "c.csv");
         assertThat(feedLogs()).contains("Exception while downloading feed");
         waitFor(() -> workFiles().isEmpty());
+        assertNoSecretLogged();
+    }
+
+    /** GOU-5870: downloaded ahead or not, a feed whose server was unavailable is read, at the date of its first attempt. */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void aPassingFailureIsTriedAgainAtTheDateOfTheFirstAttempt(boolean downloadAhead) throws Exception {
+        unavailable.put("b.csv", new AtomicInteger(2));
+        processingReleased.countDown();
+        start(downloadAhead, downloader(Duration.ofMillis(200)));
+        queue(datasource("a", url("a.csv")), datasource("b", url("b.csv")));
+
+        waitFor(() -> reads.size() == 2);
+        assertThat(reads).extracting(Read::outcome).containsOnly(FeedReadOutcome.OK);
+        assertThat(requests).containsExactly("a.csv", "b.csv", "b.csv", "b.csv");
+        assertThat(starts.get(key("b", "b.csv"))).isLessThanOrEqualTo(firstRequests.get("b.csv"));
+        assertThat(logs).filteredOn(line -> line.contains(" of 3 in 200 ms"))
+                .hasSize(2).allMatch(line -> line.contains(FeedIndexingWorker.loggableFeedUrl(url("b.csv"))));
+        waitFor(() -> workFiles().isEmpty());
+        assertNoSecretLogged();
+    }
+
+    /** GOU-5870: the end of the context ends the pause before the next attempt, well before the beans are destroyed. */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void theShutdownEndsThePauseBeforeTheNextAttempt(boolean downloadAhead) throws Exception {
+        unavailable.put("b.csv", new AtomicInteger(3));
+        processingReleased.countDown();
+        start(downloadAhead, downloader(Duration.ofHours(1)));
+        queue(datasource("shop", url("a.csv"), url("b.csv"), url("c.csv")));
+        waitFor(() -> starts.containsKey(key("shop", "b.csv"))
+                && logs.stream().anyMatch(line -> line.contains("attempt 2 of 3")));
+
+        service.contextClosed();
+
+        waitFor(() -> reads.size() == 2 && noThreadLeft());
+        service.destroy();
+        assertThat(reads).containsExactly(new Read(key("shop", "a.csv"), FeedReadOutcome.OK, 2),
+                new Read(key("shop", "b.csv"), FeedReadOutcome.INTERRUPTED, 0));
+        assertThat(requests).containsExactly("a.csv", "b.csv");
+        assertThat(workFiles()).isEmpty();
+        assertThat(logs).filteredOn(line -> line.startsWith("Feed import interrupted by the api shutdown")).isNotEmpty();
+        assertThat(feedLogs()).doesNotContain("Exception while downloading feed");
         assertNoSecretLogged();
     }
 
@@ -450,7 +503,14 @@ class FeedDownloadAheadTest {
     }
 
     private RemoteFileCachingService downloader() {
-        return new RemoteFileCachingService(tempDir.resolve("cache").toString(), new RemoteFileCachingProperties(),
+        return downloader(Duration.ofMillis(10));
+    }
+
+    private RemoteFileCachingService downloader(Duration retryPause) {
+        RemoteFileCachingProperties properties = new RemoteFileCachingProperties();
+        properties.setFirstRetryPause(retryPause);
+        properties.setNextRetryPause(retryPause);
+        return new RemoteFileCachingService(tempDir.resolve("cache").toString(), properties,
                 tempDir.resolve("feeds").toFile());
     }
 

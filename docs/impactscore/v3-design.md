@@ -127,8 +127,8 @@ Before version 3 the rule does nothing: such a criterion counts as unknown.
   counts nor the name of the rule are part of the revision, nor the brand
   criteria. `null` before version 3. Not stored on the products.
 
-**No scale change unless the products without offers are scored again too.** The
-batch only scores the products with offers. One without offers keeps its note as
-long as its `methodologyRevision` is current, and a new scale alone does not
-change that revision: its note would come from the former scale, shown next to
-notes of the new one.
+**A new scale reaches the scores at the next batch.** Alone, it does not change the
+`methodologyRevision`: until that batch, every score still comes from the former
+scale and is shown as current. The batch then scores the products with offers and
+the rated products without offers (`v2-design.md`, 2.5). Without any product with
+offers in the vertical, the latter keep the score of the former scale.

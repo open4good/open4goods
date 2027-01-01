@@ -1,6 +1,7 @@
 package org.open4goods.services.referencedatasets.model;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -26,6 +27,9 @@ import java.util.Set;
  * @param retrievedAt     when the record was read at its publisher, for a source read ahead of the pass;
  *                        {@code null}, the default, is the date of the pass. Not part of the content hash: reading
  *                        the same content again changes nothing
+ * @param images          addresses of the images of the record, in the order of the source, whose files are already in
+ *                        the image cache; in the content hash only when there are some, so that a source without image
+ *                        is not projected again (ADR 0028, section 5)
  */
 public record ReferenceRecord(
         String sourceRecordId,
@@ -38,7 +42,16 @@ public record ReferenceRecord(
         String recordUrl,
         Instant sourceUpdatedAt,
         RecordState state,
-        Instant retrievedAt) {
+        Instant retrievedAt,
+        List<String> images) {
+
+    /** A record without image. */
+    public ReferenceRecord(String sourceRecordId, Set<String> gtins, String brand, Set<String> models, String category,
+            Map<String, String> attributes, Map<String, Object> payload, String recordUrl, Instant sourceUpdatedAt,
+            RecordState state, Instant retrievedAt) {
+        this(sourceRecordId, gtins, brand, models, category, attributes, payload, recordUrl, sourceUpdatedAt, state,
+                retrievedAt, null);
+    }
 
     /** A record read by the pass itself. */
     public ReferenceRecord(String sourceRecordId, Set<String> gtins, String brand, Set<String> models, String category,
@@ -57,6 +70,7 @@ public record ReferenceRecord(
         models = models == null ? Set.of() : Set.copyOf(models);
         attributes = attributes == null ? Map.of() : Map.copyOf(attributes);
         payload = payload == null ? Map.of() : Map.copyOf(payload);
+        images = images == null ? List.of() : List.copyOf(images);
         state = state == null ? RecordState.ACTIVE : state;
     }
 }

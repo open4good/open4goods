@@ -541,6 +541,12 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
                 absoluteValuesOverrides.clear();
 	}
 
+	@Override
+	public void doneOutsideCohort(Collection<Product> products, VerticalConfig vConf) {
+		super.doneOutsideCohort(products, vConf);
+		absoluteValuesOverrides.clear();
+	}
+
         @Override
         protected Double resolveAbsoluteValue(Product product, String scoreName, Score score) {
                 Map<String, Double> overrides = absoluteValuesOverrides.get(product.getId());

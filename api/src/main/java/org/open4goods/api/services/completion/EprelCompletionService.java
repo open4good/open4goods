@@ -19,6 +19,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -166,6 +167,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private volatile CompiledSuffixes compiledSuffixes;
 	/** EPREL models per brand and EPREL groups, read by the title references (GOU-3283). */
 	private final Map<BrandModelsKey, BrandModels> brandModelCache = new ConcurrentHashMap<>();
+	/** Reads of the models of a brand that failed since the start, see {@link #failedBrandModelReads()}. */
+	private final LongAdder failedBrandModelReads = new LongAdder();
 	/** Curated table of lever 9 (GOU-4048), loaded again when its location changes, see {@link #curatedTable()}. */
 	private volatile LoadedCuratedTable loadedCuratedTable;
 
@@ -185,6 +188,14 @@ public class EprelCompletionService extends AbstractCompletionService {
 		this.eprelSearchService = eprelSearchService;
 		this.aggregator = aggregationFacade.getStandardAggregator();
 		this.clock = clock;
+	}
+
+	/**
+	 * @return reads of the EPREL models of a brand that failed since the start: the rules that need them found nothing for
+	 *         the product, which can then have lost a right match until its next search
+	 */
+	public long failedBrandModelReads() {
+		return failedBrandModelReads.sum();
 	}
 
 	/**
@@ -547,6 +558,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 			titleMatch = false;
 			smartphoneMatch = false;
 			gtinReferenceMatch = false;
+		}
+		// No rule above reads the "+" of a name: the record of Tab A9+ is equal to the one of Tab A9 (GOU-5914).
+		if (selected.isPresent() && !gtinReferenceMatch && !hasSameGtin(data.gtin(), selected.get())
+				&& apiProperties.getEprelMatching().isPlusSignGuard()) {
+			selected = settlePlusSign(selected.get(), data, vertical);
 		}
 		// The curated table comes last, ambiguity included: a verified entry settles what the rules leave open. It
 		// replaces no match of another rule: without a safe result, that match is removed below anyway.
@@ -1699,6 +1715,70 @@ public class EprelCompletionService extends AbstractCompletionService {
         return forms;
     }
 
+    /**
+     * Keeps a record only when the product is, or is not, the "+" model as the record is (GOU-5914), see
+     * {@link PlusSignMatcher}. A product read the other way takes the record of the other model, same name and same
+     * supplier, when there is one. A product that says nothing keeps a record without "+" unless the supplier also
+     * registers the "+" model. Split systems are left out: their "+" joins two units.
+     *
+     * @param selected record found by a model, a title or a smartphone reference
+     * @param product  product being completed
+     * @param vertical vertical giving the EPREL groups
+     * @return the record kept, the one of the other model, or empty
+     */
+    private Optional<EprelProduct> settlePlusSign(EprelProduct selected, Product product, VerticalConfig vertical)
+    {
+        String supplier = selected.getSupplierOrTrademark();
+        String name = PlusSignMatcher.name(selected.getModelIdentifier(), supplier);
+        if (name == null || isInSplitSystemGroup(selected))
+        {
+            return Optional.of(selected);
+        }
+        boolean plusRecord = PlusSignMatcher.isPlus(selected.getModelIdentifier());
+        PlusSignMatcher.Reading reading = PlusSignMatcher.read(name, supplier, product.getOfferNames(),
+                Stream.of(Stream.ofNullable(product.provenModel()), product.getAkaModels().stream(),
+                        product.getExternalIds().getMpn().stream()).flatMap(references -> references).toList());
+        if (reading == (plusRecord ? PlusSignMatcher.Reading.PLUS : PlusSignMatcher.Reading.PLAIN))
+        {
+            return Optional.of(selected);
+        }
+        Optional<EprelProduct> other = plusRecord && reading == PlusSignMatcher.Reading.UNKNOWN ? Optional.empty()
+                : otherPlusSignRecord(name, !plusRecord, supplier, product, vertical);
+        if (reading == PlusSignMatcher.Reading.UNKNOWN)
+        {
+            if (!plusRecord && other.isEmpty())
+            {
+                return Optional.of(selected);
+            }
+            other = Optional.empty();
+        }
+        logger.info("EPREL {} ({}) not kept for {}: its labels read {}, {}", selected.getEprelRegistrationNumber(),
+                selected.getModelIdentifier(), product, reading,
+                other.map(record -> "replaced by " + record.getEprelRegistrationNumber()).orElse("no match"));
+        return other;
+    }
+
+    /** The record of the supplier with the same name, with or without its final "+", that no GTIN contradicts. */
+    private Optional<EprelProduct> otherPlusSignRecord(String name, boolean plus, String supplier, Product product,
+            VerticalConfig vertical)
+    {
+        String compactSupplier = ProductModelCandidateHelper.compactModel(supplier);
+        if (compactSupplier == null)
+        {
+            return Optional.empty();
+        }
+        ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
+        Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
+        return brandModels(supplier, compactSupplier, vertical.getEprelGroupNames()).stream()
+                .filter(model -> PlusSignMatcher.isPlus(model) == plus
+                        && name.equals(PlusSignMatcher.name(model, supplier)))
+                .flatMap(model -> eprelSearchService.searchByExactModel(model, vertical.getEprelGroupNames()).stream())
+                .filter(record -> compactSupplier.equals(
+                        ProductModelCandidateHelper.compactModel(record.getSupplierOrTrademark())))
+                .filter(record -> !ReferenceMatcher.hasConflictingGtin(productGtin, record, view))
+                .max(candidatePreference(vertical));
+    }
+
     /** The names of {@code eprel-matching.brand-suppliers} of a brand given in compact form. */
     private List<String> brandSupplierNames(String compactBrand)
     {
@@ -2055,6 +2135,7 @@ public class EprelCompletionService extends AbstractCompletionService {
         catch (RuntimeException e)
         {
             // A fallback rule: a failed read leaves the product to the other rules and is retried next time.
+            failedBrandModelReads.increment();
             logger.warn("EPREL models of brand {} in {} not read: {}", brand, key.groups(), e.getMessage());
             return new BrandModels(List.of(), SharedModelCodes.NONE, now);
         }

@@ -3,11 +3,7 @@ package org.open4goods.api.services;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.text.DateFormat;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -15,13 +11,11 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
@@ -49,8 +43,6 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubset;
 import org.open4goods.services.evaluation.service.EvaluationService;
 import org.open4goods.services.productrepository.services.ProductRepository;
-import org.open4goods.services.prompt.dto.PromptResponse;
-import org.open4goods.services.prompt.service.PromptService;
 import org.open4goods.services.serialisation.exception.SerialisationException;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
@@ -88,13 +80,11 @@ public class VerticalsGenerationService {
     private Map<String, VerticalCategoryMapping> sortedMappings = new LinkedHashMap<>();
     private final GoogleTaxonomyService googleTaxonomyService;
     private final EvaluationService evalService;
-    private final PromptService genAiService;
 
     public VerticalsGenerationService(VerticalsGenerationConfig config, ProductRepository repository,
             SerialisationService serialisationService, GoogleTaxonomyService googleTaxonomyService,
             VerticalsConfigService verticalsConfigService, ResourcePatternResolver resourceResolver,
-            EvaluationService evaluationService, IcecatFeatureResolver icecatFeatureResolver,
-            PromptService genAiService) {
+            EvaluationService evaluationService, IcecatFeatureResolver icecatFeatureResolver) {
         this.config = config;
         this.repository = repository;
         this.serialisationService = serialisationService;
@@ -103,7 +93,6 @@ public class VerticalsGenerationService {
         this.resourceResolver = resourceResolver;
         this.evalService = evaluationService;
         this.icecatFeatureResolver = icecatFeatureResolver;
-        this.genAiService = genAiService;
     }
 
     /**
@@ -726,131 +715,8 @@ public class VerticalsGenerationService {
     }
 
     // -----------------------------------------------------------------------
-    // Impact score generation (dry-run + compose -- no disk writes)
+    // Prompt variables shared with the ImpactScore weights proposal (GOU-5819)
     // -----------------------------------------------------------------------
-
-    /**
-     * Resolves the impact-score generation prompt without executing the AI call.
-     *
-     * @param vConf the vertical configuration
-     * @return the resolved PromptConfig
-     */
-    public org.open4goods.services.prompt.config.PromptConfig generateEcoscoreDryRun(VerticalConfig vConf)
-            throws Exception {
-        Map<String, Object> context = buildEcoscoreContext(vConf);
-        return genAiService.resolvePrompt("impactscore-generation", context,
-                org.open4goods.model.ai.ImpactScoreAiResult.class);
-    }
-
-    /**
-     * Runs the impact-score LLM prompt and returns YAML content for the
-     * {@code impactscores/{vertical}.yml} file. The caller is responsible for
-     * writing the content to disk.
-     */
-    public String generateEcoscoreYamlConfig(VerticalConfig vConf) {
-        try {
-            Map<String, Object> context = buildEcoscoreContext(vConf);
-            PromptResponse<org.open4goods.model.ai.ImpactScoreAiResult> response =
-                    genAiService.objectPrompt("impactscore-generation", context,
-                            org.open4goods.model.ai.ImpactScoreAiResult.class);
-
-            ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
-            impactScoreConfig.setAiResult(response.getBody());
-
-            impactScoreConfig.setCriteriasPonderation(buildCriteriasPonderation(response.getBody(), vConf));
-            String yamlPrompt = serialisationService.toYaml(response.getPrompt());
-            impactScoreConfig.setYamlPrompt(yamlPrompt);
-            impactScoreConfig.setPromptRevision(shortSha256(yamlPrompt));
-            impactScoreConfig.setAiJsonResponse(serialisationService.toJson(response.getBody(), true));
-            return serialisationService.toYaml(impactScoreConfig).replaceFirst("^---\\s*", "");
-        } catch (Exception e) {
-            LOGGER.error("Ecoscore generation failed for {}", vConf, e);
-            throw new IllegalStateException("Ecoscore generation failed for vertical " + vConf.getId(), e);
-        }
-    }
-
-    /**
-     * Composes an ImpactScoreConfig from a raw AI JSON response without a new LLM
-     * call. The caller writes the result to {@code impactscores/{vertical}.yml}.
-     */
-    public ImpactScoreConfig generateEcoscoreConfigFromJson(VerticalConfig vConf, String aiJsonResponse)
-            throws Exception {
-        org.open4goods.model.ai.ImpactScoreAiResult aiResult =
-                serialisationService.fromJson(aiJsonResponse, org.open4goods.model.ai.ImpactScoreAiResult.class);
-
-        ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
-        impactScoreConfig.setAiResult(aiResult);
-
-        impactScoreConfig.setCriteriasPonderation(buildCriteriasPonderation(aiResult, vConf));
-        org.open4goods.services.prompt.config.PromptConfig prompt = generateEcoscoreDryRun(vConf);
-        String yamlPrompt = serialisationService.toYaml(prompt);
-        impactScoreConfig.setYamlPrompt(yamlPrompt);
-        impactScoreConfig.setPromptRevision(shortSha256(yamlPrompt));
-        impactScoreConfig.setAiJsonResponse(serialisationService.toJson(aiResult, true));
-        return impactScoreConfig;
-    }
-
-    /**
-     * Short (16 hex) SHA-256 fingerprint of the resolved prompt, used as a
-     * stable revision marker on {@link ImpactScoreConfig#getPromptRevision()}.
-     * A mismatch between this hash and the hash of the currently resolved
-     * prompt signals that the file was generated with an outdated template.
-     */
-    static String shortSha256(String content) {
-        if (content == null) {
-            return null;
-        }
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] digest = md.digest(content.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder(16);
-            for (int i = 0; i < 8; i++) {
-                sb.append(String.format("%02x", digest[i]));
-            }
-            return sb.toString();
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
-    }
-
-    private Map<String, Object> buildEcoscoreContext(VerticalConfig vConf) throws SerialisationException {
-        Map<String, Object> context = new HashMap<>();
-
-        List<String> criteriaKeys = resolveImpactCriteriaKeys(vConf);
-        Map<String, Long> coverage = loadImpactCriteriaCoverage(vConf, criteriaKeys);
-        if (criteriaKeys.isEmpty() && !coverage.isEmpty()) {
-            criteriaKeys = new ArrayList<>(coverage.keySet());
-        }
-        long totalProducts = repository.countMainIndexTotal(vConf.getId());
-
-        String availableCriterias = formatAvailableCriterias(vConf, criteriaKeys, coverage, totalProducts);
-        if (StringUtils.isBlank(availableCriterias)) {
-            LOGGER.warn("AVAILABLE_CRITERIAS is empty for vertical {}", vConf.getId());
-        }
-        context.put("AVAILABLE_CRITERIAS", availableCriterias);
-        context.put("AVAILABLE_CRITERIAS_JSON", serialisationService.toJson(criteriaKeys));
-        context.put("CURRENT_DATE", LocalDate.now().toString());
-        context.putAll(languageVariables(config.getLanguage(), config.getMarket()));
-
-        // The name in the prompt language, never another language's (ADR 0025: no silent fallback)
-        String language = (String) context.get("LANGUAGE_CODE");
-        String verticalName = null;
-        if (vConf.getI18n() != null && vConf.getI18n().get(language) != null) {
-            verticalName = vConf.getI18n().get(language).getVerticalHomeTitle();
-        }
-        if (StringUtils.isBlank(verticalName)) {
-            LOGGER.warn("VERTICAL_NAME is missing in {} for vertical {}", language, vConf.getId());
-        }
-        context.put("VERTICAL_NAME", verticalName);
-
-        // Grounding stats: lets the LLM weight criteria by real data coverage rather
-        // than by a-priori assumptions. coverage > 0 also means the criterion is
-        // currently scored on prod ES (post-batch); see ProductRepository.scoresCoverage.
-        context.put("TOTAL_PRODUCTS", totalProducts);
-        context.put("CRITERIAS_STATS", formatCriteriasStats(criteriaKeys, coverage, totalProducts));
-
-        return context;
-    }
 
     /**
      * Language and market variables of the generation prompts (GOU-4397): {@code LANGUAGE} is the English name of
@@ -863,7 +729,7 @@ public class VerticalsGenerationService {
      * @throws IllegalStateException when the language or the market is not a two-letter code, rather than a
      *                               prompt silently written in another language
      */
-    static Map<String, Object> languageVariables(String language, String market) {
+    public static Map<String, Object> languageVariables(String language, String market) {
         if (language == null || !language.matches("[a-zA-Z]{2}")) {
             throw new IllegalStateException("Malformed generation language '" + language + "'");
         }
@@ -880,157 +746,6 @@ public class VerticalsGenerationService {
         variables.put("LANGUAGE_CODE", code);
         variables.put("MARKET", market.toUpperCase(Locale.ROOT));
         return variables;
-    }
-
-    private List<String> resolveImpactCriteriaKeys(VerticalConfig vConf) {
-        LinkedHashSet<String> keys = new LinkedHashSet<>();
-        if (vConf.getAvailableImpactScoreCriterias() != null) {
-            vConf.getAvailableImpactScoreCriterias().stream()
-                    .filter(StringUtils::isNotBlank)
-                    .map(String::trim)
-                    .forEach(keys::add);
-        }
-        return new ArrayList<>(keys);
-    }
-
-    private Map<String, Long> loadImpactCriteriaCoverage(VerticalConfig vConf, List<String> criteriaKeys) {
-        Map<String, Long> ret = new LinkedHashMap<>();
-        Map<String, Long> indexedCoverage = repository.scoresCoverage(vConf);
-        Map<String, Long> safeIndexedCoverage = indexedCoverage == null ? Map.of() : indexedCoverage;
-        for (String criteriaKey : criteriaKeys) {
-            Long count = safeIndexedCoverage.get(criteriaKey);
-            if (count == null) {
-                count = repository.countMainIndexHavingScore(criteriaKey, vConf.getId());
-            }
-            ret.put(criteriaKey, count == null ? 0L : count);
-        }
-        if (criteriaKeys.isEmpty()) {
-            safeIndexedCoverage.entrySet().stream()
-                    .filter(entry -> StringUtils.isNotBlank(entry.getKey()))
-                    .forEach(entry -> ret.put(entry.getKey(), entry.getValue() == null ? 0L : entry.getValue()));
-        }
-        return ret;
-    }
-
-    private Map<String, Double> buildCriteriasPonderation(org.open4goods.model.ai.ImpactScoreAiResult aiResult,
-            VerticalConfig vConf) {
-        if (aiResult == null) {
-            throw new IllegalArgumentException("Impact-score AI response is empty");
-        }
-
-        Map<String, Double> generatedWeights = new LinkedHashMap<>();
-        if (aiResult.getCriteriaWeights() != null) {
-            for (org.open4goods.model.ai.ImpactScoreAiResult.CriteriaWeight cw : aiResult.getCriteriaWeights()) {
-                if (cw == null || StringUtils.isBlank(cw.criterion)) {
-                    continue;
-                }
-                if (!Double.isFinite(cw.weight) || cw.weight < 0.0) {
-                    throw new IllegalArgumentException("Invalid impact-score weight for " + cw.criterion + ": "
-                            + cw.weight);
-                }
-                generatedWeights.put(cw.criterion.trim(), cw.weight);
-            }
-        }
-        if (generatedWeights.isEmpty()) {
-            throw new IllegalArgumentException("Impact-score AI response does not contain criteria_weights");
-        }
-
-        LinkedHashMap<String, Double> ret = new LinkedHashMap<>();
-        List<String> expectedCriteria = resolveImpactCriteriaKeys(vConf);
-        if (expectedCriteria.isEmpty()) {
-            ret.putAll(generatedWeights);
-        } else {
-            for (String criteria : expectedCriteria) {
-                ret.put(criteria, generatedWeights.getOrDefault(criteria, 0.0));
-            }
-            generatedWeights.forEach((criteria, weight) -> {
-                if (!ret.containsKey(criteria)) {
-                    LOGGER.warn("AI returned impact-score criterion {} that is not configured for vertical {}",
-                            criteria, vConf.getId());
-                    ret.put(criteria, weight);
-                }
-            });
-        }
-
-        return normalizeWeights(ret);
-    }
-
-    private Map<String, Double> normalizeWeights(Map<String, Double> weights) {
-        double sum = weights.values().stream().mapToDouble(Double::doubleValue).sum();
-        if (sum <= 0.0) {
-            throw new IllegalArgumentException("Impact-score criteria weights sum is zero");
-        }
-        if (Math.abs(sum - 1.0) <= 0.000001) {
-            return weights;
-        }
-
-        LOGGER.warn("Impact-score criteria weights sum to {}; normalizing to 1.0", sum);
-        LinkedHashMap<String, Double> normalized = new LinkedHashMap<>();
-        weights.forEach((criteria, weight) -> normalized.put(criteria, roundWeight(weight / sum)));
-
-        double normalizedSum = normalized.values().stream().mapToDouble(Double::doubleValue).sum();
-        double delta = roundWeight(1.0 - normalizedSum);
-        if (Math.abs(delta) > 0.0) {
-            String largestCriteria = normalized.entrySet().stream()
-                    .max(Map.Entry.comparingByValue())
-                    .map(Map.Entry::getKey)
-                    .orElseThrow();
-            normalized.put(largestCriteria, roundWeight(normalized.get(largestCriteria) + delta));
-        }
-        return normalized;
-    }
-
-    private double roundWeight(double value) {
-        return BigDecimal.valueOf(value).setScale(6, RoundingMode.HALF_UP).doubleValue();
-    }
-
-    private String formatAvailableCriterias(VerticalConfig vConf, List<String> criteriaKeys,
-            Map<String, Long> coverage, long totalProducts) {
-        StringBuilder ret = new StringBuilder();
-        for (String key : criteriaKeys) {
-            long count = coverage.getOrDefault(key, 0L);
-            ret.append("  ").append(key).append(" : ");
-            Optional.ofNullable(vConf.getAttributesConfig())
-                    .map(c -> c.getAttributeConfigByKey(key))
-                    .map(AttributeConfig::getScoreDescription)
-                    .map(d -> d.get("fr"))
-                    .ifPresentOrElse(ret::append, () -> ret.append(key));
-            ret.append(" - coverage ").append(formatCoverage(count, totalProducts));
-            ret.append("\n");
-        }
-        return ret.toString();
-    }
-
-    /**
-     * Markdown table of per-criterion coverage stats, ordered by coverage descending.
-     * Injected into the LLM prompt under the {@code CRITERIAS_STATS} variable so the
-     * model can ground its weights in actual data density rather than priors.
-     */
-    private String formatCriteriasStats(List<String> criteriaKeys, Map<String, Long> coverage, long totalProducts) {
-        if (criteriaKeys == null || criteriaKeys.isEmpty() || coverage == null || coverage.isEmpty()
-                || totalProducts <= 0) {
-            return "Aucune statistique disponible (vertical non scoré ou index vide).";
-        }
-        StringBuilder ret = new StringBuilder();
-        ret.append("Total produits indexés pour la verticale : ").append(totalProducts).append("\n");
-        ret.append("| criterion | products_with_score | coverage |\n");
-        ret.append("|---|---|---|\n");
-        criteriaKeys.stream()
-                .sorted((a, b) -> Long.compare(coverage.getOrDefault(b, 0L), coverage.getOrDefault(a, 0L)))
-                .forEach(criteriaKey -> ret.append("| ")
-                        .append(criteriaKey).append(" | ")
-                        .append(coverage.getOrDefault(criteriaKey, 0L)).append(" | ")
-                        .append(formatCoverage(coverage.getOrDefault(criteriaKey, 0L), totalProducts))
-                        .append(" |\n"));
-        return ret.toString();
-    }
-
-    private static String formatCoverage(long count, long total) {
-        if (total <= 0) {
-            return count + " / 0";
-        }
-        double pct = (count * 100.0) / total;
-        return String.format(Locale.ROOT, "%d / %d (%.1f%%)", count, total, pct);
     }
 
     private List<StringTermsBucket> categoryBuckets(String vertical, int minVolume, int limit) {

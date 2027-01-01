@@ -3,6 +3,7 @@ package org.open4goods.services.productrepository.workers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -41,6 +42,29 @@ class IndexationQueueTest {
 		assertThat(theirs.items()).containsExactly(other);
 		queue.done(theirs, 0);
 		assertThat(queue.settledThrough()).isEqualTo(3);
+	}
+
+	/** GOU-5707: a write is confirmed before the position passes it, and only when it is known to be written. */
+	@Test
+	void onlyAWrittenElementIsConfirmedBeforeThePositionPassesIt() throws Exception {
+		IndexationQueue<Long> queue = new IndexationQueue<>("test", 10);
+		List<String> confirmed = new ArrayList<>();
+		queue.put(1L, () -> confirmed.add("1 at " + queue.settledThrough()));
+		queue.put(2L, () -> confirmed.add("2"));
+		queue.put(3L);
+		queue.put(4L, () -> confirmed.add("4"));
+		queue.put(5L, () -> confirmed.add("5"));
+
+		queue.done(queue.take(3, 0), 1, item -> item != 2L);
+		assertThat(confirmed).containsExactly("1 at 0");
+		assertThat(queue.settledThrough()).isEqualTo(3);
+
+		// Ended without telling what is written, then dropped by the stop, then refused by the closed queue
+		queue.done(queue.take(1, 0), 0);
+		queue.drain(Duration.ZERO, Duration.ZERO);
+		assertThat(queue.put(6L, () -> confirmed.add("6"))).isFalse();
+		assertThat(confirmed).containsExactly("1 at 0");
+		assertThat(queue.settledThrough()).isEqualTo(5);
 	}
 
 	@Test

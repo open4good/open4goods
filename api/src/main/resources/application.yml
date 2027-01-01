@@ -33,6 +33,8 @@ logging:
     org.open4goods.api.services.TwinOffersSweepService: INFO
     # GOU-4803, GOU-4952: one line per merchant sweep (expired, moved offers, cameBack), in dry-run and on.
     org.open4goods.api.services.FeedReadSweepService: INFO
+    # GOU-5871: start and end of each pause of this sweep during a batch.
+    org.open4goods.api.services.BatchPause: INFO
     # GOU-3418: one eprel_match line per vertical at the end of the batch (byGtin, byModel), also in eprel-match.log.
     org.open4goods.api.services.EprelMatchMetrics: INFO
     # GOU-4723: one line per vertical index (action CREATED, MAPPING_UPDATED or REBUILT), per copy and per reconciliation,
@@ -71,9 +73,6 @@ api:
     initial-delay: PT10M
     page-size: 500
     max-products-per-pass: 20000
-    # GOU-5705: off ignores the expiresAt of the offers, 2 days apply to every offer (current value, and the way back
-    # while the expiry by feed read is off). On: an offer whose expiresAt is in the future has not expired.
-    honour-expires-at: false
   # GOU-5504: refreshes, between two batches, the offers that the pages of one product carry for each other (ADR 0027).
   # Reads and writes nothing while no vertical has the joined view (same-product.enabled-verticals, sameProduct.enabled).
   # The interval must stay well below TwinOffers.EXPIRY_MARGIN (30 min).
@@ -166,8 +165,8 @@ excluded-brand-cleanup:
 # the comma-separated verticals of brand-reliability-verticals. Blank: no product gets a value; an unknown vertical
 # stops the start. Turned on per environment by its own PR (application-beta.yml, then prod with board approval). The
 # own brands of Fnac Darty listed here never get a value, on top of the publisherBrands of the barometer editions.
-# front-api declares the same brand-reliability-verticals, profile by profile (GOU-4408,
-# BrandCriteriaVerticalsParityTest of front-api): an activation changes both modules in the same PR.
+# front-api and ui declare the same brand-reliability-verticals, profile by profile (GOU-4408, GOU-5922,
+# BrandCriteriaVerticalsParityTest of front-api): an activation changes the three modules in the same PR.
 impactscore:
   brand-reliability-verticals: ""
   brand-reliability-excluded-brands: PROLINE
@@ -256,6 +255,11 @@ eprel-matching:
   # 978931 WF 714 A W566C and 10012651 WD 12814 A/E W566C) proves no model: the only model the offer titles name,
   # leading article number left out, is matched, and an earlier match they do not name is removed (GOU-4943).
   shared-code-guard: true
+  # A record not given by the GTIN is kept only when the product is, or is not, its "+" model: Tab A9 and Tab A9+ are
+  # equal for the rules above. The offer titles decide, else a reference written with "+"; the record of the other model
+  # is taken when they name it, none when nothing tells two registered models apart (GOU-5914). Off in prod until its
+  # beta proof.
+  plus-sign-guard: true
   # A product left without match is matched by the manufacturer reference written in its GTIN, after a company prefix
   # listed for its catalogue brand: Cecotec 8435484 02142 5 gives the EPREL model 02142 (GOU-5071). Same brand, exact
   # model, no label naming another numeric model of the brand; the reference becomes the model of a product without one.
@@ -282,7 +286,8 @@ brand-sites:
     cron: "0 0 9 * * *"
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
-# Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.
+# Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only,
+# and resources, the images, for the brand sites (ADR 0028, GOU-5536): off here and in prod.
 # Disabling a source keeps the values it projected (manual purge), but for the brand sites: the next pass removes them.
 reference-datasets:
   fr-indice-durabilite:
@@ -337,6 +342,10 @@ reference-datasets:
 remote-file-caching:
   connection-timeout: 30000
   read-timeout: 30000
+  # Feed and reference files: attempts at most when the network or the server fails for a passing reason (GOU-5870)
+  download-attempts: 3
+  first-retry-pause: 30s
+  next-retry-pause: 2m
 
 embedding:
   enabled: true
@@ -387,7 +396,9 @@ feed:
       max-age: 16h
       max-resumes: 3
     # GOU-5704, ADR 0030: registry of the feed lines read. off (nothing written, no fingerprint), measure (registry and
-    # reports, no line skipped) or on (refused at startup until GOU-5707).
+    # reports, no line skipped) or on (GOU-5707, GOU-5708: unchanged lines skipped, their offers live until the registry
+    # no longer holds their GTIN). Back from on: off or measure, then restart; 2 days apply to every offer again.
+    # See docs/operations/feed-line-registry.md.
     line-registry: off
   # Exact feed names, every network. GOU-5308: these two feeds give a new barcode to each item at every export.
   exclude-feed-key-contains:
@@ -497,6 +508,10 @@ open-data-config:
   min-free-space-ratio: 1.5
   # A dataset with fewer rows than 90 % of the published manifest or of the index count is refused.
   min-rows-ratio: 0.9
+  # Verticals without impact dataset even when enabled (GOU-5928), not for a vertical already published: its last files
+  # would stay on R2. laptop: owner decision of 01/01/2027.
+  unpublished-verticals:
+    - laptop
   # Wanted drop of a dataset (GOU-3770), dataset by dataset: id -> expected rows. For a listed dataset the guard compares
   # with min(published manifest rows, value), still with min-rows-ratio. Once published, the manifest is the new base:
   # the entry has no effect, remove it in a clean-up PR. Empty by default; GTIN and ISBN follow the same rule.

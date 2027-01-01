@@ -249,7 +249,8 @@ class BatchServiceDuplicateGroupsTest {
 		assertThat(timings(() -> BatchService.assignSameProductGroups(products, smartphones,
 				SameProductSettings.DEFAULT))).containsExactly("Variant lines of vertical smartphones (variants "
 						+ "disabled) : 3 named pages, 3 certain, 0 unproven, 0 contradicted, 0 corrected by the table, "
-						+ "3 pages in 1 lines, 2 pages joined as the same product");
+						+ "3 pages in 1 lines, 2 pages joined as the same product, 0 pages with an unknown "
+						+ "word after the name []");
 		assertThat(other.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
 		assertThat(other.getModelGroup().getLineKey()).isEqualTo("smartphones|SAMSUNG|S25|128");
 		assertThat(light.getModelGroup().getRelation()).isEqualTo(Relation.VARIANT);

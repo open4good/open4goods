@@ -81,19 +81,41 @@ final class DuplicateGroupOutsiders {
 	private record Model(String code, String finish, String designation) {
 
 		static Model of(String referentialModel) {
-			List<String> words = words(MODEL_SUFFIX.split(upper(referentialModel), 2)[0]);
-			if (words.size() > 1 && ARTICLE_NUMBER.matcher(words.getFirst()).matches()) {
-				words.removeFirst();
-			}
-			if (words.size() > 1 && PRODUCT_NUMBER.matcher(words.getLast()).matches()) {
-				words.removeLast();
-			}
+			List<String> words = modelWords(referentialModel);
 			String code = String.join("", words);
 			if (words.isEmpty() || !FINISH_CODE.matcher(words.getLast()).matches()) {
 				return new Model(code, null, code);
 			}
 			return new Model(code, words.getLast(), String.join("", words.subList(0, words.size() - 1)));
 		}
+	}
+
+	/** Words of a referential model, cut at its suffix, without its leading article number nor its final product number. */
+	private static List<String> modelWords(String referentialModel) {
+		List<String> words = words(MODEL_SUFFIX.split(upper(referentialModel), 2)[0]);
+		if (words.size() > 1 && ARTICLE_NUMBER.matcher(words.getFirst()).matches()) {
+			words.removeFirst();
+		}
+		if (words.size() > 1 && PRODUCT_NUMBER.matcher(words.getLast()).matches()) {
+			words.removeLast();
+		}
+		return words;
+	}
+
+	/**
+	 * Model that the offer titles cite: {@code BDFN26440WC} for {@code BDFN26440WC 7650303977}, {@code ELVF44C} for
+	 * {@code 8012098 ELVF44C} (GOU-5881).
+	 *
+	 * @param referentialModel referential model, with its separators, may be {@code null}
+	 * @return the model without article number nor product number, letters and digits only; the whole
+	 *         {@link ProductDuplicateGroups#baseModel} when only digits or fewer than {@value #MIN_CODE_LENGTH}
+	 *         characters would be left
+	 */
+	static String citedModel(String referentialModel) {
+		String model = String.join("", modelWords(referentialModel));
+		return model.length() < MIN_CODE_LENGTH || !LETTER.matcher(model).find()
+				? ProductDuplicateGroups.baseModel(referentialModel)
+				: model;
 	}
 
 	/**

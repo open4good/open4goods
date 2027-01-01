@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
@@ -309,11 +310,9 @@ class VerticalYamlValidationTest {
         assertThat(impactScore.getV2().getMinRealCriteriaCount()).isEqualTo(3);
         assertThat(impactScore.getV2().getMinRealWeightCoverage()).isEqualTo(0.5);
         assertThat(laptop.getEprelRequired()).isFalse();
-        // GOU-4532: no missing_eprel_low_coverage while hidden; the other verticals keep the rule
-        assertThat(laptop.getLowCoverageExclusion()).isFalse();
-        assertThat(verticalsConfigService.getConfigsWithoutDefault().stream()
-            .filter(v -> !"laptop".equals(v.getId())).map(VerticalConfig::getLowCoverageExclusion))
-            .as("lowCoverageExclusion outside laptop").containsOnlyNulls();
+        // GOU-5928: an unrated laptop is excluded before the opening; no vertical lifts the coverage rule
+        assertThat(verticalsConfigService.getConfigsWithoutDefault()).extracting(VerticalConfig::getLowCoverageExclusion)
+            .as("lowCoverageExclusion").containsOnlyNulls();
         Set<String> discarded = Set.of("EPEAT_TIER", "PCF_TOTAL_KGCO2E", "USB_C_CHARGING", "ENERGY_STAR_CERTIFIED",
             "BATTERY_CAPACITY_WH", "WARRANTY", "BATTERY_USER_REPLACEABLE", "MINAVAILABILITYSPAREPARTSYEARS",
             "MINAVAILABILITYSOFTWAREUPDATESYEARS", "DATA_QUALITY");
@@ -796,6 +795,52 @@ class VerticalYamlValidationTest {
     }
 
     /**
+     * GOU-5856: only the labels moved to the A to G scale list the attributes not compared across the two scales. Ovens
+     * and air conditioners keep the A+++ to D scale, where A+ and A are two classes.
+     */
+    @Test
+    void onlyTheVerticalsWithARescaledLabelIgnoreItsOldClasses() {
+        Map<String, List<String>> rescaled = new TreeMap<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            List<String> keys = vertical.getSameProduct().getRescaledLabelAttributes();
+            if (!keys.isEmpty()) {
+                rescaled.put(vertical.getId(), keys);
+                assertThat(vertical.getSameProduct().getLabelAttributes()).as(vertical.getId()).containsAll(keys);
+            }
+        }
+
+        assertThat(rescaled).containsOnlyKeys("dishwasher", "freezer", "refrigerator", "tv", "washing-machine",
+                "wine-cooler");
+        assertThat(rescaled.get("tv")).containsExactly("CLASSE_ENERGY_SDR");
+        assertThat(rescaled.get("washing-machine")).containsExactly("ENERGY_CONSUMPTION_100_CYCLES", "CLASSE_ENERGY");
+    }
+
+    /**
+     * GOU-5890: the colours that separate two pages, by family. Merchants say grey, black or blue of the same
+     * television, and {@code smartphones} reads its shades with its own rule (ADR 0031).
+     */
+    @Test
+    void theColoursOfTheTitlesAreDeclaredByFamily() {
+        Map<String, Map<String, List<String>>> colors = new TreeMap<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            if (!vertical.getSameProduct().getColors().isEmpty()) {
+                colors.put(vertical.getId(), vertical.getSameProduct().getColors());
+            }
+        }
+
+        assertThat(colors).containsOnlyKeys("dishwasher", "oven", "refrigerator", "tv", "washing-machine");
+        assertThat(colors.remove("tv")).containsOnlyKeys("WHITE", "BLACK")
+                .allSatisfy((family, terms) -> assertThat(terms).doesNotContain("gris", "anthracite", "bleu"));
+        assertThat(colors).allSatisfy((id, families) -> {
+            assertThat(families).containsKeys("WHITE", "GREY", "BLACK");
+            assertThat(families.get("GREY")).contains("gris", "inox", "argent", "silver", "metal", "anthracite");
+            assertThat(families.get("BLACK")).contains("noir", "anthracite");
+            assertThat(families.values()).allSatisfy(terms -> assertThat(terms).isNotEmpty()
+                    .allSatisfy(term -> assertThat(term).isNotBlank()));
+        });
+    }
+
+    /**
      * GOU-5550: the oven bundle terms load, and a blank term would mark every title as a bundle. A combined microwave
      * oven is one appliance: "micro-ondes" is not a bundle term.
      */
@@ -803,6 +848,26 @@ class VerticalYamlValidationTest {
     void theOvenNamesTheAppliancesSoldWithIt() {
         assertThat(verticalsConfigService.getConfigById("oven").getSameProduct().getBundleTerms())
             .contains("hotte", "table de cuisson")
+            .doesNotContain("micro-ondes")
+            .allSatisfy(term -> assertThat(term).isNotBlank());
+    }
+
+    /**
+     * GOU-5910: only the ovens exclude their bundles. Every term of the same product proof is read here too, and a
+     * combined microwave oven stays one appliance.
+     */
+    @Test
+    void onlyTheOvensExcludeTheirBundles() {
+        Map<String, List<String>> declared = new TreeMap<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            if (!vertical.getBundleExclusionTerms().isEmpty()) {
+                declared.put(vertical.getId(), vertical.getBundleExclusionTerms());
+            }
+        }
+
+        assertThat(declared).containsOnlyKeys("oven");
+        assertThat(declared.get("oven"))
+            .containsAll(verticalsConfigService.getConfigById("oven").getSameProduct().getBundleTerms())
             .doesNotContain("micro-ondes")
             .allSatisfy(term -> assertThat(term).isNotBlank());
     }

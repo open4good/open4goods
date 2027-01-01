@@ -79,6 +79,10 @@ bounds of the ImpactScore. `ImpactScoreTables` (tests) writes them from the load
 - A score that the api batch sets and no matrix lists (`BRAND_RELIABILITY`) still has its catalogue entry, without
   synonym: front-api reads its `scoreTitle` there for the sort and filter menus, else the menu shows the raw key
   (GOU-4705).
+- A criterion prepared before any version weights it (`DISPLAY_PANEL_FAMILY`, GOU-5821) has its catalogue entry and is
+  listed in no matrix: an `asScore` key of a matrix is mapped in `products-v-{vertical-id}` at the api startup and
+  served by the category API, weighted or not. The version that weights it adds the matrix line, the weight and, when
+  it reads another attribute, its `criteriaValueTables` entry together.
 - `featuredValues` and `exclusions` of `matrices/_default.yml` apply to every vertical, before those of its matrix.
   The attributes of `_default.yml` do not: each matrix lists all its attributes.
 - `sources` are ranked, first wins a conflict. Source classes: `REGISTRY:{dataset}` (a reference dataset declared
@@ -267,7 +271,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   `overridesSources` on an entry (GOU-4448, empty by default) lets a value read in a merchant category replace an
   indexed value whose sources are all listed there; never on a title or attribute signal, never when the derivation
   is ambiguous. `overridesValues` (GOU-4462, empty by default: any value) limits it to the listed indexed values.
-  `OVEN_INSTALLATION_TYPE` lists `rakuten.com` and `FREE_STANDING` on `BUILT_IN` only: `FULLY_INTEGRATED` stays.
+  `OVEN_INSTALLATION_TYPE` lists `rakuten.com` on both entries: a built-in category replaces `FREE_STANDING`, a cooker
+  category replaces `BUILT_IN`. It has no `FULLY_INTEGRATED`: "Intégré" is `BUILT_IN` for an oven (GOU-5911), while
+  `INSTALLATION_TYPE` keeps the two apart.
   `numericRange` (GOU-4505: `attribute`, `sources`, `min`, `max`, bounds included) is a signal read on an indexed
   numeric value; it replaces an indexed value like a category does, and `overridesSourceClasses` (`MERCHANT`) lists
   source classes instead of datasources. `LOADING_TYPE` and `WASHING_MACHINE_TYPE` use the EPREL `WIDTH`: at least
@@ -348,8 +354,23 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   lists in `sameProduct.labelAttributes` the attributes whose values separate two pages with different EPREL numbers
   (`VerticalYamlValidationTest` checks the keys). A vertical whose appliances are sold in lots lists in
   `sameProduct.bundleTerms` the other appliances a title may add (oven: hood, hob); only those verticals read `+` and
-  `ET` after the model as a lot (GOU-5550). `nearModel` (GOU-5753), a separate flag with the same activation rule, links
-  a page left separate to another one of its model.
+  `ET` after the model as a lot (GOU-5550). `sameProduct.colors` lists the colour words of the titles by family: two
+  pages whose most frequent families have none in common are not joined (GOU-5890, GOU-5894). A word that merchants use for two families goes in both
+  (`anthracite`); a new family needs its `near-model.COLOR.<FAMILY>` texts in front-api. `nearModel` (GOU-5753), a
+  separate flag with the same activation rule, links a page left separate to another one of its model.
+
+## Bundles out of a vertical
+
+- `bundleExclusionTerms` (vertical root, empty by default, `oven` only) lists the words that name another appliance
+  sold with the one of the vertical (GOU-5910). A product is excluded with the cause `bundle` when strictly more than
+  half of its distinct offer titles name one of them, or add a model after its own with `+` or `ET`
+  (`EH 6326 W+KCT 6705 I`): one merchant with a bundle in a normal page changes nothing. The titles are read as the
+  same product proof reads them: in a cooker title, the terms starting with `plaque` or `table` are ignored.
+- It is separate from `sameProduct.bundleTerms`: there, one title is enough to leave a page unproven, so a word added to
+  that list changes which duplicate pages are joined. Never add `micro-ondes`: a combined microwave oven is one
+  appliance.
+- Before adding a term or a vertical, count the pages it takes out and read them: the exclusion also moves the scores
+  of the remaining products. Rollback: remove the list, then run the batch.
 
 ## Build and test this module only
 

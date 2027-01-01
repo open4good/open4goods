@@ -206,10 +206,11 @@ public class BackfillController {
 	@PostMapping("/batch/backfill/image-text")
 	@Operation(summary = "Look for text added to the images already in the index",
 			description = "Scans the products with offers of the given verticals and analyses the cached file of each image "
-					+ "that has no resources.imageInfo.addedText yet, then writes this field and nothing else: the cover "
-					+ "and the image groups of the site cannot change. dryRun=true (default) runs no model and only counts "
+					+ "that has no resources.imageInfo.addedText yet, then writes this field and nothing else: this run "
+					+ "changes neither the cover nor the image groups of the site. dryRun=true (default) runs no model and only counts "
 					+ "the images to analyse (label toAnalyse): run it first, about 0.6 s of one processor core per image. "
-					+ "No backup and no restore: the verdict is recomputable and only read by the Google CSS input. Stop "
+					+ "No backup and no restore: the verdict is recomputable. The Google CSS input reads it, and so does the "
+					+ "next completion to choose the cover of a product that has images of its brand site (GOU-5536). Stop "
 					+ "and resume as the other backfills. Needs image-text.enabled=true. The run is asynchronous: this "
 					+ "call answers 202.")
 	@ApiResponses({

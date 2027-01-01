@@ -11,6 +11,7 @@ import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 
 /**
@@ -37,8 +38,9 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	 *
 	 * @param position elements queued before the first of them
 	 * @param items    the elements, in queue order
+	 * @param onWritten what to run once each element is written, in the same order, {@code null} for those without
 	 */
-	public record Batch<T>(long position, List<T> items) {
+	public record Batch<T>(long position, List<T> items, List<Runnable> onWritten) {
 	}
 
 	/**
@@ -55,8 +57,8 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 		void ended(T item);
 	}
 
-	/** An element waiting, with its position. */
-	private record Waiting<T>(long position, T item) {
+	/** An element waiting, with its position and what to run once it is written. */
+	private record Waiting<T>(long position, T item, Runnable onWritten) {
 	}
 
 	/**
@@ -183,6 +185,18 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	 * @throws InterruptedException if interrupted while waiting: the element is not queued
 	 */
 	public boolean put(T item) throws InterruptedException {
+		return put(item, null);
+	}
+
+	/**
+	 * Queues an element like {@link #put(Object)}, with what to run once it is written (GOU-5707).
+	 *
+	 * @param onWritten run by {@link #done(Batch, int, Predicate)} for a written element, never for an element refused,
+	 *                  failed or dropped; {@code null} for none
+	 * @return false when the queue is closed: the element is not queued
+	 * @throws InterruptedException if interrupted while waiting: the element is not queued
+	 */
+	public boolean put(T item, Runnable onWritten) throws InterruptedException {
 		int partition = partitionOf(item);
 		lock.lock();
 		try {
@@ -196,7 +210,7 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 			if (tracker != null) {
 				tracker.queued(item);
 			}
-			waiting[partition].add(new Waiting<>(queued, item));
+			waiting[partition].add(new Waiting<>(queued, item, onWritten));
 			waitingCount++;
 			queued++;
 			notEmpty[partition].signal();
@@ -236,11 +250,14 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 			}
 			long position = elements.peek().position();
 			List<T> items = new ArrayList<>(Math.min(max, elements.size()));
+			List<Runnable> onWritten = new ArrayList<>(Math.min(max, elements.size()));
 			while (items.size() < max && !elements.isEmpty()) {
-				items.add(elements.poll().item());
+				Waiting<T> element = elements.poll();
+				items.add(element.item());
+				onWritten.add(element.onWritten());
 			}
 			waitingCount -= items.size();
-			Batch<T> batch = new Batch<>(position, items);
+			Batch<T> batch = new Batch<>(position, items, onWritten);
 			inHand.put(batch.position(), items.size());
 			notFull.signalAll();
 			return batch;
@@ -250,7 +267,28 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	}
 
 	/**
-	 * Ends a batch given by {@link #take}, whatever its outcome.
+	 * Ends a batch given by {@link #take} and confirms its written elements (GOU-5707). The confirmations run in the
+	 * calling thread, outside the lock and before the position passes the batch: once {@link #settledThrough} passed an
+	 * element, its confirmation has been given or never will be.
+	 *
+	 * @param failed  elements of the batch that could not be handled
+	 * @param written tells the elements known to be written; one in doubt is not
+	 */
+	public void done(Batch<T> batch, int failed, Predicate<? super T> written) {
+		try {
+			for (int i = 0; i < batch.items().size(); i++) {
+				Runnable onWritten = batch.onWritten().get(i);
+				if (onWritten != null && written.test(batch.items().get(i))) {
+					onWritten.run();
+				}
+			}
+		} finally {
+			done(batch, failed);
+		}
+	}
+
+	/**
+	 * Ends a batch given by {@link #take}, whatever its outcome, without confirming any write.
 	 *
 	 * @param failed elements of the batch that could not be handled
 	 */

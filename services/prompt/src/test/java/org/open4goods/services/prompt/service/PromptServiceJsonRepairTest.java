@@ -73,6 +73,16 @@ class PromptServiceJsonRepairTest {
         assertThat(response.getBody().name()).isEqualTo("fixed");
     }
 
+    @Test
+    void shouldReturnTheRawAnswerWithoutRepairWhenThePromptIsAlreadyResolved() throws Exception {
+        var resolved = promptService.resolvePrompt("repair-prompt", Map.of(), TestPayload.class);
+
+        ProviderResult result = promptService.executeResolved(resolved, GenAiServiceType.OPEN_AI, "gpt-5.2");
+
+        assertThat(result.getContent()).isEqualTo("{invalid");
+        assertThat(resolved.getOptions().getModel()).as("the resolved prompt is left as it is").isEqualTo("gpt-4o-mini");
+    }
+
     private static final class JsonRepairStubProvider implements GenAiProvider {
 
         private final AtomicInteger calls = new AtomicInteger(0);

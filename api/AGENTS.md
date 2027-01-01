@@ -172,7 +172,7 @@ Dans une verticale à la vue réunie active, il pose aussi sur chaque fiche réu
     partir du deuxième passage de suite. Pas de réparation automatique, le batch suivant réécrit le groupe ;
   - une fiche n'est pas lue (batch en cours, fiche supprimée ou passée dans une autre verticale) : groupe sauté une fois,
     puis calculé sans elle si elle manque encore au passage suivant.
-- Une jumelle exclue depuis le batch ne donne plus ses offres.
+- Une jumelle exclue depuis le batch ne donne plus ses offres. Une offre en rupture (`OUTOFSTOCK`) n'est jamais copiée.
 - Un log par passage, `Twin offers sweep: ...` : fiches lues, groupes, têtes sans offre propre, écritures, échecs. WARN en
   cas d'échec (écriture refaite au passage suivant), de plafond atteint ou de lecture incomplète d'une verticale
   (laissée au passage suivant), ERROR si une verticale n'est pas lue (les autres continuent).
@@ -214,7 +214,9 @@ toutes ses lignes ; l'offre est gardée et classée comme `INSTOCK`. Une offre e
 `ProductRepository.VALID_UNTIL_DURATION` (2 jours) après l'indexation de son fragment, ou plus tôt par lecture de son
 flux quand `api.offer-expiry.by-feed-read` est `on` (GOU-4803, section dédiée). Une offre dont `expiresAt` est dans
 le futur reste valable au-delà des 2 jours (GOU-5705, règle unique `OfferValidity` du module `model`, reprise par les
-requêtes Elasticsearch sur `price.minPrice.expiresAt`) ; aucun code ne l'écrit encore (lot 3). Par couple (datasource, état),
+requêtes Elasticsearch sur `price.minPrice.expiresAt`). Dans l'api, cela ne vaut que si le registre des lignes de flux
+saute des lignes (`feed.indexation.line-registry: on`, seul mode qui écrit `expiresAt`, GOU-5708) ; sinon les 2 jours
+valent pour toute offre. Par couple (datasource, état),
 on garde une offre, prise dans le dernier passage de flux du couple (en `dry-run` et `on`, l'offre courante de chaque
 autre flux du couple va dans `price.feedOffers`, jamais affichée) : les offres vues à moins de
 `PriceAggregationService.FEED_RUN_WINDOW` (12 h) de la plus récente. Parmi elles, le prix le plus bas (plusieurs
@@ -265,9 +267,11 @@ environ 4 jours. Le site et le MCP filtrent et trient alors sur un prix qui n'es
 
 - **Sélection** : `lastChange` dans les 2 derniers jours (`VALID_UNTIL_DURATION`) ou `price.minPrice.expiresAt` futur
   sur un marché (fiche dont les lignes de flux sont sautées, GOU-5705), `offersCount` > 0 et
-  `price.minPrice.timeStamp` de plus de 2 jours sur au moins un marché (`price.markets.<PAYS>` hors France). Avec
-  `honour-expires-at` à `false`, `expiresAt` est ignoré : toute offre expire à 2 jours (retour arrière du registre
-  à `off`, plan GOU-5542 § 3.3) ; à `true`, une meilleure offre dont `expiresAt` est futur n'est pas sélectionnée.
+  `price.minPrice.timeStamp` de plus de 2 jours sur au moins un marché (`price.markets.<PAYS>` hors France).
+  `expiresAt` ne compte que si le registre des lignes de flux saute des lignes (`feed.indexation.line-registry: on`,
+  `OfferExpiryByFeedRead.honoursExpiresAt`, GOU-5708) : une meilleure offre dont `expiresAt` est futur n'est alors pas
+  sélectionnée. Dans les autres modes il est ignoré, toute offre expire à 2 jours : c'est le retour arrière du registre.
+  Le réglage `honour-expires-at` n'existe plus.
   Bornes fixées au début de la passe. Le tri commence par la meilleure
   offre la plus ancienne (`search_after`). La passe lit seulement `lastChange`, `price` et `offersCount`, par pages de
   `page-size`, et s'arrête à `max-products-per-pass` fiches. Les suivantes attendent la passe d'après.
@@ -291,7 +295,6 @@ Propriétés `api.price-expiry-sweep.*` (`PriceExpirySweepProperties`) :
 | `initial-delay` | `PT10M` | délai avant la première passe après le démarrage |
 | `page-size` | `500` | fiches lues et mises à jour par page |
 | `max-products-per-pass` | `20000` | plafond de fiches par passe |
-| `honour-expires-at` | `false` | `true` : une offre dont `expiresAt` est futur reste valable ; `false` : 2 jours pour toutes (GOU-5705) |
 
 Activé en bêta (GOU-3114) par `application-beta.yml`, chargé avec le profil `beta` que `jvm-launch.sh`
 (open4goods-config) pose en bêta (`spring.profiles.active=nudger,beta`), puis en prod (GOU-3125) par
@@ -344,7 +347,7 @@ disque, mais ceux des images retirées ne sont plus référencés : le nettoyage
 2. **Choisir** (`filterRetainedResources`, règles inchangées) : exclusions MD5, doublons MD5, images trop petites.
    Entre deux fichiers identiques, le gagnant reste le même qu'avant : la couverture en place puis l'image déclarée
    principale quand une source est au plafond, sinon le premier dans l'ordre du `HashSet`, souvent l'URL que le flux
-   vient de rajouter.
+   vient de rajouter. Une image de marque passe toujours après les autres (GOU-5536).
 3. **Analyser** (`analyseImage` : empreinte visuelle, texte ajouté, embedding) seulement les images lues dans la passe
    et choisies. Si une image identique (même MD5) de la fiche a déjà une analyse exploitable (dimensions et embedding),
    le gagnant en reçoit une copie séparée (`ImageInfo` neuf, embedding recopié, `consistencyScore` recalculé ensuite) ;
@@ -454,7 +457,7 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
 - retire du produit la contribution précédente de la source (`removeDatasourceData`), pour qu'un attribut que
   l'enregistrement n'émet plus ne garde pas sa valeur périmée face à une autre source (GOU-4166), puis construit un
   `DataFragment` synthétique (`datasourceName = <id>`, `referentielData = true`, GTIN du produit et
-  attributs de l'enregistrement, rien d'autre : ni prix, ni catégorie, ni nom), l'agrège par la chaîne standard,
+  attributs de l'enregistrement, images pour une marque, rien d'autre : ni prix, ni catégorie, ni nom), l'agrège par la chaîne standard,
   écrit `sourceAttributions.<id>` et la clé `<id>` de `datasourceCodes` (donc `sources`) ;
 - retire, pour un enregistrement disparu ou `ENDED`, les données de la source du produit qui le porte
   (`exportAllWithSource`, puis `removeDatasourceData` et `onProduct`) ;
@@ -470,7 +473,7 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
   lecture (règle de `BatchOfferMerger` sans offre de batch, GOU-1709). Même fenêtre restante que le batch : à lancer
   hors du batch de 13 h (crons 04:30 et 04:45).
 
-Refus : `projection` autre que `ENRICH_EXISTING` (P0-11), liste `project` sans `attributes` et passage avec écriture
+Refus : `projection` autre que `ENRICH_EXISTING` (P0-11), liste `project` sans `attributes`, `resources` hors des sites de marques et passage avec écriture
 d'une source non activée arrêtent le passage avant toute lecture. Un produit inconnu laisse l'enregistrement `PENDING`, retenté au passage suivant. Rapport par
 passage (`ReferenceProjectionReport`) : compteurs d'import, inchangés, rattachés par GTIN, par marque/modèle et par
 famille, devancés par un autre enregistrement de la famille (`OUTRANKED`), rattachés par modèle EPREL (`MATCHED_EPREL_MODEL`), non certifiés (`notCertified`), modèles proches sans valeur (`nearModels`), conflits de famille, ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
@@ -623,6 +626,34 @@ Réglages `reference-datasets.brand-<marque>.*`, `enabled: false` par défaut et
   cours), `POST /brand-sites/{marque}/enable` (lève la suspension après vérification par une personne) et
   `GET /brand-sites` (réglages, état, dernier rapport). Rôle `ADMIN`.
 - Chaque session écrit `_report.json` et la ligne `Brand site session: ...` dans le journal de l'api.
+
+### Images des marques (GOU-5536)
+
+`reference-datasets.brand-<marque>.project: [attributes, resources]`, en bêta seulement, ajoute à une fiche jusqu'à six
+images de la page de la marque. Désactiver la marque les retire au passage suivant. Retirer `resources` aussi, sauf si
+plus de 20 % des pages retenues ne donnaient que des images : `min-rows-ratio` arrête alors le passage, et le rapport le
+dit. Si la couverture part avec elles, la complétion des images en élit une autre au batch suivant ; une fiche sans offre
+en cours n'est pas complétée et reste sans couverture.
+
+- **Téléchargement** : par la session de lecture, jamais par le batch, sur les `image-hosts` du fichier de la marque.
+  `BrandImageCache` donne au lecteur les pages voulues (rattachées à un produit dans l'instantané de la source, ou
+  absentes de lui) et le fichier du cache des ressources. Il faut donc un premier passage de projection : les images
+  arrivent sur les fiches le lendemain de la première lecture.
+- **Projection** : `ReferenceRecord.images` ne porte que les images dont le fichier est en cache. Une image encore listée
+  garde son analyse et reste couverture (`Product.removeDatasourceData` avec les adresses gardées). Les images des
+  autres sources ne partent jamais par cette méthode, ni à la purge ni avec EPREL. Une adresse qu'une autre source envoie,
+  avant ou après la marque, est à cette source (`MediaAggregationService`). Jamais `PRIMARY` ; le rang dans la page est
+  le tag `brand-image-<rang>`.
+- **Complétion** (`ResourceCompletionService`) : une image de marque sans fichier est écartée sans requête. Entre deux
+  fichiers identiques, celui de l'autre source reste. Une image dont le fichier disparaît entre la projection et le
+  batch ne revient sur la fiche que si l'enregistrement de la page change. Sur une fiche qui avait des images de marque,
+  même toutes écartées, la couverture en place reste si son `addedText` ne vaut pas `true` (sauf arrivée d'une image
+  `PRIMARY`) ; sinon elle est élue sans les images de marque. La première
+  image de marque dont `addedText` vaut `false` ne la remplace que si elle manque ou si son `addedText` vaut `true`.
+  Un verdict inconnu ne change rien.
+- **Site** : l'adresse d'origine n'est jamais donnée (`Product.unprocessedimages`), la légende est "Site de <marque>".
+- **Disque** : au plus six fichiers par fiche rattachée, 0,2 à 0,3 Mo chacun chez Bosch. Les fichiers des images retirées
+  restent jusqu'au nettoyage du cache (`POST /batch/clean-resources`) ; un fichier nettoyé est téléchargé à nouveau.
 
 ## Reprises de l'index produits par lots (backfill)
 
@@ -925,7 +956,8 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   de la dernière lecture `OK` : la référence du stock présumé (`services/feedservice/README.md`).
 - **Issues** (`FeedReadOutcome`) :
   - `OK` : fichier téléchargé et lu jusqu'au bout sans erreur du lecteur, avec au moins une offre.
-  - `FAILED` : téléchargement en échec ; fichier absent ou vide ; erreur du lecteur lui-même, par exemple un
+  - `FAILED` : téléchargement en échec, après 3 tentatives au plus si la cause est passagère, une seule tant que
+    l'hôte reste en panne (GOU-5870, `remote-file-caching.*`, `services/remotefilecaching/README.md`) ; fichier absent ou vide ; erreur du lecteur lui-même, par exemple un
     guillemet jamais fermé qui arrête la lecture d'un CSV avant sa fin ; exception ou `Error` qui arrête la lecture
     (décompression, ouverture, flux XML) ; aucune offre (en-tête seul, page d'erreur servie en HTTP 200, clé
     refusée), sans quoi la lecture ferait tomber la médiane du lot 3 à 0. Une erreur sur une ligne (validation,
@@ -941,7 +973,7 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   dans le fichier.
 - **Début d'une lecture** (`startedAt`) : le début du téléchargement du fichier, donc la date de l'image du flux. Avec
   `feed.indexation.download-ahead` (GOU-5247 : `false` par défaut, `true` en bêta et en prod), le fichier suivant se
-  télécharge pendant le traitement du fichier en cours : `startedAt` reste le début de ce téléchargement, mais la
+  télécharge pendant le traitement du fichier en cours : `startedAt` reste le début de ce téléchargement (sa première tentative), mais la
   lecture n'est notée au journal que quand le worker prend le flux. Les offres sont datées au traitement, donc après `startedAt` :
   aucune offre du fichier n'expire par sa propre lecture. Détail : `services/feedservice/README.md`.
 - **Passes** (GOU-4952) : une passe est un appel de `BatchService.fetchFeeds`. `startPass`, appelé avant la mise en
@@ -1085,17 +1117,19 @@ Testé sur ES réel par `ProductIndexOfferFeedKeysIT`, `PriceExpirySweepServiceI
 
 ## Registre des lignes de flux (GOU-5704, ADR 0030)
 
-Lot 1 de GOU-5542, en mesure seulement : aucune offre ne change. `FeedLineRegistryService` garde, par
+Lots 1, 3a et 3b de GOU-5542. En `measure`, aucune offre ne change. `FeedLineRegistryService` garde, par
 `datasourceConfigName` (le groupe), le GTIN normalisé, l'empreinte 64 bits de chacune de ses lignes et la date de vue.
 Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLineFingerprint`, prise avant
 `parseCsvLine`). Une ligne refusée ou sans GTIN valide n'a pas d'entrée.
 
 - **Réglage** `feed.indexation.line-registry` : `off` (défaut, ni fichier ni empreinte), `measure` (bêta seule, posée
-  dans `application-beta.yml`), `on` (lots 3a et 3b) refusé au démarrage d'ici là. Retour arrière : `off` puis
-  redémarrage ; les fichiers restent jusqu'à une remise à zéro.
+  dans `application-beta.yml`), `on` (lignes sautées et offres suivies par le registre, éteint partout). Retour
+  arrière : `off` ou `measure` puis redémarrage ; les fichiers de `measure` restent jusqu'à une remise à zéro, ceux de
+  `on` sont supprimés au démarrage. Mode d'emploi : `docs/operations/feed-line-registry.md`.
 - **Fichiers** sous `feed-line-registry/` du dossier de travail (`ApiProperties.getFeedLineRegistryFolder()`) :
   `<groupe>.reg` (état trié, enregistrements de 24 octets, en-tête avec version et CRC32C), `<groupe>.<run>.obs`
-  (lignes du run en cours), `<groupe>.samples.json` (échantillon de 1 000 GTIN pour les colonnes), `reports.json`.
+  (lignes du run en cours), `<groupe>.samples.json` (échantillon de 1 000 GTIN pour les colonnes), `reports.json`,
+  et en `on` `<groupe>.<run>.<fusion>.absent` (GTIN que le registre ne tient plus, dont les offres restent à réécrire).
   Écriture dans un fichier temporaire puis déplacement. Un état absent, illisible, tronqué ou d'une autre version
   repart de zéro (`startedFrom` du rapport dit pourquoi).
 - **Run et retrait** : un run est la passe d'un groupe, ou une lecture hors passe. Il est fusionné quand
@@ -1124,6 +1158,52 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
   fusion). Mesure : `mvn -q --offline -pl api test -Dtest='FeedLineRegistryServiceTest#theHeapDoesNotGrowWithTheEntries'
   -Dfeed.line.registry.entries=5000000 -DargLine=-Xmx48m`. Le 30/12/2026, pour 5 M de lignes : tas de 30 Mo après GC
   (comme pour 10 000), état de 114 Mo, fusion de 6,6 s ; jusqu'à 4 fois l'état sur disque pendant la fusion.
+- **Mode `on` (GOU-5707, éteint partout)** : une ligne identique hors de nos catégories est sautée avant
+  `parseCsvLine`, et compte comme lue. Son empreinte n'est valide qu'une fois sa fiche écrite dans Elasticsearch, et si
+  l'offre que la fiche montre est la sienne (`PriceAggregationService.showsFragment`, après le dernier fragment du lot) :
+  `DataFragment.onWritten` suit l'écriture complète ou partielle jusqu'à `IndexationQueue.done`, qui ne confirme que les
+  éléments écrits. Le run est fusionné quand ces écritures sont finies (`WriteProgress`, contrôle chaque minute). Toute
+  nouvelle voie d'écriture des fragments doit transmettre `onWritten`, sinon ses lignes repassent à chaque fois. Règles :
+  ADR 0030, décision 9.
+- **Retrait des offres absentes (`on`, GOU-5708)** : une offre garde son `expiresAt` tant que le registre tient son GTIN
+  dans son groupe. Quand il le lâche, l'offre perd `expiresAt` et retrouve les règles de toute offre (2 jours, lecture de
+  flux si `by-feed-read` est `on`) : tant que le registre est `on`, aucune offre n'est retirée plus vite que sans lui.
+  Une offre peut en revanche être masquée le temps d'une passe : celle d'une ligne sautée, quand une seconde ligne du
+  même état apparaît sur sa fiche (voir plus bas). Au retour à `off` avec `by-feed-read: on`, une offre sautée par la
+  dernière passe complète part à la prochaine agrégation de sa fiche : une passe doit suivre le redémarrage aussitôt.
+  - Le registre lâche un GTIN absent d'une passe **prouvée** complète et valide (`OfferExpiryByFeedRead.verdict`,
+    `by-feed-read: on` seulement, attendu 15 minutes au plus après la fin des écritures), sinon 48 h après sa dernière
+    vue : flux coupé, en chute de volume, en panne, run qui n'a pas noté toutes ses lignes, run qui n'a pas lu lui-même
+    chaque flux de sa passe (rouvert sous le même id après sa fusion, une remise à zéro ou la perte de ses fichiers).
+    Un groupe qui n'est plus lu est fusionné par l'horloge (`NO_READ`, un seul rapport gardé). Une fusion faite pendant
+    qu'un autre run du groupe est ouvert ne retire rien.
+  - `FeedLineAbsentOffers` (chaque minute, 20 000 fiches au plus) retire `expiresAt` aux offres du groupe vues avant la
+    fusion, recalcule les prix et écrit par le script de `PriceExpirySweepService`, gardé par `lastChange` ; une fiche
+    changée entre-temps est reprise à la minute suivante.
+  - **Pendant un batch** (GOU-5871), complet ou d'une verticale, `FeedLineAbsentOffers` ne lit ni n'écrit aucune fiche :
+    la minute est sautée, pas tenue (`BatchPause.awaitNoBatch` occuperait un des cinq fils du planificateur partagé).
+    `BatchService.runningBatch()` est lu au début de chaque minute puis avant chaque page, jamais entre la lecture
+    d'une page et son écriture ; un batch qui démarre en cours de minute l'arrête avant la page suivante. Après un
+    batch, l'index des produits est rafraîchi avant la première lecture : une précaution, les fiches étant lues par
+    identifiant, en temps réel, et non par une recherche (un batch fini entre deux minutes est donc lu à jour). Le
+    temps sauté ne compte pas dans les 24 h de l'abandon (pauses gardées en mémoire, perdues au redémarrage).
+    `ApiConfig` passe un `ObjectProvider<BatchService>`,
+    demandé à chaque contrôle seulement et jamais hors `on` : `BatchService` dépend du registre par
+    `FeedIndexingService`, une injection directe ferait un cycle. Deux lignes `INFO` par pause (`... paused`,
+    `... resumed after a pause of N s`).
+  - Un fragment agrégé ramène l'`expiresAt` des offres plus anciennes de son groupe sur la fiche à 2 jours après sa
+    lecture (`PriceAggregationService.shortenFormerOffers`) : ligne en rupture avec un autre lien, changée d'état ou de
+    langue, ou dont le prix a disparu sur le même lien sans rupture annoncée. Il ne le retire pas : le fragment peut
+    être une seconde ligne du produit, la première, sautée, étant encore en vente.
+  - Connu, non corrigé : une seconde ligne du **même état** que la ligne sautée (neuf à 20 EUR sautée, neuf à 30 EUR
+    lue) masque la première jusqu'à la passe suivante, qui écrit les deux. `currentOffer` garde une offre par
+    (datasource, état) parmi celles du dernier run (`FEED_RUN_WINDOW`), et l'offre sautée est plus ancienne. Tests
+    `FeedLineSkippingTest.aSecondLineOfTheSameCondition...`.
+  - En `by-feed-read: on`, `isExpired` et `FeedReadSweepService` demandent au registre, pas à la date, pour une offre qui
+    porte `expiresAt` : expirée si son GTIN n'est plus dans l'état et qu'elle date d'avant la dernière passe complète
+    fusionnée. Registre perdu : rien n'expire avant la première passe complète qui suit.
+  - Toute nouvelle règle qui lit `expiresAt` passe par `OfferExpiryByFeedRead.honoursExpiresAt`, posé par `ApiConfig`
+    en `on` seulement (`follow`). Limites connues : ADR 0030, section "Left open after lot 3b".
 - **Une erreur du registre n'arrête jamais une lecture** : `FeedIndexingService` journalise la première et ignore les
   appels suivants de cette lecture.
 
@@ -1255,6 +1335,9 @@ s'arrête à la page suivante, ou à son écriture si elle échoue, sans rien en
    passent. Un groupe dont la dernière lecture de la passe est réglée depuis moins de `sweep-delay` est laissé à un
    contrôle suivant, sans retarder les autres (GOU-5311) : ses dernières fiches, sorties des files et écrites, ne sont
    visibles à la recherche qu'après le `refresh_interval` (80 s), et leurs offres fraîches seraient comptées expirées.
+   **Ordre** (GOU-5871) : du groupe qui avait le moins d'`offers` à son dernier balayage à celui qui en avait le plus,
+   puis les groupes jamais balayés ; à égalité, par nom. L'ordre ne vaut qu'entre les groupes prêts au même contrôle :
+   un groupe prêt une fois un gros balayage commencé attend sa fin.
 3. Balayage d'un groupe, à l'heure courante : `prefix` `<datasourceConfigName> | ` sur `price.offerFeedKeys` (fichiers
    retirés compris), pages `search_after` (tri `stableSortTieBreak`), mêmes champs lus que `PriceExpirySweepService`.
    Chaque page prend ensuite l'état d'offres plus récent encore dans les files d'indexation (`applyNewerOfferStates`,
@@ -1288,6 +1371,27 @@ confondues (lot en échec, `product lookup failed`, fiches rejetées par Elastic
 puis remise par le marchand). Le dernier balayage de chaque groupe et les fiches retenues pour `cameBack` sont écrits
 après chaque balayage dans `offer-expiry-measure.json`, à côté du journal (`JsonStateFile`, écriture atomique) : un
 redémarrage les garde. Fichier absent ou illisible (alors renommé `.corrupt-<ms>`) : mesure vide, l'api démarre. Lecture et décision : [runbook](../docs/operations/offer-expiry-by-feed-read.md).
+
+**Pause pendant un batch** (`BatchPause`, GOU-5871), complet ou d'une verticale, en `dry-run` comme en `on` :
+- Signal : `BatchService.runningBatch()`, la place de `BatchSlot`, libérée même si le batch échoue. Pas
+  `BatchRunningMarker`, que tiennent aussi les lectures de flux, les sauvegardes, l'open data et le nettoyage. Un batch
+  en attente compte : rien ne passe entre deux batchs qui s'enchaînent.
+- Le contrôle se fait avant chaque groupe, avant de lire sa dernière passe complète et l'heure, puis avant la recherche
+  de chaque page, jamais entre la lecture d'une page et son écriture. Le balayage reprend à la même page avec ses
+  compteurs. `settleReads()` continue chaque seconde. L'arrêt de l'api met fin à la pause : rien n'est enregistré, le
+  balayage est refait après le redémarrage.
+- Après la pause, l'index des produits est rafraîchi (`_refresh`). Le batch écrit des prix sans toujours avancer
+  `lastChange` : une fiche lue dans sa version d'avant passerait la garde du script et écraserait ces prix.
+- En `on`, l'index est rafraîchi avant la première page de **chaque groupe balayé**, batch vu ou non (GOU-5892) : un batch
+  commencé et fini entre deux contrôles ne provoque pas de pause. Un seul rafraîchissement par groupe (la pause d'avant
+  le groupe n'en fait pas en plus), sauf si un batch démarre pendant celui-ci. S'il échoue (shard en échec compris),
+  `WARN` `Sweep of group ... not started, index ... not refreshed` : rien n'est lu ni noté, le contrôle suivant reprend
+  le groupe. En `dry-run`, seule une pause rafraîchit l'index.
+- Les offres restent comptées à l'heure du début du balayage. Les prix écrits en `on` sont calculés à cette heure plus la
+  durée des pauses, pour ne pas garder une offre qui a dépassé les 2 jours entre-temps. `durationMs` ne compte pas les pauses.
+- Journal : une ligne `INFO` au début (`... paused: <batch> in progress`) et une à la fin (`... resumed after a pause of
+  N s`), logger `BatchPause`. `BatchPause` sert à tout traitement long qui doit laisser passer le batch ; le bean
+  (`OfferExpiryConfig`) ne demande `BatchService` qu'à chaque contrôle, donc sans dépendance circulaire.
 
 Pas de plafond de fiches par passage, contrairement à `PriceExpirySweepService` : le balayage d'un gros groupe occupe
 son fil le temps de lire toutes ses fiches, les autres groupes attendent.
@@ -1493,8 +1597,8 @@ si **toutes** les sources de la valeur indexée sont listées (une valeur porté
 la matrice admet `COMPUTED`. La provenance devient `COMPUTED` ; le log dédié garde la valeur remplacée
 (`{KEY} of {gtin} overrides {valeur} from [datasource=brut]`), et la valeur brute reste dans `attributes.all`.
 `overridesValues` (GOU-4462, vide par défaut : toute valeur) limite le remplacement aux valeurs indexées listées,
-comparées sans casse. `OVEN_INSTALLATION_TYPE` : `BUILT_IN` remplace le seul `FREE_STANDING` de `rakuten.com`
-(`FULLY_INTEGRATED`, encastrable plus précis, reste).
+comparées sans casse. `OVEN_INSTALLATION_TYPE` : sur une valeur de `rakuten.com` seul, `BUILT_IN` et
+`FREE_STANDING` (catégorie "cuisinière") se remplacent l'un l'autre ; "Intégré" y vaut `BUILT_IN` (GOU-5911).
 Un signal numérique `numericRange` (GOU-4505) : `attribute` (clé d'un attribut indexé dans le même passage, `WIDTH`),
 `sources` (datasources lues, `eprel` ; vide : la valeur élue), `min` et `max` inclus. Les valeurs nettoyées des
 datasources listées, dans l'unité stockée (cm), doivent toutes être dans l'intervalle ; une source par signal, nommée
@@ -1523,6 +1627,16 @@ génération (`_none` pour un slug généré sans verticale). Un changement de n
 (slug antérieur à GOU-1708) = inconnu : le slug existant est figé et la verticale courante est mémorisée au passage
 suivant, sans migration. Un produit qui perd sa verticale garde son slug ; la lui rendre ne change pas l'URL. Les
 anciennes URL continuent de rediriger en 301 par GTIN vers le slug canonique.
+
+### Lots exclus
+
+`ExclusionRules` exclut, cause `bundle`, un produit dont plus de la moitié (strictement) des `offerNames` distincts
+vendent un autre appareil avec lui : four et plaque, cuisinière et hotte (GOU-5910). Le prix est celui du lot, la note
+celle du four seul. La règle ne joue que dans une verticale qui déclare `bundleExclusionTerms` (`oven`), et une fiche
+EPREL ne la lève pas. `ProductBundles` (`model`) lit les titres avec `SameProductProof` ; la preuve "même produit" et ses
+`sameProduct.bundleTerms` ne changent pas (ADR 0027), mais une fiche exclue sort des groupes de doublons comme toute
+autre. Le batch de la verticale applique la règle aux fiches déjà stockées. Retour arrière : retirer la liste, puis un
+batch.
 
 ### Marques exclues
 
@@ -1559,17 +1673,56 @@ fabricant nommé par les autres sources. Sans marque revue en face, la marque é
 Un seul batch à la fois, complet ou d'une verticale (`BatchSlot`, en mémoire, GOU-5091) :
 
 - `POST /batch` et `POST /batch/{vertical}` répondent `409` pendant un batch ; `detail` nomme le batch en cours.
+- `POST /batch/{vertical}` lance le batch en tâche de fond et répond `202` (GOU-5867) ; voir "Batch d'une verticale à
+  la demande" ci-dessous. `POST /batch` (complet) dure autant que le batch et répond `200`.
 - Le batch quotidien (`BatchService.scheduledBatch`, `batch.cron`, 13 h par défaut) n'est pas sauté : il attend la fin
   du batch en cours, avec un WARN dans les timings (`Batch waiting: ...`), et passe avant toute demande suivante. Il
   occupe pendant l'attente le fil du pool `@Scheduled` (5 fils) qu'il occupe ensuite pour tourner.
+- Un second départ du même batch, `batch.evening-cron`, est éteint par défaut (`-`) ; en bêta, il part à 20 h du
+  dimanche au jeudi (GOU-5869).
 - Les entrées publiques (`batch()`, `batch(vertical)`, `scheduledBatch()`) prennent la place et le marqueur de
-  déploiement ; `runAllVerticals()` et `runVertical(vertical)` font le travail, sans verrou. Un traitement interne
-  n'appelle jamais une entrée publique.
+  déploiement, `startBatch(vertical, eprelReplay)` aussi ; `runAllVerticals()` et `runVertical(vertical)` font le
+  travail, sans verrou. Un traitement interne n'appelle jamais une entrée publique.
 - Le batch quotidien pose le marqueur dès l'attente : un redémarrage différé ne passe pas entre les deux batchs.
 - Le marqueur et la place sont gardés jusqu'à l'écriture des produits que le batch a mis en file, échec compris
   (`ProductRepository.awaitQueuedProductsWritten`, GOU-5092). La borne est `indexation-config.batch-write-timeout`
   (10 min), avec un WARN dans les timings quand elle est atteinte. La file n'a pas besoin d'être vide : les flux
   l'alimentent en continu. La place est rendue après l'attente, sinon le batch suivant chargerait la version d'avant.
+
+Batch d'une verticale à la demande (GOU-5867), clé admin :
+
+- `POST /batch/{vertical}?eprelReplay=false` (`BatchService.startBatch`) : la place et le marqueur sont pris avant la
+  réponse `202`, dont le corps donne l'état du lancement et son `runId`. Verticale inconnue (`404`) et batch en cours
+  (`409`) restent synchrones et ne changent pas l'état du dernier lancement.
+- `GET /batch/status` : `commit` (SHA complet de `git.properties`), `startedAt` (démarrage de l'api), `running` (nom du
+  batch en cours, complet compris) et `lastRun`, le dernier lancement à la demande (`OnDemandBatchStatus`). Les champs
+  nuls et les listes vides sont absents.
+- Un batch à la demande relit ce qui était dans la file complète à son lancement : avant tout chargement, il attend
+  l'écriture de ces produits, puis appelle `ProductRepository.refreshVertical`, qui rafraîchit l'index global, où un
+  batch charge toutes ses fiches, et l'index de la verticale. Une projection des références, ou un batch précédent dont
+  une fiche passe dans cette verticale, finit sans attendre `refresh_interval` (80 s) : sans cela, le batch chargerait
+  la version d'avant et effacerait cette écriture en réécrivant la fiche entière. Écriture hors `batch-write-timeout` ou
+  refresh en échec : `FAILED`, et le batch ne part pas. Le batch complet n'a pas cette attente.
+- `lastRun.state` : `IDLE`, `RUNNING`, `COMPLETED`, `NOT_INDEXED` (notation en échec ou contrôle ImpactScore bloquant,
+  cause dans `error` et `alerts`), `FAILED` (exception, file du lancement non relue, rejeu EPREL raté, ou produits non
+  écrits dans `batch-write-timeout`). L'état final est publié après la libération de la place et du marqueur, rendus
+  même si le compte rendu de l'échec échoue : l'appelant peut lancer la verticale suivante aussitôt.
+- `rejected` est compté une fois les produits écrits, depuis le lancement, rejeu EPREL et refus des flux compris. Il
+  peut dépasser le `rejected=` de la ligne `end in` (`endLine`), écrite dès la mise en file.
+- `alerts` : contrôles de `ImpactScoreBatchGuard` pour ce batch ; `CHECKS_NOT_RUN` quand ils n'ont pas pu tourner.
+- L'état est en mémoire, et un nouveau lancement le remplace : un `runId` absent vaut un échec. À l'arrêt de l'api, le
+  batch n'est pas attendu.
+- `eprelReplay=true` : avant le batch, sous la même place et le même marqueur, toutes les fiches de la verticale avec
+  une offre sur un marché de la cohorte (`offersCount` > 0), exclues comprises, sont cherchées de nouveau dans EPREL
+  (`CompletionFacadeService.replayEprel`, `api.completion-concurrency` threads), sans condition de fraîcheur. Un
+  appariement repasse par l'agrégation et remet `lastChange` à maintenant. Chaque page reçoit les offres temps réel
+  récentes, comme dans le batch, puis passe par la file complète ; le batch attend l'écriture et le refresh, comme au
+  lancement.
+- Une recherche EPREL en échec, une écriture hors délai ou un refresh en échec pendant le rejeu donne `FAILED`, et le
+  batch ne part pas ; les pages déjà écrites le restent. Un refus d'Elasticsearch ne l'arrête pas : le compteur est
+  commun aux flux et à toutes les verticales, il est compté dans `rejected` avec un WARN dans les timings.
+- Préférer ce rejeu à `POST /completion/eprel/{vertical}`, qui ne prend ni la place ni le marqueur et peut recouvrir les
+  offres écrites pendant son passage.
 
 Arrêt de l'api (`IndexationShutdown`, GOU-5092) : après le serveur web puis les tâches planifiées, avant la destruction
 des beans (client Elasticsearch, lecteurs de flux), la file des fragments se ferme et se vide, puis les deux files de
@@ -1583,7 +1736,8 @@ ajout. Le lecteur de flux quitte son fichier dès le début de l'arrêt, et sa l
 La phase d'`IndexationShutdown` est juste sous celle des exécuteurs de Spring : un exécuteur Spring qui alimente ces files
 garde sa phase par défaut. L'attente des tâches en cours est bornée par `spring.lifecycle.timeout-per-shutdown-phase`
 (30 s par défaut). Au-delà, par exemple pendant un batch, les produits qu'elles ajoutent sont refusés, avec une ERROR. Les
-threads créés hors de Spring ne sont pas attendus : seule la projection des références alimente ainsi la file complète.
+threads créés hors de Spring ne sont pas attendus : la projection des références et le batch d'une verticale à la demande
+alimentent ainsi la file complète.
 
 `BatchService.batch(vertical)` (13 h) charge les produits de la verticale, les complète, les agrège et les note, puis
 les met en file d'indexation complète. L'indexation temps réel continue pendant ce temps (GOU-1709) :
@@ -1708,6 +1862,12 @@ modèle appris d'un ancien rattachement est oublié (`unprovenModels`), sauf si 
 MPN vient toujours d'une source. Active partout, prod comprise, depuis GOU-4964. Quel que soit l'interrupteur, chaque
 recherche retire toute la contribution `eprel` du produit avant
 d'appliquer la fiche retenue : un attribut qu'elle ne publie pas ne garde pas la valeur de l'ancien appareil.
+Garde `plus-sign-guard` (GOU-5914, `PlusSignMatcher`, juste avant la table curée, active en bêta, coupée en prod
+jusqu'à la preuve bêta) : `compactModel` retire le `+`, donc `Tab A9` et `Tab A9+` sont égaux pour toutes les règles.
+Une fiche EPREL qui ne vient pas du GTIN est gardée seulement si la majorité stricte des titres, sinon une référence
+écrite avec `+`, la lit avec (ou sans) le `+` ou `Plus` final ; sinon la fiche sœur du même fournisseur est prise,
+et si rien ne tranche entre deux modèles enregistrés, aucune. `8+256 Go` et `+ étui` ne comptent pas. Le MODEL stocké
+a perdu son `+` final : son absence n'est pas une preuve.
 Référence écrite dans le GTIN (GOU-5071, `gtin-references`, `false` par défaut Java, `true` en prod et en bêta depuis
 GOU-5134) : dernier repli avant la garde `conflicting-code-guard` et la table curée ; les chiffres entre un préfixe de `gtin-reference-prefixes` et la clé
 (Cecotec `8435484 02142 5`) sont le modèle EPREL exact de la marque catalogue, sauf si le modèle, le MPN ou un titre
@@ -1776,8 +1936,8 @@ appellent `AggregationFacadeService.sanitizeVertical` (GOU-2274). Le runbook
   (`ProductRepository.CATEGORY_MATCH_SCROLL_*`) : la mise en file d'une page bloque tant que la file complète est
   pleine, et le défaut d'une minute pouvait expirer.
 - **Traitement** : la chaîne d'agrégation standard seule (`StandardAggregator.onProduct`), qui rattache ou détache la
-  verticale. Ni complétion ni notation : les scores sont recalculés par le batch de 13 h ou par `POST /batch/{vertical}`,
-  seule notation à la demande.
+  verticale. Ni complétion ni notation : les scores sont recalculés par le batch de 13 h ou par `POST /batch/{vertical}`
+  (réponse `202`, issue dans `GET /batch/status`), seule notation à la demande.
 - **Écriture** (GOU-1709) : par pages de `BatchService.INDEXATION_PAGE_SIZE` (500),
   `applyNewerOfferStates(page)` puis `addToFullindexationQueue(page)`. Une offre indexée ou mise en file pendant le run
   n'est donc pas recouverte par celle lue au départ. Sans complétion, `lastChange` ne bouge pas pendant le run
@@ -1827,15 +1987,15 @@ décision de Goulven du 07/12). Jamais dérivée de l'ImpactScore ; ni la répar
 score sur les produits des verticales du drapeau.
 
 - **Drapeau** : `impactscore.brand-reliability-verticals`, ids de verticales séparés par des virgules (vide ou `none` :
-  aucune), lu par l'api et par front-api avec la même valeur (GOU-4408 : sinon front-api expose une autre matrice et
-  un autre `methodologyRevision` que ceux du score stocké ; `ImpactScoreMethodology.parseBrandCriteriaVerticals`,
-  `BrandCriteriaVerticalsParityTest` de front-api compare les deux modules par profil). Déclaré vide dans
+  aucune), lu par l'api, front-api et `ui` avec la même valeur (GOU-4408 : sinon front-api expose une autre matrice et
+  un autre `methodologyRevision` que ceux du score stocké, et le sitemap de `ui` se trompe de fiches, GOU-5922 ; `ImpactScoreMethodology.parseBrandCriteriaVerticals`,
+  `BrandCriteriaVerticalsParityTest` de front-api compare les trois modules par profil). Déclaré vide dans
   `application.yml` : aucun produit n'a de valeur, le document ES ne change pas, la matrice active et son
   `methodologyRevision` sont ceux du fichier. Une verticale inconnue arrête le démarrage (`BrandReliabilityFlag`,
   `VerticalsConfigService`). Pas de variable d'environnement : l'activation en bêta est sa propre PR sur
-  `application-beta.yml` de l'api et le même profil de front-api, celle en prod sa propre PR, avec approbation board
+  `application-beta.yml` de l'api et le même profil de front-api et de `ui`, celle en prod sa propre PR, avec approbation board
   (décision du CTO du 18/12, GOU-4426). **Bêta, vague 1** (GOU-4442) : `tv,smartphones,dishwasher` dans
-  `application-beta.yml` des deux modules ; prod vide (`BrandReliabilityVerticalsProfilesTest`). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
+  `application-beta.yml` des trois modules ; prod vide (`BrandReliabilityVerticalsProfilesTest`). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
   (`application.yml` : `PROLINE`).
 - Jamais imputé, V1 compris (`imputesMissingScores`), et hors du compte V1 de `DATA_QUALITY` : actif sans poids, le
   drapeau n'ajoute que ce score et ne change aucun ImpactScore. Métadonnées du score : `edition`, `publishedAt`,
