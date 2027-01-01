@@ -201,8 +201,15 @@ the batch, prices refreshed by the 10-minute pass; the page reads nothing more w
 
 - The swatches (colours of the line, with their price) and the grid (capacity × colour) are drawn from it. "Neuf /
   Occasion" switches every price of both.
-- A variant without offer is drawn dotted and leads to the nearest one: same storage, then the nearest storage.
-- At most 60 variants per page; beyond, the grid shows the lines only.
+- A variant without offer is drawn dotted and leads to the nearest one that has an offer, keeping what the visitor has
+  just chosen: a **swatch** leads to the same colour in the nearest capacity that sells it; a **cell** of the grid, or a
+  capacity button, leads to the same capacity, then to the nearest one.
+- The limit counts **cells** (storage, memory, colour, shade), not pages (GOU-5978). A model of more than 60 variants
+  lists, on each page: the page itself; for each cell, the cheapest variant by market and condition, or one variant
+  when the cell has no offer; then the others up to 60, those with an offer first. The cells may take the list beyond
+  60, up to 120. Beyond 120, the list keeps the cheapest variant of each capacity first, then one variant per cell, and
+  the grid shows the lines only (`modelGroup.variants.linesOnly`). Measured on beta (2027-01-01): seven models have more
+  than 60 variants (85 to 108 for the Galaxy S25, iPhone 15 and iPhone 16), in 22 to 45 cells each.
 - Readers drop a variant whose GTIN left the vertical, and apply `OfferFreshnessService` to its prices.
 
 ### 6. Google
@@ -270,5 +277,6 @@ name (this ADR), not from `ProductDuplicateGroups`, and uses `VARIANT` next to `
   have it; the log of the batch gives the words to sort into `suffixes` or `followingWords`.
 - A phone sold under another name that cites the base model (Leitzphone) is only seen once its word is in
   `otherProductWords`; no log reports it.
-- `modelGroup.variants` costs a few kilobytes per page; the largest model read (Galaxy S25 Ultra) has 57 pages.
+- `modelGroup.variants` costs about 320 bytes per variant, so some 20 KB on a page that lists 60. The cells of the
+  largest models need 16 to 36 variants (beta, 2027-01-01): their pages still list 60, and weigh the same.
 - The line price can be up to 10 minutes late, as the joined price of ADR 0027.

@@ -165,7 +165,7 @@ export const buildVariantView = (
     placed.some(item => item.line === line && colorKey(item) === color)
       ? choose(line, color)
       : null
-  /** Beyond 60 variants, a line shows the cheapest variant known, even when it shares its colour with the page. */
+  /** Without the detail of the colours, a line shows the cheapest variant known, even when it shares its colour with the page. */
   const lineCell = (line: ProductVariantLineDto): VariantChoice | null => {
     const [cheapest] = placed.filter(item => item.line === line).sort(byPrice)
     return cheapest && price(cheapest) !== null

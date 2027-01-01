@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
@@ -412,14 +413,16 @@ class ProductVariantsServiceTest {
                 .containsExactly(8.0, 12.0, null);
     }
 
-    @Test
-    void beyondTheStoredVariantsTheGridShowsTheLinesOnly() {
+    /** A cut list keeps its grid when no cell is missing; stored before {@code linesOnly}, it shows the lines (GOU-5978). */
+    @ParameterizedTest
+    @CsvSource(value = { "null, true", "true, true", "false, false" }, nullValues = "null")
+    void aCutListShowsTheLinesOnlyWhenItLacksACell(Boolean stored, boolean linesOnly) {
         Product page = galaxy();
-        page.getModelGroup().setVariants(new VariantList(75, page.getModelGroup().getVariants().pages()));
+        page.getModelGroup().setVariants(new VariantList(75, page.getModelGroup().getVariants().pages(), stored));
 
         ProductVariantsService.Model model = shown(page, Edition.FR_FR);
 
-        assertThat(model.linesOnly()).isTrue();
+        assertThat(model.linesOnly()).isEqualTo(linesOnly);
         assertThat(model.count()).isEqualTo(74);
     }
 

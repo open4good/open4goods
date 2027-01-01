@@ -132,13 +132,13 @@ class SmartphoneVariantsGoogleTest {
 	}
 
 	/**
-	 * A model of more than {@link VariantSummaries#MAX_VARIANTS} variant heads: the batch cuts the list of each page,
+	 * A model of more than {@link VariantSummaries#LISTED_VARIANTS} variant heads: the batch cuts the list of each page,
 	 * the head of an exact duplicate stays in it, even last of the model and without any offer (GOU-5783).
 	 */
 	@Test
-	void theHeadOfAnExactDuplicateStaysInAListCutAtSixtyVariants() {
+	void theHeadOfAnExactDuplicateStaysInACutList() {
 		List<Product> pages = new ArrayList<>();
-		for (int i = 0; i < VariantSummaries.MAX_VARIANTS + 10; i++) {
+		for (int i = 0; i < VariantSummaries.LISTED_VARIANTS + 10; i++) {
 			Product variant = linked(phone(8806095900000L + i, 128, "Samsung Galaxy S25 128 Go"), null);
 			variant.getPrice().getOffers().add(offer());
 			pages.add(variant);
@@ -153,8 +153,8 @@ class SmartphoneVariantsGoogleTest {
 		VariantSummaries.assign(pages, smartphones, NOW, MAX_OFFER_AGE);
 
 		VariantList list = duplicate.getModelGroup().getVariants();
-		assertThat(list.count()).isEqualTo(VariantSummaries.MAX_VARIANTS + 11);
-		assertThat(list.pages()).hasSize(VariantSummaries.MAX_VARIANTS);
+		assertThat(list.count()).isEqualTo(VariantSummaries.LISTED_VARIANTS + 11);
+		assertThat(list.pages()).hasSize(VariantSummaries.LISTED_VARIANTS);
 		assertThat(VariantLines.canonicalHead(duplicate, smartphones, BETA, INDEXABLE)).isNotNull()
 				.extracting(VariantList.Variant::gtin).isEqualTo("8806095999998");
 	}
@@ -165,11 +165,11 @@ class SmartphoneVariantsGoogleTest {
 		Product duplicate = linked(phone(8806095999999L, 128, "Samsung Galaxy S25 128 Go"), 8806095999998L);
 		duplicate.getModelGroup().setRelation(Relation.SAME_PRODUCT);
 		List<VariantList.Variant> others = new ArrayList<>();
-		for (int i = 0; i < VariantSummaries.MAX_VARIANTS; i++) {
+		for (int i = 0; i < VariantSummaries.LISTED_VARIANTS; i++) {
 			others.add(new VariantList.Variant(String.valueOf(8806095900000L + i), 128.0, 12.0, "Bleu", null,
 					Map.of("fr", (8806095900000L + i) + "-galaxy-s25"), null));
 		}
-		duplicate.getModelGroup().setVariants(new VariantList(VariantSummaries.MAX_VARIANTS + 5, others));
+		duplicate.getModelGroup().setVariants(new VariantList(VariantSummaries.LISTED_VARIANTS + 5, others));
 
 		assertThat(VariantLines.variantHead(duplicate, smartphones, BETA)).isNull();
 		assertThat(VariantLines.isCanonicalisedVariant(duplicate, smartphones, BETA, INDEXABLE)).isFalse();
