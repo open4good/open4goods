@@ -54,7 +54,13 @@
         {{ t('components.impactScore.v2.disclaimer') }}
       </p>
       <p class="impact-method__text">
-        {{ t('category.ecoscorePage.method.limits.static') }}
+        {{
+          t(
+            isV3
+              ? 'components.impactScore.v3.method.limits'
+              : 'category.ecoscorePage.method.limits.static'
+          )
+        }}
       </p>
     </section>
 
@@ -74,13 +80,22 @@
           })
         }}
       </p>
-      <p v-if="minCoveragePercent !== null" class="impact-method__text">
+      <p
+        v-if="
+          minCoveragePercent !== null && (!isV3 || config?.minRealCriteriaCount)
+        "
+        class="impact-method__text"
+        data-test="threshold"
+      >
         {{
           t(
             isV3
               ? 'components.impactScore.v3.method.threshold'
               : 'category.ecoscorePage.method.method.threshold',
-            { percent: minCoveragePercent }
+            {
+              percent: minCoveragePercent,
+              count: config?.minRealCriteriaCount ?? 0,
+            }
           )
         }}
       </p>
@@ -362,17 +377,11 @@
         {{ t('category.ecoscorePage.method.update.body') }}
       </p>
       <p
-        v-if="stats?.outdatedCount"
+        v-if="stats?.outdatedCount && !isV3"
         class="impact-method__text"
         data-test="outdated-fate"
       >
-        {{
-          t(
-            isV3
-              ? 'components.impactScore.v3.method.outdated'
-              : 'category.ecoscorePage.method.update.outdated'
-          )
-        }}
+        {{ t('category.ecoscorePage.method.update.outdated') }}
       </p>
       <p class="impact-method__text">
         <NuxtLink :to="contactPath">

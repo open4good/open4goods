@@ -22,7 +22,7 @@ test.describe('server HTML', () => {
     await expect(why).toContainText(
       /7 critères connus sur 8 · note possible entre 11 et 13/
     )
-    await expect(why).toContainText('1,2 point sur 3')
+    await expect(why).toContainText('1,21 point sur 3,03')
     await expect(why).toContainText('0 an vaut 0/20, 5 ans ou plus valent')
     await expect(why).toContainText('une valeur basse de la catégorie')
     await expect(why).toContainText('Sans objet pour ce produit')
@@ -74,6 +74,7 @@ for (const theme of ['light', 'dark'] as const) {
         .first()
         .click()
       await expect(table).toContainText('0 an vaut 0/20')
+      await expect(table).toContainText('Compte pour 15% de la note totale')
       expect(
         await table
           .locator('.v-table__wrapper')

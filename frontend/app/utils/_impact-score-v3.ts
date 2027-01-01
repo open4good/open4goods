@@ -188,10 +188,12 @@ export const formatNotRated = (
 }
 
 const roundTenth = (value: number) => Math.round(value * 10) / 10
+const roundHundredth = (value: number) => Math.round(value * 100) / 100
 
 /**
- * Points of a criterion as written: given, possible and lost, to the tenth. The lost points come from the two numbers
- * shown, so that the three add up. Null when the criterion does not count.
+ * Points of a criterion as written: given, possible and lost, to the hundredth, so that ten criteria add up to the score
+ * within 0.05. The lost points come from the two numbers shown, so that the three add up. Null when the criterion does
+ * not count.
  */
 export const resolveCriterionPoints = (
   criterion: ProductImpactScoreCriterionDto
@@ -202,9 +204,37 @@ export const resolveCriterionPoints = (
   ) {
     return null
   }
-  const points = roundTenth(criterion.points)
-  const max = roundTenth(criterion.maxPoints)
-  return { points, max, lost: roundTenth(max - points) }
+  const points = roundHundredth(criterion.points)
+  const max = roundHundredth(criterion.maxPoints)
+  return { points, max, lost: roundHundredth(max - points) }
+}
+
+/**
+ * Share of the score a criterion holds on this product: a criterion that does not apply leaves its weight to the others,
+ * so the weight of the category is not it. Null when the criterion does not count, or for a score of version 2, whose
+ * weights are no longer those of the category.
+ */
+export const resolveFrozenShare = (frozen: FrozenCriterion): number | null =>
+  frozen.criterion?.maxPoints ? frozen.criterion.maxPoints / 20 : null
+
+/**
+ * Whether scores of version 3 rest on different criteria. An unknown criterion counts in all of them: only one that
+ * does not apply, or a brand without value, leaves the score. Without the detail, the totals are compared.
+ */
+export const haveDifferentCountedCriteria = (
+  statuses: Array<ProductImpactScoreStatusDto | null | undefined>
+): boolean => {
+  const detailed = statuses.every(status => status?.criteria)
+  const bases = statuses.map(status =>
+    detailed
+      ? status!
+          .criteria!.filter(item => item.maxPoints)
+          .map(item => item.criterion)
+          .sort()
+          .join()
+      : status?.totalCriteriaCount
+  )
+  return new Set(bases).size > 1
 }
 
 export interface ScaleFormat {
@@ -316,6 +346,7 @@ export const withFrozenCriterion = (
   const shown: ScoreView = {
     ...view,
     frozen,
+    coefficient: resolveFrozenShare(frozen),
     // The API rounds `on20` to a whole number.
     on20:
       typeof relativeValue === 'number'

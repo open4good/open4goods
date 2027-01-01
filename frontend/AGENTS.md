@@ -858,6 +858,9 @@ interpolated, never `v-html`.
 - **Scale.** `ScoreView.frozen` is set as soon as the category is in version 3: the scale then comes from
   `impactScoreConfig.criteria` (`ProductImpactSubscoreScale`), never from `scoring.normalization`. No `criteria` on the
   product, or another `scaleRevision`: nothing is described. Bounds give one sentence, `grades` a table.
+- **Weight.** On a product, the weight of a criterion is `resolveFrozenShare` (`maxPoints / 20`), never the one of the
+  category: a criterion that does not apply leaves its weight to the others. A score of version 2 in a category of
+  version 3 shows neither weight nor missing criteria, since the matrix is no longer its own.
 - **Words.** "Better than X %" is the only scale: no level word (`rankOnly` of `ImpactScoreNote`, colour kept). Without a
   position (no rated offer), nothing is said of the other products.
 - **Possible score.** Rounded outwards (`resolvePossibleRange`), only when a criterion is unknown.

@@ -148,6 +148,20 @@ describe('ProductImpactWhyThisScore', () => {
     expect(text).not.toContain('100%')
   })
 
+  it('says nothing of the other products without a rank', () => {
+    const text = mountBlock({
+      status: rated('good', {
+        position: null,
+        ratedCount: null,
+        betterThanPercent: null,
+      }),
+      scores,
+      score: 12,
+    }).text()
+    expect(text).not.toMatch(/only rated product|ranks|\/20/)
+    expect(text).toContain('3 of 4 criteria')
+  })
+
   it('renders in French', () => {
     const text = mountBlock(
       {
@@ -279,8 +293,8 @@ describe('ProductImpactWhyV3 (GOU-5826)', () => {
       .findAll('[data-test="why-criterion"]')
       .map(textOf)
     expect(warranty).toMatch(/^Garantie ?2 ans/)
-    expect(warranty).toContain('6,6 points sur 16,6')
-    expect(warranty).toContain('10 points perdus sur ce critère')
+    expect(warranty).toContain('6,64 points sur 16,6')
+    expect(warranty).toContain('9,96 points perdus sur ce critère')
     expect(warranty).toContain('0 an vaut 0/20, 5 ans ou plus valent 20/20.')
     expect(warranty).toContain('Raison inventée.Source : Source inventée')
     expect(power).toContain(
@@ -290,6 +304,7 @@ describe('ProductImpactWhyV3 (GOU-5826)', () => {
     expect(parts).toContain(
       'Sans objet pour ce produit : ce critère ne compte pas'
     )
+    expect(textOf(wrapper)).toContain('arrondis au centième')
     expect(textOf(wrapper)).not.toMatch(/réparti|moins bon|undefined/)
     // A file: a plain link, which the router leaves to the browser.
     const link = wrapper.get('[data-test="why-calculation"]')
@@ -304,7 +319,7 @@ describe('ProductImpactWhyV3 (GOU-5826)', () => {
     expect(text).toContain('mieux classé que 71 %')
     expect(text).toContain('1 critère connu sur 2')
     expect(text).toContain('Méthode version 3 · calculée le 8 nov. 2026')
-    expect(text).not.toMatch(/Refaire le calcul|Cette échelle|réparti/)
+    expect(text).not.toMatch(/Refaire le calcul|échelle|réparti|arrondis/)
   })
 
   it('says nothing of the other products without a position', () => {

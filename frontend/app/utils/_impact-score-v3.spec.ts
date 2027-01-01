@@ -13,6 +13,7 @@ import {
   formatNotRated,
   formatScale,
   formatScaleBounds,
+  haveDifferentCountedCriteria,
   isCodedCriterion,
   isImpactScoreV3,
   resolveCriterionPoints,
@@ -226,8 +227,31 @@ describe('criterion', () => {
   it('gives points that add up as written', () => {
     expect(
       resolveCriterionPoints({ criterion: 'C', points: 2.06, maxPoints: 3.44 })
-    ).toEqual({ points: 2.1, max: 3.4, lost: 1.3 })
+    ).toEqual({ points: 2.06, max: 3.44, lost: 1.38 })
     expect(resolveCriterionPoints({ criterion: 'C' })).toBeNull()
+  })
+})
+
+describe('haveDifferentCountedCriteria', () => {
+  const scored = (...counted: string[]) =>
+    rated({
+      criteria: ['A', 'B', 'C'].map(criterion => ({
+        criterion,
+        status: 'known',
+        ...(counted.includes(criterion) && { maxPoints: 10 }),
+      })),
+    })
+
+  it('compares the criteria, not only how many they are', () => {
+    expect(haveDifferentCountedCriteria([scored('A'), scored('A')])).toBe(false)
+    expect(haveDifferentCountedCriteria([scored('A'), scored('B')])).toBe(true)
+  })
+
+  it('compares the totals when a score has no detail', () => {
+    expect(haveDifferentCountedCriteria([scored('A'), rated()])).toBe(false)
+    expect(
+      haveDifferentCountedCriteria([rated(), rated({ totalCriteriaCount: 9 })])
+    ).toBe(true)
   })
 })
 

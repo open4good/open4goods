@@ -445,7 +445,11 @@ import { useRoute, useRouter } from 'vue-router'
 import CompareProductsHeader from '~/components/compare/CompareProductsHeader.vue'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import { formatAttributeText } from '~/utils/_number-formatting'
-import { formatCriteriaCount, isImpactScoreV3 } from '~/utils/_impact-score-v3'
+import {
+  formatCriteriaCount,
+  haveDifferentCountedCriteria,
+  isImpactScoreV3,
+} from '~/utils/_impact-score-v3'
 import {
   haveDifferentCriteriaSets,
   isImpactScoreNotRated,
@@ -674,13 +678,11 @@ const criteriaCountLabel = (
 
 const criteriaSetsDiffer = computed(() => {
   const rated = productEntries.value.filter(entry => !isNotRated(entry))
-  // Version 3 counts an unknown criterion: only a criterion that does not apply changes the base of a score.
   if (
     rated.length &&
     rated.every(entry => isImpactScoreV3(impactStatusOf(entry)))
   ) {
-    const totals = rated.map(entry => impactStatusOf(entry)?.totalCriteriaCount)
-    return new Set(totals).size > 1
+    return haveDifferentCountedCriteria(rated.map(impactStatusOf))
   }
   // The matrix is the one of the first product: with several categories, only the counts are compared.
   const weights = hasMixedVerticals.value

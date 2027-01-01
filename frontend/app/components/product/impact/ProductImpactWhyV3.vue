@@ -44,6 +44,9 @@
       </li>
     </ul>
 
+    <p v-if="hasPoints" class="impact-why-v3__muted">
+      {{ t('components.impactScore.v3.why.rounded') }}
+    </p>
     <p v-if="hasScale" class="impact-why-v3__muted">
       {{ t('components.impactScore.v3.scale.fixedAll', { version }) }}
     </p>
@@ -193,6 +196,9 @@ const rows = computed(() =>
         sources: config?.sources ?? [],
       }
     })
+)
+const hasPoints = computed(() =>
+  (props.status.criteria ?? []).some(criterion => criterion.maxPoints)
 )
 const hasScale = computed(() => rows.value.some(row => row.scale))
 </script>

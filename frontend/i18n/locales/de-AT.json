@@ -1072,7 +1072,8 @@
           "source": "Quelle:",
           "noSource": "Entscheidung von Nudger",
           "calculation": "Berechnung nachvollziehen",
-          "calculationHelp": "Die Werte, die Skalen und die Gewichte dieses Produkts"
+          "calculationHelp": "Die Werte, die Skalen und die Gewichte dieses Produkts",
+          "rounded": "Die Punkte sind auf Hundertstel gerundet: Ihre Summe kann leicht von der Note abweichen."
         },
         "scale": {
           "title": "Skala",
@@ -1086,14 +1087,14 @@
         "method": {
           "version": "Methode Version {version}",
           "scoredAt": "berechnet am {date}",
-          "threshold": "Ein Produkt wird bewertet, wenn seine bekannten Kriterien mindestens {percent} % des Gesamtgewichts ausmachen und es mindestens zwei davon hat.",
+          "threshold": "Ein Produkt wird bewertet, wenn seine bekannten Kriterien mindestens {percent} % des Gesamtgewichts ausmachen und es mindestens {count} davon hat.",
           "unknown": "Fehlt eine Information, zählen wir einen niedrigen Wert der Kategorie.",
-          "outdated": "Eine Note aus einer älteren Version wird nicht angezeigt.",
           "origin": "Ein KI-Modell schlägt die Gewichte anhand öffentlicher Quellen vor, ein zweiter Durchgang widerspricht ihm, und der Gründer von Nudger entscheidet. Das ist keine Wirkungsberechnung.",
           "tableCaption": "Kriterien, Gewichte, Skala, gezählter Wert wenn unbekannt und Begründung",
           "lowValue": "Gezählter Wert, wenn unbekannt",
           "outOf5": "{value} von 5",
-          "reason": "Begründung"
+          "reason": "Begründung",
+          "limits": "Die Note folgt festen Skalen. Der Rang hingegen bezieht sich auf den Nudger-Katalog, der nicht vollständig ist: Er umfasst weder alle Produkte noch alle Marken auf dem Markt."
         }
       },
       "history": {
@@ -1630,8 +1631,8 @@
         },
         "standby": {
           "scope": "Fernseher",
-          "wrong": "Werte für den vernetzten Standby unter oder gleich dem einfachen Standby und Supportzeiten von mehr als 12 Jahren.",
-          "changed": "Diese Werte zählen nicht mehr."
+          "wrong": "Fernseher wurden mit einem vernetzten Standby verglichen, das niedriger als ihr einfaches Standby oder gleich hoch war. Einer der beiden Werte kann falsch sein, und wir wissen nicht, welcher. Auch Support-Zeiträume von mehr als 12 Jahren zählten.",
+          "changed": "Diese Werte für das vernetzte Standby und diese Support-Zeiträume zählen nicht mehr."
         },
         "impossibleValues": {
           "scope": "Fernseher, Waschmaschinen und Geschirrspüler",
@@ -1641,7 +1642,7 @@
         "washCycleWater": {
           "scope": "Waschtrockner",
           "wrong": "Das Wasser des Wasch- und Trockengangs wurde manchmal als das des Waschgangs gezählt, oder es wurde kein Wasser gelesen.",
-          "changed": "Waschtrockner werden nur anhand des Wassers des Waschgangs verglichen."
+          "changed": "Waschtrockner werden nur anhand des Wassers beim Waschen verglichen. Nach unserer Messung verändern sich ihre Noten um −3,73 bis +3,05 Punkte."
         },
         "supportAsWarranty": {
           "scope": "Fernseher",

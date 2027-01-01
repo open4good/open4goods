@@ -133,7 +133,10 @@ const headline = computed(() => {
   })
   const percent = resolveBetterThanPercent(status)
   if (percent == null) {
-    return t('components.impactScore.why.onlyRated', { score })
+    // Without a rank (no rated offer), the other products are not known.
+    return status.ratedCount === 1
+      ? t('components.impactScore.why.onlyRated', { score })
+      : ''
   }
   if (!props.itemsLabel) return ''
   return t(

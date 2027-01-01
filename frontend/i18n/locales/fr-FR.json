@@ -1072,7 +1072,8 @@
           "source": "Source :",
           "noSource": "Choix de Nudger",
           "calculation": "Refaire le calcul",
-          "calculationHelp": "Les valeurs, les échelles et les poids de ce produit"
+          "calculationHelp": "Les valeurs, les échelles et les poids de ce produit",
+          "rounded": "Les points sont arrondis au centième : leur somme peut s'écarter un peu de la note."
         },
         "scale": {
           "title": "Échelle",
@@ -1086,14 +1087,14 @@
         "method": {
           "version": "Méthode version {version}",
           "scoredAt": "calculée le {date}",
-          "threshold": "Un produit est noté si ses critères connus pèsent au moins {percent} % du total, et s'il en a au moins deux.",
+          "threshold": "Un produit est noté si ses critères connus pèsent au moins {percent} % du total, et s'il en a au moins {count}.",
           "unknown": "Quand une information manque, nous comptons une valeur basse de la catégorie.",
-          "outdated": "Une note d'une ancienne version n'est pas affichée.",
           "origin": "Un modèle d'IA propose les poids à partir de sources publiques, un second passage le contredit, et le fondateur de Nudger tranche. Ce n'est pas un calcul d'impact.",
           "tableCaption": "Critères, poids, échelle, valeur comptée si inconnu et raison",
           "lowValue": "Valeur comptée si inconnu",
           "outOf5": "{value} sur 5",
-          "reason": "Raison"
+          "reason": "Raison",
+          "limits": "La note suit des échelles fixes. Le rang, lui, est relatif au catalogue Nudger, qui n'est pas exhaustif : il ne couvre pas tous les produits du marché ni toutes les marques."
         }
       },
       "history": {
@@ -1630,8 +1631,8 @@
         },
         "standby": {
           "scope": "Téléviseurs",
-          "wrong": "Des veilles réseau annoncées sous la veille simple ou à égalité, et des durées de support de plus de 12 ans.",
-          "changed": "Ces valeurs ne comptent plus."
+          "wrong": "Des téléviseurs étaient comparés sur une veille réseau inférieure ou égale à leur veille simple. L'une des deux valeurs peut être fausse, et nous ne savons pas laquelle. Des durées de support de plus de 12 ans comptaient aussi.",
+          "changed": "Ces veilles réseau et ces durées de support ne comptent plus."
         },
         "impossibleValues": {
           "scope": "Téléviseurs, lave-linge et lave-vaisselle",
@@ -1641,7 +1642,7 @@
         "washCycleWater": {
           "scope": "Lavantes-séchantes",
           "wrong": "L'eau du cycle lavage et séchage était parfois comptée comme celle du lavage, ou aucune eau n'était lue.",
-          "changed": "Les lavantes-séchantes sont comparées sur l'eau du lavage seul."
+          "changed": "Les lavantes-séchantes sont comparées sur l'eau du lavage seul. Selon notre mesure, leurs notes bougent de −3,73 à +3,05 points."
         },
         "supportAsWarranty": {
           "scope": "Téléviseurs",

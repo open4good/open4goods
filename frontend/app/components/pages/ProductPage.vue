@@ -304,8 +304,11 @@ import {
   resolveImpactCriterionLabel,
 } from '~/utils/_impact-score-brand-part'
 import {
+  isCategoryV3,
   isCodedCriterion,
+  isImpactScoreV3,
   resolveFrozenCriterion,
+  resolveFrozenShare,
   withFrozenCriterion,
 } from '~/utils/_impact-score-v3'
 import type { ScoreView } from '~/components/product/impact/impact-types'
@@ -1140,6 +1143,16 @@ const hasNoValue = (key: string | undefined) => {
 // listed as "not filled in" (never drawn in the radar, which skips it).
 const notFilledMatrixScores = computed(() => {
   if (!impactScoreV2.value) return []
+  // The matrix is the one of version 3: it does not tell what a score of version 2 misses.
+  if (
+    isCategoryV3(
+      impactScoreV2.value,
+      categoryDetail.value?.impactScoreConfig
+    ) &&
+    !isImpactScoreV3(impactScoreV2.value)
+  ) {
+    return []
+  }
   const present = new Set(
     selectedProductScores.value
       .map(score => score.id?.trim().toUpperCase())
@@ -1264,17 +1277,22 @@ const impactScores = computed(() => {
   })
 
   const notFilledScores: ScoreView[] = notFilledMatrixScores.value.map(
-    ({ id, name }) => ({
-      id,
-      label: name,
-      relativeValue: null,
-      value: null,
-      on20: null,
-      coefficient: coefficients[id] ?? null,
-      notFilled: true,
-      brandCriterion: resolveBrandCriterion(impactScoreV2.value, id),
-      frozen: frozenCriterion(id),
-    })
+    ({ id, name }) => {
+      const frozen = frozenCriterion(id)
+      return {
+        id,
+        label: name,
+        relativeValue: null,
+        value: null,
+        on20: null,
+        coefficient: frozen
+          ? resolveFrozenShare(frozen)
+          : (coefficients[id] ?? null),
+        notFilled: true,
+        brandCriterion: resolveBrandCriterion(impactScoreV2.value, id),
+        frozen,
+      }
+    }
   )
 
   // Version 3: the value, the score and the scale the API froze.

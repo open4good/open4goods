@@ -322,5 +322,85 @@ describe('ProductPage in version 3 (GOU-5826)', () => {
       unit: null,
     })
     expect(rows.join()).not.toMatch(/Inconnu|Sans objet/)
+    // Neither the criteria nor the weights of version 3 are those of this score.
+    expect(rows.join()).not.toContain('Non renseigné')
+    expect([...byId.values()].map(view => view.coefficient ?? null)).toEqual(
+      [...byId.values()].map(() => null)
+    )
+  })
+
+  it('gives the weight a criterion has on this air conditioner', async () => {
+    clearNuxtData()
+    useNuxtApp().$fetch = requestFetchMock as unknown as typeof $fetch
+    const names = {
+      CLASSE_ENERGY: 'Classe énergie',
+      NOISE_LEVEL: 'Bruit',
+      POWER_CONSUMPTION_TYPICAL: 'Consommation horaire',
+    }
+    const ids = Object.keys(names) as (keyof typeof names)[]
+    selectCategoryBySlugMock.mockResolvedValue({
+      ...CATEGORY,
+      id: 'air-conditioner',
+      attributesConfig: {
+        configs: ids.map(key => ({ key, name: names[key], asScore: true })),
+      },
+      availableImpactScoreCriterias: ids,
+      impactScoreConfig: {
+        methodologyVersion: 3,
+        scaleRevision: 'rev-1',
+        criteriasPonderation: {
+          CLASSE_ENERGY: 0.5,
+          NOISE_LEVEL: 0.3,
+          POWER_CONSUMPTION_TYPICAL: 0.2,
+        },
+        criteria: [],
+      },
+    })
+    requestFetchMock.mockResolvedValue({
+      ...productWith({ status: 'NO_VALUE' }),
+      scores: {
+        scores: {
+          ECOSCORE: score('ECOSCORE', 'ImpactScore', 2.6),
+          CLASSE_ENERGY: score('CLASSE_ENERGY', names.CLASSE_ENERGY, 3),
+        },
+        impactScore: {
+          status: 'RATED',
+          currentMethodologyVersion: 3,
+          methodologyVersion: 3,
+          scaleRevision: 'rev-1',
+          criteria: [
+            {
+              criterion: 'CLASSE_ENERGY',
+              status: 'known',
+              relativeValue: 3,
+              maxPoints: 12.5,
+            },
+            { criterion: 'NOISE_LEVEL', status: 'unknown', maxPoints: 7.5 },
+            { criterion: 'POWER_CONSUMPTION_TYPICAL', status: 'notApplicable' },
+          ],
+        },
+      },
+    })
+    const wrapper = await mountProductPage()
+    const openCard = async (name: string) => {
+      const label = wrapper
+        .findAll('.impact-details__label')
+        .find(item => item.text().includes(name))!
+      await label.trigger('click')
+      await nextTick()
+      const card = wrapper
+        .findAll('.impact-subscore')
+        .find(item => item.text().includes(name))!
+      return card.text().replace(/\s+/g, ' ')
+    }
+    expect(await openCard(names.CLASSE_ENERGY)).toContain(
+      'Compte pour 63% de la note totale'
+    )
+    expect(await openCard(names.NOISE_LEVEL)).toContain(
+      'Compte pour 38% de la note totale'
+    )
+    expect(await openCard(names.POWER_CONSUMPTION_TYPICAL)).not.toContain(
+      'Compte pour'
+    )
   })
 })

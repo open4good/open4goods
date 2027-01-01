@@ -1055,12 +1055,12 @@
         "contextAria": "Score details"
       },
       "v3": {
-        "known": "{count} of {total} criterion known | {count} of {total} criteria known",
+        "known": "{count} of {total} criteria known | {count} of {total} criteria known",
         "range": "possible score between {min} and {max}",
         "rangeHelp": "The score would be between {min} and {max} if the unknown criteria had the worst or the best value.",
         "rank": "Ranked better than {percent}% of the {category} {rated}",
         "rankShort": "Ranked better than {percent}%",
-        "notRated": "{count} of {total} criterion known, not enough to compare this product | {count} of {total} criteria known, not enough to compare this product",
+        "notRated": "{count} of {total} criteria known, not enough to compare this product | {count} of {total} criteria known, not enough to compare this product",
         "unknownShort": "Unknown",
         "notApplicableShort": "Not applicable",
         "why": {
@@ -1072,7 +1072,8 @@
           "source": "Source:",
           "noSource": "Nudger's choice",
           "calculation": "Redo the calculation",
-          "calculationHelp": "The values, the scales and the weights of this product"
+          "calculationHelp": "The values, the scales and the weights of this product",
+          "rounded": "Points are rounded to the hundredth: their sum may differ slightly from the score."
         },
         "scale": {
           "title": "Scale",
@@ -1086,14 +1087,14 @@
         "method": {
           "version": "Method version {version}",
           "scoredAt": "calculated on {date}",
-          "threshold": "A product is rated if its known criteria weigh at least {percent}% of the total, and if it has at least two of them.",
+          "threshold": "A product is rated if its known criteria weigh at least {percent}% of the total, and if it has at least {count} of them.",
           "unknown": "When a piece of information is missing, we count a low value of the category.",
-          "outdated": "A score from an older version is not shown.",
           "origin": "An AI model proposes the weights from public sources, a second pass challenges it, and the founder of Nudger decides. This is not an impact calculation.",
           "tableCaption": "Criteria, weights, scale, value counted if unknown and reason",
           "lowValue": "Value counted if unknown",
           "outOf5": "{value} out of 5",
-          "reason": "Reason"
+          "reason": "Reason",
+          "limits": "The score follows fixed scales. The rank is relative to the Nudger catalogue, which is not exhaustive: it does not cover every product or brand on the market."
         }
       },
       "history": {
@@ -1630,8 +1631,8 @@
         },
         "standby": {
           "scope": "TVs",
-          "wrong": "Networked standby figures lower than or equal to the simple standby, and support periods of more than 12 years.",
-          "changed": "These values no longer count."
+          "wrong": "TVs were compared on a networked standby lower than or equal to their simple standby. One of the two values may be wrong, and we do not know which. Support periods of more than 12 years also counted.",
+          "changed": "These networked standby figures and support periods no longer count."
         },
         "impossibleValues": {
           "scope": "TVs, washing machines and dishwashers",
@@ -1641,7 +1642,7 @@
         "washCycleWater": {
           "scope": "Washer-dryers",
           "wrong": "The water of the wash and dry cycle was sometimes counted as that of the wash, or no water was read.",
-          "changed": "Washer-dryers are compared on the water of the wash alone."
+          "changed": "Washer-dryers are compared on the water of the wash alone. By our measurement, their scores move from −3.73 to +3.05 points."
         },
         "supportAsWarranty": {
           "scope": "TVs",

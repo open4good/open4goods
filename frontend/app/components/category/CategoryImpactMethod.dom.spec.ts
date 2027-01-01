@@ -347,6 +347,7 @@ describe('CategoryImpactMethod in version 3 (GOU-5826)', () => {
       {
         methodologyVersion: 3,
         minRealWeightCoverage: 0.5,
+        minRealCriteriaCount: 3,
         criteriasPonderation: { POWER: 0.7, REPAIRABILITY: 0.3 },
         criteria: [
           {
@@ -365,12 +366,12 @@ describe('CategoryImpactMethod in version 3 (GOU-5826)', () => {
     i18nMock.current = null
     const text = wrapper.text().replace(/\s+/g, ' ')
     expect(text).toContain(
-      'Un produit est noté si ses critères connus pèsent au moins 50 % du total'
+      "Un produit est noté si ses critères connus pèsent au moins 50 % du total, et s'il en a au moins 3."
     )
-    expect(text).toContain(
-      "Une note d'une ancienne version n'est pas affichée."
+    // A score of version 2 stays until the next calculation: the page does not say the contrary.
+    expect(text).not.toMatch(
+      /réparti sur|ancienne version|audit IA|note relative au catalogue/
     )
-    expect(text).not.toMatch(/réparti sur|garde sa note actuelle|audit IA/)
     const [power, other] = wrapper
       .findAll('[data-test="criteria-table"] tbody tr')
       .map(row => row.text().replace(/\s+/g, ' '))
