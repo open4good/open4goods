@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib'
 const KB = 1024
 const MAX_SHEETS = 3
 const STYLE_SHEET =
-  /^styles-(core|catalog|product|category|listing|content|reading|admin|compare|home-vitrine|code-highlight|on-demand)\.[\w-]+\.css$/
+  /^styles-(core|catalog|product|category|listing|content|reading|admin|compare|home|home-vitrine|code-highlight|on-demand)\.[\w-]+\.css$/
 const FAMILIES = [
   // 64 KB: 61.9 KB measured once the styles shared by the reading pages and the other ones (page banner) moved
   // to core, off the third sheet of the article (GOU-4320).
