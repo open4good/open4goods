@@ -270,8 +270,11 @@ test.describe('back from the products', () => {
  * suites above run on it too, from the same button.
  */
 test.describe('"Vitrine" buttons', () => {
-  test.beforeEach(({}, { project }) => {
-    test.skip(project.name !== 'home-vitrine', 'needs homeVitrineEnabled')
+  test.beforeEach(() => {
+    test.skip(
+      test.info().project.name !== 'home-vitrine',
+      'needs homeVitrineEnabled'
+    )
   })
 
   /** Chunks asked for once the section is reached: the code of the wizard. */
