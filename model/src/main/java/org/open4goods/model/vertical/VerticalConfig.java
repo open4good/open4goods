@@ -98,9 +98,17 @@ public class VerticalConfig {
 	 * Whether a product without EPREL data, in a vertical that does not require it, is excluded for
 	 * {@code missing_eprel_low_coverage} when the ImpactScore thresholds would not rate it. {@code null} (default) and
 	 * {@code true} keep the rule; {@code false} lifts it, the product then stays in the catalogue without rating
-	 * (hidden laptop vertical, GOU-4532).
+	 * (for a hidden vertical, GOU-4532).
 	 */
 	private Boolean lowCoverageExclusion;
+
+	/**
+	 * Words that name, in an offer title, another appliance sold with the one of the vertical ({@code hotte} for an
+	 * oven). A product whose titles mostly sell such a bundle is excluded, cause {@code bundle} (GOU-5910). Compared
+	 * word by word, ignoring case and accents. Empty (default): no product is excluded for it. Separate from
+	 * {@link SameProductConfig#getBundleTerms()}, which one title is enough to trigger.
+	 */
+	private List<String> bundleExclusionTerms = new ArrayList<>();
 
 	/**
 	 * The corresponding EPREL taxonomy IDs.
@@ -1157,6 +1165,14 @@ public class VerticalConfig {
 
 	public void setEprelRequired(Boolean eprelRequired) {
 		this.eprelRequired = eprelRequired;
+	}
+
+	public List<String> getBundleExclusionTerms() {
+		return bundleExclusionTerms;
+	}
+
+	public void setBundleExclusionTerms(List<String> bundleExclusionTerms) {
+		this.bundleExclusionTerms = bundleExclusionTerms == null ? new ArrayList<>() : bundleExclusionTerms;
 	}
 
 	public Boolean getLowCoverageExclusion() {

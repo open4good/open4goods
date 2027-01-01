@@ -455,9 +455,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   produit suit la durée retenue par la note (GOU-5757).
 - **Téléviseurs d'hôtel** : ils gardent leur page, sans note ni rang. Ils sortent des listes et aussi du flux Google
   CSS, qui écarte les fiches exclues (`CssEligibilityService`).
-- **Téléviseurs sans offre** : le calcul ne les renote pas. Les règles de la veille réseau et du support
-  corrigent leur fiche technique, mais ils gardent leur ancienne note jusqu'au retour d'une offre. Un téléviseur d'hôtel
-  sans offre perd la sienne, comme toute fiche exclue.
+- **Téléviseurs sans offre** : à la date de cette décision, le calcul ne les renotait pas et ils gardaient leur ancienne
+  note jusqu'au retour d'une offre. Depuis GOU-5912, le batch les renote sur les échelles du jour, sans rang. Un
+  téléviseur d'hôtel sans offre perd sa note, comme toute fiche exclue.
 - **Effets** (mesure du CTO, export prod du 30/12, valeurs retirées de l'export) : les deux premières règles corrigent 27
   des 2 117 téléviseurs notés. 1 986 notes bougent de plus de 0,05 point, parce que 15 ans servait de maximum à toute la
   catégorie ; 20 bougent de plus de 0,5. Une centaine de téléviseurs d'hôtel perdent leur note, et les autres notes
@@ -543,8 +543,24 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Climatiseurs** : la consommation à l'arrêt n'est pas dans la matrice `v3`. C'est un choix de mise en œuvre, provisoire
   lui aussi. Sur ces données, 3
   climatiseurs sur 111 la donnent ; 111 sont notés avec comme sans elle.
-- **Produits sans offre** : le calcul ne les renote pas. Changer d'échelle sans les renoter laisserait des notes de deux
-  échelles côte à côte ([`v3-design.md`](v3-design.md), § 6).
+- **Produits sans offre** : ceux qui ont déjà une note sont renotés sur la même échelle, sans rang, comme en version 2
+  depuis GOU-5912. Les autres ne sont pas notés ([`v3-design.md`](v3-design.md), § 6).
 - **Clés** : bloc `v3` de `impactscores/<verticale>.yml` et `impactscores/scales/<verticale>.v3.yml`.
 - **Version de méthode** : `methodologyVersion: 3`, une verticale à la fois.
 - **Retour arrière** : revenir à `methodologyVersion: 2`, puis le calcul suivant.
+
+## Portables : seuils définitifs (01/01/2027)
+
+- **Décision** : Goulven, 01/01/2027 (approbation ad23b6af). Mesure : GOU-5598. Mise en œuvre : GOU-5928. La catégorie
+  ouvre avec les seuls portables notés.
+- **Règle** : un portable est noté à partir de 3 critères réels et de 50 % du poids. Les valeurs ne changent pas : elles
+  étaient provisoires depuis GOU-4311. Sous ces seuils, il est exclu (`missing_eprel_low_coverage`) : ni liste, ni
+  recherche, ni classement.
+- **Ordre** : la règle s'applique pendant que la catégorie est masquée. L'ouverture vient après le calcul de production,
+  pour qu'aucun portable non noté ne soit indexable.
+- **Effet** (production, 31/12/2026) : sur 13 347 portables visibles avec offre, 12 686 ne sont pas notés et sortent.
+  Aucune note ne change.
+- **Données ouvertes** : pas de fichier `impact-laptop`, même après l'ouverture
+  (`open-data-config.unpublished-verticals`).
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
+- **Retour arrière** : `lowCoverageExclusion: false` dans `verticals/laptop.yml`, puis le calcul suivant.

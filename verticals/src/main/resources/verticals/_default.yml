@@ -72,7 +72,8 @@ masterCanonical:
 # Off everywhere, a vertical turns it on by its own PR. smartphones and laptop are never concerned. A vertical with an
 # energy label declares in labelAttributes the values that separate two pages registered under different EPREL numbers,
 # and in rescaledLabelAttributes the ones not compared between a class with a + (label before 2021) and one without.
-# See model SameProductGroups.
+# sameProduct.colors, by family, lists the colour words of the offer titles that separate two pages (GOU-5890); without
+# it, the colour is not read. See model SameProductGroups.
 # sameProduct.nearModel, a separate flag, links a page that the batch left separate to the other one (front-api
 # base.nearModel, GOU-5753). Off everywhere, a vertical turns it on by its own PR.
 sameProduct:

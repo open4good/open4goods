@@ -79,6 +79,18 @@ class DataFragmentPriceTest {
 		assertThat(new AggregatedPrice(fragment).getTimeStamp()).isEqualTo(2_000L);
 	}
 
+	/** GOU-5707: only a feed line the registry may skip gives its offer an end of validity. */
+	@Test
+	void theOfferTakesTheEndOfValidityOfItsFragment() throws ParseException {
+		DataFragment fragment = new DataFragment();
+		fragment.setPriceAndCurrency("12.99 EUR", Locale.FRANCE);
+		assertThat(new AggregatedPrice(fragment).getExpiresAt()).isNull();
+
+		fragment.setExpiresAt(3_000L);
+
+		assertThat(new AggregatedPrice(fragment).getExpiresAt()).isEqualTo(3_000L);
+	}
+
 	/** GOU-5438: the best offer is a full copy of an offer read outside a pass, without the field its mapping refuses. */
 	@Test
 	void theBestOfferLeavesOutTheLastPassAndNothingElse() throws ParseException {

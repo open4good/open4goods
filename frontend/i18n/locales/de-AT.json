@@ -2594,10 +2594,11 @@
       },
       "nearModel": {
         "title": "Ähnliches Modell",
-        "unproven": "Kein Händler bestätigt das genaue Modell auf dieser Produktseite.",
+        "unproven": "Wir konnten nicht prüfen, ob es sich um dasselbe Gerät handelt.",
         "different": "Ähnliches, aber nicht dasselbe Modell.",
+        "color": "Gleiches Modell, laut Händlern in einer anderen Farbe.",
         "bundle": "Ähnliches Modell, aber anders verkauft: Mindestens eine der beiden Produktseiten ist ein Set mit einem weiteren Gerät.",
-        "separate": "Von unserem Team geprüft: Es handelt sich um zwei verschiedene Modelle.",
+        "separate": "Von unserem Team geprüft: Der Hersteller führt diese als zwei getrennte Modellnummern.",
         "measure": "{name}: {value} hier, {otherValue} auf der anderen Produktseite (Händlertitel).",
         "label": "{name}: {value} hier, {otherValue} auf der anderen Produktseite (Energielabel).",
         "titleHere": "Händlertitel hier: {title}",

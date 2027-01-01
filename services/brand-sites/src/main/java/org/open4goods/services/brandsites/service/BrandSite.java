@@ -1,6 +1,7 @@
 package org.open4goods.services.brandsites.service;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -23,15 +24,19 @@ import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.ValueRa
  * @param brand the brand identifier
  * @param definition the YAML entry
  * @param origins the origins the reader may contact ({@code scheme://host[:port]})
+ * @param imageOrigins the origins the images may be downloaded from
  * @param productUrl the compiled pattern of a product page address
  * @param delay the minimum delay between two requests to one host
  * @param labels normalized label to its projection target (catalog key or display name)
  */
-public record BrandSite(String brand, Site definition, Set<String> origins, Pattern productUrl, Duration delay,
-        Map<String, String> labels) {
+public record BrandSite(String brand, Site definition, Set<String> origins, Set<String> imageOrigins,
+        Pattern productUrl, Duration delay, Map<String, String> labels) {
 
     /** Shortest delay between two requests to one host (ADR 0028, section 3). */
     public static final Duration MIN_DELAY = Duration.ofSeconds(1);
+
+    /** Most images taken from one page (ADR 0028, section 8). */
+    public static final int MAX_IMAGES = 6;
 
     /**
      * @param brand the brand identifier
@@ -39,16 +44,50 @@ public record BrandSite(String brand, Site definition, Set<String> origins, Patt
      * @return the compiled site
      */
     static BrandSite of(String brand, Site definition) {
-        Set<String> origins = new LinkedHashSet<>();
-        definition.hosts().forEach(host -> origins.add(origin(URI.create(host))));
         Map<String, String> labels = new LinkedHashMap<>();
         for (LabelRule rule : definition.labels() == null ? List.<LabelRule>of() : definition.labels()) {
             labels.put(BrandSiteText.labelKey(rule.label()), rule.key() != null ? rule.key() : rule.name());
         }
         long delayMs = definition.delayMs() == null ? MIN_DELAY.toMillis() : definition.delayMs();
-        return new BrandSite(brand, definition, Collections.unmodifiableSet(origins),
+        return new BrandSite(brand, definition, origins(definition.hosts()), origins(definition.imageHosts()),
                 Pattern.compile(definition.productUrl()), Duration.ofMillis(Math.max(delayMs, MIN_DELAY.toMillis())),
                 Collections.unmodifiableMap(labels));
+    }
+
+    private static Set<String> origins(List<String> hosts) {
+        Set<String> origins = new LinkedHashSet<>();
+        if (hosts != null) {
+            hosts.forEach(host -> origins.add(origin(URI.create(host))));
+        }
+        return Collections.unmodifiableSet(origins);
+    }
+
+    /**
+     * The site as seen by the client that downloads its images: only the image hosts can be contacted.
+     *
+     * @return the same site, limited to {@link #imageOrigins()}
+     */
+    BrandSite imageSite() {
+        return new BrandSite(brand, definition, imageOrigins, imageOrigins, productUrl, delay, labels);
+    }
+
+    /**
+     * @param pageImages the image addresses of a page, in page order
+     * @return the images taken from this page: the first {@value #MAX_IMAGES} on an image host, in page order
+     */
+    public List<String> images(List<String> pageImages) {
+        if (imageOrigins.isEmpty() || pageImages == null) {
+            return List.of();
+        }
+        return pageImages.stream().filter(this::isImageAddress).distinct().limit(MAX_IMAGES).toList();
+    }
+
+    private boolean isImageAddress(String url) {
+        try {
+            return imageOrigins.contains(origin(new URI(url)));
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     /**

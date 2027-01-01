@@ -85,6 +85,18 @@ sameProduct:
   rescaledLabelAttributes:
     - "ENERGY_CONSUMPTION_ANNUAL"
     - "CLASSE_ENERGY"
+  # Colours read in the offer titles: two pages whose most frequent families differ are not joined
+  # (GOU-5890, GOU-5894).
+  colors:
+    WHITE: ["blanc", "blanche", "white", "weiss", "bianco", "blanco"]
+    GREY: ["gris", "grise", "grey", "gray", "inox", "inoxydable", "acier", "argent", "argente", "argentee", "silver", "metal", "titane", "platine", "graphite", "anthracite", "ardoise", "charbon", "carbone"]
+    BLACK: ["noir", "noire", "black", "schwarz", "nero", "negro", "graphite", "anthracite", "ardoise", "charbon", "carbone"]
+    RED: ["rouge", "red", "bordeaux"]
+    BLUE: ["bleu", "bleue", "blue"]
+    GREEN: ["vert", "verte", "green"]
+    CREAM: ["creme", "ivoire", "beige"]
+    PINK: ["rose", "pink"]
+    YELLOW: ["jaune", "yellow"]
 
 # Factual product summary under the hero (GOU-2802): turned on with the owner decision of 19/12 (GOU-4548),
 # lot 1 GOU-4571. Rollback: enabled: false.

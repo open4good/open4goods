@@ -30,10 +30,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
 
 /**
- * GOU-4408 (condition of the CTO review of GOU-4406): front-api reads the same
+ * GOU-4408 (condition of the CTO review of GOU-4406): front-api and the ui read the same
  * {@value VerticalsConfigService#BRAND_CRITERIA_VERTICALS_PROPERTY} as the api. Otherwise a listed vertical has two
  * matrices: the api stores the ImpactScore and its {@code methodologyRevision} with {@code BRAND_RELIABILITY} and the
- * other weights x 0.95, front-api exposes the weights and the revision without them.
+ * other weights x 0.95, front-api exposes the weights and the revision without them, and the sitemap of the ui lists
+ * the pages without offer of another revision (GOU-5922).
  * <p>
  * GOU-5502: same rule for {@value SameProductGroups#ENABLED_VERTICALS_PROPERTY}, otherwise the batch log and the pages
  * disagree on the verticals whose joined view is on.
@@ -55,7 +56,7 @@ class BrandCriteriaVerticalsParityTest {
 
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
-    void bothModulesDeclareTheSameFlagInEachEnvironment(String profiles) {
+    void theThreeModulesDeclareTheSameFlagInEachEnvironment(String profiles) {
         assertThat(API_APPLICATION_YML).exists();
         // Deployment profiles: spring.profiles.active=nudger,<env> (jvm-launch.sh of open4goods-config)
         String api = flag("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles);
@@ -64,6 +65,11 @@ class BrandCriteriaVerticalsParityTest {
         // Declared in application.yml, not only defaulted by @Value: an activation is a visible change of the file
         assertThat(frontApi).as("front-api %s", profiles).isNotNull();
         assertThat(ImpactScoreMethodology.parseBrandCriteriaVerticals(frontApi)).as(profiles)
+                .isEqualTo(ImpactScoreMethodology.parseBrandCriteriaVerticals(api));
+        // GOU-5922: the ui compares the revision of the stored scores with its own to write the sitemap
+        String ui = flag("file:" + UI_APPLICATION_YML.toAbsolutePath(), profiles);
+        assertThat(ui).as("ui %s", profiles).isNotNull();
+        assertThat(ImpactScoreMethodology.parseBrandCriteriaVerticals(ui)).as("ui %s", profiles)
                 .isEqualTo(ImpactScoreMethodology.parseBrandCriteriaVerticals(api));
     }
 

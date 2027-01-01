@@ -49,6 +49,7 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isReferenceSuffixes()).isTrue();
             assertThat(matching.isMarketSuffixPreference()).isTrue();
             assertThat(matching.isTitleReferences()).isTrue();
+            assertThat(matching.isPlusSignGuard()).isTrue();
             assertThat(matching.getTitleReferenceShortModelLength()).isEqualTo(4);
             assertThat(matching.getTitleReferenceBrandModelLimit()).isEqualTo(9_999);
             assertThat(matching.getTitleReferenceCacheHours()).isEqualTo(12);
@@ -84,6 +85,7 @@ class EprelMatchingPropertiesBindingTest {
                   dot-and-parenthesis-separators: false
                   suffixed-record-search: false
                   title-references: false
+                  plus-sign-guard: false
                   title-reference-short-model-length: 3
                   title-reference-brand-model-limit: 500
                   title-reference-cache-hours: 1
@@ -109,6 +111,7 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.isDotAndParenthesisSeparators()).isFalse();
             assertThat(matching.isSuffixedRecordSearch()).isFalse();
             assertThat(matching.isTitleReferences()).isFalse();
+            assertThat(matching.isPlusSignGuard()).isFalse();
             assertThat(matching.getTitleReferenceShortModelLength()).isEqualTo(3);
             assertThat(matching.getTitleReferenceBrandModelLimit()).isEqualTo(500);
             assertThat(matching.getTitleReferenceCacheHours()).isEqualTo(1);
@@ -150,6 +153,18 @@ class EprelMatchingPropertiesBindingTest {
                 .getProperty("eprel-matching.gtin-references")).as("beta keeps the application.yml value").isNull();
         assertThat(loader.load("prod", new ClassPathResource("application-prod.yml")).getFirst()
                 .getProperty("eprel-matching.gtin-references")).as("prod keeps the application.yml value").isNull();
+    }
+
+    @Test
+    void plusSignGuardIsOnInBetaAndOffInProd() throws IOException {
+        YamlPropertySourceLoader loader = new YamlPropertySourceLoader();
+        assertThat(loader.load("app", new ClassPathResource("application.yml")).getFirst()
+                .getProperty("eprel-matching.plus-sign-guard")).isEqualTo(true);
+        assertThat(loader.load("beta", new ClassPathResource("application-beta.yml")).getFirst()
+                .getProperty("eprel-matching.plus-sign-guard")).as("beta keeps the application.yml value").isNull();
+        assertThat(loader.load("prod", new ClassPathResource("application-prod.yml")).getFirst()
+                .getProperty("eprel-matching.plus-sign-guard")).as("off until the beta proof, GOU-5914")
+                .isEqualTo(false);
     }
 
     @Test

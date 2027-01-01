@@ -29,7 +29,6 @@ public class PriceExpirySweepConfig {
 			@Value(Product.INDEX_NAME) String productIndex, ObjectProvider<OfferExpiryByFeedRead> offerExpiry) {
 		// Same expiry of offers by feed read as the realtime aggregation (GOU-4803)
 		return new PriceExpirySweepService(productRepository, elasticsearchClient, productIndex,
-				properties.getPageSize(), properties.getMaxProductsPerPass(), offerExpiry.getIfAvailable(),
-				properties.isHonourExpiresAt());
+				properties.getPageSize(), properties.getMaxProductsPerPass(), offerExpiry.getIfAvailable());
 	}
 }
