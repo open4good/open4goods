@@ -1,5 +1,6 @@
 import type { DeepReadonly } from 'vue'
 import type { VerticalConfigDto } from '~~/shared/api-client'
+import { humanizeSlug } from '~/utils/_product-title'
 import { useCategories, type VerticalNavigationExtras } from './useCategories'
 
 export interface VerticalLink {
@@ -11,6 +12,15 @@ export interface VerticalLink {
   /** `title`: front-matter title of the guide, absent when the API sends none. */
   guides: Array<{ slug: string; title?: string; href: string }>
 }
+
+/**
+ * Text of the link to a guide: its title, else the words of its slug. Here, in the entry, rather than in each component:
+ * shared by the home pages and the product page only, `humanizeSlug` took a file of its own (GOU-5949).
+ */
+export const guideLinkLabel = (
+  { slug, title }: { slug: string; title?: string },
+  locale: string
+): string => title || humanizeSlug(slug, locale) || slug
 
 const joinPath = (base: string, slug: string) =>
   `${base.replace(/\/+$/, '')}/${slug.replace(/^\/+/, '')}`

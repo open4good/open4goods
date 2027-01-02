@@ -2,8 +2,10 @@
 // Buying guides of the "Vitrine" home page (GOU-5947): one coloured block per category that has guides, with its
 // product on top. Every published guide is a link of the server HTML, without a cap (GOU-4454, GOU-4729).
 import { computed, type DeepReadonly } from 'vue'
-import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
-import { humanizeSlug } from '~/utils/_product-title'
+import {
+  guideLinkLabel,
+  useVerticalsLinks,
+} from '~/composables/categories/useVerticalsLinks'
 import { layoutGuideWall } from '~/utils/home-guide-wall'
 import {
   hasHomeVitrineVisual,
@@ -52,8 +54,7 @@ const blocks = computed(() => {
       style: { '--span': span, '--medium-span': mediumSpan },
       guides: guides.map(guide => ({
         href: guide.href,
-        label:
-          guide.title || humanizeSlug(guide.slug, locale.value) || guide.slug,
+        label: guideLinkLabel(guide, locale.value),
       })),
     }
   })

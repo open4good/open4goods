@@ -23,9 +23,11 @@
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProductSectionHeader from '~/components/product/ProductSectionHeader.vue'
-import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
+import {
+  guideLinkLabel,
+  useVerticalsLinks,
+} from '~/composables/categories/useVerticalsLinks'
 import { useAnalytics } from '~/composables/useAnalytics'
-import { humanizeSlug } from '~/utils/_product-title'
 
 const props = defineProps<{
   verticalId: string
@@ -44,7 +46,7 @@ const guides = computed(() =>
   ).map(({ slug, title, href }) => ({
     slug,
     href,
-    label: title || humanizeSlug(slug, locale.value) || slug,
+    label: guideLinkLabel({ slug, title }, locale.value),
   }))
 )
 

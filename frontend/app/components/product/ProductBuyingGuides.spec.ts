@@ -25,7 +25,8 @@ const vertical = (
   })),
 })
 
-vi.mock('~/composables/categories/useVerticalsLinks', () => ({
+vi.mock('~/composables/categories/useVerticalsLinks', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useVerticalsLinks: async () =>
     ref([
       vertical('fridge', '/frigos', [['quel-volume', 'Quel volume ?']]),
