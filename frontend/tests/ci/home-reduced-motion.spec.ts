@@ -17,10 +17,10 @@ for (const width of [390, 1440]) {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.goto('/', { waitUntil: 'networkidle' })
         const sections = page.locator(contents)
-        // "Acheter mieux", promises and their three cards, blog, FAQ and the last call to action. The "Vitrine" home
-        // page: blog, questions and search.
+        // Blog, questions and search. The former home page: "Acheter mieux", promises and their three cards, blog, FAQ
+        // and the last call to action.
         await expect(sections).toHaveCount(
-          project.name === 'home-vitrine' ? 3 : 8
+          project.name === 'home-former' ? 8 : 3
         )
         for (const section of await sections.all()) {
           await expect(section).toHaveCSS('opacity', '1')

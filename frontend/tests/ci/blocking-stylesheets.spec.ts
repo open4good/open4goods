@@ -30,7 +30,7 @@ const PAGES: ReadonlyArray<{
     inlineSheets: ['styles-reading'],
   },
   // Off the sheet of the other content pages (GOU-5948).
-  { path: '/', sheets: ['styles-core', 'styles-home'] },
+  { path: '/', sheets: ['styles-core', 'styles-home-vitrine'] },
   { path: '/blog', sheets: ['styles-core', 'styles-content'] },
   {
     path: '/televiseurs',
@@ -61,11 +61,9 @@ for (const { path, sheets, inlineSheets = [] } of PAGES) {
   test(`${path} links the ${sheets.join(', ')} sheets only`, async ({
     request,
   }, { project }) => {
-    // `/` runs in the `home-vitrine` project too: one sheet more, of its own (GOU-5944).
+    // `/` runs in the `home-former` project too, whose page has its own sheet (GOU-5949).
     const expected =
-      project.name === 'home-vitrine'
-        ? [...sheets, 'styles-home-vitrine']
-        : sheets
+      project.name === 'home-former' ? ['styles-core', 'styles-home'] : sheets
     const response = await request.get(path)
     expect(response.status()).toBe(200)
     const html = await response.text()

@@ -30,8 +30,10 @@
 </template>
 
 <script setup lang="ts">
-import { humanizeSlug } from '~/utils/_product-title'
-import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
+import {
+  guideLinkLabel,
+  useVerticalsLinks,
+} from '~/composables/categories/useVerticalsLinks'
 
 const { t, locale } = useI18n()
 const verticals = await useVerticalsLinks()
@@ -46,7 +48,7 @@ const groups = computed(() =>
       icon: vertical.icon || 'mdi-shape-outline',
       guides: vertical.guides.map(({ slug, title, href }) => ({
         href,
-        label: title || humanizeSlug(slug, locale.value) || slug,
+        label: guideLinkLabel({ slug, title }, locale.value),
       })),
     }))
 )

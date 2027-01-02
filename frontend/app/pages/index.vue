@@ -15,32 +15,18 @@ import type {
 } from '~~/shared/types/home-featured-product'
 import type { BlogPost } from '~~/shared/utils/blog-post'
 
-import HomeBannerSection from '~/components/home/sections/HomeBannerSection.vue'
-import HomeAssistantSection from '~/components/home/sections/HomeAssistantSection.vue'
-import HomeSolutionSection from '~/components/home/sections/HomeSolutionSection.vue'
-import HomeBlogSection from '~/components/home/sections/HomeBlogSection.vue'
-import HomeFaqSection from '~/components/home/sections/HomeFaqSection.vue'
-import HomeCrawlLinksSection from '~/components/home/sections/HomeCrawlLinksSection.vue'
-import HomeCtaSection from '~/components/home/sections/HomeCtaSection.vue'
-import ParallaxWidget from '~/components/shared/ui/ParallaxWidget.vue'
-import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
 import type {
   CategorySuggestionItem,
   ProductSuggestionItem,
 } from '~/types/search-suggest'
 import { useCategories } from '~/composables/categories/useCategories'
 import { useBlog } from '~/composables/blog/useBlog'
-import { useParallaxConfig } from '~/composables/useParallaxConfig'
-import { useThemedAsset } from '~/composables/useThemedAsset'
-import {
-  PARALLAX_SECTION_KEYS,
-  type ParallaxLayerConfig,
-  type ParallaxSectionKey,
-} from '~~/config/theme/assets'
-
-// Its code and styles load only when the flag is on.
+// The page loads the code and the styles of the one it shows only.
 const HomeVitrine = defineAsyncComponent(
   () => import('~/components/home/vitrine/HomeVitrine.vue')
+)
+const HomeFormer = defineAsyncComponent(
+  () => import('~/components/home/HomeFormer.vue')
 )
 
 // No isr/swr route rule: on the node-server preset it caches no HTML but keeps
@@ -181,71 +167,6 @@ const productsCount = computed(() => {
   return count
 })
 
-const parallaxConfig = useParallaxConfig()
-const resolveParallaxAssets = () =>
-  PARALLAX_SECTION_KEYS.reduce<
-    Record<ParallaxSectionKey, ParallaxLayerConfig[]>
-  >(
-    (acc, section) => ({
-      ...acc,
-      [section]: [],
-    }),
-    {} as Record<ParallaxSectionKey, ParallaxLayerConfig[]>
-  )
-
-const parallaxLayersLight = resolveParallaxAssets()
-const parallaxLayersDark = resolveParallaxAssets()
-
-type ParallaxSectionRenderConfig = {
-  backgroundLight: ParallaxLayerConfig[]
-  backgroundDark: ParallaxLayerConfig[]
-  overlayOpacity: number
-  parallaxAmount: number
-  maxOffsetRatio: number | null
-}
-
-const parallaxBackgrounds = computed<
-  Record<ParallaxSectionKey, ParallaxSectionRenderConfig>
->(() =>
-  PARALLAX_SECTION_KEYS.reduce<
-    Record<ParallaxSectionKey, ParallaxSectionRenderConfig>
-  >(
-    (acc, section) => ({
-      ...acc,
-      [section]: {
-        backgroundLight: parallaxLayersLight[section] || [],
-        backgroundDark: parallaxLayersDark[section] || [],
-        overlayOpacity: parallaxConfig.value?.[section]?.overlay ?? 0,
-        parallaxAmount: parallaxConfig.value?.[section]?.parallaxAmount ?? 0,
-        maxOffsetRatio: parallaxConfig.value?.[section]?.maxOffsetRatio ?? null,
-      },
-    }),
-    {} as Record<ParallaxSectionKey, ParallaxSectionRenderConfig>
-  )
-)
-
-const aplatSuffixes = ['left', 'center', 'right']
-
-const getRandomSuffix = (): string =>
-  aplatSuffixes[Math.floor(Math.random() * aplatSuffixes.length)] ?? 'center'
-
-const essentialsAplatSuffix = useState('home-aplat-essentials', getRandomSuffix)
-const blogAplatSuffix = useState('home-aplat-blog', getRandomSuffix)
-
-const resolveAplatCandidates = (suffix: string) => [
-  `parallax/parallax-aplats-${suffix}.svg`,
-  'parallax/parallax-aplats.svg',
-]
-
-const parallaxAplatEssentials = useThemedAsset(
-  computed(() => resolveAplatCandidates(essentialsAplatSuffix.value))
-)
-const parallaxAplatBlog = useThemedAsset(
-  computed(() =>
-    hasBlog.value ? resolveAplatCandidates(blogAplatSuffix.value) : undefined
-  )
-)
-
 const toSafeString = (value: unknown) => {
   if (typeof value === 'string') {
     return value
@@ -307,29 +228,6 @@ if (hasBlog.value) {
 }
 
 await featuredProductRequest
-
-const solutionBenefits = computed(() => [
-  {
-    icon: 'mdi-clock-outline',
-    label: String(t('home.solution.benefits.time.title')),
-    description: String(t('home.solution.v2.timeDescription')),
-  },
-  {
-    icon: 'mdi-piggy-bank-outline',
-    label: String(t('home.solution.benefits.savings.title')),
-    description: String(t('home.solution.benefits.savings.description')),
-  },
-  {
-    icon: 'mdi-leaf',
-    label: String(t('home.solution.benefits.planet.title')),
-    description: String(t('home.solution.v2.planetDescription')),
-  },
-  {
-    icon: 'mdi-shield-check-outline',
-    label: String(t('home.solution.v2.trustTitle')),
-    description: String(t('home.solution.v2.trustDescription')),
-  },
-])
 
 const faqItems = computed(() => [
   {
@@ -660,8 +558,8 @@ useHead(() => ({
 </script>
 
 <template>
-  <HomeVitrine
-    v-if="isVitrine"
+  <component
+    :is="isVitrine ? HomeVitrine : HomeFormer"
     v-model:search-query="searchQuery"
     :min-suggestion-query-length="MIN_SUGGESTION_QUERY_LENGTH"
     :verticals="rawCategories"
@@ -679,212 +577,4 @@ useHead(() => ({
     @select-category="handleCategorySuggestion"
     @select-product="handleProductSuggestion"
   />
-  <div v-else>
-    <HomeBannerSection
-      v-model:search-query="searchQuery"
-      :verticals="rawCategories"
-      :min-suggestion-query-length="MIN_SUGGESTION_QUERY_LENGTH"
-      @submit="handleSearchSubmit"
-      @select-category="handleCategorySuggestion"
-      @select-product="handleProductSuggestion"
-    />
-    <div class="home-page">
-      <div class="home-page__sections">
-        <ParallaxWidget
-          class="home-page__parallax"
-          reverse
-          :gapless="true"
-          :background-light="parallaxBackgrounds?.essentials?.backgroundLight"
-          :background-dark="parallaxBackgrounds?.essentials?.backgroundDark"
-          :overlay-opacity="parallaxBackgrounds?.essentials?.overlayOpacity"
-          :parallax-amount="parallaxBackgrounds?.essentials?.parallaxAmount"
-          :max-offset-ratio="parallaxBackgrounds?.essentials?.maxOffsetRatio"
-          :enable-aplats="true"
-          :aplat-svg="parallaxAplatEssentials"
-        >
-          <section
-            id="home-essentials"
-            class="home-page__section-wrapper home-page__stack"
-          >
-            <!--
-
-          <SectionReveal class="home-page__section" transition="slide-y">
-            <template #default="{ reveal }">
-              <HomeProblemsSection :items="problemItems" :reveal="reveal" />
-            </template>
-          </SectionReveal>
-          -->
-
-            <!-- This section starts in the first screen at 1440 px, it shows from the server render. -->
-            <SectionReveal class="home-page__section" transition="none">
-              <template #default="{ reveal }">
-                <HomeSolutionSection
-                  :benefits="solutionBenefits"
-                  :reveal="reveal"
-                />
-              </template>
-            </SectionReveal>
-          </section>
-        </ParallaxWidget>
-
-        <HomeAssistantSection :verticals="rawCategories" />
-
-        <section
-          id="home-promises"
-          class="home-page__section-wrapper home-page__stack home-page__promises"
-          :aria-label="t('home.promises.ariaLabel')"
-        >
-          <SectionReveal class="home-page__section" transition="slide-y">
-            <template #default="{ reveal }">
-              <div
-                class="home-page__promises-content"
-                :class="{ 'home-page__promises-content--visible': reveal }"
-              >
-                <HomeHeroHighlights
-                  :partners-count="heroPartnersCount"
-                  :open-data-millions="openDataMillions"
-                  :products-count="productsCount"
-                  :impact-score-products-count="impactScoreProductsCount"
-                  :impact-score-categories-count="impactScoreCategoriesCount"
-                />
-              </div>
-            </template>
-          </SectionReveal>
-        </section>
-
-        <ParallaxWidget
-          v-if="hasBlog"
-          class="home-page__parallax"
-          reverse
-          :background-light="parallaxBackgrounds.blog.backgroundLight"
-          :background-dark="parallaxBackgrounds.blog.backgroundDark"
-          :overlay-opacity="parallaxBackgrounds.blog.overlayOpacity"
-          :parallax-amount="parallaxBackgrounds.blog.parallaxAmount"
-          :max-offset-ratio="parallaxBackgrounds.blog.maxOffsetRatio"
-          :enable-aplats="true"
-          :aplat-svg="parallaxAplatBlog"
-        >
-          <section
-            id="home-knowledge-blog"
-            class="home-page__section-wrapper home-page__stack"
-          >
-            <SectionReveal class="home-page__section" transition="slide-x">
-              <template #default="{ reveal }">
-                <HomeBlogSection
-                  :loading="blogLoading"
-                  :items="enrichedBlogItems"
-                  :reveal="reveal"
-                />
-              </template>
-            </SectionReveal>
-          </section>
-        </ParallaxWidget>
-
-        <HomeCrawlLinksSection />
-
-        <ParallaxWidget
-          class="home-page__parallax home-page__parallax--centered"
-          reverse
-          :background-light="parallaxBackgrounds.cta.backgroundLight"
-          :background-dark="parallaxBackgrounds.cta.backgroundDark"
-          :overlay-opacity="parallaxBackgrounds.cta.overlayOpacity"
-          :parallax-amount="parallaxBackgrounds.cta.parallaxAmount"
-          :max-offset-ratio="parallaxBackgrounds.cta.maxOffsetRatio"
-          content-align="center"
-        >
-          <v-container fluid class="max_large mx-auto px-4">
-            <v-row>
-              <v-col cols="12" md="6">
-                <SectionReveal class="home-page__section" transition="fade">
-                  <template #default="{ reveal }">
-                    <HomeFaqSection :items="faqPanels" :reveal="reveal" />
-                  </template>
-                </SectionReveal>
-              </v-col>
-
-              <v-col cols="12" md="6">
-                <SectionReveal class="home-page__section" transition="slide-y">
-                  <template #default="{ reveal }">
-                    <HomeCtaSection
-                      v-model:search-query="searchQuery"
-                      :categories-landing-url="categoriesLandingUrl"
-                      :min-suggestion-query-length="MIN_SUGGESTION_QUERY_LENGTH"
-                      :reveal="reveal"
-                      @submit="handleSearchSubmit"
-                      @select-category="handleCategorySuggestion"
-                      @select-product="handleProductSuggestion"
-                    />
-                  </template>
-                </SectionReveal>
-              </v-col>
-            </v-row>
-          </v-container>
-        </ParallaxWidget>
-      </div>
-    </div>
-  </div>
 </template>
-
-<style scoped lang="sass">
-.home-page
-  display: flex
-  flex-direction: column
-  gap: 0
-  background-color: transparent
-
-.home-page__sections
-  display: flex
-  flex-direction: column
-  gap: 0
-  background: transparent
-
-.home-page__parallax
-  border-radius: 0
-  box-shadow: none
-  overflow: hidden
-
-.home-page__parallax--centered :deep(.home-section:not(.home-faq))
-  text-align: center
-
-.home-page__stack
-  display: flex
-  flex-direction: column
-  gap: clamp(1.5rem, 4vw, 2.25rem)
-
-.home-page__section
-  width: 100%
-
-.home-page__promises
-  padding: clamp(3rem, 8vw, 6rem) clamp(1.5rem, 6vw, 4rem)
-  background: linear-gradient(
-    160deg,
-    rgba(var(--v-theme-surface-ice-050), 0.9) 0%,
-    rgba(var(--v-theme-surface-page), 0.98) 60%,
-    rgba(var(--v-theme-surface-page), 0.9) 100%
-  )
-  position: relative
-  &::before
-    content: ''
-    position: absolute
-    inset: 0
-    background: radial-gradient(circle at 10% 10%, rgba(var(--v-theme-hero-gradient-start), 0.05), transparent 30%), radial-gradient(circle at 90% 90%, rgba(var(--v-theme-hero-gradient-end), 0.05), transparent 30%)
-    pointer-events: none
-
-
-.home-page__promises-content
-  max-width: 1100px
-  margin: 0 auto
-  opacity: 0
-  transform: translateY(20px)
-  transition: opacity var(--duration-long) var(--ease-standard), transform var(--duration-long) var(--ease-standard)
-
-.home-page__promises-content--visible
-  opacity: 1
-  transform: translateY(0)
-
-@media (prefers-reduced-motion: reduce)
-  .home-page__promises-content
-    opacity: 1
-    transform: none
-    transition: none
-</style>

@@ -299,8 +299,8 @@ test.describe('guides of the home page', () => {
     expect((await page.goto('/'))?.status()).toBe(200)
 
     const links = await page
-      .getByTestId('home-crawl-links')
-      .getByRole('link')
+      .getByTestId('home-guides')
+      .locator('li a')
       .evaluateAll(elements =>
         elements.map(element => [
           element.getAttribute('href'),

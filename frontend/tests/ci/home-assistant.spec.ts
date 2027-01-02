@@ -272,8 +272,8 @@ test.describe('back from the products', () => {
 test.describe('"Vitrine" buttons', () => {
   test.beforeEach(() => {
     test.skip(
-      test.info().project.name !== 'home-vitrine',
-      'needs homeVitrineEnabled'
+      test.info().project.name === 'home-former',
+      'not on the former home page'
     )
   })
 

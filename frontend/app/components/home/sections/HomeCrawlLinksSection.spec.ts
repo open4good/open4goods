@@ -29,7 +29,8 @@ const numbered = (prefix: string, count: number): Array<[string, string]> =>
 
 const verticals = ref<VerticalLink[]>([])
 
-vi.mock('~/composables/categories/useVerticalsLinks', () => ({
+vi.mock('~/composables/categories/useVerticalsLinks', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useVerticalsLinks: async () => verticals,
 }))
 

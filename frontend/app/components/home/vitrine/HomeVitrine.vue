@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// "Vitrine" home page (GOU-5943), behind `homeVitrineEnabled`. The page keeps the data, the SEO and the JSON-LD: this
-// shell only places the sections.
+// "Vitrine" home page (GOU-5943). The page keeps the data, the SEO and the JSON-LD: this shell only places the sections.
 import { useTemplateRef, type DeepReadonly } from 'vue'
 import HomeVitrineAssistant from '~/components/home/vitrine/HomeVitrineAssistant.vue'
 import HomeVitrineBanner from '~/components/home/vitrine/HomeVitrineBanner.vue'

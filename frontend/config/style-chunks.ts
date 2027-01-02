@@ -52,8 +52,6 @@ const READING_PAGE_MODULE =
 const ADMIN_PAGE_MODULE = /[\\/]app[\\/]pages[\\/]metriks[\\/].+\.vue$/
 // Comparator (/comparer): its styles stay off the content sheet the blog links (GOU-4981).
 const COMPARE_PAGE_MODULE = /[\\/]app[\\/]pages[\\/]compare[\\/].+\.vue$/
-// Home page: it does not link the styles of the other content pages (GOU-5948).
-const HOME_PAGE_MODULE = /[\\/]app[\\/]pages[\\/]index\.vue$/
 const AREA_ROOTS: ReadonlyArray<{ pattern: RegExp; area: Area }> = [
   {
     pattern: /[\\/]app[\\/]components[\\/]pages[\\/]ProductPage\.vue$/,
@@ -63,7 +61,11 @@ const AREA_ROOTS: ReadonlyArray<{ pattern: RegExp; area: Area }> = [
     pattern: /[\\/]app[\\/]components[\\/]pages[\\/]CategoryPage\.vue$/,
     area: 'category',
   },
-  // Behind a flag: the current home page does not link its styles (GOU-5944).
+  // `pages/index.vue` loads one home page or the other, according to its flag: each has its sheet (GOU-5949).
+  {
+    pattern: /[\\/]app[\\/]components[\\/]home[\\/]HomeFormer\.vue$/,
+    area: 'home',
+  },
   {
     pattern:
       /[\\/]app[\\/]components[\\/]home[\\/]vitrine[\\/]HomeVitrine\.vue$/,
@@ -139,9 +141,7 @@ const collectAreas = (
               ? 'reading'
               : COMPARE_PAGE_MODULE.test(importer)
                 ? 'compare'
-                : HOME_PAGE_MODULE.test(importer)
-                  ? 'home'
-                  : 'content'
+                : 'content'
         )
       } else {
         queue.push(importer)
@@ -160,19 +160,15 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
   if (areas.size > 1 && areas.delete('compare')) {
     areas.add('content')
   }
-  // `pages/index.vue` renders both home pages: the "Vitrine" one links the sheet of the home page too.
-  if (areas.size > 1 && areas.delete('homeVitrine')) {
-    areas.add('home')
-  }
   if (areas.has('core')) {
     return STYLE_CHUNKS.core
   }
   if (areas.size <= 1) {
     return STYLE_CHUNKS[[...areas][0] ?? 'content']
   }
-  // Shared by a reading page and another one (page banner): a reading page links core and reading only. Same rule for the
-  // home page, core and home only (GOU-5948).
-  if (areas.has('reading') || areas.has('home')) {
+  // Shared by a reading page and another one (page banner): a reading page links core and reading only. Same rule for
+  // both home pages, core and their own sheet only (GOU-5948).
+  if (areas.has('reading') || areas.has('home') || areas.has('homeVitrine')) {
     return STYLE_CHUNKS.core
   }
   if (!areas.has('content')) {
@@ -203,23 +199,22 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
  *   another page follows that page's rule (GOU-4792);
  * - `styles-compare`: styles of the comparator only; a style it shares with
  *   another page stays where a content page puts it (GOU-4981);
- * - `styles-home`: styles of the home page only; a style it shares with
- *   another page is in core, so that it does not link the sheet of the other
- *   content pages (GOU-5948);
- * - `styles-home-vitrine`: styles of the "Vitrine" home page only, loaded only
- *   when its flag is on (GOU-5944);
+ * - `styles-home-vitrine`: styles of the home page only; a style it shares
+ *   with another page is in core, so that it does not link the sheet of the
+ *   other content pages (GOU-5948);
+ * - `styles-home`: same rule for the former home page, loaded only when
+ *   `homeVitrineEnabled` is off (GOU-5949);
  * - `styles-content`: styles of the other pages only.
  * A product page links core, catalog and product; a category page core,
  * catalog, category and listing; a reading page core and reading; the home
- * page core and home, plus home-vitrine with its flag; any other page core and
- * content, plus listing when it lists products (search) or compare on the
- * comparator. Vite drops a chunk holding only styles and links its sheet from
- * the chunks that import it, so JavaScript chunks are unchanged. The
- * highlight.js theme stays a separate sheet, loaded with the code viewer. What
- * a layout or the error page loads on
- * demand (the v1 error page, GOU-4007) is not on every page: the styles it
- * alone renders go to `styles-on-demand`, loaded with it, the others keep
- * their usual sheet.
+ * page core and home-vitrine; any other page core and content, plus listing
+ * when it lists products (search) or compare on the comparator. Vite drops a
+ * chunk holding only styles and links its sheet from the chunks that import
+ * it, so JavaScript chunks are unchanged. The highlight.js theme stays a
+ * separate sheet, loaded with the code viewer. What a layout or the error page
+ * loads on demand (the v1 error page, GOU-4007) is not on every page: the
+ * styles it alone renders go to `styles-on-demand`, loaded with it, the others
+ * keep their usual sheet.
  *
  * Rolldown gives a chunk group no list of the modules (Vite 8, GOU-4843): `plugin`, to add to the
  * Vite plugins, reads it at the end of each build (client, then server), before the chunks are made.

@@ -497,7 +497,7 @@ const mountHomePage = async (stubs: Record<string, boolean> = {}) => {
 
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
 
-// Both home pages keep the same content while `homeVitrineEnabled` exists (GOU-5944).
+// Both home pages keep the same content while HomeFormer.vue exists (GOU-5944).
 describe.each([
   { vitrine: false, banner: 'HomeBannerSection' },
   { vitrine: true, banner: 'HomeVitrineBanner' },

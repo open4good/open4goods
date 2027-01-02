@@ -165,17 +165,21 @@ const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10)
     overflow-wrap: break-word
     text-wrap: balance
 
-// The small articles: image beside the text.
+// The small articles: image beside the text, whole. Cut, the figure of a cover lost its sign or its first digits
+// (GOU-5949).
 @media (max-width: 959.98px)
   .vitrine-blog li:nth-child(n + 2)
     .vitrine-blog__card
       grid-template-columns: 120px minmax(0, 1fr)
+      align-items: center
+      padding-left: 12px
 
     .vitrine-blog__media
-      aspect-ratio: auto
+      margin-block: 12px
+      overflow: hidden
+      border-radius: var(--radius-control, 8px)
 
     .vitrine-blog__text
-      align-self: center
       padding: 12px 14px
 
     .vitrine-blog__name

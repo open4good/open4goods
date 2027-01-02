@@ -31,7 +31,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-// Shown from 960 px on only (GOU-5948). `sizes` follow the widths of the cluster in the styles below.
+// Shown from 960 px on only (GOU-5948). `sizes` follow the widths of the cluster in the styles below. The television is
+// the largest element of the page: the two others let it load first (GOU-5949).
 const products = [
   {
     name: 'television',
@@ -45,14 +46,14 @@ const products = [
     image: homeVitrineObject('washing-machine'),
     sizes: 'min(25.9vw, 372px, 41.3vh)',
     speed: -0.2,
-    priority: 'high',
+    priority: 'low',
   },
   {
     name: 'smartphone',
     image: homeVitrineObject('smartphones'),
     sizes: 'min(12.4vw, 178px, 19.8vh)',
     speed: -0.42,
-    priority: undefined,
+    priority: 'low',
   },
 ] as const
 
@@ -63,7 +64,17 @@ const NO_IMAGE =
 const tileCutout = (id: string | undefined) =>
   hasHomeVitrineVisual(id) ? homeVitrineImage(id, 'tile') : undefined
 
-const hasRatedCategories = computed(() => props.verticals.some(isRatedVertical))
+// A long German name takes two lines in a tile, cut between its words: "Weinkühl-schränke" (GOU-5949).
+const GERMAN_COMPOUND = /(\p{L}{4})(schränke|maschinen|spüler|geräte)$/u
+const tiles = computed(() =>
+  props.verticals.filter(isRatedVertical).map(vertical => ({
+    ...vertical,
+    verticalHomeTitle: vertical.verticalHomeTitle?.replace(
+      GERMAN_COMPOUND,
+      '$1\u00AD$2'
+    ),
+  }))
+)
 </script>
 
 <template>
@@ -142,9 +153,9 @@ const hasRatedCategories = computed(() => props.verticals.some(isRatedVertical))
       </div>
 
       <CategoryIllustratedGrid
-        v-if="hasRatedCategories"
+        v-if="tiles.length"
         class="vitrine-banner__categories"
-        :verticals="verticals"
+        :verticals="tiles"
         :aria-label="t('home.banner.categoriesTitle')"
         :cutout-of="tileCutout"
       />
@@ -307,6 +318,13 @@ const hasRatedCategories = computed(() => props.verticals.some(isRatedVertical))
       font-weight: 700
       line-height: 1.15
       letter-spacing: -0.01em
+      overflow-wrap: anywhere
+
+// Without any category (front-api down), the gradient ends under the search.
+@media (max-width: 959.98px)
+  .vitrine-banner:not(:has(.vitrine-banner__categories))
+    --banner-slant: 0px
+    padding-bottom: 130px
 
 @media (min-width: 600px)
   .vitrine-banner__search
@@ -427,7 +445,8 @@ const hasRatedCategories = computed(() => props.verticals.some(isRatedVertical))
       margin-bottom: 64px
       padding-top: min(8vh, 44px)
 
+    // Wider than 32ch to save a line, but clear of the television, which overhangs its cluster on the left.
     &__subtitle
-      max-width: none
+      max-width: calc(100% - var(--space-24))
       margin: 12px 0 18px
 </style>

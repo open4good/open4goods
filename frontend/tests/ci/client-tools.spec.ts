@@ -25,10 +25,6 @@ test('an unsafe $fetch of the app carries the CSRF token', async ({ page }) => {
   await expect(page.locator('#home-assistant h2')).toBeAttached()
   await expect(page.locator('.nudge-wizard')).toHaveCount(0)
 
-  await page.locator('#home-assistant').scrollIntoViewIfNeeded()
-  await expect(page.locator('#home-assistant .nudge-wizard')).toBeVisible()
-  expect(scripts.length).toBeGreaterThan(atLoad)
-
   // The assistant posts its search with a bare `$fetch`, which must be the client of
   // `app/plugins/csrf-fetch.ts`: Nuxt's own client sends no token and the server refuses the call.
   const posted = page.waitForResponse(
@@ -37,10 +33,11 @@ test('an unsafe $fetch of the app carries the CSRF token', async ({ page }) => {
       new URL(response.url()).pathname === '/api/products/cards'
   )
   await page
-    .locator('.nudge-step-category__card')
-    .filter({ hasText: 'Téléviseurs' })
-    .first()
+    .locator('#home-assistant')
+    .getByRole('button', { name: 'Téléviseurs' })
     .click()
+  await expect(page.locator('#home-assistant .nudge-wizard')).toBeVisible()
+  expect(scripts.length).toBeGreaterThan(atLoad)
 
   // The first question of the category, not the last steps: they come with its detail, that the list leaves out.
   await expect(

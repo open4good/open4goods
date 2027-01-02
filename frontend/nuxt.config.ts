@@ -790,9 +790,9 @@ export default defineNuxtConfig({
       // prod through NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true (GOU-3224: 74.8 % of products have 3 records of the shown merchant).
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
       usualPriceMerchantOnly: false,
-      // "Vitrine" home page (GOU-5943). Off by default: the current home page stays as it is;
-      // NUXT_PUBLIC_HOME_VITRINE_ENABLED=true turns it on. Goes away with the former home page once it is accepted.
-      homeVitrineEnabled: false,
+      // "Vitrine" home page (GOU-5943), on by default since GOU-5949; NUXT_PUBLIC_HOME_VITRINE_ENABLED=false brings the
+      // former one back (HomeFormer.vue). Goes away with it once the new page is accepted.
+      homeVitrineEnabled: true,
       staticServer: process.env.STATIC_SERVER || 'https://static.nudger.fr',
       plausible: {
         domain: PLAUSIBLE_DOMAIN,

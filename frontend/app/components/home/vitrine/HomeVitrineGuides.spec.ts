@@ -20,7 +20,8 @@ const category = (id: string, count: number): VerticalLink => ({
 
 const links = ref<VerticalLink[]>([])
 
-vi.mock('~/composables/categories/useVerticalsLinks', () => ({
+vi.mock('~/composables/categories/useVerticalsLinks', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useVerticalsLinks: async () => links,
 }))
 
