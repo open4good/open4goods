@@ -119,7 +119,7 @@ class AddedTextBackfillIT {
 	private BackfillReport run(boolean dryRun) throws Exception {
 		AddedTextDetector detector = mock(AddedTextDetector.class);
 		when(detector.isEnabled()).thenReturn(true);
-		when(detector.detect(any(), any())).thenAnswer(i -> i.<File>getArgument(0).getName().equals("banner"));
+		when(detector.detect(any(File.class), any())).thenAnswer(i -> i.<File>getArgument(0).getName().equals("banner"));
 		return new BackfillEngine(client, INDEX, Duration.ofMinutes(1)).run(
 				new AddedTextBackfillOperation(detector, resources, List.of("tv"), dryRun, 2),
 				new BackfillOptions(dryRun, 10, 0, false), null, null, () -> false, r -> { });

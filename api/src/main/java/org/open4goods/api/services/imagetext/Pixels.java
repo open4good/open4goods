@@ -4,50 +4,11 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
-import java.util.Collections;
-import java.util.Iterator;
-
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReadParam;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
 
 /** Pixel access shared by the text reader and the product shape. */
 final class Pixels {
 
 	private Pixels() {
-	}
-
-	/**
-	 * Decodes an image, skipping pixels when its longest side is at least twice {@code maxSide}: a 64 megapixel supplier
-	 * image would otherwise take 200 MB of heap.
-	 *
-	 * @param file    image file
-	 * @param maxSide the longest side of a reduced image stays at least this long, and below its double
-	 * @return the image, null when Java has no reader for its format
-	 * @throws IOException when the file cannot be decoded
-	 */
-	static BufferedImage decode(File file, int maxSide) throws IOException {
-		try (ImageInputStream input = ImageIO.createImageInputStream(file)) {
-			Iterator<ImageReader> readers = input == null ? Collections.emptyIterator() : ImageIO.getImageReaders(input);
-			if (!readers.hasNext()) {
-				return null;
-			}
-			ImageReader reader = readers.next();
-			try {
-				reader.setInput(input, true, true);
-				int step = Math.max(1, Math.max(reader.getWidth(0), reader.getHeight(0)) / maxSide);
-				ImageReadParam parameters = reader.getDefaultReadParam();
-				// The offset takes the middle of each step, and 0 keeps a side shorter than the step
-				parameters.setSourceSubsampling(step, step, Math.min(step, reader.getWidth(0)) / 2,
-						Math.min(step, reader.getHeight(0)) / 2);
-				return reader.read(0, parameters);
-			} finally {
-				reader.dispose();
-			}
-		}
 	}
 
 	/**

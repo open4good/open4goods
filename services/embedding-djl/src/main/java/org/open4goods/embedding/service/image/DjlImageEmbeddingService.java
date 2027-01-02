@@ -1,6 +1,6 @@
 package org.open4goods.embedding.service.image;
 
-import java.nio.file.Path;
+import java.awt.image.BufferedImage;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
@@ -151,13 +151,13 @@ public class DjlImageEmbeddingService
     }
 
     /**
-     * Generates an embedding for the provided image path.
+     * Generates an embedding for a decoded image.
      *
-     * @param imagePath path to the image file.
+     * @param image decoded image, reduced to the input size of the model here.
      * @return the normalized embedding vector.
      * @throws Exception when the image cannot be processed.
      */
-    public float[] embed(Path imagePath) throws Exception
+    public float[] embed(BufferedImage image) throws Exception
     {
         if (!ready.get())
         {
@@ -177,8 +177,7 @@ public class DjlImageEmbeddingService
             {
                 throw new IllegalStateException("Timed out waiting for an image predictor from the pool");
             }
-            Image img = ImageFactory.getInstance().fromFile(imagePath);
-            return predictor.predict(img);
+            return predictor.predict(ImageFactory.getInstance().fromImage(image));
         }
         catch (InterruptedException e)
         {
@@ -187,12 +186,12 @@ public class DjlImageEmbeddingService
         }
         catch (TranslateException e)
         {
-            LOGGER.error("Error while computing embedding for {}: {}", imagePath, e.getMessage());
+            LOGGER.error("Error while computing embedding: {}", e.getMessage());
             throw e;
         }
         catch (Exception e)
         {
-            LOGGER.error("Error while computing embedding for {}: {}", imagePath, e.getMessage(), e);
+            LOGGER.error("Error while computing embedding: {}", e.getMessage(), e);
             throw e;
         }
         finally

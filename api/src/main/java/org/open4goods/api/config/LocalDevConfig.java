@@ -1,7 +1,7 @@
 package org.open4goods.api.config;
 
+import java.awt.image.BufferedImage;
 import java.lang.reflect.Proxy;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -154,7 +154,7 @@ public class LocalDevConfig {
 			}
 
 			@Override
-			public float[] embed(Path imagePath)
+			public float[] embed(BufferedImage image)
 			{
 				return new float[0];
 			}

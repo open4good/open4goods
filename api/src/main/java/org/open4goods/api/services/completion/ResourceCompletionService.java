@@ -1,6 +1,7 @@
 package org.open4goods.api.services.completion;
 
 import java.awt.Color;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -50,6 +51,7 @@ import org.open4goods.model.resource.ResourceType;
 import org.open4goods.model.vertical.ResourcesAggregationConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.imageprocessing.service.ImageMagickService;
+import org.open4goods.services.imageprocessing.service.ReducedImageReader;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.SourceClassResolver;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -80,6 +82,7 @@ public class ResourceCompletionService extends AbstractCompletionService
 
     private final ResourceCompletionConfig config;
     private final ImageMagickService imageService;
+    private final ReducedImageReader imageReader;
     private final ResourceService resourceService;
     private final DjlImageEmbeddingService embeddingService;
     private final AddedTextDetector addedTextDetector;
@@ -154,6 +157,7 @@ public class ResourceCompletionService extends AbstractCompletionService
                 .orElseGet(ResourceCompletionConfig::new);
         this.imageCap = new SourceImageCap(config.getMaxImagesPerSource());
         this.imageService = imageService;
+        this.imageReader = new ReducedImageReader(imageService);
         this.resourceService = resourceService;
         this.embeddingService = embeddingService;
         this.addedTextDetector = addedTextDetector;
@@ -1305,8 +1309,9 @@ public class ResourceCompletionService extends AbstractCompletionService
     }
 
     /**
-     * Analyses an image whose dimensions are read: perceptive hash, presence of added text and optional embedding. A
-     * failure leaves the image usable without the missing data, as before the split of GOU-5526.
+     * Analyses an image whose dimensions are read: perceptive hash, presence of added text and optional embedding, from
+     * one reduced decoding (GOU-5992). A failure leaves the image usable without the missing data, as before the split
+     * of GOU-5526.
      *
      * @param resource image to update, with its dimensions
      * @param vertical vertical of the product, may be null
@@ -1314,82 +1319,44 @@ public class ResourceCompletionService extends AbstractCompletionService
     private void analyseImage(Resource resource, VerticalConfig vertical)
     {
         imagesAnalysed.increment();
-        File src = resourceService.getCacheFile(resource);
         ImageInfo imageInfo = resource.getImageInfo();
-        File normalizedImage = null;
+        BufferedImage image;
         try
         {
+            image = imageReader.read(resourceService.getCacheFile(resource));
             Hash hash;
             synchronized (hasher)
             {
-                hash = hasher.hash(src);
+                hash = hasher.hash(image);
             }
             imageInfo.setpHashValue(hash.getHashValue().longValue());
             imageInfo.setpHashLength(hash.getBitResolution());
         }
         catch (Exception e)
         {
-            try
-            {
-                normalizedImage = imageService.createJavaCompatiblePng(src);
-                Hash normalizedHash;
-                synchronized (hasher)
-                {
-                    normalizedHash = hasher.hash(normalizedImage);
-                }
-                imageInfo.setpHashValue(normalizedHash.getHashValue().longValue());
-                imageInfo.setpHashLength(normalizedHash.getBitResolution());
-                logger.debug("Computed perceptive hash from normalized image: {}", safeLogUrl(resource.getUrl()));
-            }
-            catch (Exception fallbackException)
-            {
-                logger.error("Cannot compute perceptive hash after normalization ({}) : {}",
-                        fallbackException.getMessage(), safeLogUrl(resource.getUrl()));
-                resource.setStatus(ResourceStatus.PERCEPTIV_HASH_FAIL);
-            }
+            logger.error("Cannot decode or hash the image ({}) : {}", e.getMessage(), safeLogUrl(resource.getUrl()));
+            resource.setStatus(ResourceStatus.PERCEPTIV_HASH_FAIL);
+            return;
         }
 
-        try
+        detectAddedText(resource, imageInfo, image, vertical);
+        if (embeddingService != null)
         {
-            detectAddedText(resource, imageInfo, normalizedImage == null ? src : normalizedImage, vertical);
-            if (embeddingService != null)
+            try
             {
-                try
+                imageInfo.setEmbedding(embeddingService.embed(image));
+            }
+            catch (Exception e)
+            {
+                logger.error("Cannot compute embedding ({}) : {}", e.getMessage(), safeLogUrl(resource.getUrl()));
+                if (e.getMessage() != null && e.getMessage().contains("attention_mask"))
                 {
-                    imageInfo.setEmbedding(embeddingService.embed(
-                            (normalizedImage == null ? src : normalizedImage).toPath()));
+                    logger.warn("Configured vision model may not support image-only inference; check embedding.vision-model-url.");
                 }
-                catch (Exception e)
+                else if (e.getMessage() != null && e.getMessage().contains("NDManager"))
                 {
-                    if (normalizedImage == null)
-                    {
-                        normalizedImage = imageService.createJavaCompatiblePng(src);
-                        imageInfo.setEmbedding(embeddingService.embed(normalizedImage.toPath()));
-                    }
-                    else
-                    {
-                        throw e;
-                    }
+                    logger.warn("NDManager lifecycle issue detected during image embedding.");
                 }
-            }
-        }
-        catch (Exception e)
-        {
-            logger.error("Cannot compute embedding after normalization ({}) : {}", e.getMessage(), safeLogUrl(resource.getUrl()));
-            if (e.getMessage() != null && e.getMessage().contains("attention_mask"))
-            {
-                logger.warn("Configured vision model may not support image-only inference; check embedding.vision-model-url.");
-            }
-            else if (e.getMessage() != null && e.getMessage().contains("NDManager"))
-            {
-                logger.warn("NDManager lifecycle issue detected during image embedding.");
-            }
-        }
-        finally
-        {
-            if (normalizedImage != null && normalizedImage.exists() && !normalizedImage.delete())
-            {
-                logger.debug("Could not delete normalized temporary image: {}", normalizedImage.getAbsolutePath());
             }
         }
     }
@@ -1398,7 +1365,7 @@ public class ResourceCompletionService extends AbstractCompletionService
      * Tells whether the image carries text added around the product (GOU-4567). A failure leaves the image without
      * verdict and never changes its status: only the Google CSS input reads it.
      */
-    private void detectAddedText(Resource resource, ImageInfo imageInfo, File image, VerticalConfig vertical)
+    private void detectAddedText(Resource resource, ImageInfo imageInfo, BufferedImage image, VerticalConfig vertical)
     {
         try
         {

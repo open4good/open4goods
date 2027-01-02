@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -63,7 +64,7 @@ class AddedTextBackfillOperationTest {
 
 	@Test
 	void missingModelsFailTheRunInsteadOfSkippingTheImages() throws Exception {
-		when(detector.detect(any(), any())).thenReturn(null);
+		when(detector.detect(any(File.class), any())).thenReturn(null);
 
 		assertThatThrownBy(() -> operation(false).plan("1", product(image(FLAGGED))))
 				.hasRootCauseInstanceOf(IllegalStateException.class).hasMessageContaining("models unavailable");
@@ -74,7 +75,7 @@ class AddedTextBackfillOperationTest {
 		BackfillChange change = operation(true).plan("1", product(image(FLAGGED), image(NO_FILE))).orElseThrow();
 
 		assertThat(change.labels()).containsExactly("toAnalyse", "toAnalyse");
-		verify(detector, never()).detect(any(), any());
+		verify(detector, never()).detect(any(File.class), any());
 	}
 
 	@Test
@@ -92,14 +93,14 @@ class AddedTextBackfillOperationTest {
 
 		assertThat(operation(false).plan("1", product(analysed, evicted, pdf, notProcessed, withoutInfo))).isEmpty();
 		assertThat(operation(false).plan("1", Map.of("vertical", "tv"))).isEmpty();
-		verify(detector, never()).detect(any(), any());
+		verify(detector, never()).detect(any(File.class), any());
 	}
 
 	@Test
 	void aFileSharedByTwoResourcesIsAnalysedOnce() throws Exception {
 		operation(false).plan("1", product(image(FLAGGED), image(FLAGGED)));
 
-		verify(detector, times(1)).detect(any(), eq("tv"));
+		verify(detector, times(1)).detect(any(File.class), eq("tv"));
 	}
 
 	@Test

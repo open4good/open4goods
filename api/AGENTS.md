@@ -374,6 +374,11 @@ disque, mais ceux des images retirées ne sont plus référencés : le nettoyage
    un `addedText` absent reste absent, le rattrapage image-text le remplit. Avec `overrideResources`, rien n'est
    repris : une analyse par contenu dans la passe.
 
+L'analyse décode l'image **une seule fois** (`ReducedImageReader`, GOU-5992), et l'empreinte, le texte et l'embedding
+lisent le même `BufferedImage`. Ses pixels prennent moins de 16 Mo : au-delà (un JPEG de plus de 5,6 mégapixels), la
+lecture saute des pixels. À partir de 16 Mo, G1 range un tableau à part (régions de 32 Mo) et finit en full GC. Ne relis
+pas le fichier avec `ImageIO.read` dans une analyse, et garde seulement le calcul de l'empreinte sous le verrou `hasher`.
+
 Le flux du soir rajoute l'URL écartée comme doublon ; elle est relue (MD5) puis écartée avant l'analyse, ou reçoit
 l'analyse de sa jumelle si elle passe devant. La ligne `Completion of vertical ...` de `batch-timings.log` se termine par
 `Image outcomes:` : images analysées, analyses recopiées d'un fichier identique, doublons écartés avant l'analyse,
