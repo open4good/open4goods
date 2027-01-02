@@ -3,7 +3,6 @@ package org.open4goods.api.services.imagetext;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -12,6 +11,7 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import org.open4goods.services.imageprocessing.service.ImageMagickService;
+import org.open4goods.services.imageprocessing.service.ReducedImageReader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,14 +28,12 @@ public class AddedTextDetector implements AutoCloseable {
 
 	/** Longest side of the analysed image, as in the study that set the thresholds. */
 	private static final int MAX_SIDE = 1024;
-	/** Longest side above which a decoded image is already reduced by skipping pixels. */
-	private static final int DECODED_SIDE = 2 * MAX_SIDE;
 	/** Wait after a failed load: a model host that is down must not slow each image. */
 	private static final Duration RETRY_AFTER = Duration.ofMinutes(10);
 
 	private final ImageTextProperties properties;
 	private final Path modelsFolder;
-	private final ImageMagickService imageMagickService;
+	private final ReducedImageReader imageReader;
 	private final Clock clock;
 	/** Shared by the images being analysed, exclusive to close: freeing a model in use crashes the JVM. */
 	private final ReadWriteLock inUse = new ReentrantReadWriteLock();
@@ -53,7 +51,7 @@ public class AddedTextDetector implements AutoCloseable {
 			Clock clock) {
 		this.properties = properties;
 		this.modelsFolder = modelsFolder;
-		this.imageMagickService = imageMagickService;
+		this.imageReader = new ReducedImageReader(imageMagickService);
 		this.clock = clock;
 	}
 
@@ -63,7 +61,7 @@ public class AddedTextDetector implements AutoCloseable {
 	}
 
 	/**
-	 * Analyses one image.
+	 * Analyses one image file, decoded only when it is analysed.
 	 *
 	 * @param file       image file
 	 * @param verticalId vertical of the product; null for a product without vertical, which is not analysed
@@ -72,6 +70,23 @@ public class AddedTextDetector implements AutoCloseable {
 	 * @throws IllegalStateException when the detector is closed, the api being shut down
 	 */
 	public Boolean detect(File file, String verticalId) throws IOException {
+		return detect(() -> imageReader.read(file), verticalId);
+	}
+
+	/**
+	 * Analyses one image already decoded by {@link ReducedImageReader}, with the same verdict as its file.
+	 *
+	 * @param image      decoded image
+	 * @param verticalId vertical of the product; null for a product without vertical, which is not analysed
+	 * @return true or false, null when the image was not analysed: detection disabled, model unavailable or no vertical
+	 * @throws IOException           when a model fails on the image
+	 * @throws IllegalStateException when the detector is closed, the api being shut down
+	 */
+	public Boolean detect(BufferedImage image, String verticalId) throws IOException {
+		return detect(() -> image, verticalId);
+	}
+
+	private Boolean detect(ImageSource source, String verticalId) throws IOException {
 		if (!properties.isEnabled() || verticalId == null) {
 			return null;
 		}
@@ -81,41 +96,23 @@ public class AddedTextDetector implements AutoCloseable {
 				throw new IllegalStateException("Image text detector closed");
 			}
 			TextReader textReader = reader();
-			return textReader == null ? null : detect(textReader, file, verticalId);
+			if (textReader == null) {
+				return null;
+			}
+			BufferedImage image = Pixels.onWhite(source.read(), MAX_SIDE);
+			return AddedTextRule.hasAddedText(textReader.read(image), ProductShape.of(image),
+					properties.getScreenVerticals().contains(verticalId));
+		} catch (OrtException e) {
+			throw new IOException("Text detection failed", e);
 		} finally {
 			inUse.readLock().unlock();
 		}
 	}
 
-	private boolean detect(TextReader textReader, File file, String verticalId) throws IOException {
-		BufferedImage image = Pixels.onWhite(read(file), MAX_SIDE);
-		try {
-			return AddedTextRule.hasAddedText(textReader.read(image), ProductShape.of(image),
-					properties.getScreenVerticals().contains(verticalId));
-		} catch (OrtException e) {
-			throw new IOException("Text detection failed on " + file.getName(), e);
-		}
-	}
-
-	private BufferedImage read(File file) throws IOException {
-		try {
-			BufferedImage image = Pixels.decode(file, DECODED_SIDE);
-			if (image != null) {
-				return image;
-			}
-		} catch (IOException | RuntimeException e) {
-			logger.debug("Java cannot read {}, converting it", file, e);
-		}
-		File converted = imageMagickService.createJavaCompatiblePng(file);
-		try {
-			BufferedImage image = Pixels.decode(converted, DECODED_SIDE);
-			if (image == null) {
-				throw new IOException("Image format not supported: " + file.getName());
-			}
-			return image;
-		} finally {
-			Files.deleteIfExists(converted.toPath());
-		}
+	/** Gives the image once the detector is ready. */
+	@FunctionalInterface
+	private interface ImageSource {
+		BufferedImage read() throws IOException;
 	}
 
 	private synchronized TextReader reader() {

@@ -3,6 +3,7 @@ package org.open4goods.api.services.completion;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.when;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.lang.management.ManagementFactory;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.file.Path;
@@ -33,6 +35,7 @@ import org.open4goods.api.services.reference.ReferenceProjectionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 import org.open4goods.api.services.aggregation.services.realtime.MediaAggregationService;
 import org.open4goods.api.services.imagetext.AddedTextDetector;
 import org.open4goods.api.services.resource.SourceImageCap;
@@ -290,7 +293,7 @@ class ResourceCompletionServiceTest {
     void aFlaggedImageKeepsItsPlaceAsCover() throws Exception {
         vertical.setId("tv");
         Product product = newImageProduct("https://example.test/flagged.png");
-        when(addedTextDetector.detect(any(File.class), eq("tv"))).thenReturn(true);
+        when(addedTextDetector.detect(any(BufferedImage.class), eq("tv"))).thenReturn(true);
 
         service.processProduct(vertical, product);
 
@@ -303,7 +306,7 @@ class ResourceCompletionServiceTest {
     void aFailedDetectionLeavesTheImageUsableWithoutVerdict() throws Exception {
         vertical.setId("tv");
         Product product = newImageProduct("https://example.test/unreadable.png");
-        when(addedTextDetector.detect(any(File.class), eq("tv"))).thenThrow(new java.io.IOException("broken"));
+        when(addedTextDetector.detect(any(BufferedImage.class), eq("tv"))).thenThrow(new java.io.IOException("broken"));
 
         service.processProduct(vertical, product);
 
@@ -311,6 +314,31 @@ class ResourceCompletionServiceTest {
         assertThat(image.getImageInfo().getAddedText()).isNull();
         assertThat(image.isEvicted()).isFalse();
         assertThat(product.getCoverImagePath()).isEqualTo(image.path());
+    }
+
+    /** GOU-5992: full size, this image takes 72 MB of pixels at each decoding. */
+    @Test
+    void aHugeImageIsDecodedOnceAndReducedForItsWholeAnalysis() throws Exception {
+        DjlImageEmbeddingService embeddingService = embeddingReturning(new float[] { 1.0f, 0.0f });
+        String url = "https://example.test/huge.jpg";
+        ImageIO.write(new BufferedImage(6000, 4000, BufferedImage.TYPE_3BYTE_BGR), "jpg", cacheFileFor(url));
+        when(imageService.buildImageInfo(any(File.class))).thenReturn(imageInfo(6000, 4000, null));
+        Resource image = new Resource(url);
+        com.sun.management.ThreadMXBean threads =
+                (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long before = threads.getCurrentThreadAllocatedBytes();
+
+        service.fetchResource(image, vertical);
+
+        assertThat(threads.getCurrentThreadAllocatedBytes() - before).as("bytes allocated").isLessThan(40_000_000);
+        assertThat(image.getImageInfo().getpHashValue()).isNotNull();
+        assertThat(image.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f);
+        assertThat(image.getImageInfo().getWidth()).as("size of the file").isEqualTo(6000);
+        ArgumentCaptor<BufferedImage> embedded = ArgumentCaptor.forClass(BufferedImage.class);
+        verify(embeddingService).embed(embedded.capture());
+        verify(addedTextDetector).detect(same(embedded.getValue()), any());
+        assertThat(embedded.getValue().getWidth()).isEqualTo(2000);
+        assertThat(embedded.getValue().getHeight()).isEqualTo(1333);
     }
 
     /** GOU-5019: every read of the feed sends new URLs for the same pictures. */
@@ -333,7 +361,7 @@ class ResourceCompletionServiceTest {
     void anImageLeftOutIsNeitherAddedNorDownloadedNorAnalysedAgain() throws Exception {
         MediaAggregationService ingestion = capImagesAt(10);
         DjlImageEmbeddingService embeddingService = mock(DjlImageEmbeddingService.class);
-        when(embeddingService.embed(any(Path.class))).thenReturn(new float[] { 1.0f, 0.0f });
+        when(embeddingService.embed(any(BufferedImage.class))).thenReturn(new float[] { 1.0f, 0.0f });
         service = newService(embeddingService);
         List<String> urls = newUrls("stable", 25);
         Product product = new Product(123L);
@@ -365,7 +393,7 @@ class ResourceCompletionServiceTest {
         assertThat(imagesOf(product, "shop")).containsExactlyInAnyOrderElementsOf(kept);
         assertThat(product.getCoverImagePath()).isEqualTo(cover);
         verify(imageService, times(26)).buildImageInfo(any(File.class));
-        verify(embeddingService, times(26)).embed(any(Path.class));
+        verify(embeddingService, times(26)).embed(any(BufferedImage.class));
     }
 
     @Test
@@ -643,8 +671,8 @@ class ResourceCompletionServiceTest {
             assertThat(kept.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f);
             assertThat(kept.getImageInfo().getpHashValue()).isNotNull();
         });
-        verify(embeddingService, times(1)).embed(any(Path.class));
-        verify(addedTextDetector, times(1)).detect(any(File.class), any());
+        verify(embeddingService, times(1)).embed(any(BufferedImage.class));
+        verify(addedTextDetector, times(1)).detect(any(BufferedImage.class), any());
         // The dimensions of the twin are taken from the first file read
         verify(imageService, times(1)).buildImageInfo(any(File.class));
         assertThat(service.imageOutcomes().minus(before))
@@ -692,8 +720,8 @@ class ResourceCompletionServiceTest {
 
         assertThat(product.getResources()).containsExactly(added);
         assertThat(product.getCoverImagePath()).isEqualTo(added.path());
-        verify(embeddingService, never()).embed(any(Path.class));
-        verify(addedTextDetector, never()).detect(any(File.class), any());
+        verify(embeddingService, never()).embed(any(BufferedImage.class));
+        verify(addedTextDetector, never()).detect(any(BufferedImage.class), any());
         verify(imageService, never()).buildImageInfo(any(File.class));
         assertThat(service.imageOutcomes().minus(before))
                 .isEqualTo(new ResourceCompletionService.ImageOutcomes(0, 1, 1, 0));
@@ -723,8 +751,8 @@ class ResourceCompletionServiceTest {
         assertThat(product.getCoverImagePath()).isEqualTo(cover.path());
         assertThat(cover.getGroup()).isEqualTo(coverGroup);
         assertThat(other.getGroup()).isEqualTo(otherGroup);
-        verify(embeddingService, never()).embed(any(Path.class));
-        verify(addedTextDetector, never()).detect(any(File.class), any());
+        verify(embeddingService, never()).embed(any(BufferedImage.class));
+        verify(addedTextDetector, never()).detect(any(BufferedImage.class), any());
     }
 
     /** GOU-5526: at its maximum, the image declared main wins among identical files, and takes the analysis. */
@@ -762,8 +790,8 @@ class ResourceCompletionServiceTest {
         assertThat(primary.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f);
         assertThat(primary.getGroup()).isEqualTo(cover.getGroup()).isZero();
         assertThat(product.getCoverImagePath()).isEqualTo(cover.path());
-        verify(embeddingService, never()).embed(any(Path.class));
-        verify(addedTextDetector, never()).detect(any(File.class), any());
+        verify(embeddingService, never()).embed(any(BufferedImage.class));
+        verify(addedTextDetector, never()).detect(any(BufferedImage.class), any());
     }
 
     @Test
@@ -781,8 +809,8 @@ class ResourceCompletionServiceTest {
         assertThat(product.getResources()).isEmpty();
         assertThat(small.getStatus()).isEqualTo(ResourceStatus.TOO_SMALL);
         assertThat(small.getImageInfo().getpHashValue()).isNull();
-        verify(embeddingService, never()).embed(any(Path.class));
-        verify(addedTextDetector, never()).detect(any(File.class), any());
+        verify(embeddingService, never()).embed(any(BufferedImage.class));
+        verify(addedTextDetector, never()).detect(any(BufferedImage.class), any());
         assertThat(service.imageOutcomes().minus(before))
                 .isEqualTo(new ResourceCompletionService.ImageOutcomes(0, 0, 0, 1));
     }
@@ -806,7 +834,7 @@ class ResourceCompletionServiceTest {
         assertThat(product.getResources()).containsExactly(valid);
         assertThat(valid.getImageInfo().getEmbedding()).containsExactly(0.6f, 0.8f);
         assertThat(product.getCoverImagePath()).isEqualTo(valid.path());
-        verify(embeddingService, never()).embed(any(Path.class));
+        verify(embeddingService, never()).embed(any(BufferedImage.class));
     }
 
     /** With override, the analysis is made again, once per file, without taking the previous one. */
@@ -823,8 +851,8 @@ class ResourceCompletionServiceTest {
 
         assertThat(product.getResources()).singleElement()
                 .satisfies(kept -> assertThat(kept.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f));
-        verify(embeddingService, times(1)).embed(any(Path.class));
-        verify(addedTextDetector, times(1)).detect(any(File.class), any());
+        verify(embeddingService, times(1)).embed(any(BufferedImage.class));
+        verify(addedTextDetector, times(1)).detect(any(BufferedImage.class), any());
     }
 
     /** An analysis without embedding cannot be copied: the image chosen is analysed. */
@@ -841,7 +869,7 @@ class ResourceCompletionServiceTest {
 
         assertThat(product.getResources()).containsExactly(added);
         assertThat(added.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f);
-        verify(embeddingService, times(1)).embed(any(Path.class));
+        verify(embeddingService, times(1)).embed(any(BufferedImage.class));
     }
 
     /** GOU-5536: the images of the brand enter the gallery and its groups, never the election of a correct cover. */
@@ -964,7 +992,7 @@ class ResourceCompletionServiceTest {
             assertThat(product.getResources()).containsExactly(merchant);
             assertThat(copy.getStatus()).isEqualTo(ResourceStatus.MD5_DUPLICATE);
             assertThat(product.getCoverImagePath()).isEqualTo(merchant.path());
-            verify(embeddings, times(1)).embed(any(Path.class));
+            verify(embeddings, times(1)).embed(any(BufferedImage.class));
             assertThat(service.shouldProcess(vertical, product)).isFalse();
         } finally {
             brandSite.stop(0);
@@ -981,7 +1009,7 @@ class ResourceCompletionServiceTest {
 
     private DjlImageEmbeddingService embeddingReturning(float[] embedding) throws Exception {
         DjlImageEmbeddingService embeddingService = mock(DjlImageEmbeddingService.class);
-        when(embeddingService.embed(any(Path.class))).thenAnswer(call -> embedding.clone());
+        when(embeddingService.embed(any(BufferedImage.class))).thenAnswer(call -> embedding.clone());
         service = newService(embeddingService);
         return embeddingService;
     }
